@@ -173,7 +173,7 @@ public final class DimensionInfluence {
         double bestD = Double.MAX_VALUE;
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-7, -3, -7), center.offset(7, 4, 7))) {
             BlockState s = dream.getBlockState(p);
-            if (s.isAir() || s.is(ModBlocks.AMBER_LANTERN)) continue;
+            if (s.isAir() || s.is(ModBlocks.AMBER_LANTERN) || DreamPlaces.SHELTER.contains(p.getX(), p.getZ(), 3)) continue;
             boolean light = s.is(Blocks.TORCH) || s.is(Blocks.WALL_TORCH) || s.is(Blocks.LANTERN) || s.is(Blocks.SOUL_TORCH)
                     || s.is(Blocks.SOUL_WALL_TORCH) || s.is(Blocks.SOUL_LANTERN) || s.is(Blocks.COPPER_TORCH) || s.is(Blocks.COPPER_WALL_TORCH)
                     || (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT));

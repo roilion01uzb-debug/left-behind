@@ -41,6 +41,7 @@ public class LeftBehind implements ModInitializer {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MOD_ID, "dream"), DreamBiomes.CODEC);
         Crossing.register();
         dev.leftbehind.dream.DreamLife.register();
+        dev.leftbehind.dream.DreamReset.register();
         PayloadTypeRegistry.clientboundPlay().register(FxPayload.TYPE, FxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpeechPayload.TYPE, SpeechPayload.CODEC);
         Observation.register();

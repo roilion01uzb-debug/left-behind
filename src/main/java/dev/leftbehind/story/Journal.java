@@ -30,6 +30,7 @@ public final class Journal {
         ACT("The Story", ChatFormatting.GOLD),
         MEMORY("What Steve Remembers", ChatFormatting.AQUA),
         PAGE("Torn Pages", ChatFormatting.YELLOW),
+        PLACE("The World That Left Behind", ChatFormatting.DARK_GREEN),
         NOTE("Field Notes", ChatFormatting.GRAY);
 
         public final String title;
@@ -253,6 +254,49 @@ public final class Journal {
         add("note_reset", Section.NOTE, "The Flicker",
                 "Everything I built went away for a second. Then it came back. Steve says that's how it started last time. "
                 + "The world forgets, and then you do.");
+        add("mem_stoneback", Section.MEMORY, "The Turtle With the Garden",
+                "\"Rana fed one every morning. Apples, cut small, because she said it had no teeth and that wasn't its fault. "
+                + "It followed her to the garden and dug up whatever she'd lost the day before.\n\n"
+                + "It still digs. I don't think it knows she isn't losing things any more.\"");
+        add("place_garden", Section.PLACE, "Rana's Garden",
+                "A ring of old roses around a bench, the soil still turned. Steve says she talked to them every evening.\n\n"
+                + "Something under the garden: the ground sounds hollow by the well.");
+        add("place_well", Section.PLACE, "The Empty Well",
+                "Dry. There are rungs going down, and air coming up that smells like her garden. Rana said it still had something in it.");
+        add("place_farm", Section.PLACE, "The Forgotten Farm",
+                "Steve planted every row. The wheat is still growing, in a world where nothing else changes. "
+                + "The scarecrow is wearing something of his.");
+        add("place_lake", Section.PLACE, "The Quiet Lake",
+                "Still water, a little dock, a bench. Nothing ever happened here; that was the point. "
+                + "Steve asked us to sit with him. Moths come down to the water at dusk.");
+        add("place_circles", Section.PLACE, "The Stone Circles",
+                "One in every region. When they lost each other, they came to the stones and waited. "
+                + "Whoever got there first waited longest.");
+        add("place_towers", Section.PLACE, "The Boundary Towers",
+                "One in every corner, right at the edge. The Cartographer measured the world from them every week. "
+                + "The marks on the walls get closer together.");
+        add("place_lookout", Section.PLACE, "The Lookout",
+                "Beast Boy's tower above the Woods. His sketches are still pinned up. One of them is of a tall figure with white eyes, "
+                + "standing at the edge of the trees. He drew it more than once.");
+        add("place_shelter", Section.PLACE, "Wayfarer's Shelter",
+                "A lean-to with a lantern that doesn't go out. The other one's dark doesn't reach in here. It's the only place in the Woods where he can't find you.");
+        add("place_camp", Section.PLACE, "The Silent Camp",
+                "Tents, a dead fire, bedrolls for three. Not theirs. Somebody else came through here, and Steve won't touch anything.");
+        add("place_hollows", Section.PLACE, "Amberwing Hollows",
+                "A bowl in the trees full of amber moths. When it gets dark they drift towards whichever gap in the wall is awake. Follow the moths.");
+        add("place_mine", Section.PLACE, "The Abandoned Mine",
+                "Their first mine, from before Hell was Hell. The tunnels go deep. Something digs down there. "
+                + "There is a locked room at the bottom with no key, only a gap where a gear should go.");
+        add("place_foundation", Section.PLACE, "The Sealed Foundation",
+                "Stones piled in front of a door that is rusted solid. Steve says something sleeps in the stones. It wakes up if you break anything near it.");
+        add("place_bridge", Section.PLACE, "The Unfinished Bridge",
+                "Black Steve was going to join the islands back together, one at a time. He got about halfway to the next one. "
+                + "His tools are still on the last plank.");
+        add("place_workshop", Section.PLACE, "The Buried Workshop",
+                "Dug into an island so the void couldn't take it. Gears everywhere, all counted. The back room is locked with one of his own mechanisms.");
+        add("place_hall", Section.PLACE, "The Hall of Maps",
+                "The Cartographer drew the world every time it changed. Four maps of the same land, side by side, each one smaller than the last. "
+                + "There is a space on the wall for a fifth.");
         add("note_other", Section.NOTE, "The Other One",
                 "There was a Steve on the hill. Mine was next to me. The one on the hill didn't move until I looked away.");
         add("note_hunt", Section.NOTE, "Removed",
@@ -294,7 +338,7 @@ public final class Journal {
         if (entry == null || memory.journal.contains(id)) return false;
         memory.journal.add(id);
         memory.setDirty();
-        if (entry.section() != Section.NOTE) StoryLog.beat(server, null, id);
+        if (entry.section() != Section.NOTE && entry.section() != Section.PLACE) StoryLog.beat(server, null, id);
         Component message = Component.literal("Journal: ").withStyle(ChatFormatting.DARK_GRAY)
                 .append(Component.literal(entry.title()).withStyle(entry.section().color))
                 .append(Component.literal("  (/steve journal)").withStyle(ChatFormatting.DARK_GRAY));
