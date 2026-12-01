@@ -1017,7 +1017,7 @@ public final class Crossing {
         return new Vec3(bed.getX() + 0.5, Math.max(y, bed.getY()), bed.getZ() + 0.5);
     }
 
-    private static void morning(MinecraftServer server) {
+    static void morning(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         if (!overworld.isDarkOutside()) return;
         Optional<Holder<WorldClock>> clock = overworld.dimensionType().defaultClock();

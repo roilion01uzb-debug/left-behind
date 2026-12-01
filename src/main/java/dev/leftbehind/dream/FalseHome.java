@@ -379,7 +379,7 @@ public final class FalseHome {
             BlockPos lamp = door.relative(out, i).above(2);
             if (fh.getBlockState(lamp).is(Blocks.LANTERN)) {
                 fh.setBlock(lamp, Blocks.AIR.defaultBlockState(), 3);
-                Fx.sound(fh, Vec3.atCenterOf(lamp), Holder.direct(SoundEvents.CANDLE_EXTINGUISH.value()), SoundSource.BLOCKS, 1.0f, 0.7f);
+                Fx.sound(fh, Vec3.atCenterOf(lamp), Holder.direct(SoundEvents.CANDLE_EXTINGUISH), SoundSource.BLOCKS, 1.0f, 0.7f);
             }
         }
     }

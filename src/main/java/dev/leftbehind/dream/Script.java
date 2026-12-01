@@ -171,6 +171,16 @@ public final class Script {
             line(Voice.STEVE, "Did you hear that? Tomorrow's already here.", 40),
             cue("end", 20));
 
+    /** Alex, now and then, once she has stayed. She never asks him about before. */
+    public static final List<Line> ALEX_IDLE = List.of(
+            line(Voice.ALEX, "You can see for miles from up here."),
+            line(Voice.ALEX, "I found some wheat growing wild down by the river. I'll show you tomorrow."),
+            line(Voice.ALEX, "Do you always talk to the sheep? ...no, it's nice."),
+            line(Voice.ALEX, "I don't really remember where I came from. I think that's all right."),
+            line(Voice.ALEX, "Morning again. I could get used to this."),
+            line(Voice.ALEX, "Who planted the roses? They're lovely."),
+            line(Voice.ALEX, "If you build a bigger table, I'll make something to put on it."));
+
     /** The first thing he says in the new world. */
     public static final Line GOOD_MORNING = line(Voice.STEVE, "Good morning! ...why are you looking at me like that?");
     /** The one thing that got through the reset. */
@@ -217,12 +227,13 @@ public final class Script {
 
         /** Returns true once everything has been said. */
         public boolean tick(long now, Cast cast) {
-            if (done()) return true;
             if (now < nextAt) return false;
             for (Voice v : Voice.values()) {
                 Entity e = cast.speaker(v);
                 if (e != null && SteveVoice.isSpeaking(e)) return false;
             }
+            // Done only once the last thing said has finished being said.
+            if (done()) return true;
             Line line = lines.get(index++);
             if (line.isCue()) {
                 cast.cue(line.text());

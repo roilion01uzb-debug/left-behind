@@ -780,6 +780,12 @@ public final class Endings extends SavedData {
         String was = e.ending;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Fx.screen(p, FxPayload.VOID, 0);
+            // The world was only ever taken apart on their screens: send it to them again, whole.
+            ServerLevel here = p.level();
+            p.getChunkTrackingView().forEach(c -> {
+                net.minecraft.world.level.chunk.LevelChunk chunk = here.getChunkSource().getChunkNow(c.x(), c.z());
+                if (chunk != null) p.connection.chunkSender.markChunkPendingToSend(chunk);
+            });
             String mode = e.gamemodes.remove(p.getUUID().toString());
             if (mode != null) p.setGameMode(GameType.byName(mode, GameType.SURVIVAL));
             if (!p.level().dimension().equals(server.overworld().dimension()) && !Crossing.dreaming(p.level())) continue;

@@ -34,7 +34,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
@@ -86,7 +85,6 @@ public final class Finale {
     private static final List<Map.Entry<BlockPos, BlockState>> GROWING = new ArrayList<>();
     private static final List<BlockPos> PLACED = new ArrayList<>();
     private static boolean crumbling;
-    private static boolean whiteDone;
 
     private Finale() {}
 
@@ -105,7 +103,6 @@ public final class Finale {
         looking = false;
         GROWING.clear();
         crumbling = false;
-        whiteDone = false;
     }
 
     /** True from when Steve and the players arrive at the middle until the ending takes over. Steve doesn't chat. */
@@ -215,7 +212,8 @@ public final class Finale {
             return;
         }
         if (him == null || him.isRemoved()) {
-            if (step != Step.ENDING || ending == null || !Endings.himGone(ending, runner)) summon(dream, inside, now);
+            // Once the dream has started to come apart, whoever left is gone for good.
+            if (!crumbling) summon(dream, inside, now);
         }
         if (now - cinemaAt > 20 * 50) {
             cinemaAt = now;
@@ -599,28 +597,7 @@ public final class Finale {
         GROWING.clear();
     }
 
-    static boolean crumbled() {
-        return PLACED.isEmpty();
-    }
-
-    static @Nullable Herobrine him() {
-        return him;
-    }
-
     static void forgetHim() {
         him = null;
-    }
-
-    static boolean white() {
-        return whiteDone;
-    }
-
-    static void markWhite() {
-        whiteDone = true;
-    }
-
-    /** The decider holds this, for the ending (ItemStack helpers kept here so Endings doesn't repeat them). */
-    static boolean carries(ServerPlayer p, ItemStack stack) {
-        return holds(p, stack.getItem());
     }
 }

@@ -23,6 +23,14 @@ public record FxPayload(int kind, float value) implements CustomPacketPayload {
     public static final int MUSIC = 5;
     /** Black bars top and bottom for a cutscene, for this many ticks (0 lets them slide away now). */
     public static final int CINEMA = 6;
+    /** The screen goes white and comes back, over this many ticks. */
+    public static final int WHITE = 7;
+    /** Nothing Left: the world comes apart on this screen (only here; nothing is changed on the server), over this many seconds. */
+    public static final int UNMAKE = 8;
+    /** Nothing Left, afterwards: 1 puts nothing over the screen, 0 takes it away. */
+    public static final int VOID = 9;
+    /** The credits for an ending (the value is the ending's number in {@code Endings.Kind}). */
+    public static final int CREDITS = 10;
 
     public static final CustomPacketPayload.Type<FxPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "fx"));

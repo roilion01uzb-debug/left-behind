@@ -55,6 +55,11 @@ public final class ModEntities {
     public static final EntityType<HollowOwl> HOLLOW_OWL = register("hollow_owl",
             EntityType.Builder.<HollowOwl>of(HollowOwl::new, MobCategory.MONSTER).sized(0.9F, 1.1F).clientTrackingRange(10));
 
+    /** Alex, who walks up from the hill in the True ending. */
+    public static final EntityType<dev.leftbehind.entity.Alex> ALEX = register("alex",
+            EntityType.Builder.<dev.leftbehind.entity.Alex>of(dev.leftbehind.entity.Alex::new, MobCategory.MISC)
+                    .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10));
+
     private ModEntities() {}
 
     private static <T extends net.minecraft.world.entity.Entity> EntityType<T> register(String name, EntityType.Builder<T> builder) {
@@ -75,5 +80,6 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(THORNBOAR, Thornboar.createAttributes());
         FabricDefaultAttributeRegistry.register(HOLLOW_OWL, HollowOwl.createAttributes());
         FabricDefaultAttributeRegistry.register(WITNESS, Witness.createAttributes());
+        FabricDefaultAttributeRegistry.register(ALEX, dev.leftbehind.entity.Alex.createAttributes());
     }
 }

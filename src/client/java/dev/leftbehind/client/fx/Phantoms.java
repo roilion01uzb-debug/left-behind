@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * it. It goes if you stare at it, if you walk up to it, or when it has stood there long enough.
  */
 public final class Phantoms {
-    private record Phantom(LivingEntity body, long until) {}
+    private record Phantom(LivingEntity body, long until, int kind, boolean steady) {}
 
     private static final List<Phantom> ACTIVE = new ArrayList<>();
     private static int nextId = -1_000_000;
@@ -32,14 +32,33 @@ public final class Phantoms {
         Minecraft client = Minecraft.getInstance();
         ClientLevel level = client.level;
         if (level == null) return;
+        if (payload.kind() == HallucinationPayload.CLEAR) {
+            for (Phantom p : ACTIVE) vanish(level, p.body());
+            ACTIVE.clear();
+            STARED.clear();
+            return;
+        }
+        boolean steady = (payload.state() & HallucinationPayload.STEADY) != 0;
+        int state = payload.state() & 0xFF;
+        if (steady) {
+            // A steady figure is sent again now and then; the new one takes the old one's place.
+            Iterator<Phantom> it = ACTIVE.iterator();
+            while (it.hasNext()) {
+                Phantom p = it.next();
+                if (p.steady() && p.kind() == payload.kind()) {
+                    level.removeEntity(p.body().getId(), Entity.RemovalReason.DISCARDED);
+                    it.remove();
+                }
+            }
+        }
         LivingEntity body;
         if (payload.kind() == HallucinationPayload.HIM) {
             body = new Herobrine(ModEntities.HEROBRINE, level);
         } else {
             Witness w = new Witness(ModEntities.WITNESS, level);
             w.setWho(Witnesses.Who.of(payload.kind()));
-            w.setWitnessState(payload.state());
-            w.setEyes(payload.state() == Witness.POSSESSED ? 20 : 6);
+            w.setWitnessState(state);
+            w.setEyes(state == Witness.POSSESSED ? 20 : 6);
             w.setPhantom(true);
             body = w;
         }
@@ -49,7 +68,7 @@ public final class Phantoms {
         body.setYHeadRot(payload.yaw());
         body.setYBodyRot(payload.yaw());
         level.addEntity(body);
-        ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks()));
+        ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks(), payload.kind(), steady));
     }
 
     public static void tick(Minecraft client) {
@@ -70,16 +89,21 @@ public final class Phantoms {
             double d = to.length();
             boolean looked = d > 0.1 && client.player.getViewVector(1f).dot(to.scale(1 / d)) > Math.cos(Math.toRadians(8));
             int stared = looked ? STARED.merge(body.getId(), 1, Integer::sum) : STARED.getOrDefault(body.getId(), 0);
-            if (level.getGameTime() > p.until() || d < 9 || stared > 30 || body.level() != level) {
-                for (int i = 0; i < 12; i++) {
-                    level.addParticle(ParticleTypes.LARGE_SMOKE, body.getX() + (level.getRandom().nextDouble() - 0.5) * 0.6,
-                            body.getY() + level.getRandom().nextDouble() * 1.8, body.getZ() + (level.getRandom().nextDouble() - 0.5) * 0.6, 0, 0.02, 0);
-                }
-                level.removeEntity(body.getId(), Entity.RemovalReason.DISCARDED);
+            boolean chased = !p.steady() && (d < 9 || stared > 30);
+            if (level.getGameTime() > p.until() || chased || body.level() != level) {
+                vanish(level, body);
                 STARED.remove(body.getId());
                 it.remove();
             }
         }
+    }
+
+    private static void vanish(ClientLevel level, LivingEntity body) {
+        for (int i = 0; i < 12; i++) {
+            level.addParticle(ParticleTypes.LARGE_SMOKE, body.getX() + (level.getRandom().nextDouble() - 0.5) * 0.6,
+                    body.getY() + level.getRandom().nextDouble() * 1.8, body.getZ() + (level.getRandom().nextDouble() - 0.5) * 0.6, 0, 0.02, 0);
+        }
+        level.removeEntity(body.getId(), Entity.RemovalReason.DISCARDED);
     }
 
     public static void reset() {

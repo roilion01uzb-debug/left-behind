@@ -52,6 +52,10 @@ public final class ScreenFx {
             case FxPayload.SHAKE -> shakeTicks = Math.max(shakeTicks, ticks);
             case FxPayload.MUSIC -> ScoreClient.play(ticks);
             case FxPayload.CINEMA -> cinemaTicks = ticks;
+            case FxPayload.WHITE -> EndScreens.white(ticks);
+            case FxPayload.UNMAKE -> Unmaking.start(ticks);
+            case FxPayload.VOID -> EndScreens.setVoid(ticks > 0);
+            case FxPayload.CREDITS -> EndScreens.credits(ticks);
             default -> { }
         }
     }

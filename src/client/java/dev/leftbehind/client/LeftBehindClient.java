@@ -24,6 +24,7 @@ public class LeftBehindClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.HEROBRINE, HerobrineRenderer::new);
         EntityRendererRegistry.register(ModEntities.REMNANT, RemnantRenderer::new);
         EntityRendererRegistry.register(ModEntities.WITNESS, dev.leftbehind.client.render.WitnessRenderer::new);
+        EntityRendererRegistry.register(ModEntities.ALEX, dev.leftbehind.client.render.AlexRenderer::new);
         dev.leftbehind.client.render.creature.Creatures.register();
 
         ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> context.client().execute(() -> ScreenFx.receive(payload)));
@@ -36,15 +37,19 @@ public class LeftBehindClient implements ClientModInitializer {
                 .setScreen(new dev.leftbehind.client.screen.FieldMapScreen(stack.getOrDefault(dev.leftbehind.registry.ModComponents.FOUND_PLACES, java.util.List.of())));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ScreenFx.reset();
+            dev.leftbehind.client.fx.EndScreens.reset();
             SpeechClient.reset();
             dev.leftbehind.client.fx.Phantoms.reset();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ScreenFx.tick(client);
+            dev.leftbehind.client.fx.EndScreens.tick(client);
             SpeechClient.tick(client);
             dev.leftbehind.client.fx.Phantoms.tick(client);
         });
         HudElementRegistry.addLast(SpeechClient.ID, SpeechClient::extract);
         HudElementRegistry.addLast(ScreenFx.ID, ScreenFx::extract);
+        HudElementRegistry.attachElementBefore(net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements.TITLE_AND_SUBTITLE,
+                dev.leftbehind.client.fx.EndScreens.ID, dev.leftbehind.client.fx.EndScreens::extract);
     }
 }
