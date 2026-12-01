@@ -1,6 +1,9 @@
 package dev.leftbehind.command;
 
 import com.mojang.brigadier.CommandDispatcher;
+import dev.leftbehind.dream.Crossing;
+import dev.leftbehind.dream.DreamBuild;
+import dev.leftbehind.dream.DreamWorld;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -132,7 +135,40 @@ public final class LeftBehindCommand {
                 .then(Commands.literal("settings")
                         .then(setting("hunt", "set_no_hunt", "Herobrine hunting players"))
                         .then(setting("creative_kill", "set_no_creative_kill", "Herobrine killing players in creative mode"))
-                        .then(setting("griefing", "set_no_grief", "Steve and the story changing blocks")))
+                        .then(setting("griefing", "set_no_grief", "Steve and the story changing blocks"))
+                        .then(Commands.literal("hardcore")
+                                .then(Commands.argument("on", BoolArgumentType.bool())
+                                        .executes(ctx -> {
+                                            boolean on = BoolArgumentType.getBool(ctx, "on");
+                                            SteveMemory m = memory(ctx.getSource());
+                                            if (on) m.setFlag("set_hardcore");
+                                            else m.clearFlag("set_hardcore");
+                                            ctx.getSource().sendSuccess(() -> Component.literal("Hardcore crossings (Steve's death in the dream is permanent): "
+                                                    + (on ? "on" : "off")), true);
+                                            return 1;
+                                        }))))
+                .then(Commands.literal("crossing")
+                        .then(Commands.literal("start").executes(ctx -> crossingStart(ctx.getSource())))
+                        .then(Commands.literal("fade").executes(ctx -> {
+                            boolean ok = Crossing.forceFade(ctx.getSource().getServer());
+                            if (ok) ctx.getSource().sendSuccess(() -> Component.literal("The dream is ending: a crossing point is awake."), true);
+                            else ctx.getSource().sendFailure(Component.literal("No crossing in the afternoon right now."));
+                            return ok ? 1 : 0;
+                        }))
+                        .then(Commands.literal("end").executes(ctx -> {
+                            boolean ok = Crossing.forceEnd(ctx.getSource().getServer());
+                            if (ok) ctx.getSource().sendSuccess(() -> Component.literal("Everyone woke up."), true);
+                            else ctx.getSource().sendFailure(Component.literal("Nobody is in the dream."));
+                            return ok ? 1 : 0;
+                        }))
+                        .then(Commands.literal("status").executes(ctx -> {
+                            ctx.getSource().sendSuccess(() -> Component.literal(Crossing.status(ctx.getSource().getServer())), false);
+                            return 1;
+                        }))
+                        .then(Commands.literal("visit").executes(ctx -> crossingVisit(ctx.getSource(), DreamBuild.DOORSTEP.getX(), DreamBuild.DOORSTEP.getZ() - 4))
+                                .then(Commands.argument("x", IntegerArgumentType.integer(-255, 255))
+                                        .then(Commands.argument("z", IntegerArgumentType.integer(-255, 255))
+                                                .executes(ctx -> crossingVisit(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "x"), IntegerArgumentType.getInteger(ctx, "z")))))))
                 .then(Commands.literal("debug")
                         .then(Commands.literal("talk").executes(ctx -> {
                             ServerPlayer player = playerFor(ctx.getSource());
@@ -230,6 +266,42 @@ public final class LeftBehindCommand {
                             ctx.getSource().sendSuccess(() -> Component.literal(what + ": " + (on ? "on" : "off")), true);
                             return 1;
                         }));
+    }
+
+    /** Starts a crossing now, with whoever ran it and everyone near them, as if they had all fallen asleep. */
+    private static int crossingStart(CommandSourceStack source) {
+        ServerPlayer player = playerFor(source);
+        ServerLevel overworld = source.getServer().overworld();
+        OriginalSteve steve = StoryDirector.findSteve(overworld);
+        if (player == null || steve == null) {
+            source.sendFailure(Component.literal("Steve has to be here, in the overworld, and so do you. Try /leftbehind summon."));
+            return 0;
+        }
+        java.util.List<ServerPlayer> sleepers = new java.util.ArrayList<>();
+        for (ServerPlayer p : overworld.players()) if (p == player || p.distanceToSqr(steve) < 24 * 24 && !p.isSpectator()) sleepers.add(p);
+        if (!sleepers.contains(player)) sleepers.add(player);
+        if (!Crossing.begin(source.getServer(), steve, sleepers)) {
+            source.sendFailure(Component.literal("The World That Left Behind isn't loaded, or someone is already in there."));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.literal("Crossing started with " + sleepers.size() + " player(s)."), true);
+        return 1;
+    }
+
+    /** Looks around the dream without starting a crossing (for testing the place itself). */
+    private static int crossingVisit(CommandSourceStack source, int x, int z) {
+        ServerPlayer player = source.getPlayer();
+        ServerLevel dream = DreamWorld.level(source.getServer());
+        if (player == null || dream == null) {
+            source.sendFailure(Component.literal("Run this as a player, with the mod's dimension loaded."));
+            return 0;
+        }
+        dream.getChunk(x >> 4, z >> 4);
+        int y = dream.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        player.teleport(new net.minecraft.world.level.portal.TeleportTransition(dream, new net.minecraft.world.phys.Vec3(x + 0.5, Math.max(y, 1), z + 0.5),
+                net.minecraft.world.phys.Vec3.ZERO, player.getYRot(), player.getXRot(), net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+        source.sendSuccess(() -> Component.literal("You're in The World That Left Behind at " + x + ", " + z + " (" + DreamWorld.region(x, z).title + ")."), false);
+        return 1;
     }
 
     private static SteveMemory memory(CommandSourceStack source) {

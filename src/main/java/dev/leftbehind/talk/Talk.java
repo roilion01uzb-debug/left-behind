@@ -118,7 +118,7 @@ public final class Talk {
     /** Called for every chat message a player sends. */
     public static void hear(ServerPlayer player, String raw) {
         ServerLevel level = player.level();
-        if (level != level.getServer().overworld()) return;
+        if (level != level.getServer().overworld() && !dev.leftbehind.dream.DreamWorld.is(level)) return;
         Session session = session(player);
         long now = level.getGameTime();
         String text = Words.normalize(raw);
@@ -164,9 +164,12 @@ public final class Talk {
                 if (now < heard.at()) continue;
                 it.remove();
                 ServerPlayer player = server.getPlayerList().getPlayer(heard.player());
-                OriginalSteve steve = StoryDirector.findSteve(level);
-                if (player == null || steve == null || !steve.isAlive()) continue;
-                respond(new Ctx(player, steve, level, SteveMemory.get(server)), heard.text(), heard.raw());
+                if (player == null) continue;
+                // He answers in whichever world you are both in: out here, or in the dream.
+                ServerLevel where = player.level();
+                OriginalSteve steve = StoryDirector.findSteve(where);
+                if (steve == null || !steve.isAlive()) continue;
+                respond(new Ctx(player, steve, where, SteveMemory.get(server)), heard.text(), heard.raw());
             }
         }
         if (now % 20 == 7) initiateTick(level, now);
@@ -176,7 +179,7 @@ public final class Talk {
 
     /** The built-in talk answers what a player said (when the AI brain couldn't). */
     public static void scripted(ServerPlayer player, String raw) {
-        ServerLevel level = player.level().getServer().overworld();
+        ServerLevel level = dev.leftbehind.dream.DreamWorld.is(player.level()) ? player.level() : player.level().getServer().overworld();
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve == null || !steve.isAlive()) return;
         Ctx c = new Ctx(player, steve, level, SteveMemory.get(level.getServer()));
@@ -238,6 +241,8 @@ public final class Talk {
             if (sorry != null && score(sorry, text) > 0) s.quietUntil = 0;
             else return;
         }
+        // Asking him to sleep, and answering "You'll still be here, right?": always the same way, never the AI.
+        if (SleepTalk.handle(c, text)) return;
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.

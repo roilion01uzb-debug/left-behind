@@ -197,9 +197,10 @@ public final class SteveAi {
             json.addProperty("say", plain);
         }
         ServerPlayer player = server.getPlayerList().getPlayer(playerId);
-        ServerLevel level = server.overworld();
+        if (player == null) return;
+        ServerLevel level = player.level();
         OriginalSteve steve = StoryDirector.findSteve(level);
-        if (player == null || steve == null || !steve.isAlive()) return;
+        if (steve == null || !steve.isAlive()) return;
         answered++;
         String say = json.has("say") && json.get("say").isJsonPrimitive() ? json.get("say").getAsString().strip() : "";
         say = say.replace('*', ' ').replaceAll("\\s+", " ").strip();

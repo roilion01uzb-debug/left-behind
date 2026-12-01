@@ -317,6 +317,195 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         return server.computeOnServer(test::test);
     }
 
+    // ---- 0.8.1: the first crossing ------------------------------------------------------------------
+
+    private static final String DREAM = "leftbehind:world_that_left_behind";
+
+    private static String crossing(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.dream.Crossing.status(s);
+    }
+
+    private static void log(String what, Object... args) {
+        dev.leftbehind.LeftBehind.LOGGER.info("CROSSING " + what, args);
+    }
+
+    /** A scenery shot in the dream: no HUD, from a spot in the air, looking at a point. */
+    private static void view(ClientGameTestContext context, TestServerContext server, String name, int x, int y, int z, int fx, int fy, int fz) {
+        server.runCommand("execute in " + DREAM + " run tp @p " + x + " " + y + " " + z + " facing " + fx + " " + fy + " " + fz);
+        context.waitTicks(70);
+        context.takeScreenshot(name);
+    }
+
+    /**
+     * Asking Steve to sleep, the beds, "You'll still be here, right?", the House of Four, the places in the dream, the way
+     * back through a breach, then a crossing where he dies (it fails) and one in hardcore (he is gone).
+     */
+    private static void crossingRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @a 70");
+        server.runCommand("leftbehind sanity 80");
+        server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setFlag("relic_seen"));
+        server.runCommand("time set 18000");
+        context.waitTicks(20);
+        // A small room with two beds and a roof.
+        server.runCommand("execute at @p run fill ~-5 ~-1 ~-5 ~5 ~4 ~5 minecraft:spruce_planks hollow");
+        server.runCommand("execute at @p run fill ~-4 ~3 ~-4 ~4 ~3 ~4 minecraft:air");
+        server.runCommand("execute at @p run setblock ~-2 ~ ~2 minecraft:red_bed[facing=south,part=foot]");
+        server.runCommand("execute at @p run setblock ~-2 ~ ~3 minecraft:red_bed[facing=south,part=head]");
+        server.runCommand("execute at @p run setblock ~2 ~ ~2 minecraft:cyan_bed[facing=south,part=foot]");
+        server.runCommand("execute at @p run setblock ~2 ~ ~3 minecraft:cyan_bed[facing=south,part=head]");
+        server.runCommand("execute at @p run setblock ~ ~2 ~-4 minecraft:torch");
+        server.runCommand("execute at @p run tp " + STEVE + " ~ ~ ~-2");
+        server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^3 facing entity " + STEVE + " eyes");
+        context.waitTicks(30);
+
+        // Asking him in the daytime gets a no, at night a yes.
+        context.runOnClient(client -> client.player.connection.sendChat("steve, can you sleep tonight?"));
+        boolean willing = waitFor(context, server, 200, s -> crossing(s).contains("step WILLING"));
+        log("asked: willing {} ({})", willing, server.computeOnServer(LeftBehindClientTest::crossing));
+        context.takeScreenshot("40_ask_to_sleep");
+        if (!willing) throw new AssertionError("Steve didn't agree to sleep: " + server.computeOnServer(LeftBehindClientTest::crossing));
+
+        // Lie down. He takes the other bed and talks.
+        BlockPos bed = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition().offset(-2, 0, 3));
+        server.runOnServer(s -> {
+            var p = s.getPlayerList().getPlayers().getFirst();
+            var state = p.level().getBlockState(bed);
+            var block = (net.minecraft.world.level.block.AbstractBedBlock) state.getBlock();
+            p.startSleepInBed(block, state, block.getBedRule(p.level(), bed), bed)
+                    .ifLeft(problem -> log("can't sleep: {}", problem));
+        });
+        boolean asked = waitFor(context, server, 900, s -> crossing(s).contains("step ASKED") || crossing(s).contains("step TALKING"));
+        context.waitTicks(60);
+        context.takeScreenshot("41_steve_at_the_bed");
+        log("at the bed: {} ({})", asked, server.computeOnServer(LeftBehindClientTest::crossing));
+        waitFor(context, server, 900, s -> crossing(s).contains("step ASKED"));
+        long nightBefore = server.computeOnServer(s -> s.overworld().getOverworldClockTime() % 24000L);
+        context.runOnClient(client -> client.player.connection.sendChat("yes, I'll be here"));
+        boolean crossed = waitFor(context, server, 600, s -> dev.leftbehind.dream.Expedition.get(s).active);
+        long nightAfter = server.computeOnServer(s -> s.overworld().getOverworldClockTime() % 24000L);
+        log("crossed {} night {} -> {} ({})", crossed, nightBefore, nightAfter, server.computeOnServer(LeftBehindClientTest::crossing));
+        if (!crossed) throw new AssertionError("The crossing didn't start: " + server.computeOnServer(LeftBehindClientTest::crossing));
+        if (nightAfter < 12500 || nightAfter > 23500) throw new AssertionError("The night was skipped while falling asleep: " + nightAfter);
+
+        // Waking up in the House of Four.
+        context.waitTicks(100);
+        boolean inDream = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.is(s.getPlayerList().getPlayers().getFirst().level()));
+        if (!inDream) throw new AssertionError("The player didn't wake up in the dream");
+        context.takeScreenshot("42_house_of_four");
+        boolean home = waitFor(context, server, 700, s -> dev.leftbehind.dream.Expedition.get(s).found.contains("house"));
+        log("this is home: {} ({})", home, server.computeOnServer(LeftBehindClientTest::crossing));
+        server.runCommand("execute in " + DREAM + " at " + STEVE + " run tp @p ^ ^ ^3 facing entity " + STEVE + " eyes");
+        context.waitTicks(150);
+        context.takeScreenshot("43_this_is_home");
+        waitFor(context, server, 400, s -> dev.leftbehind.dream.Expedition.get(s).phase == dev.leftbehind.dream.Expedition.EXPLORING);
+        log("exploring ({})", server.computeOnServer(LeftBehindClientTest::crossing));
+
+        // The places.
+        server.runCommand("gamemode spectator @a");
+        hud(context, false);
+        int hy = dev.leftbehind.dream.DreamWorld.HOUSE_Y;
+        view(context, server, "44_house_outside", 40, hy + 6, 30, 40, hy + 3, 48);
+        view(context, server, "45_paradise_walls", 110, 120, 110, 0, 70, 0);
+        view(context, server, "46_breach", 44, 80, 30, 44, 75, 0);
+        view(context, server, "47_pyramid", 125, dev.leftbehind.dream.DreamWorld.PYRAMID_Y + 14, 118, 150, dev.leftbehind.dream.DreamWorld.PYRAMID_Y + 4, 140);
+        view(context, server, "48_hell", -40, 100, -40, -120, 60, -120);
+        view(context, server, "49_woods", -30, 95, 30, -110, 65, 110);
+        view(context, server, "50_remains", 30, 110, -30, 110, 80, -110);
+        view(context, server, "51_middle", 12, 158, 12, 0, 150, 0);
+        hud(context, true);
+        server.runCommand("gamemode creative @a");
+
+        // The end of the afternoon: a breach wakes up. The compass points at it, the bell rings towards it.
+        server.runCommand("execute in " + DREAM + " run tp @p 40 " + (hy + 3) + " 36 180 0");
+        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " 41 " + (hy + 3) + " 37");
+        context.waitTicks(20);
+        server.runCommand("item replace entity @p weapon.mainhand with leftbehind:faded_compass");
+        server.runCommand("item replace entity @p weapon.offhand with leftbehind:return_bell");
+        server.runCommand("leftbehind crossing fade");
+        context.waitTicks(40);
+        context.takeScreenshot("52_door_opened");
+        BlockPos gate = server.computeOnServer(s -> dev.leftbehind.dream.Expedition.get(s).awakePos());
+        log("awake crossing at {} ({})", gate, server.computeOnServer(LeftBehindClientTest::crossing));
+        if (gate == null) throw new AssertionError("No crossing point woke up");
+        server.runOnServer(s -> dev.leftbehind.dream.Crossing.ringBell(s.getPlayerList().getPlayers().getFirst()));
+        context.waitTicks(30);
+        context.takeScreenshot("53_bell");
+        // Walk up to the breach.
+        int gx = gate.getX();
+        int gz = gate.getZ();
+        boolean eastWest = Math.abs(gz) <= 1;
+        int sx = eastWest ? gx : gx + 6;
+        int sz = eastWest ? gz + 6 : gz;
+        server.runCommand("execute in " + DREAM + " run tp @p " + sx + " " + gate.getY() + " " + sz + " facing " + gx + " " + (gate.getY() + 1) + " " + gz);
+        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (sx + 1) + " " + gate.getY() + " " + (sz + 1));
+        context.waitTicks(60);
+        context.takeScreenshot("54_the_way_out");
+        // Through it, alone first (it won't let you), then with him.
+        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (eastWest ? gx : gx + 30) + " " + gate.getY() + " " + (eastWest ? gz + 30 : gz));
+        server.runCommand("execute in " + DREAM + " run tp @p " + gx + " " + gate.getY() + " " + gz);
+        context.waitTicks(30);
+        boolean stillIn = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.is(s.getPlayerList().getPlayers().getFirst().level()));
+        context.takeScreenshot("55_not_without_him");
+        if (!stillIn) throw new AssertionError("The breach let the player through without Steve");
+        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (gx + 1) + " " + gate.getY() + " " + (gz + 1));
+        boolean back = waitFor(context, server, 100, s -> !dev.leftbehind.dream.Expedition.get(s).active);
+        context.waitTicks(80);
+        context.takeScreenshot("56_woke_up");
+        String after = server.computeOnServer(s -> {
+            var p = s.getPlayerList().getPlayers().getFirst();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+            return "player in " + p.level().dimension().identifier() + " at " + p.blockPosition().toShortString() + ", steve "
+                    + (steve == null ? "missing" : "at " + steve.blockPosition().toShortString()) + ", time " + s.overworld().getOverworldClockTime() % 24000L
+                    + ", " + crossing(s);
+        });
+        log("back {}: {}", back, after);
+        if (!back || after.contains(DREAM) || after.contains("steve missing")) throw new AssertionError("Didn't come back together: " + after);
+        context.waitTicks(100);
+        context.takeScreenshot("57_after");
+
+        // A crossing where he dies in there: it fails, and it costs him.
+        server.runCommand("leftbehind crossing start");
+        context.waitTicks(60);
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dream);
+            if (steve != null) steve.hurtServer(dream, dream.damageSources().genericKill(), 1000f);
+            else log("no Steve in the dream to kill");
+        });
+        context.waitTicks(40);
+        context.takeScreenshot("58_crossing_failed");
+        String failed = server.computeOnServer(s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+            var m = dev.leftbehind.memory.SteveMemory.get(s);
+            return "steve " + (steve == null ? "missing" : "alive in overworld, health " + steve.getHealth()) + ", journal note_failed "
+                    + m.journal.contains("note_failed") + ", failed counter " + m.counter("crossings_failed") + ", " + crossing(s);
+        });
+        log("failed: {}", failed);
+        if (!failed.contains("alive in overworld") || !failed.contains("note_failed true")) throw new AssertionError("A failed crossing went wrong: " + failed);
+
+        // The same in hardcore: he's gone.
+        server.runCommand("leftbehind settings hardcore true");
+        context.waitTicks(100);
+        server.runCommand("leftbehind crossing start");
+        context.waitTicks(60);
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dream);
+            if (steve != null) steve.hurtServer(dream, dream.damageSources().genericKill(), 1000f);
+        });
+        context.waitTicks(200);
+        context.takeScreenshot("59_steve_gone");
+        String gone = server.computeOnServer(s -> "steve " + (dev.leftbehind.story.StoryDirector.findSteve(s.overworld()) == null ? "gone" : "back")
+                + ", flag " + dev.leftbehind.memory.SteveMemory.get(s).flag("steve_gone") + ", " + crossing(s));
+        log("hardcore: {}", gone);
+        if (!gone.contains("steve gone") || !gone.contains("flag true")) throw new AssertionError("Hardcore death didn't stick: " + gone);
+        server.runCommand("leftbehind settings hardcore false");
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         if ("survival".equals(System.getenv("LB_QUICK"))) {
@@ -333,6 +522,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             context.waitTicks(40);
             if ("ladder".equals(System.getenv("LB_QUICK"))) {
                 ladderDebug(context, server);
+                return;
+            }
+            if ("crossing".equals(System.getenv("LB_QUICK"))) {
+                crossingRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

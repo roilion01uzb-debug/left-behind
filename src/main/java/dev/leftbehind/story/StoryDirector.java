@@ -85,6 +85,8 @@ public final class StoryDirector {
         if (time % 20 != 0) return;
         SteveMemory memory = SteveMemory.get(server);
         RandomSource random = level.getRandom();
+        // He's asleep in the World That Left Behind. Out here the story waits for him, and nobody else turns up.
+        if (dev.leftbehind.dream.Crossing.steveAway(server)) return;
 
         OriginalSteve steve = findSteve(level);
         if (steve == null && memory.steveDead && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
@@ -93,7 +95,7 @@ public final class StoryDirector {
             memory.setFlag("came_back");
             memory.setDirty();
         }
-        if (steve == null && !memory.steveDead && time > FIRST_APPEARANCE) {
+        if (steve == null && !memory.steveDead && !memory.flag("steve_gone") && time > FIRST_APPEARANCE) {
             // If the chunk he was in has gone to sleep mid-episode, the episode is over.
             if (memory.mood().inEpisode()) memory.setMood(Mood.NORMAL);
             boolean returning = memory.flag("came_back") && memory.setFlag("came_back_said");

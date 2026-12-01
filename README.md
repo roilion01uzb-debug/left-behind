@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.8.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.8.1.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.8.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.8.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,29 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### What's new in 0.8.1: the first crossing
+
+When Steve sleeps, he goes somewhere. Now you can go with him.
+
+- **Ask him to sleep** in chat ("can you sleep?", "let's go to sleep", "take me to the dream"). He only agrees from
+  Act II, at night, when he trusts you, once something from the old world has turned up, and not too soon after the last
+  time. If he says no, he says why.
+- **Lie down in a bed under a roof.** He takes the bed next to yours, says what he says, and asks *"You'll still be here,
+  right?"*. Answer him. Everyone asleep near him goes too.
+- **The World That Left Behind** is a real dimension, the same in every world: a finite square cut into four by the
+  **Crossing Walls**, black walls that meet at 0, 0. **Paradise** (the days they had), **The Woods**, **Hell** (red sky,
+  ash, lava for water) and **The Floating Remains** (islands, nothing alive). An old washed-out sky and a haze over everything.
+- **The House of Four**: you wake up inside, four beds, a red door. **The Foundation Pyramid** to the south-east.
+  **Rana's roses** along the paths between them, and the **Old Rose**, the flower the world had before the poppy.
+- **The afternoon doesn't last.** After a few minutes the light starts to go, one breach in the walls wakes up, and that
+  is the way home. It only lets you through **with Steve**. Then it's night in there, and he is looking for you.
+- **Return Bell** and **Faded Compass** (in the house): the bell rings towards the way out and calls Steve to you; the
+  compass points at the open breach, or at the next place you haven't found. Out here its needle only spins.
+- **The Last Crossing rules**: no respawning in there. Die and you wake up in your bed, out of this crossing. If Steve dies,
+  the crossing fails: he wakes up missing something, trusts you less, and Herobrine gets stronger. With
+  `/leftbehind settings hardcore true` his death in there is permanent. Leave him in there alone and he remembers.
+- New music for the dream, 4 new sounds, new voiced lines, 6 journal entries and an advancement.
+
 ### What's new in 0.8
 
 - **Steve plays the game for himself.** He no longer runs out of things to do. He works up a ladder of goals the way a
@@ -94,7 +117,7 @@ answer (no internet, a wrong key, too many requests), his built-in talk answers 
    | `provider` | Key from | Cost |
    |---|---|---|
    | `gemini` | [aistudio.google.com](https://aistudio.google.com) (Google account, "Get API key") | Free tier |
-   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.0.jar` in `mods`) | Paid |
+   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.1.jar` in `mods`) | Paid |
    | `openai` | [platform.openai.com](https://platform.openai.com) (a ChatGPT Plus subscription doesn't include this) | Paid |
    | `openrouter` | [openrouter.ai](https://openrouter.ai) | Some free models |
    | `ollama` | No key: install [Ollama](https://ollama.com) and run a model on your own PC | Free |
@@ -250,6 +273,7 @@ Sometimes they leave something behind.
 | `/leftbehind settings hunt false` | Herobrine never hunts players |
 | `/leftbehind settings creative_kill false` | A hunt can't kill players in creative mode |
 | `/leftbehind settings griefing false` | Steve and the story never change blocks |
+| `/leftbehind settings hardcore true` | If Steve dies in the World That Left Behind, he is gone for good |
 
 Block changes also respect the `mob_griefing` game rule.
 
@@ -278,6 +302,11 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind scene <hill\|sleepwalk>` | Starts a scene with Herobrine and Steve now |
 | `/leftbehind cave <torches\|mining\|torch\|footsteps\|sign\|end>` | Runs one cave event where you stand |
 | `/leftbehind haunt <footsteps\|reset\|echo\|other_steve\|animals\|sign_words\|lost_time\|door>` | Makes one of the 0.7 haunts happen to you now |
+| `/leftbehind crossing start` | Starts a crossing now with Steve and everyone near him |
+| `/leftbehind crossing fade` | Skips to the end of the afternoon: a breach wakes up |
+| `/leftbehind crossing end` | Wakes everyone up |
+| `/leftbehind crossing status` | What the current crossing is doing |
+| `/leftbehind crossing visit [x z]` | Looks around the dream without a crossing |
 | `/leftbehind reset` | Makes the world forget everything |
 | `/steveai [status\|reload\|test]` | The optional AI brain: whether it's on, reload its settings, ask it one test question (also works for the singleplayer host without cheats) |
 

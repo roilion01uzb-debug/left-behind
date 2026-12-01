@@ -33,6 +33,10 @@ public final class Score {
     public static final int ACT_2 = 6;
     public static final int ACT_3 = 7;
     public static final int ACT_4 = 8;
+    /** "This is home": the first time you see the World That Left Behind. */
+    public static final int HOME = 9;
+    /** Waking up in the House of Four again. */
+    public static final int DREAM = 10;
 
     /** At least this long between two cues for the same player, so music stays a moment and not wallpaper. */
     private static final long GAP = 6000;

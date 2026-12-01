@@ -1,6 +1,14 @@
 package dev.leftbehind;
 
 import dev.leftbehind.command.LeftBehindCommand;
+import dev.leftbehind.dream.Crossing;
+import dev.leftbehind.dream.DreamBiomes;
+import dev.leftbehind.dream.DreamGenerator;
+import dev.leftbehind.registry.ModBlocks;
+import dev.leftbehind.registry.ModItems;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import dev.leftbehind.fx.FxPayload;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.talk.SpeechPayload;
@@ -25,7 +33,13 @@ public class LeftBehind implements ModInitializer {
     @Override
     public void onInitialize() {
         ModSounds.init();
+        ModBlocks.init();
+        ModItems.init();
         ModEntities.init();
+        // The World That Left Behind: its ground and its four regions are made by the mod, everything else is data.
+        Registry.register(BuiltInRegistries.CHUNK_GENERATOR, Identifier.fromNamespaceAndPath(MOD_ID, "dream"), DreamGenerator.CODEC);
+        Registry.register(BuiltInRegistries.BIOME_SOURCE, Identifier.fromNamespaceAndPath(MOD_ID, "dream"), DreamBiomes.CODEC);
+        Crossing.register();
         PayloadTypeRegistry.clientboundPlay().register(FxPayload.TYPE, FxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpeechPayload.TYPE, SpeechPayload.CODEC);
         Observation.register();
@@ -39,6 +53,7 @@ public class LeftBehind implements ModInitializer {
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> dev.leftbehind.ai.AiProviders.closeAll());
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             StoryDirector.tick(server);
+            Crossing.tick(server);
             SteveVoice.tick(server);
             Talk.tick(server);
             Caves.tick(server);

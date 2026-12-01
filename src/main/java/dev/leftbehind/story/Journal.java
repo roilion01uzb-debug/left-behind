@@ -97,6 +97,19 @@ public final class Journal {
         add("mem_rose", Section.MEMORY, "Roses",
                 "\"There used to be roses. Red, simple. One day every rose in the world was a different flower with a different name, "
                 + "and I was the only one who noticed.\n\nRana still puts roses on the things she wants to keep. This morning there was one on my door.\"");
+        add("mem_four", Section.MEMORY, "The House of Four",
+                "\"Four beds. Mine by the window, because I liked to see the morning first. Rana's next to mine. Black Steve's and "
+                + "Beast Boy's on the other side, where it was darker, because they liked it darker.\n\n"
+                + "Somebody was always awake. That was the rule. Nobody had to say it.\"");
+        add("mem_walls", Section.MEMORY, "The Crossing Walls",
+                "\"Black glass, higher than anything we ever built, in a cross right through the middle of the world. "
+                + "They were here before us. They will be here after.\n\n"
+                + "There are gaps in them, broken in the same shape every time, like something went through on purpose. "
+                + "When the dream ends, one of the gaps wakes up. That's the way back.\"");
+        add("mem_foundation", Section.MEMORY, "The Foundation",
+                "\"The pyramid was the first thing anyone built here. Not us. Before us. The bricks don't match any blocks I know.\n\n"
+                + "Black Steve said whoever built it was practising. Beast Boy said it was a grave. Rana said it was a door "
+                + "and we just hadn't found the handle. I never said anything. I think I was scared of all three.\"");
         add("mem_hallway", Section.MEMORY, "My Room",
                 "\"The first night I dug down. Straight down, then straight along, as far as I could, because up there everything "
                 + "could see me.\n\nI made a room at the end. A bed, a table, a chest. I put words on the walls so I wouldn't forget "
@@ -245,6 +258,17 @@ public final class Journal {
         add("note_hunt", Section.NOTE, "Removed",
                 "He came for me and nothing stopped him. Not walls, not armour, not creative mode.\n\n"
                 + "Once he has really seen you, the only thing that has ever made him turn around is Steve.");
+        add("note_crossing", Section.NOTE, "The Crossing",
+                "When Steve sleeps, he goes somewhere. If I sleep next to him, I go too. A house with four beds, a field of red "
+                + "flowers, black walls in the distance. He calls it home. The game calls it The World That Left Behind.\n\n"
+                + "There's no respawning in there. When the light starts going, one of the gaps in the walls wakes up: that's the "
+                + "way back. It only lets us through together. A bell helps find it. A compass from the house points at it.");
+        add("note_failed", Section.NOTE, "He Didn't Wake Up Right",
+                "Steve died in the dream. We woke up anyway, but he woke up wrong: slower, quieter, missing something he couldn't name.\n\n"
+                + "Every time it happens, the other one gets stronger. I don't think we get to do that many times.");
+        add("note_gone", Section.NOTE, "Some Places Keep What They Take",
+                "Steve died in the World That Left Behind, and this time he didn't wake up.\n\n"
+                + "His bed is still made. I keep expecting him to be standing behind me.");
     }
 
     private Journal() {}
