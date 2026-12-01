@@ -134,11 +134,21 @@ public final class Crossing {
         JUST_DROPPED.clear();
         REGION.clear();
         GAP_WARNED.clear();
+        DimensionInfluence.reset();
+        DreamLife.reset();
+        QuietLake.reset();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
 
     /** Steve is in the dream: the overworld story waits, and nobody spawns a second Steve. */
+    /** The crossing point that is awake right now, if the dream is ending. */
+    public static @Nullable BlockPos awakeGate(MinecraftServer server) {
+        Expedition ex = Expedition.get(server);
+        DreamWorld.Crossing c = ex.active ? ex.awakeCrossing() : null;
+        return c == null ? null : c.pos();
+    }
+
     public static boolean steveAway(MinecraftServer server) {
         Expedition ex = Expedition.get(server);
         return ex.active && !ex.steveOut;
@@ -511,10 +521,7 @@ public final class Crossing {
                 if (t > (ex.crossings <= 1 ? FIRST_EXPLORE : EXPLORE)) fade(server, ex, dream, steve, inside, now);
             }
             case Expedition.FADING -> {
-                if (t == 20 * 40 && StoryDirector.activeHerobrine() == null) {
-                    ServerPlayer p = inside.get(dream.getRandom().nextInt(inside.size()));
-                    StoryDirector.spawnHerobrineWatching(dream, p);
-                }
+                // He comes at dusk: see DimensionInfluence.
                 if (t > FADING) close(server, ex, steve, now);
             }
             case Expedition.CLOSING -> {
@@ -527,6 +534,9 @@ public final class Crossing {
             default -> { }
         }
         if (!ex.active) return;
+        DimensionInfluence.tick(server, ex, dream, steve, inside, now);
+        DreamLife.tick(server, ex, dream, steve, inside, now);
+        QuietLake.tick(server, ex, dream, steve, inside, now);
 
         // The way out.
         DreamWorld.Crossing awake = ex.awakeCrossing();
@@ -750,6 +760,16 @@ public final class Crossing {
                 if (steve != null && steve.distanceTo(p) < 24) SteveVoice.steve(steve, "The first thing anyone ever built here. Nobody knows who. We used to argue about it for days.");
                 Journal.unlock(server, "mem_foundation");
             }
+            DreamPlaces.Place place = DreamPlaces.at(x, z, 4);
+            if (place != null && place.steveLine() != null && ex.find(place.id())) {
+                if (DreamPlaces.at(x, z, -2) == place || place.radius() < 6) {
+                    Fx.title(p, Component.empty(), Component.literal(place.title()).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC), 10, 50, 20);
+                }
+                if (steve != null && steve.distanceTo(p) < 24) SteveVoice.steve(steve, place.steveLine());
+                if (place.journal() != null) Journal.unlock(server, place.journal());
+                if (place == DreamPlaces.GARDEN) for (ServerPlayer q : inside) if (q.distanceTo(p) < 32) Score.play(q, Score.GARDEN);
+                LeftBehind.LOGGER.info("Found {} in the dream", place.title());
+            }
             if (DreamGenerator.trailDistance(x, z) < 3 && ex.find("roses") && steve != null && steve.distanceTo(p) < 16) {
                 SteveVoice.steve(steve, "She left these so nobody would get lost. ...we got lost anyway.");
             }
@@ -859,6 +879,9 @@ public final class Crossing {
             h.discard();
             StoryDirector.clearActiveHerobrine();
         }
+        DimensionInfluence.reset();
+        DreamLife.reset();
+        QuietLake.reset();
     }
 
     /** Sends one player back to the bed they fell asleep in. */

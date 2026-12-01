@@ -3,63 +3,20 @@
     "minecraft:gameplay/natural_mob_spawns": {
       "argument": {
         "spawn_costs": {},
-        "spawns_by_category": {
-          "ambient": [
-            {
-              "type": "minecraft:bat",
-              "count": 8,
-              "weight": 10
-            }
-          ],
-          "creature": [
-            {
-              "type": "minecraft:rabbit",
-              "count": 2,
-              "weight": 4
-            },
-            {
-              "type": "minecraft:chicken",
-              "count": 2,
-              "weight": 4
-            }
-          ],
-          "monster": [
-            {
-              "type": "minecraft:zombie",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:skeleton",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:spider",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:creeper",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:enderman",
-              "count": {
-                "type": "minecraft:uniform",
-                "max_inclusive": 2,
-                "min_inclusive": 1
-              },
-              "weight": 10
-            }
-          ]
-        }
+        "spawns_by_category": {}
       },
       "modifier": "overlay"
     },
     "minecraft:visual/sky_color": "#7493c6",
-    "minecraft:visual/fog_color": "#a9b39a"
+    "minecraft:visual/fog_color": "#a9b39a",
+    "minecraft:audio/background_music": {
+      "default": {
+        "sound": "leftbehind:music.woods",
+        "min_delay": 2400,
+        "max_delay": 6000,
+        "replace_current_music": false
+      }
+    }
   },
   "carvers": [],
   "downfall": 0.8,
@@ -110,7 +67,7 @@
     [],
     [],
     [
-      "minecraft:dark_forest_vegetation",
+      "leftbehind:woods_vegetation",
       "minecraft:forest_flowers",
       "minecraft:patch_grass_forest",
       "minecraft:brown_mushroom_normal",

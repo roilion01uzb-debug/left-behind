@@ -3,6 +3,9 @@ package dev.leftbehind.registry;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.item.FadedCompassItem;
 import dev.leftbehind.item.ReturnBellItem;
+import dev.leftbehind.item.SurveyorsChalkItem;
+import dev.leftbehind.item.WovenBandageItem;
+import dev.leftbehind.block.OldMapBlock;
 import java.util.function.Function;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
@@ -14,16 +17,31 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 
 /** The mod's items: the things you find in the World That Left Behind. */
 public final class ModItems {
+    public static final ResourceKey<JukeboxSong> QUIET_LAKE_SONG = ResourceKey.create(Registries.JUKEBOX_SONG, Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "quiet_lake"));
+
     public static final Item OLD_ROSE = register("old_rose", p -> new BlockItem(ModBlocks.OLD_ROSE, p), new Item.Properties().useBlockDescriptionPrefix());
     /** Points at the next place in the dream that still holds together. In the waking world it only spins. */
     public static final Item FADED_COMPASS = register("faded_compass", FadedCompassItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
     /** Rings towards the crossing point that is awake, and calls the others to you. It can't carry anyone out. */
     public static final Item RETURN_BELL = register("return_bell", ReturnBellItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.UNCOMMON));
+
+    public static final Item AMBER_LANTERN = register("amber_lantern", p -> new BlockItem(ModBlocks.AMBER_LANTERN, p), new Item.Properties().useBlockDescriptionPrefix());
+    public static final Item OLD_MAP = register("old_map", p -> new BlockItem(ModBlocks.OLD_MAP, p), new Item.Properties().useBlockDescriptionPrefix().rarity(Rarity.UNCOMMON));
+    /** A brass gear, still oiled. Somebody kept it for a lock that rusted shut. */
+    public static final Item OLD_GEAR = register("old_gear", Item::new, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON));
+    public static final Item WOVEN_BANDAGE = register("woven_bandage", WovenBandageItem::new, new Item.Properties().stacksTo(16));
+    public static final Item SURVEYORS_CHALK = register("surveyors_chalk", SurveyorsChalkItem::new, new Item.Properties().durability(64));
+    /** A disc with nothing on it. Something in the dream might want to be remembered on it. */
+    public static final Item BLANK_MUSIC_DISC = register("blank_music_disc", Item::new, new Item.Properties().stacksTo(1));
+    /** What the blank disc kept from the Quiet Lake. */
+    public static final Item MEMORY_DISC_QUIET_LAKE = register("memory_disc_quiet_lake", Item::new, new Item.Properties().stacksTo(1)
+            .rarity(Rarity.RARE).jukeboxPlayable(QUIET_LAKE_SONG));
 
     public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "left_behind"));
 
@@ -44,6 +62,13 @@ public final class ModItems {
                     output.accept(OLD_ROSE);
                     output.accept(FADED_COMPASS);
                     output.accept(RETURN_BELL);
+                    output.accept(AMBER_LANTERN);
+                    output.accept(OLD_GEAR);
+                    output.accept(WOVEN_BANDAGE);
+                    output.accept(SURVEYORS_CHALK);
+                    output.accept(BLANK_MUSIC_DISC);
+                    output.accept(MEMORY_DISC_QUIET_LAKE);
+                    for (int v = 0; v < 6; v++) output.accept(OldMapBlock.stack(v));
                 })
                 .build());
     }

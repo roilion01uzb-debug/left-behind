@@ -37,6 +37,13 @@ public final class Score {
     public static final int HOME = 9;
     /** Waking up in the House of Four again. */
     public static final int DREAM = 10;
+    /** The regions of the World That Left Behind (these also play on their own, as each region's music). */
+    public static final int WORLD = 11;
+    /** Walking into Rana's Garden. */
+    public static final int GARDEN = 12;
+    public static final int WOODS = 13;
+    public static final int BRIDGE = 14;
+    public static final int HELL = 15;
 
     /** At least this long between two cues for the same player, so music stays a moment and not wallpaper. */
     private static final long GAP = 6000;
@@ -65,7 +72,7 @@ public final class Score {
 
     /** Cues that belong to a moment, and so may stop a song that is playing. */
     public static boolean interrupts(int cue) {
-        return cue == THEME || cue == FLASHBACK || cue == NEAR || cue >= ACT_2;
+        return cue == THEME || cue == FLASHBACK || cue == NEAR || (cue >= ACT_2 && cue <= DREAM) || cue == GARDEN;
     }
 
     /** Start a cue for one player. Players without the mod only ever hear the theme, as a record. */
@@ -73,7 +80,7 @@ public final class Score {
         LAST.put(player.getUUID(), player.level().getGameTime());
         if (ServerPlayNetworking.canSend(player, FxPayload.TYPE)) {
             Fx.screen(player, FxPayload.MUSIC, cue);
-        } else if (cue == THEME || cue >= ACT_2) {
+        } else if (cue == THEME || (cue >= ACT_2 && cue <= ACT_4)) {
             Fx.soundTo(player, ModSounds.THEME, SoundSource.RECORDS, 0.8f, 1.0f);
         }
     }

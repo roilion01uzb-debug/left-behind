@@ -183,7 +183,7 @@ public final class DreamWorld {
     // ---- the ground ------------------------------------------------------------------------------
 
     /** The land before anything was built on it. */
-    private static double rawHeight(int x, int z, Region region) {
+    static double rawHeight(int x, int z, Region region) {
         double a = N1.get(x / 96.0, z / 96.0);
         double b = N2.get(x / 34.0, z / 34.0);
         double c = N3.get(x / 12.0, z / 12.0);
@@ -219,6 +219,24 @@ public final class DreamWorld {
         if (house > 0) h = Mth.lerp(house, h, HOUSE_Y);
         double pyramid = flat(Math.max(Math.abs(x - PYRAMID_X), Math.abs(z - PYRAMID_Z)), PYRAMID_HALF + 4, PYRAMID_HALF + 12);
         if (pyramid > 0) h = Mth.lerp(pyramid, h, PYRAMID_Y);
+        // Every other place that was built on level ground.
+        for (DreamPlaces.Place p : DreamPlaces.ALL) {
+            if (Math.abs(x - p.x()) > p.pad() + 10 || Math.abs(z - p.z()) > p.pad() + 10) continue;
+            double w = DreamPlaces.padWeight(p, x, z);
+            if (w > 0) h = Mth.lerp(w, h, p.y());
+        }
+        // The Quiet Lake: a round, still basin.
+        DreamPlaces.Place lake = DreamPlaces.LAKE;
+        double dl = Math.hypot(x - lake.x(), z - lake.z());
+        if (dl < lake.radius() + 12) {
+            double shore = lake.radius() * (0.85 + 0.15 * N3.get(x / 11.0, z / 11.0));
+            if (dl < shore) h = Math.min(h, SEA - 1 - Math.min(4, (shore - dl) * 0.6));
+            else h = Mth.lerp(flat(dl - shore, 0, 10), h, SEA + 1.2);
+        }
+        // Amberwing Hollows: a bowl in the trees.
+        DreamPlaces.Place hollows = DreamPlaces.HOLLOWS;
+        double dh = Math.hypot(x - hollows.x(), z - hollows.z());
+        if (dh < hollows.radius()) h -= 5 * (1 - (dh / hollows.radius()) * (dh / hollows.radius()));
         return Mth.floor(h);
     }
 
@@ -233,6 +251,17 @@ public final class DreamWorld {
             return new int[]{top, Math.max(1, bottom)};
         }
         if (edgeDistance(x, z) < 4) return null;
+        // The islands that something was built on: always there, always the same.
+        for (DreamPlaces.Place p : DreamPlaces.ALL) {
+            if (p.island() <= 0) continue;
+            double d = Math.hypot(x - p.x(), z - p.z());
+            double r = p.island() * (0.9 + 0.12 * N5.get(x / 7.0, z / 7.0));
+            if (d < r) {
+                int top = p.top();
+                int bottom = Mth.floor(top - 3 - (r - d) * 1.7 - Math.abs(N3.get(x / 5.0, z / 5.0)) * 4);
+                return new int[]{top, bottom};
+            }
+        }
         double m = N4.get(x / 58.0, z / 58.0) + 0.38 * N5.get(x / 19.0, z / 19.0);
         if (m > 0.34) {
             double s = m - 0.34;

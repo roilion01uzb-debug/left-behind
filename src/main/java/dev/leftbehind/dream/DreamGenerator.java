@@ -185,6 +185,7 @@ public final class DreamGenerator extends ChunkGenerator {
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
         super.applyBiomeDecoration(level, chunk, structureManager);
         DreamBuild.place(level, chunk);
+        DreamSites.place(level, chunk);
     }
 
     @Override

@@ -19,6 +19,14 @@
         }
       ],
       "modifier": "append"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "sound": "leftbehind:music.bridge",
+        "min_delay": 2400,
+        "max_delay": 6000,
+        "replace_current_music": false
+      }
     }
   },
   "carvers": [],
@@ -70,7 +78,7 @@
     [],
     [],
     [
-      "minecraft:trees_plains",
+      "leftbehind:trees_plains",
       "minecraft:patch_grass_plain"
     ],
     [

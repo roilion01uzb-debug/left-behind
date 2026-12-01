@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.8.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.8.2.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.8.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.8.2.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,40 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.8.2: the forgotten world
+
+The World That Left Behind is no longer empty. Somebody lived here.
+
+- **Places to find**, each with what Steve says the first time you find it together and a journal page:
+  - Paradise: **Rana's Garden** (and what is under it), **the Empty Well**, **the Forgotten Farm**, **the Quiet Lake**.
+  - The Woods: **the Lookout**, **the Wayfarer's Shelter** (rest there; he leaves you alone while the afternoon lasts),
+    **the Silent Camp** (not theirs), **Amberwing Hollows**, and three Bramblefox dens.
+  - Hell: **the Abandoned Mine** (listen before you go down) and **the Sealed Foundation**.
+  - The Floating Remains: **the Unfinished Bridge**, **the Buried Workshop** and **the Hall of Maps**.
+  - A **Stone Circle** in three regions and a **Boundary Tower** in every corner.
+- **Eight creatures**, with their own models, animations and sounds, and all of them feel him coming before you do:
+  - **Mossback**, a mossy little deer that walks the old paths between safe places. Follow one.
+  - **Stoneback**, a cobblestone tortoise that digs up what was buried near old buildings.
+  - **Amberwing**, moths that drift towards the way out when it opens.
+  - **Bramblefox**, which steals dropped things and keeps them in its den.
+  - **Cairn**, a ruin that stands up when you disturb what it guards. Watch its arms and don't stand still.
+  - **Burrower**, which comes up from under loose ground when you make noise.
+  - **Thornboar**, which warns you once and then charges.
+  - **Hollow Owl**, which drops on you when you cross the islands in the open.
+- **When Herobrine comes**, the world notices first: the animals leave, the moths come down and go dark, the Cairn sits
+  back down, the birds stop, then the wind, and the last thing you hear is Steve breathing. Torches near him go out.
+  Amber light holds.
+- **New things**:
+  - **Amber Lantern**: a lantern with a honeycomb; it stays lit when he's near.
+  - **Old Gear**: fits a **seized lock**, and the whole door turns.
+  - **Woven Bandage**: two string and wheat; heals you, or Steve if you give it to him.
+  - **Surveyor's Chalk**: marks on the ground that point the way you were facing.
+  - **Blank Music Disc**: take it to the Quiet Lake with Steve and stand with him on the dock.
+- **Lore books** in the chests, old maps on the walls, region music for each quarter and a piece for Rana's Garden,
+  52 new voiced lines and 2 new memories.
+- **If you already crossed in 0.8.1**, the dream is regrown once with the new places in it (the old one is moved aside
+  to `dimensions/leftbehind/world_that_left_behind_before_v2` in your world folder, nothing is deleted).
 
 ### What's new in 0.8.1: the first crossing
 
@@ -117,7 +151,7 @@ answer (no internet, a wrong key, too many requests), his built-in talk answers 
    | `provider` | Key from | Cost |
    |---|---|---|
    | `gemini` | [aistudio.google.com](https://aistudio.google.com) (Google account, "Get API key") | Free tier |
-   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.1.jar` in `mods`) | Paid |
+   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.2.jar` in `mods`) | Paid |
    | `openai` | [platform.openai.com](https://platform.openai.com) (a ChatGPT Plus subscription doesn't include this) | Paid |
    | `openrouter` | [openrouter.ai](https://openrouter.ai) | Some free models |
    | `ollama` | No key: install [Ollama](https://ollama.com) and run a model on your own PC | Free |
@@ -332,7 +366,6 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The World That Left Behind grows build by build: 0.8.2 fills the four regions with their creatures and smaller places,
-0.8.3 brings the witnesses (Rana, Black Steve, Beast Boy and the Cartographer) and the Torn Canvas, 0.8.4 the aftermath
+The World That Left Behind grows build by build: 0.8.3 brings the witnesses (Rana, Black Steve, Beast Boy and the Cartographer) and the Torn Canvas, 0.8.4 the aftermath
 of coming back, and 0.9 the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
 last torn page asks: what was here before the seed?

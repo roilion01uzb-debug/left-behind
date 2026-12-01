@@ -269,6 +269,13 @@ public class OriginalSteve extends PathfinderMob {
         return followId;
     }
 
+    /** Scripted: walk to a spot and wait there for a while (the Quiet Lake). */
+    public void stayAt(BlockPos pos, int ticks) {
+        stayAt = pos;
+        stayTicks = ticks;
+        followId = null;
+    }
+
     public boolean isStaying() {
         return stayAt != null;
     }
