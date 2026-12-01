@@ -56,6 +56,24 @@ public class SteveModel extends PersonModel {
                 this.leftArm.zRot = 0.3F;
                 this.head.xRot = 0.35F;
             }
+            case OriginalSteve.STATE_SIT -> {
+                // On the ground, legs out in front, forearms on his knees, head down a little. Breathing.
+                float breath = Mth.sin(age * 0.08F) * 0.03F;
+                this.body.xRot = 0.12F + breath;
+                this.head.xRot += 0.18F;
+                this.rightArm.xRot = -0.95F + breath;
+                this.leftArm.xRot = -0.95F + breath;
+                this.rightArm.zRot = 0.12F;
+                this.leftArm.zRot = -0.12F;
+                this.rightArm.yRot = -0.18F;
+                this.leftArm.yRot = 0.18F;
+                this.rightLeg.xRot = -1.41F;
+                this.leftLeg.xRot = -1.41F;
+                this.rightLeg.yRot = 0.16F;
+                this.leftLeg.yRot = -0.16F;
+                this.rightLeg.zRot = 0.0F;
+                this.leftLeg.zRot = 0.0F;
+            }
             case OriginalSteve.STATE_RAMPAGE -> {
                 // Head on one side. Something else is holding him up.
                 this.head.zRot = 0.38F + Mth.sin(age * 5.0F) * 0.03F;

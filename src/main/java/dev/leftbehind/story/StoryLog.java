@@ -98,7 +98,13 @@ public final class StoryLog {
             Map.entry("freed_cartographer", "The maps went back in order, and the Cartographer remembered himself."),
             Map.entry("held_cartographer", "You held the Cartographer until he let him go."),
             Map.entry("killed_cartographer", "The Cartographer was killed while he had him."),
-            Map.entry("steve_gone", "Steve died in the dream and did not wake up."));
+            Map.entry("steve_gone", "Steve died in the dream and did not wake up."),
+            Map.entry("aftermath", "Steve came back from the crossing shaken, and kept to himself."),
+            Map.entry("aftermath_end", "Steve came out of the quiet after the crossing."),
+            Map.entry("lake_stayed", "Steve asked you to stay with him by the water, and you did."),
+            Map.entry("lake_left", "Steve asked you to stay with him by the water, and you left."),
+            Map.entry("promise_kept", "You were there when Steve woke up, like you promised."),
+            Map.entry("promise_broken", "You promised to be there when Steve woke up, and you weren't."));
 
     // spoken again
 

@@ -254,6 +254,26 @@ public final class LeftBehindCommand {
                                             return b.buildFuture();
                                         })
                                         .executes(ctx -> witness(ctx.getSource(), StringArgumentType.getString(ctx, "who"), StringArgumentType.getString(ctx, "what"))))))
+                .then(Commands.literal("aftermath")
+                        .executes(ctx -> aftermath(ctx.getSource(), "status", null, null))
+                        .then(Commands.literal("status").executes(ctx -> aftermath(ctx.getSource(), "status", null, null)))
+                        .then(Commands.literal("end").executes(ctx -> aftermath(ctx.getSource(), "end", null, null)))
+                        .then(Commands.literal("ready").executes(ctx -> aftermath(ctx.getSource(), "ready", null, null)))
+                        .then(Commands.literal("progress").then(Commands.argument("percent", IntegerArgumentType.integer(0, 99))
+                                .executes(ctx -> aftermath(ctx.getSource(), "progress", String.valueOf(IntegerArgumentType.getInteger(ctx, "percent")), null))))
+                        .then(Commands.literal("start").then(Commands.argument("severity", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (String w : dev.leftbehind.dream.Aftermath.SEVERITY) b.suggest(w);
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> aftermath(ctx.getSource(), "start", StringArgumentType.getString(ctx, "severity"), null))
+                                .then(Commands.argument("who", StringArgumentType.word())
+                                        .suggests((ctx, b) -> {
+                                            for (dev.leftbehind.dream.Witnesses.Who w : dev.leftbehind.dream.Witnesses.Who.values()) b.suggest(w.id);
+                                            return b.buildFuture();
+                                        })
+                                        .executes(ctx -> aftermath(ctx.getSource(), "start", StringArgumentType.getString(ctx, "severity"),
+                                                StringArgumentType.getString(ctx, "who")))))))
                 .then(Commands.literal("hallucinate")
                         .then(Commands.literal("see").executes(ctx -> hallucinate(ctx.getSource(), true)))
                         .then(Commands.literal("hear").executes(ctx -> hallucinate(ctx.getSource(), false))))
@@ -618,6 +638,34 @@ public final class LeftBehindCommand {
         OriginalSteve steve = StoryDirector.findSteve(source.getServer().overworld());
         if (steve != null) steve.orderNothing();
         source.sendSuccess(() -> Component.literal("Steve has forgotten everything. The story starts again."), true);
+        return 1;
+    }
+
+    /** /leftbehind aftermath: start one by hand (severity, and whose possession it was about), check it, skip ahead, end it. */
+    private static int aftermath(CommandSourceStack src, String what, @org.jspecify.annotations.Nullable String arg, @org.jspecify.annotations.Nullable String who) {
+        net.minecraft.server.MinecraftServer server = src.getServer();
+        switch (what) {
+            case "start" -> {
+                int severity = java.util.Arrays.asList(dev.leftbehind.dream.Aftermath.SEVERITY).indexOf(arg);
+                if (severity < 0) {
+                    src.sendFailure(Component.literal("mild, severe or critical"));
+                    return 0;
+                }
+                dev.leftbehind.dream.Witnesses.Who w = who == null ? null : dev.leftbehind.dream.Witnesses.Who.byId(who);
+                dev.leftbehind.dream.Aftermath.force(server, severity, w, dev.leftbehind.dream.LoreLedger.FREED);
+            }
+            case "end" -> {
+                if (!dev.leftbehind.dream.Aftermath.forceEnd(server)) {
+                    src.sendFailure(Component.literal("There is no aftermath right now."));
+                    return 0;
+                }
+            }
+            case "ready" -> dev.leftbehind.dream.Aftermath.forceReady();
+            case "progress" -> dev.leftbehind.dream.Aftermath.forceProgress(server, Integer.parseInt(arg) / 100.0);
+            default -> { }
+        }
+        String status = dev.leftbehind.dream.Aftermath.describe(server);
+        src.sendSuccess(() -> Component.literal(status), false);
         return 1;
     }
 }

@@ -38,7 +38,10 @@ public final class Observation {
 
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
-            if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) onBreak(server, serverPlayer, state);
+            if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
+                onBreak(server, serverPlayer, state);
+                dev.leftbehind.dream.Aftermath.broke(server, serverPlayer, pos, state);
+            }
         });
 
         // Only watches. It must return null: any result here, even PASS, replaces the item's own use,
@@ -235,6 +238,7 @@ public final class Observation {
     /** Where you put it says how you move: a block under yourself mid-jump, a block at the edge while crouching. */
     private static void onPlaceAt(ServerLevel level, ServerPlayer player, Block block, BlockPos pos) {
         Haunt.placed(player, pos);
+        dev.leftbehind.dream.Aftermath.placed(level, player, pos);
         OriginalSteve steve = watching(level, player);
         if (steve == null) return;
         SteveMemory memory = SteveMemory.get(level.getServer());

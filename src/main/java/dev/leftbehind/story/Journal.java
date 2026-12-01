@@ -378,6 +378,23 @@ public final class Journal {
         add("note_failed", Section.NOTE, "He Didn't Wake Up Right",
                 "Steve died in the dream. We woke up anyway, but he woke up wrong: slower, quieter, missing something he couldn't name.\n\n"
                 + "Every time it happens, the other one gets stronger. I don't think we get to do that many times.");
+        add("note_aftermath", Section.NOTE, "After the Crossing",
+                "He comes back, but not all of him does. For a while after every crossing he sits somewhere quiet, by water or a "
+                + "fire if he can find one, and doesn't want to be asked anything. Then he keeps checking we're still around. Then, "
+                + "slowly, he can talk about it.\n\n"
+                + "What helps: sitting near him without saying anything, fixing his house, one of her roses, sharing a meal, telling "
+                + "him it's okay once he's ready to hear it. What doesn't: making him talk, breaking his things, asking him to sleep "
+                + "again straight away.");
+        add("note_promise_kept", Section.NOTE, "Still Here",
+                "Before we slept he asked if I'd still be here. I was, when he woke up. He said he won't forget it. "
+                + "I don't think he forgets that kind of thing.");
+        add("note_promise_broken", Section.NOTE, "You Said",
+                "He asked if I'd still be here, and I said yes, and I wasn't. He didn't shout. He just said it back to me.");
+        add("note_lake_stayed", Section.NOTE, "By the Water",
+                "I found him sitting by the water. He told me about the part where it stopped being them. Then he asked me to stay a "
+                + "little longer, and I did. Neither of us said anything for a long time. It was all right.");
+        add("note_lake_left", Section.NOTE, "A Little Longer",
+                "He asked me to stay a little longer by the water. I didn't. He said okay, the way people say okay.");
         add("note_gone", Section.NOTE, "Some Places Keep What They Take",
                 "Steve died in the World That Left Behind, and this time he didn't wake up.\n\n"
                 + "His bed is still made. I keep expecting him to be standing behind me.");
@@ -425,6 +442,11 @@ public final class Journal {
         body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
         body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
         body.add(Component.literal(" "));
+        // Once crossings are possible, what to have ready for the next one.
+        if (memory.act() >= 2 || memory.flag("crossed")) {
+            body.addAll(dev.leftbehind.dream.Preparation.lines(player));
+            body.add(Component.literal(" "));
+        }
         // His own road through the game, so you can see him getting somewhere.
         dev.leftbehind.entity.OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
         if (steve != null) {

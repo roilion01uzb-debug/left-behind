@@ -107,7 +107,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.8.1: the first crossing into the World That Left Behind.
               "dream/Crossing.java",
               # 0.8.2: the places of the dream, the Stoneback, and the Quiet Lake.
-              "dream/DreamPlaces.java", "entity/dream/Stoneback.java", "dream/QuietLake.java"]
+              "dream/DreamPlaces.java", "entity/dream/Stoneback.java", "dream/QuietLake.java",
+              # 0.8.4: the days after a crossing, and "You came back".
+              "dream/Aftermath.java"]
 NOT_LINES = {
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",
@@ -139,7 +141,8 @@ HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stal
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
 FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "talk/Mind.java": "work",
                 "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work",
-                "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work"}
+                "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work",
+                "dream/Aftermath.java": "aftermath"}
 
 
 # 0.8.3: the witnesses. Every line in Testimony.java is line(Voice.X, "..."), said in X's own voice.
@@ -188,7 +191,7 @@ CONTEXT_MOOD = {
     "likes": "warm", "game": "warm", "build": "warm", "give": "warm", "feel_happy": "warm",
     "insult": "cold", "shut_up": "cold", "go_away": "cold",
     "him": "scared", "are_you_herobrine": "scared", "scared": "scared", "q_him": "scared",
-    "scene": "hushed", "who_with": "hushed",
+    "scene": "hushed", "who_with": "hushed", "aftermath": "sad",
     "lonely": "sad", "what_happened": "sad", "remember": "sad", "death": "sad", "i_died": "sad", "the_others": "sad",
     "feel_sad": "sad", "topic_past": "sad", "topic_others": "sad", "q_alone": "sad", "s_first_night": "sad",
 }

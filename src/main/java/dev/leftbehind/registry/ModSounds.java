@@ -146,7 +146,7 @@ public final class ModSounds {
             register("music.fire"), register("music.flashback"), register("music.near"), register("music.act_2"),
             register("music.act_3"), register("music.act_4"), register("music.home"), register("music.dream"),
             register("music.world"), register("music.garden"), register("music.woods"), register("music.bridge"), register("music.hell"),
-            register("music.possession"), register("music.rose"));
+            register("music.possession"), register("music.rose"), register("music.after"));
 
     private ModSounds() {}
 
