@@ -2,7 +2,7 @@
 """0.8.2 sounds: the eight creatures, the regions' ambience, Steve breathing, the new items, five region pieces and
 the Quiet Lake disc. Synthesised here like the rest (no samples); the disc also uses Steve's recorded lines.
 
-Usage: python3 tools/make_sounds_082.py [disc]
+Usage: python3 tools/make_sounds_082.py [music | disc]
 """
 import json
 import os
@@ -42,6 +42,15 @@ def voice(seconds, f0s, formants, rng, rough=0.0, breath=0.15, vibrato=0.0):
         out += bp(src, f * 0.82, f * 1.18) * g
     out += breath * bp(rng.standard_normal(n), 400, 5000)
     return out * env(n, 0.03, min(0.25, seconds * 0.4))
+
+
+def mix(*parts):
+    """Adds sounds of slightly different lengths (rounding), padding the short ones with silence."""
+    n = max(len(x) for x in parts)
+    out = np.zeros(n)
+    for x in parts:
+        out[: len(x)] += x
+    return out
 
 
 def click(rng, lo=1500, hi=7000, length=0.012, decay=350):
@@ -386,7 +395,7 @@ def music_world(seed):
     bass = [-21, -21, -16, -16, -26, -26, -21, -21, -18, -18, -16, -16, -21, -21]
     box = music_box(seed, melody, bass, 62, wow=12, flutter=1.2, harmony=-5, lowpass=7200, hiss=0.003, crackles=1, gain=0.7,
                     bass_gain=0.4, space=4.0)
-    return fade(box + pad(len(box) / SR, [65.4, 98.0, 130.8], rng, 0.12), 0.05, 4.0)
+    return fade(mix(box, pad(len(box) / SR, [65.4, 98.0, 130.8], rng, 0.12)), 0.05, 4.0)
 
 
 def music_garden(seed):
@@ -399,7 +408,7 @@ def music_garden(seed):
     bass = [-21, -14, -16, -16, -23, -18, -21, -21, -21, -14, -16, -16, -23, -21]
     box = music_box(seed, melody, bass, 84, bar=3, wow=8, flutter=1.0, harmony=-3, double=12, lowpass=8000, hiss=0.003, crackles=1,
                     gain=0.72, bass_gain=0.38, space=3.0)
-    return fade(box + pad(len(box) / SR, [130.8, 196.0], rng, 0.08), 0.05, 3.5)
+    return fade(mix(box, pad(len(box) / SR, [130.8, 196.0], rng, 0.08)), 0.05, 3.5)
 
 
 def music_woods(seed):
@@ -411,8 +420,8 @@ def music_woods(seed):
     box = music_box(seed, melody, bass, 48, wow=34, flutter=3.0, drop_every=7, lowpass=4200, hiss=0.007, crackles=4, gain=0.75,
                     bass_gain=0.45, space=5.5)
     n = len(box) / SR
-    wind = bp(noise(n, rng), 300, 900) * (0.4 + 0.6 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.07 * t(n)))) * 0.05
-    return fade(box + pad(n, [55.0, 82.4], rng, 0.18) + wind, 0.5, 4.0)
+    wind = bp(noise(n, rng), 300, 900) * (0.4 + 0.6 * (0.5 + 0.5 * np.sin(2 * np.pi * 0.07 * np.arange(int(SR * n)) / SR))) * 0.05
+    return fade(mix(box, pad(n, [55.0, 82.4], rng, 0.18), wind), 0.5, 4.0)
 
 
 def music_bridge(seed):
@@ -423,7 +432,7 @@ def music_bridge(seed):
     bass = [-9, None, -14, None, -16, None, -9, None, -11, None, -9]
     box = music_box(seed, melody, bass, 56, wow=22, flutter=2.0, harmony=-12, lowpass=7000, hiss=0.004, crackles=2, gain=0.62,
                     bass_gain=0.3, space=7.0)
-    return fade(box + pad(len(box) / SR, [130.8, 196.0, 261.6], rng, 0.1), 0.3, 5.0)
+    return fade(mix(box, pad(len(box) / SR, [130.8, 196.0, 261.6], rng, 0.1)), 0.3, 5.0)
 
 
 def music_hell(seed):
@@ -435,7 +444,7 @@ def music_hell(seed):
     box = music_box(seed, melody, bass, 44, wow=40, flutter=4.0, harmony=-6, drift=2.5, lowpass=3600, hiss=0.01, crackles=9,
                     gain=0.8, bass_gain=0.5, space=4.5)
     n = len(box) / SR
-    return fade(box + pad(n, [43.65, 61.7], rng, 0.22) + rumble(n, rng, 80) * 0.05, 0.5, 4.0)
+    return fade(mix(box, pad(n, [43.65, 61.7], rng, 0.22), rumble(n, rng, 80) * 0.05), 0.5, 4.0)
 
 
 # ------------------------------------------------------------------ the Quiet Lake disc
@@ -459,7 +468,7 @@ def quiet_lake_disc(seed):
     total = 96.0
     out = np.zeros(int(SR * total))
     place(out, box[: len(out)], 0.0, 1.0)
-    out += lake_water(total, rng)
+    out = mix(out, lake_water(total, rng))[: len(out)]
     for i in range(6):
         place(out, birds(np.random.default_rng(seed + 10 + i)) * 0.25, 8 + i * 14.0)
     # Steve's lines, if they have been recorded (tools/make_voice.py).
@@ -487,6 +496,9 @@ def quiet_lake_disc(seed):
 
 
 def main(args):
+    if args == ["music"]:
+        music()
+        return
     if args == ["disc"]:
         save("records/quiet_lake", quiet_lake_disc(8201), quality=4, peak=0.75)
         return
@@ -553,6 +565,10 @@ def main(args):
     save("item/gear_fit", gear_fit(np.random.default_rng(895)), peak=0.8)
     save("item/bandage", bandage(np.random.default_rng(896)), peak=0.6)
     save("item/disc_listens", disc_listens(np.random.default_rng(897)), peak=0.7)
+    music()
+
+
+def music():
     save("music/world", music_world(8211), quality=4, peak=0.7)
     save("music/garden", music_garden(8221), quality=4, peak=0.7)
     save("music/woods", music_woods(8231), quality=4, peak=0.7)
