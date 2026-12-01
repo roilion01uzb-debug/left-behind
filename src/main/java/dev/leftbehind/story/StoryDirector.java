@@ -547,6 +547,21 @@ public final class StoryDirector {
         return herobrine;
     }
 
+    /** He stands at one spot (where the quiet came from) and watches a player. */
+    public static @Nullable Herobrine spawnHerobrineWatchingAt(ServerLevel level, ServerPlayer player, BlockPos at) {
+        if (activeHerobrine != null && !activeHerobrine.isRemoved()) activeHerobrine.discard();
+        Herobrine herobrine = ModEntities.HEROBRINE.create(level, EntitySpawnReason.EVENT);
+        if (herobrine == null) return null;
+        BlockPos ground = surfaceNear(level, at, 0, 4);
+        if (ground == null) return spawnHerobrineWatching(level, player);
+        herobrine.snapTo(ground.getX() + 0.5, ground.getY(), ground.getZ() + 0.5, 0, 0);
+        herobrine.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+        level.addFreshEntity(herobrine);
+        adopt(herobrine);
+        herobrine.watchPlayer(player, 700 + level.getRandom().nextInt(500), true);
+        return herobrine;
+    }
+
     /** Testing: he appears close by and comes straight for the player. */
     public static @Nullable Herobrine spawnHunt(ServerLevel level, ServerPlayer player) {
         Herobrine herobrine = placeHerobrine(level, player, 14, 20);

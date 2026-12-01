@@ -69,7 +69,8 @@ public final class Expedition extends SavedData {
             Codec.STRING.optionalFieldOf("awake").forGetter(e -> Optional.ofNullable(e.awake)),
             Codec.STRING.listOf().optionalFieldOf("found", List.of()).forGetter(e -> List.copyOf(e.found)),
             GlobalPos.CODEC.optionalFieldOf("steve_home").forGetter(e -> Optional.ofNullable(e.steveHome)),
-            Codec.BOOL.optionalFieldOf("steve_out", false).forGetter(e -> e.steveOut)
+            Codec.BOOL.optionalFieldOf("steve_out", false).forGetter(e -> e.steveOut),
+            Codec.INT.optionalFieldOf("dream_version", 0).forGetter(e -> e.dreamVersion)
     ).apply(i, Expedition::new));
 
     public static final SavedDataType<Expedition> TYPE = new SavedDataType<>(
@@ -89,13 +90,15 @@ public final class Expedition extends SavedData {
     public @Nullable GlobalPos steveHome;
     /** Steve has woken up (or been pulled out) during this expedition. */
     public boolean steveOut;
+    /** Which version of the dream's buildings this world's dream has (see DreamBuild.VERSION). */
+    public int dreamVersion;
 
     public Expedition() {
-        this(0, 0, false, NONE, 0L, List.of(), Optional.empty(), List.of(), Optional.empty(), false);
+        this(0, 0, false, NONE, 0L, List.of(), Optional.empty(), List.of(), Optional.empty(), false, 0);
     }
 
     private Expedition(int crossings, int failed, boolean active, int phase, long phaseStart, List<Member> members,
-                       Optional<String> awake, List<String> found, Optional<GlobalPos> steveHome, boolean steveOut) {
+                       Optional<String> awake, List<String> found, Optional<GlobalPos> steveHome, boolean steveOut, int dreamVersion) {
         this.crossings = crossings;
         this.failed = failed;
         this.active = active;
@@ -106,6 +109,7 @@ public final class Expedition extends SavedData {
         this.found = new LinkedHashSet<>(found);
         this.steveHome = steveHome.orElse(null);
         this.steveOut = steveOut;
+        this.dreamVersion = dreamVersion;
     }
 
     public static Expedition get(MinecraftServer server) {

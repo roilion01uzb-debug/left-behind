@@ -69,10 +69,60 @@ public final class ModSounds {
     /** Waking up: a breath in, sheets, a bed creaking. */
     public static final Holder<SoundEvent> WAKE = register("dream.wake");
 
+    // 0.8.2: the creatures of the World That Left Behind, and the sound of each region.
+    public static final Holder<SoundEvent> MOSSBACK_AMBIENT = register("entity.mossback.ambient");
+    public static final Holder<SoundEvent> MOSSBACK_HURT = register("entity.mossback.hurt");
+    public static final Holder<SoundEvent> MOSSBACK_DEATH = register("entity.mossback.death");
+    public static final Holder<SoundEvent> STONEBACK_AMBIENT = register("entity.stoneback.ambient");
+    public static final Holder<SoundEvent> STONEBACK_HURT = register("entity.stoneback.hurt");
+    public static final Holder<SoundEvent> STONEBACK_DEATH = register("entity.stoneback.death");
+    public static final Holder<SoundEvent> STONEBACK_HIDE = register("entity.stoneback.hide");
+    public static final Holder<SoundEvent> STONEBACK_DIG = register("entity.stoneback.dig");
+    public static final Holder<SoundEvent> AMBERWING_FLUTTER = register("entity.amberwing.flutter");
+    public static final Holder<SoundEvent> AMBERWING_HURT = register("entity.amberwing.hurt");
+    public static final Holder<SoundEvent> BRAMBLEFOX_AMBIENT = register("entity.bramblefox.ambient");
+    public static final Holder<SoundEvent> BRAMBLEFOX_HURT = register("entity.bramblefox.hurt");
+    public static final Holder<SoundEvent> BRAMBLEFOX_DEATH = register("entity.bramblefox.death");
+    public static final Holder<SoundEvent> CAIRN_AMBIENT = register("entity.cairn.ambient");
+    public static final Holder<SoundEvent> CAIRN_WAKE = register("entity.cairn.wake");
+    public static final Holder<SoundEvent> CAIRN_WINDUP = register("entity.cairn.windup");
+    public static final Holder<SoundEvent> CAIRN_SLAM = register("entity.cairn.slam");
+    public static final Holder<SoundEvent> CAIRN_STEP = register("entity.cairn.step");
+    public static final Holder<SoundEvent> CAIRN_HURT = register("entity.cairn.hurt");
+    public static final Holder<SoundEvent> CAIRN_DEATH = register("entity.cairn.death");
+    public static final Holder<SoundEvent> BURROWER_AMBIENT = register("entity.burrower.ambient");
+    public static final Holder<SoundEvent> BURROWER_DIG = register("entity.burrower.dig");
+    public static final Holder<SoundEvent> BURROWER_EMERGE = register("entity.burrower.emerge");
+    public static final Holder<SoundEvent> BURROWER_HURT = register("entity.burrower.hurt");
+    public static final Holder<SoundEvent> BURROWER_DEATH = register("entity.burrower.death");
+    public static final Holder<SoundEvent> THORNBOAR_AMBIENT = register("entity.thornboar.ambient");
+    public static final Holder<SoundEvent> THORNBOAR_SNORT = register("entity.thornboar.snort");
+    public static final Holder<SoundEvent> THORNBOAR_CHARGE = register("entity.thornboar.charge");
+    public static final Holder<SoundEvent> THORNBOAR_HURT = register("entity.thornboar.hurt");
+    public static final Holder<SoundEvent> THORNBOAR_DEATH = register("entity.thornboar.death");
+    public static final Holder<SoundEvent> OWL_HOOT = register("entity.hollow_owl.hoot");
+    public static final Holder<SoundEvent> OWL_SCREECH = register("entity.hollow_owl.screech");
+    public static final Holder<SoundEvent> OWL_HURT = register("entity.hollow_owl.hurt");
+    public static final Holder<SoundEvent> OWL_DEATH = register("entity.hollow_owl.death");
+    public static final Holder<SoundEvent> DREAM_BIRDS = register("dream.birds");
+    public static final Holder<SoundEvent> DREAM_CRICKETS = register("dream.crickets");
+    public static final Holder<SoundEvent> DREAM_LEAVES = register("dream.leaves");
+    public static final Holder<SoundEvent> DREAM_EMBERS = register("dream.embers");
+    public static final Holder<SoundEvent> DREAM_VOID_WIND = register("dream.void_wind");
+    /** All that is left to hear when he is close: Steve breathing. */
+    public static final Holder<SoundEvent> STEVE_BREATHING = register("dream.steve_breathing");
+    public static final Holder<SoundEvent> CHALK = register("item.chalk");
+    public static final Holder<SoundEvent> GEAR_FIT = register("item.gear_fit");
+    public static final Holder<SoundEvent> BANDAGE = register("item.bandage");
+    public static final Holder<SoundEvent> DISC_LISTENS = register("item.disc_listens");
+    /** "The Quiet Lake", recorded on a blank disc: the lake and Steve's memory. */
+    public static final Holder<SoundEvent> DISC_QUIET_LAKE = register("music_disc.quiet_lake");
+
     /** The music cues, in the order of the cue numbers in {@link dev.leftbehind.story.Score}. */
     public static final List<Holder<SoundEvent>> MUSIC = List.of(THEME, register("music.night"), register("music.underground"),
             register("music.fire"), register("music.flashback"), register("music.near"), register("music.act_2"),
-            register("music.act_3"), register("music.act_4"), register("music.home"), register("music.dream"));
+            register("music.act_3"), register("music.act_4"), register("music.home"), register("music.dream"),
+            register("music.world"), register("music.garden"), register("music.woods"), register("music.bridge"), register("music.hell"));
 
     private ModSounds() {}
 
