@@ -36,8 +36,8 @@
     "minecraft:visual/ambient_light_color": "#0a0a0a",
     "minecraft:visual/cloud_color": "#ccf4ece0",
     "minecraft:visual/fog_color": "#d9cdb8",
-    "minecraft:visual/fog_start_distance": 24.0,
-    "minecraft:visual/fog_end_distance": 176.0,
+    "minecraft:visual/fog_start_distance": 40.0,
+    "minecraft:visual/fog_end_distance": 208.0,
     "minecraft:visual/sky_color": "#93b2e6"
   },
   "coordinate_scale": 1.0,

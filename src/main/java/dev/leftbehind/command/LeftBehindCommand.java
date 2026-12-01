@@ -367,6 +367,7 @@ public final class LeftBehindCommand {
         OriginalSteve existing = StoryDirector.findSteve(level);
         if (existing != null) existing.discard();
         m.steveDead = false;
+        m.clearFlag("steve_gone");
         m.setMood(Mood.NORMAL);
         m.setDirty();
         ServerPlayer player = playerFor(source);

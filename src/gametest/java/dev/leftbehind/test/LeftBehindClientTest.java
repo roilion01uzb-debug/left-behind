@@ -321,6 +321,15 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     private static final String DREAM = "leftbehind:world_that_left_behind";
 
+    /** Puts the real Steve (not an old copy) somewhere in the dream. */
+    private static void steveTo(TestServerContext server, double x, double y, double z) {
+        server.runOnServer(s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            if (steve == null) log("no Steve in the dream to move");
+            else steve.teleportTo(x + 0.5, y, z + 0.5);
+        });
+    }
+
     private static String crossing(net.minecraft.server.MinecraftServer s) {
         return dev.leftbehind.dream.Crossing.status(s);
     }
@@ -345,12 +354,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("leftbehind act 2");
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 70");
+        server.runCommand("leftbehind trust @p 70");
         server.runCommand("leftbehind sanity 80");
         server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setFlag("relic_seen"));
         server.runCommand("time set 18000");
         context.waitTicks(20);
         // A small room with two beds and a roof.
+        BlockPos origin = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition());
         server.runCommand("execute at @p run fill ~-5 ~-1 ~-5 ~5 ~4 ~5 minecraft:spruce_planks hollow");
         server.runCommand("execute at @p run fill ~-4 ~3 ~-4 ~4 ~3 ~4 minecraft:air");
         server.runCommand("execute at @p run setblock ~-2 ~ ~2 minecraft:red_bed[facing=south,part=foot]");
@@ -370,7 +380,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (!willing) throw new AssertionError("Steve didn't agree to sleep: " + server.computeOnServer(LeftBehindClientTest::crossing));
 
         // Lie down. He takes the other bed and talks.
-        BlockPos bed = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition().offset(-2, 0, 3));
+        BlockPos bed = origin.offset(-2, 0, 3);
+        server.runCommand("tp @p " + (origin.getX() - 1) + " " + origin.getY() + " " + (origin.getZ() + 1) + " 0 20");
+        context.waitTicks(5);
         server.runOnServer(s -> {
             var p = s.getPlayerList().getPlayers().getFirst();
             var state = p.level().getBlockState(bed);
@@ -398,7 +410,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.takeScreenshot("42_house_of_four");
         boolean home = waitFor(context, server, 700, s -> dev.leftbehind.dream.Expedition.get(s).found.contains("house"));
         log("this is home: {} ({})", home, server.computeOnServer(LeftBehindClientTest::crossing));
-        server.runCommand("execute in " + DREAM + " at " + STEVE + " run tp @p ^ ^ ^3 facing entity " + STEVE + " eyes");
+        server.runOnServer(s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            var p = s.getPlayerList().getPlayers().getFirst();
+            if (steve != null) p.teleportTo(steve.getX(), steve.getY(), steve.getZ() - 4);
+        });
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 5");
         context.waitTicks(150);
         context.takeScreenshot("43_this_is_home");
         waitFor(context, server, 400, s -> dev.leftbehind.dream.Expedition.get(s).phase == dev.leftbehind.dream.Expedition.EXPLORING);
@@ -421,7 +438,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
         // The end of the afternoon: a breach wakes up. The compass points at it, the bell rings towards it.
         server.runCommand("execute in " + DREAM + " run tp @p 40 " + (hy + 3) + " 36 180 0");
-        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " 41 " + (hy + 3) + " 37");
+        steveTo(server, 41, hy + 3, 37);
         context.waitTicks(20);
         server.runCommand("item replace entity @p weapon.mainhand with leftbehind:faded_compass");
         server.runCommand("item replace entity @p weapon.offhand with leftbehind:return_bell");
@@ -441,17 +458,17 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         int sx = eastWest ? gx : gx + 6;
         int sz = eastWest ? gz + 6 : gz;
         server.runCommand("execute in " + DREAM + " run tp @p " + sx + " " + gate.getY() + " " + sz + " facing " + gx + " " + (gate.getY() + 1) + " " + gz);
-        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (sx + 1) + " " + gate.getY() + " " + (sz + 1));
+        steveTo(server, sx + 1, gate.getY(), sz + 1);
         context.waitTicks(60);
         context.takeScreenshot("54_the_way_out");
         // Through it, alone first (it won't let you), then with him.
-        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (eastWest ? gx : gx + 30) + " " + gate.getY() + " " + (eastWest ? gz + 30 : gz));
+        steveTo(server, eastWest ? gx : gx + 30, gate.getY() + 2, eastWest ? gz + 30 : gz);
         server.runCommand("execute in " + DREAM + " run tp @p " + gx + " " + gate.getY() + " " + gz);
         context.waitTicks(30);
         boolean stillIn = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.is(s.getPlayerList().getPlayers().getFirst().level()));
         context.takeScreenshot("55_not_without_him");
         if (!stillIn) throw new AssertionError("The breach let the player through without Steve");
-        server.runCommand("execute in " + DREAM + " run tp " + STEVE + " " + (gx + 1) + " " + gate.getY() + " " + (gz + 1));
+        steveTo(server, gx + 1, gate.getY(), gz + 1);
         boolean back = waitFor(context, server, 100, s -> !dev.leftbehind.dream.Expedition.get(s).active);
         context.waitTicks(80);
         context.takeScreenshot("56_woke_up");

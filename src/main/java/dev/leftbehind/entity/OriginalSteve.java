@@ -282,14 +282,18 @@ public class OriginalSteve extends PathfinderMob {
 
     @Override
     public void tick() {
+        // There is only one Original Steve. An older copy that wakes up in an unloaded chunk fades away, before
+        // anything can happen to it (it must not burn or drown and count as him).
+        if (level() instanceof ServerLevel) {
+            SteveMemory early = memory();
+            if (early != null && early.steveId != null && !early.steveId.equals(getUUID())) {
+                discard();
+                return;
+            }
+        }
         super.tick();
         if (!(level() instanceof ServerLevel level)) return;
         SteveMemory memory = memory();
-        // There is only one Original Steve. An older copy that wakes up in an unloaded chunk fades away.
-        if (memory != null && memory.steveId != null && !memory.steveId.equals(getUUID())) {
-            discard();
-            return;
-        }
         if (imitateCooldown > 0) imitateCooldown--;
         if (provokeCooldown > 0) provokeCooldown--;
         if (idleLineCooldown > 0) idleLineCooldown--;

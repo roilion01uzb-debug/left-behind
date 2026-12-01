@@ -332,5 +332,7 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The plan, in order: more of the story (memories as flashbacks and more old places, like the Removed Village), then the
-endings, with Alex. Then 1.0. And the question the last torn page asks: what was here before the seed?
+The World That Left Behind grows build by build: 0.8.2 fills the four regions with their creatures and smaller places,
+0.8.3 brings the witnesses (Rana, Black Steve, Beast Boy and the Cartographer) and the Torn Canvas, 0.8.4 the aftermath
+of coming back, and 0.9 the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
+last torn page asks: what was here before the seed?

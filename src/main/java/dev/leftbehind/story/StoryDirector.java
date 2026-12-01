@@ -89,7 +89,7 @@ public final class StoryDirector {
         if (dev.leftbehind.dream.Crossing.steveAway(server)) return;
 
         OriginalSteve steve = findSteve(level);
-        if (steve == null && memory.steveDead && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
+        if (steve == null && memory.steveDead && !memory.flag("steve_gone") && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
             memory.steveDead = false;
             memory.sanity = Math.max(memory.sanity, 40f);
             memory.setFlag("came_back");

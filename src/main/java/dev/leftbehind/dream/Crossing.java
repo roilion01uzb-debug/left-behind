@@ -101,6 +101,8 @@ public final class Crossing {
     private static final Set<UUID> JUST_DROPPED = new HashSet<>();
     private static final Map<UUID, DreamWorld.Region> REGION = new HashMap<>();
     private static final Map<UUID, Long> GAP_WARNED = new HashMap<>();
+    /** Steve died in there this tick: 1 the crossing fails, 2 he is gone. Handled on the next tick, not in the middle of a hit. */
+    private static int steveDied;
 
     private Crossing() {}
 
@@ -127,6 +129,7 @@ public final class Crossing {
         steveMissingSince = 0;
         homeSaidAt = 0;
         afterLine = null;
+        steveDied = 0;
         SEND_HOME.clear();
         JUST_DROPPED.clear();
         REGION.clear();
@@ -173,6 +176,7 @@ public final class Crossing {
         }
         String no = refusal(player, steve, memory);
         if (no != null) {
+            LeftBehind.LOGGER.info("Asked to sleep; Steve says no: {}", no);
             SteveVoice.steve(steve, no);
             memory.setFlag("asked_to_sleep");
             return;
@@ -250,6 +254,14 @@ public final class Crossing {
         }
         if (step != Step.NONE) beforeTick(server, now);
         Expedition ex = Expedition.get(server);
+        if (steveDied != 0) {
+            boolean gone = steveDied == 2;
+            steveDied = 0;
+            if (ex.active && !ex.steveOut) {
+                ServerLevel dream = DreamWorld.level(server);
+                failed(server, ex, dream == null || gone ? null : StoryDirector.findSteve(dream), gone);
+            }
+        }
         if (ex.active) dreamTick(server, ex, now);
     }
 
@@ -482,7 +494,11 @@ public final class Crossing {
                 ServerPlayer p = inside.getFirst();
                 steve = StoryDirector.spawnSteveAt(dream, memory, p.blockPosition(), 3, 8);
                 steveMissingSince = 0;
-                if (steve != null) LeftBehind.LOGGER.info("Steve found the others in the dream again.");
+                if (steve != null) {
+                    placeNear(dream, steve, p.blockPosition(), 3, 8);
+                    if (ex.phase != Expedition.ARRIVING) steve.orderFollow(p);
+                    LeftBehind.LOGGER.info("Steve found the others in the dream again.");
+                }
             }
         } else {
             steveMissingSince = 0;
@@ -535,7 +551,32 @@ public final class Crossing {
                 }
             }
         }
+        // Off the edge of an island, or anywhere into nothing: the dream doesn't let him go that way. It catches him.
+        if (steve != null && steve.getY() < 12 && !steve.isInWater() && !steve.isInLava()) {
+            ServerPlayer p = inside.getFirst();
+            for (ServerPlayer other : inside) if (other.distanceToSqr(steve) < p.distanceToSqr(steve)) p = other;
+            if (placeNear(dream, steve, p.blockPosition(), 2, 6)) {
+                steve.resetFallDistance();
+                steve.setDeltaMovement(Vec3.ZERO);
+                if (memory.cooldown("dream_caught", now, 2400)) {
+                    SteveVoice.steve(steve, steve.getRandom(), "I fell. And then I was here. ...it caught me. It doesn't usually.",
+                            "I keep falling in here. It keeps putting me back.");
+                }
+            }
+        }
         if (now % 20 == 0) second(server, ex, dream, steve, inside, memory, now);
+    }
+
+    /** Somewhere to stand near a point in the dream, never on top of the walls. */
+    private static boolean placeNear(ServerLevel dream, Entity entity, BlockPos center, int min, int max) {
+        for (int i = 0; i < 6; i++) {
+            BlockPos at = StoryDirector.surfaceNear(dream, center, min, max + i * 2);
+            if (at == null || DreamWorld.wallDistance(at.getX(), at.getZ()) <= 1 || at.getY() > DreamWorld.WALL_TOP - 30) continue;
+            entity.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+            if (entity instanceof OriginalSteve s) s.getNavigation().stop();
+            return true;
+        }
+        return false;
     }
 
     private static List<ServerPlayer> inside(MinecraftServer server, Expedition ex) {
@@ -675,8 +716,8 @@ public final class Crossing {
                     closest = p;
                 }
             }
-            if (closest != null && nearest > 72 * 72 && !steve.inEpisode() && ex.phase != Expedition.ARRIVING) {
-                StoryDirector.moveNear(dream, steve, closest.blockPosition(), 4, 10);
+            if (closest != null && nearest > 48 * 48 && !steve.inEpisode() && ex.phase != Expedition.ARRIVING) {
+                placeNear(dream, steve, closest.blockPosition(), 4, 10);
             }
         }
         for (ServerPlayer p : inside) {
@@ -754,7 +795,7 @@ public final class Crossing {
     }
 
     /** Steve died in there. The crossing fails, and it costs him. */
-    private static void failed(MinecraftServer server, Expedition ex, OriginalSteve steve, boolean gone) {
+    private static void failed(MinecraftServer server, Expedition ex, @Nullable OriginalSteve steve, boolean gone) {
         SteveMemory memory = SteveMemory.get(server);
         for (ServerPlayer p : inside(server, ex)) {
             Fx.title(p, Component.literal(gone ? "STEVE DID NOT WAKE UP" : "THE CROSSING FAILED").withStyle(ChatFormatting.DARK_RED),
@@ -774,11 +815,16 @@ public final class Crossing {
             StoryLog.beat(server, null, "steve_gone");
             LeftBehind.LOGGER.info("Crossing #{}: Steve died in the dream (hardcore). He is gone.", ex.crossings);
         } else {
-            steve.setHealth(steve.getMaxHealth() * 0.4f);
-            steve.clearFire();
-            steve.removeAllEffects();
+            if (steve != null) {
+                steve.setHealth(steve.getMaxHealth() * 0.4f);
+                steve.clearFire();
+                steve.removeAllEffects();
+                wakeSteve(server, ex, steve);
+            } else {
+                // Lost somewhere in there: he finds his way back out on his own, the way he always does.
+                ex.steveOut = true;
+            }
             memory.addSanity(-30f);
-            wakeSteve(server, ex, steve);
             sayAfter(server.overworld().getGameTime(), "I was there. And then I wasn't. ...what did I lose this time?");
             Journal.unlock(server, "note_failed");
             StoryLog.beat(server, null, "crossing_failed");
@@ -891,10 +937,14 @@ public final class Crossing {
     private static boolean allowDeath(LivingEntity entity, DamageSource source, float amount) {
         if (!(entity instanceof OriginalSteve steve) || !DreamWorld.is(steve.level())) return true;
         MinecraftServer server = steve.level().getServer();
+        if (!isHim(server, steve)) return true;
+        LeftBehind.LOGGER.info("Steve was killed in the dream by {} at {}", source.getMsgId(), steve.blockPosition());
         Expedition ex = Expedition.get(server);
         if (!ex.active || ex.steveOut) return true;
         if (SteveMemory.get(server).flag("set_hardcore")) return true; // he dies; afterDeath does the rest
-        failed(server, ex, steve, false);
+        // He doesn't die. He wakes up, without part of himself (next tick, once this hit is over).
+        steve.setHealth(1f);
+        if (steveDied == 0) steveDied = 1;
         return false;
     }
 
@@ -903,8 +953,8 @@ public final class Crossing {
         MinecraftServer server = entity.level().getServer();
         Expedition ex = Expedition.get(server);
         if (!ex.active) return;
-        if (entity instanceof OriginalSteve steve && !ex.steveOut) {
-            failed(server, ex, steve, true);
+        if (entity instanceof OriginalSteve steve && !ex.steveOut && isHim(server, steve)) {
+            steveDied = 2;
             return;
         }
         if (entity instanceof ServerPlayer player) {
@@ -918,6 +968,12 @@ public final class Crossing {
                 if (steve != null && steve.distanceTo(player) < 40) SteveVoice.steve(steve, "No. No, no. Wake up. Please wake up.");
             }
         }
+    }
+
+    /** The one Steve, not an old copy left behind in a chunk that went to sleep. */
+    private static boolean isHim(MinecraftServer server, OriginalSteve steve) {
+        UUID id = SteveMemory.get(server).steveId;
+        return id == null || id.equals(steve.getUUID());
     }
 
     private static void afterRespawn(ServerPlayer player, boolean alive) {
