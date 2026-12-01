@@ -73,7 +73,9 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **He wears what he makes.** Armour shows on him, a shield goes in his other hand, and he fights back against monsters
   with his best sword. If he dies or wanders off, he comes back with his things.
 - **He never gets stranded.** If you go far away he catches up, even from underground, and if one goal goes nowhere (an
-  animal he can't catch, a furnace he can't reach) he puts it aside and does the next thing.
+  animal he can't catch, a furnace he can't reach) he puts it aside and does the next thing. A bug that could leave
+  him standing still after he came back (after dying, or when you reloaded the world) is fixed, and he climbs ladders
+  straight up instead of sliding off the side.
 - **Ask him what he's doing** and he tells you his real plan ("Iron armour. A whole set. It takes a lot of iron, so I'm
   digging for it."). "What are you wearing?" and "how strong are you?" work too, and the journal shows his own progress.
 - **Optional: a real AI brain** (below). Without it everything above still works; with it, what he says comes from a

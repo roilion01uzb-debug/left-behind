@@ -164,7 +164,28 @@ public final class SteveMining {
     }
 
     private boolean walk(ServerLevel level, SteveMemory memory, SteveWork.Task t) {
-        if (t.walk(start, 1.6, 1.0)) {
+        boolean there = t.walk(start, 1.6, 1.0);
+        // Can't get to the spot he picked (he's in a hole, there's water in the way): he starts digging right here.
+        if (!there && t.ticks() > 600) {
+            if (ok(level, steve.blockPosition())) {
+                LeftBehind.LOGGER.info("Steve's {} trip: can't get to {}, digging from {} instead", what, start.toShortString(),
+                        steve.blockPosition().toShortString());
+                start = steve.blockPosition();
+                there = true;
+            } else if (t.ticks() == 601 && restarts < 4) {
+                // Not here either (somebody's home, water): another spot close to where he is, for the next try.
+                for (int attempt = 0; attempt < 12; attempt++) {
+                    BlockPos p = StoryDirector.surfaceNear(level, steve.blockPosition(), 4, 20);
+                    if (p != null && ok(level, p)) {
+                        LeftBehind.LOGGER.info("Steve's {} trip: can't get to {}, trying {} instead", what, start.toShortString(), p.toShortString());
+                        start = p;
+                        restarts++;
+                        return true;
+                    }
+                }
+            }
+        }
+        if (there) {
             phase = steve.getBlockY() <= depth ? Phase.TUNNEL : Phase.DOWN;
             lastFeet = steve.blockPosition();
             path.addLast(lastFeet);

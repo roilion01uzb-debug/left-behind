@@ -222,6 +222,26 @@ public class OriginalSteve extends PathfinderMob {
         talkTicks = 400;
     }
 
+    @Override
+    protected void customServerAiStep(ServerLevel level) {
+        super.customServerAiStep(level);
+        // On a ladder with the next step straight overhead, Minecraft's walking picks a random direction and he runs
+        // off the side of it. He just goes up: hands, feet.
+        var move = getMoveControl();
+        if (onClimbable() && move.hasWanted()) {
+            double dx = move.getWantedX() - getX();
+            double dz = move.getWantedZ() - getZ();
+            if (dx * dx + dz * dz < 0.55 * 0.55 && move.getWantedY() > getY() + 0.3) {
+                move.setWantedPosition(getX(), getY(), getZ(), move.getSpeedModifier());
+                getJumpControl().jump();
+            }
+        }
+    }
+
+    public boolean isTalking() {
+        return talkTicks > 0;
+    }
+
     public void stopTalking() {
         talkTicks = 0;
         talkingTo = null;
@@ -991,6 +1011,13 @@ public class OriginalSteve extends PathfinderMob {
 
         FollowPlayerGoal() {
             setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        // Every tick. Otherwise Minecraft only ticks it every other tick, and for half of all Steves (it depends on the
+        // entity id he gets when he comes back) the "every 20 ticks" below never lined up: he stood there forever.
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
         }
 
         @Override

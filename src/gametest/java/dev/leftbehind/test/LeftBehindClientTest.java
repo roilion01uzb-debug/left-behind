@@ -33,6 +33,18 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind summon");
         server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
+        if (System.getenv("LB_RESPAWN") != null) {
+            // Like the full test: he has things with him, you go somewhere new, and he is summoned again.
+            server.runOnServer(s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                steve.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STICK, 5));
+                var m = dev.leftbehind.memory.SteveMemory.get(s);
+                m.belongings = steve.work().snapshot();
+            });
+            server.runCommand("execute at @p run spreadplayers ~ ~-60 0 1 false @p");
+            server.runCommand("leftbehind summon");
+            context.waitTicks(20);
+        }
         server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 90 0");
         server.runCommand("execute at @p run fill ~-3 ~ ~-4 ~-12 ~6 ~4 stone");
         server.runCommand("execute at @p run fill ~-2 ~ ~ ~-2 ~6 ~ ladder[facing=east]");
@@ -44,22 +56,34 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld())
                 .orderFollow(s.getPlayerList().getPlayers().getFirst()));
         for (int i = 0; i < 30; i++) {
-            server.runOnServer(s -> {
-                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
-                var player = s.getPlayerList().getPlayers().getFirst();
-                StringBuilder goals = new StringBuilder();
-                steve.getGoalSelector().getAvailableGoals().forEach(g -> {
-                    if (g.isRunning()) goals.append(g.getGoal().getClass().getSimpleName()).append(' ');
-                });
-                var path = steve.getNavigation().createPath(player, 1);
-                dev.leftbehind.LeftBehind.LOGGER.info("LADDER at {} goals [{}] path {} reach {} nav {} body {} climbable {}",
-                        steve.position(), goals, path == null ? "null" : path.getNodeCount() + " to " + path.getTarget(),
-                        path != null && path.canReach(), steve.getNavigation().isDone() ? "done" : "moving",
-                        steve.body().describe(), steve.onClimbable());
-            });
+            server.runOnServer(LeftBehindClientTest::ladderLog);
             context.waitTicks(20);
         }
         context.takeScreenshot("ladder_debug");
+    }
+
+    private static void ladderLog(net.minecraft.server.MinecraftServer s) {
+        var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+        var player = s.getPlayerList().getPlayers().getFirst();
+        if (steve == null) return;
+        StringBuilder goals = new StringBuilder();
+        steve.getGoalSelector().getAvailableGoals().forEach(g -> {
+            if (g.isRunning()) goals.append(g.getGoal().getClass().getSimpleName()).append(' ');
+        });
+        var path = steve.getNavigation().createPath(player, 1);
+        dev.leftbehind.LeftBehind.LOGGER.info("LADDER at {} ticks {} entityTicking {} noAi {} immobile {} player {} goals [{}] path {} reach {} nav {} body {} moves {} climbable {} ladder below player {}",
+                steve.position(), steve.tickCount, s.overworld().isPositionEntityTicking(steve.blockPosition()), steve.isNoAi(),
+                steve.isSleeping(), player.position(), goals, path == null ? "null" : path.getNodeCount() + " to " + path.getTarget(),
+                path != null && path.canReach(), steve.getNavigation().isDone() ? "done" : "moving",
+                steve.body().describe(), steve.moves().describe(), steve.onClimbable(),
+                s.overworld().getBlockState(player.blockPosition().offset(3, -7, 0)).getBlock());
+        var nav = steve.getNavigation();
+        var mc = steve.getMoveControl();
+        dev.leftbehind.LeftBehind.LOGGER.info("LADDER2 navPath {} next {} stuck {} wanted {} {} {} hasWanted {} delta {} speed {} jumping {} onGround {} sprint {} pose {}",
+                nav.getPath() == null ? "null" : nav.getPath().getNextNodeIndex() + "/" + nav.getPath().getNodeCount(),
+                nav.getPath() == null || nav.getPath().isDone() ? "-" : nav.getPath().getNextNodePos(), nav.isStuck(),
+                mc.getWantedX(), mc.getWantedY(), mc.getWantedZ(), mc.hasWanted(), steve.getDeltaMovement(), steve.getSpeed(),
+                steve.isJumping(), steve.onGround(), steve.isSprinting(), steve.getPose());
     }
 
     /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
@@ -118,6 +142,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             if (s.overworld().getBlockState(pos).is(net.minecraft.tags.BlockTags.IRON_ORES)) ironNear++;
         }
         dev.leftbehind.LeftBehind.LOGGER.info("{} iron ore blocks within 8: {}", tag, ironNear);
+        StringBuilder running = new StringBuilder();
+        steve.getGoalSelector().getAvailableGoals().forEach(gl -> {
+            if (gl.isRunning()) running.append(gl.getGoal().getClass().getSimpleName()).append(' ');
+        });
+        dev.leftbehind.LeftBehind.LOGGER.info("{} state: goals [{}] target {} onGround {} body {} moves {} talking {} following {} staying {} nav {}",
+                tag, running, steve.getTarget() == null ? "-" : steve.getTarget().getType().toShortString(), steve.onGround(),
+                steve.body().describe(), steve.moves().describe(), steve.isTalking(), steve.followingId() != null, steve.isStaying(),
+                steve.getNavigation().isDone() ? "done" : "moving");
         StringBuilder all = new StringBuilder();
         for (var st : w.snapshot()) {
             if (!st.isEmpty()) all.append(st.getCount()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append(", ");
@@ -799,8 +831,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             // Whatever he made of that, he is following now: this part is about the ladder, not the talking.
             server.runOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld())
                     .orderFollow(s.getPlayerList().getPlayers().getFirst()));
+            int[] waited = {0};
             boolean climbed = waitFor(context, server, 700, s -> {
                 var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                if (waited[0]++ % 10 == 0) ladderLog(s);
                 return steve != null && steve.getY() >= top.getY() - 0.5;
             });
             hud(context, false);
@@ -809,7 +843,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             context.takeScreenshot("53_climbed_up");
             hud(context, true);
             server.runCommand("leftbehind status");
-            if (!climbed) throw new AssertionError("Steve never got up the ladder to the player");
+            if (!climbed) {
+                server.runOnServer(s -> logSteve(s, "LADDER FAILED"));
+                throw new AssertionError("Steve never got up the ladder to the player");
+            }
 
             // He swims out of water instead of sinking.
             server.runCommand("execute as @a at @s run tp @s ~-20 -60 ~");

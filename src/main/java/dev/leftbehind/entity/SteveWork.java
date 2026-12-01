@@ -548,7 +548,10 @@ public final class SteveWork {
             done = true;
         }
         if (done || j.ticks > j.limit) {
-            if (j.ticks > j.limit && j.target != null) unreachable.add(j.target.asLong());
+            if (j.ticks > j.limit && j.target != null) {
+                // The whole trunk, not just the one log: the next log up is just as far out of reach.
+                for (int dy = -4; dy <= 4; dy++) unreachable.add(j.target.offset(0, dy, 0).asLong());
+            }
             level.destroyBlockProgress(steve.getId(), j.target == null ? steve.blockPosition() : j.target, -1);
             if (job == j) job = null;
             thinkCooldown = Math.min(thinkCooldown, 20);
@@ -569,15 +572,15 @@ public final class SteveWork {
         if (anchor == null) return null;
         boolean griefing = StoryDirector.griefingAllowed(level);
 
-        // You moved on: he packs up his table and furnace and takes them with him, like anyone would.
-        Job packUp = packUp(level, anchor);
-        if (packUp != null) return packUp;
-
         // Underground on a trip, he finishes it (or turns back) before anything up here.
         if (goals.trip() != null && request == null) {
             Job trip = goals.next(level, memory, anchor);
             if (trip != null) return trip;
         }
+
+        // You moved on, or he did: he packs up his table and furnace and takes them with him, like anyone would.
+        Job packUp = packUp(level, anchor);
+        if (packUp != null) return packUp;
 
         // Someone asked.
         if (request != null) {
@@ -788,6 +791,9 @@ public final class SteveWork {
         if (count(raw) == 0 || !hasFuel()) return null;
         BlockPos furnace = furnaceNear(level, steve.blockPosition(), 24);
         if (furnace != null || count(Items.FURNACE) > 0) return new Smelt(furnace, raw, result);
+        // His own furnace, back where he left it: he walks back rather than making another one.
+        BlockPos own = ownFurnace(level);
+        if (own != null) return new Smelt(own, raw, result);
         return prepare(level, memory, Items.FURNACE, anchor, StoryDirector.griefingAllowed(level), 1);
     }
 
@@ -798,7 +804,18 @@ public final class SteveWork {
     }
 
     boolean hasFurnaceNear(ServerLevel level) {
-        return furnaceNear(level, steve.blockPosition(), 24) != null;
+        return furnaceNear(level, steve.blockPosition(), 24) != null || ownFurnace(level) != null;
+    }
+
+    /** The furnace he put down himself, if it's still there and not too far to walk back to. */
+    private @Nullable BlockPos ownFurnace(ServerLevel level) {
+        if (myFurnace == null || !level.isLoaded(myFurnace)) return null;
+        if (!level.getBlockState(myFurnace).is(Blocks.FURNACE)) {
+            myFurnace = null;
+            return null;
+        }
+        if (unreachable.contains(myFurnace.asLong()) || myFurnace.distSqr(steve.blockPosition()) > 64 * 64) return null;
+        return myFurnace;
     }
 
     /** Coal, charcoal, or enough wood to keep a furnace going. */
@@ -838,10 +855,10 @@ public final class SteveWork {
         if (myFurnace != null && !level.getBlockState(myFurnace).is(Blocks.FURNACE)) myFurnace = null;
         BlockPos left = myTable != null ? myTable : myFurnace;
         if (left == null) return null;
-        // Still where you are working: leave it be.
-        if (anchor.blockPosition().distSqr(left) < 14 * 14) return null;
+        // Still where you are both working: leave it be.
+        if (anchor.blockPosition().distSqr(left) < 14 * 14 && steve.blockPosition().distSqr(left) < 18 * 18) return null;
         // Too far behind to walk back for: it stays where it is (somebody will find it).
-        if (steve.blockPosition().distSqr(left) > 40 * 40) {
+        if (steve.blockPosition().distSqr(left) > 48 * 48) {
             if (left == myTable) myTable = null;
             else myFurnace = null;
             return null;
@@ -1026,6 +1043,9 @@ public final class SteveWork {
         abstract boolean tick(ServerLevel level, SteveMemory memory);
 
         private int stuck;
+        private @Nullable BlockPos walkingTo;
+        private double best;
+        private int sinceBetter;
 
         boolean walkTo(BlockPos pos, double reach, double speed) {
             // Like a player: what counts is how far it is from his eyes (he can reach up a tree trunk).
@@ -1036,10 +1056,31 @@ public final class SteveWork {
                 stuck = 0;
                 return true;
             }
-            // No way to walk there: build up, dig down, bridge across, like you would. Only for things close by.
+            // Getting no closer, though the path says he can (a cave under his feet he can't get into): he stops
+            // trusting the path and digs or climbs his own way.
+            double d = steve.position().distanceTo(center);
+            if (!pos.equals(walkingTo)) {
+                walkingTo = pos.immutable();
+                best = d;
+                sinceBetter = 0;
+            } else if (d < best - 0.7) {
+                best = d;
+                sinceBetter = 0;
+            } else if (++sinceBetter > 120 && stuck <= 60) {
+                stuck = 61;
+                sinceBetter = 0;
+            }
+            // No way to walk there: build up, dig down, bridge across, like you would. For things far off, a few
+            // blocks at a time in that direction (out of the pit he dug, through the hill), until there's a path again.
             if (stuck > 60 && steve.level() instanceof ServerLevel level && steve.memory() != null
-                    && Math.abs(pos.getY() - steve.getBlockY()) <= 8 && center.distanceToSqr(steve.position()) < 12 * 12) {
-                if (steve.moves().toward(level, steve.memory(), pos)) return false;
+                    && Math.abs(pos.getY() - steve.getBlockY()) <= 16) {
+                BlockPos aim = pos;
+                if (center.distanceToSqr(steve.position()) > 12 * 12) {
+                    BlockPos feet = steve.blockPosition();
+                    aim = feet.offset(Math.max(-4, Math.min(4, pos.getX() - feet.getX())), Math.max(-3, Math.min(3, pos.getY() - feet.getY())),
+                            Math.max(-4, Math.min(4, pos.getZ() - feet.getZ())));
+                }
+                if (steve.moves().toward(level, steve.memory(), aim)) return false;
                 stuck = 0;
             }
             if (steve.getNavigation().isDone() || ticks % 40 == 0) {

@@ -236,8 +236,14 @@ public final class SteveBody {
 
     // ---- ladders, vines, hatches ------------------------------------------------------------
 
+    /** Ticks he keeps climbing after his path last pointed up. */
+    private int climbingUp;
+
     private void climb(ServerLevel level, SteveMemory memory) {
-        if (!steve.onClimbable()) return;
+        if (!steve.onClimbable()) {
+            climbingUp = 0;
+            return;
+        }
         boolean up = false;
         Path path = steve.getNavigation().getPath();
         if (path != null && !path.isDone()) {
@@ -246,6 +252,12 @@ public final class SteveBody {
                     || (i + 1 < path.getNodeCount() && path.getNodePos(i + 1).getY() > steve.getY() + 0.05);
         }
         up |= steve.moves().wantsUp();
+        // Halfway up, the path can blink out for a moment. He doesn't let go of the ladder because of it.
+        if (up) climbingUp = 30;
+        else if (climbingUp > 0 && (path == null || path.isDone())) {
+            climbingUp--;
+            up = true;
+        }
         if (!up) return;
         // A hatch over his head: open it, like you would.
         BlockPos head = BlockPos.containing(steve.getX(), steve.getEyeY() + 0.6, steve.getZ());

@@ -58,8 +58,20 @@ public final class SteveMoves {
         return wantsUp && active();
     }
 
+    /** Blocks he put down himself (steps, pillars, bridges), oldest first. */
+    private final java.util.LinkedHashSet<Long> placed = new java.util.LinkedHashSet<>();
+
     /** Why he last said no (for the log). */
     String lastRefusal = "";
+
+    /** What he's doing right now, for the log. */
+    public String describe() {
+        if (!active()) return "idle" + (lastRefusal.isEmpty() ? "" : " (last no: " + lastRefusal + ")");
+        String doing = mining != null ? "digging " + mining.toShortString() + " " + progress + "/" + needed
+                : pillarFrom != null ? "pillaring at " + pillarFrom.toShortString()
+                : stepTo != null ? "stepping to " + stepTo.toShortString() : "deciding";
+        return doing + (lastRefusal.isEmpty() ? "" : " (last no: " + lastRefusal + ")");
+    }
 
     public void reset() {
         if (mining != null && steve.level() instanceof ServerLevel level) level.destroyBlockProgress(steve.getId() + 7, mining, -1);
@@ -239,7 +251,11 @@ public final class SteveMoves {
                 return refuse("water", "Water behind that. If I open it, it all comes in.");
             }
         }
-        if (!StoryDirector.griefingAllowed(level) || !SteveWork.diggable(state) || nearHome(level, p)) {
+        // His own steps and pillars he can always take back.
+        boolean his = placed.contains(p.asLong())
+                // Leaves that grew on a tree (not ones somebody put there) are nobody's wall.
+                || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+        if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p))) {
             lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
                     + (nearHome(level, p) ? " near a home" : "");
             Reactions.remark(steve, "moves_wall", 40, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
@@ -294,6 +310,8 @@ public final class SteveMoves {
         steve.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
         steve.getLookControl().setLookAt(Vec3.atCenterOf(p));
         level.setBlock(p, state, 3);
+        placed.add(p.asLong());
+        if (placed.size() > 1024) placed.remove(placed.iterator().next());
         level.playSound(null, p, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1f, 0.9f);
         steve.swingArm();
         steve.work().take(s -> s.is(item), 1);

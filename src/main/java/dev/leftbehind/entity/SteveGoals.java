@@ -85,6 +85,9 @@ public final class SteveGoals {
     private long lastAnnounced = -1;
     /** When he started on the current goal, and goals he gave up on for a while because they went nowhere. */
     private long goalSince;
+    /** Animals that got away, for a while. */
+    private final java.util.Set<java.util.UUID> missed = new java.util.HashSet<>();
+    private long missedUntil;
     private final java.util.EnumMap<Goal, Long> resting = new java.util.EnumMap<>(Goal.class);
 
     SteveGoals(OriginalSteve steve, SteveWork work) {
@@ -540,8 +543,9 @@ public final class SteveGoals {
     private @Nullable SteveWork.Job hunt(ServerLevel level, ServerPlayer anchor, Predicate<Animal> which, String[] lines) {
         Animal prey = null;
         double best = Double.MAX_VALUE;
+        if (level.getGameTime() > missedUntil) missed.clear();
         for (Animal a : level.getEntitiesOfClass(Animal.class, steve.getBoundingBox().inflate(28, 10, 28), a -> which.test(a) && fairGame(level, a))) {
-            if (a.distanceToSqr(anchor) > 56 * 56) continue;
+            if (a.distanceToSqr(anchor) > 56 * 56 || missed.contains(a.getUUID())) continue;
             double d = a.distanceToSqr(steve);
             if (d < best) {
                 best = d;
@@ -573,7 +577,14 @@ public final class SteveGoals {
             }
             steve.getLookControl().setLookAt(target, 30f, 30f);
             if (steve.distanceToSqr(target) > 2.3 * 2.3) {
-                if (t.ticks() % 10 == 1) steve.getNavigation().moveTo(target, 1.2);
+                // Couldn't catch it: that one gets away, he tries another.
+                if (t.ticks() > 1100) {
+                    missed.add(target.getUUID());
+                    missedUntil = l.getGameTime() + 6000;
+                    return true;
+                }
+                // Walking, and if there's no way, climbing out or digging through like anyone would.
+                t.walk(target.blockPosition(), 2.0, 1.2);
                 return false;
             }
             if (t.stage-- <= 0) {
