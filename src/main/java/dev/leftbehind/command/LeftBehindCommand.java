@@ -36,6 +36,11 @@ import org.jspecify.annotations.Nullable;
 public final class LeftBehindCommand {
     private LeftBehindCommand() {}
 
+    private static int aiStatus(CommandSourceStack src) {
+        src.sendSuccess(() -> Component.literal(dev.leftbehind.ai.SteveAi.status()), false);
+        return 1;
+    }
+
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("leftbehind")
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS))
@@ -156,6 +161,28 @@ public final class LeftBehindCommand {
                                                 })))))
                 .then(Commands.literal("reset").executes(ctx -> reset(ctx.getSource()))));
 
+        // The optional AI brain: whoever runs the game (the singleplayer host, or an operator) can check and reload it.
+        dispatcher.register(Commands.literal("steveai")
+                .requires(src -> Commands.hasPermission(Commands.LEVEL_GAMEMASTERS).test(src)
+                        || (src.getPlayer() != null && src.getServer().isSingleplayerOwner(src.getPlayer().nameAndId())))
+                .executes(ctx -> aiStatus(ctx.getSource()))
+                .then(Commands.literal("status").executes(ctx -> aiStatus(ctx.getSource())))
+                .then(Commands.literal("reload").executes(ctx -> {
+                    dev.leftbehind.ai.SteveAi.reload();
+                    ctx.getSource().sendSuccess(() -> Component.literal("Reloaded the AI settings.\n" + dev.leftbehind.ai.SteveAi.status()), false);
+                    return 1;
+                }))
+                .then(Commands.literal("test").executes(ctx -> {
+                    CommandSourceStack src = ctx.getSource();
+                    if (!dev.leftbehind.ai.SteveAi.enabled()) {
+                        src.sendFailure(Component.literal("The AI brain is off. " + dev.leftbehind.ai.SteveAi.status()));
+                        return 0;
+                    }
+                    src.sendSuccess(() -> Component.literal("Asking the AI..."), false);
+                    dev.leftbehind.ai.SteveAi.test(src.getServer(), answer -> src.sendSuccess(() -> Component.literal(answer), false));
+                    return 1;
+                })));
+
         dispatcher.register(Commands.literal("steve")
                 .then(Commands.literal("say")
                         .then(Commands.argument("text", StringArgumentType.greedyString())
@@ -238,6 +265,11 @@ public final class LeftBehindCommand {
             sb.append("Body: ").append(steve.body().describe()).append(steve.moves().active() ? ", finding a way" : "")
                     .append(", building: ").append(work.chores().build().progress())
                     .append(", story log: ").append(m.storyLog.size()).append(" entries\n");
+            var goals = work.goals();
+            sb.append("Goal: ").append(goals.goal() == null ? "none" : goals.goal().what)
+                    .append(goals.trip() == null ? "" : ", " + goals.trip().describe())
+                    .append(", gear: ").append(goals.gear()).append(", food ").append(goals.food())
+                    .append(", trips done ").append(m.counter("trips_done")).append('\n');
         }
         sb.append("Habits learned: ").append(m.habits).append('\n');
         for (Map.Entry<UUID, Relationship> e : m.relationships.entrySet()) {

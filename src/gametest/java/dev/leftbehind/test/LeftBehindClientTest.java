@@ -62,6 +62,188 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.takeScreenshot("ladder_debug");
     }
 
+    /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
+    private static void survivalRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set 1000");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @a 50");
+        context.waitTicks(20);
+        server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setCounter("steve_age", 20 * 60 * 4));
+        int total = Integer.parseInt(System.getenv().getOrDefault("LB_SURVIVAL_TICKS", "24000"));
+        long started = System.currentTimeMillis();
+        for (int done = 0; done < total; done += 1200) {
+            server.runCommand("tick sprint 1200");
+            waitFor(context, server, 20 * 60 * 10, s -> !s.tickRateManager().isSprinting());
+            final int at = done + 1200;
+            server.runOnServer(s -> logSteve(s, "SURVIVAL t=" + at));
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("SURVIVAL took {} s real time", (System.currentTimeMillis() - started) / 1000);
+        server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^4 facing entity " + STEVE + " eyes");
+        context.waitTicks(40);
+        context.takeScreenshot("survival_end");
+    }
+
+    private static void logSteve(net.minecraft.server.MinecraftServer s, String tag) {
+        var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+        var m = dev.leftbehind.memory.SteveMemory.get(s);
+        if (steve == null) {
+            dev.leftbehind.LeftBehind.LOGGER.info("{} no Steve (dead {})", tag, m.steveDead);
+            return;
+        }
+        var w = steve.work();
+        var g = w.goals();
+        StringBuilder all = new StringBuilder();
+        for (var st : w.snapshot()) {
+            if (!st.isEmpty()) all.append(st.getCount()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append(", ");
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("{} day {} at {} hp {} job {} @ {} goal {} trip {} gear [{}] food {} trips {} carrying [{}] ladder {}",
+                tag, s.overworld().getOverworldClockTime() / 24000L, steve.blockPosition().toShortString(), Math.round(steve.getHealth()),
+                w.jobName(), w.jobTarget() == null ? "-" : w.jobTarget().toShortString(), g.goal() == null ? "-" : g.goal().what, g.trip() == null ? "-" : g.trip().describe(), g.gear(), g.food(),
+                m.counter("trips_done"), all, g.ladder(s.overworld(), m));
+    }
+
+    /**
+     * The optional AI brain, against a pretend AI server on this computer: what you say goes out with the state of the
+     * world, his answer comes back as words and actions, and when the server fails his built-in talk answers instead.
+     */
+    private static void aiCheck(ClientGameTestContext context, TestServerContext server) {
+        java.util.List<String> bodies = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        boolean[] broken = {false};
+        com.sun.net.httpserver.HttpServer http;
+        try {
+            http = com.sun.net.httpserver.HttpServer.create(new java.net.InetSocketAddress("127.0.0.1", 0), 0);
+        } catch (java.io.IOException e) {
+            throw new AssertionError("Couldn't start the pretend AI server", e);
+        }
+        String content = "{\"say\": \"Green. Like the first grass I ever saw. Okay, I'm coming.\", \"actions\": "
+                + "[{\"type\": \"follow\"}, {\"type\": \"remember\", \"key\": \"favorite_color\", \"value\": \"green\"}]}";
+        // The OpenAI-style answer (Gemini, OpenAI, OpenRouter, Ollama).
+        http.createContext("/v1/chat/completions", ex -> {
+            bodies.add(new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            com.google.gson.JsonObject message = new com.google.gson.JsonObject();
+            message.addProperty("role", "assistant");
+            message.addProperty("content", content);
+            com.google.gson.JsonObject choice = new com.google.gson.JsonObject();
+            choice.add("message", message);
+            com.google.gson.JsonArray choices = new com.google.gson.JsonArray();
+            choices.add(choice);
+            com.google.gson.JsonObject answer = new com.google.gson.JsonObject();
+            answer.add("choices", choices);
+            reply(ex, broken[0] ? 503 : 200, broken[0] ? "{\"error\": \"pretend outage\"}" : answer.toString());
+        });
+        // Claude's Messages API answer (the add-on, through Anthropic's SDK).
+        http.createContext("/v1/messages", ex -> {
+            bodies.add(ex.getRequestHeaders().getFirst("anthropic-beta") + " " + new String(ex.getRequestBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+            com.google.gson.JsonObject text = new com.google.gson.JsonObject();
+            text.addProperty("type", "text");
+            text.addProperty("text", content);
+            com.google.gson.JsonArray blocks = new com.google.gson.JsonArray();
+            blocks.add(text);
+            com.google.gson.JsonObject usage = new com.google.gson.JsonObject();
+            usage.addProperty("input_tokens", 900);
+            usage.addProperty("output_tokens", 40);
+            com.google.gson.JsonObject answer = new com.google.gson.JsonObject();
+            answer.addProperty("id", "msg_pretend");
+            answer.addProperty("type", "message");
+            answer.addProperty("role", "assistant");
+            answer.addProperty("model", "pretend");
+            answer.add("content", blocks);
+            answer.addProperty("stop_reason", "end_turn");
+            answer.add("stop_sequence", com.google.gson.JsonNull.INSTANCE);
+            answer.add("usage", usage);
+            reply(ex, 200, answer.toString());
+        });
+        http.start();
+        java.nio.file.Path config = dev.leftbehind.ai.AiConfig.path();
+        try {
+            java.nio.file.Files.writeString(config, "{\"provider\": \"custom\", \"api_key\": \"test-key-not-real\", \"model\": \"pretend\","
+                    + " \"base_url\": \"http://127.0.0.1:" + http.getAddress().getPort() + "/v1/\"}");
+            server.runOnServer(s -> dev.leftbehind.ai.SteveAi.reload());
+            server.runCommand("steveai");
+            server.runOnServer(s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                steve.orderNothing();
+                steve.work().cancel();
+            });
+            server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^4 facing entity " + STEVE + " eyes");
+            context.waitTicks(5);
+            context.runOnClient(client -> client.player.connection.sendChat("steve my favourite colour is green, come with me"));
+            boolean follows = waitFor(context, server, 300, s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                return steve != null && s.getPlayerList().getPlayers().getFirst().getUUID().equals(steve.followingId());
+            });
+            context.takeScreenshot("70_ai_answers");
+            if (bodies.isEmpty()) throw new AssertionError("Nothing was sent to the AI");
+            String sent = bodies.getFirst();
+            if (!sent.contains("Where things stand") || !sent.contains("favourite colour is green") || !sent.contains("Original Steve")) {
+                throw new AssertionError("The AI didn't get the state, the line, or who Steve is: " + sent.substring(0, Math.min(400, sent.length())));
+            }
+            if (sent.contains("test-key-not-real")) throw new AssertionError("The key ended up in the request body");
+            if (!follows) throw new AssertionError("Steve didn't follow after the AI said he would");
+            String color = server.computeOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s)
+                    .relationship(s.getPlayerList().getPlayers().getFirst().getUUID()).note("favorite_color"));
+            if (!"green".equals(color)) throw new AssertionError("Steve didn't remember what the AI told him to (" + color + ")");
+            // The AI is down: he still answers, with his own words.
+            broken[0] = true;
+            int failedBefore = server.computeOnServer(s -> dev.leftbehind.ai.SteveAi.failed());
+            context.waitTicks(40);
+            context.runOnClient(client -> client.player.connection.sendChat("steve tell me a joke"));
+            boolean fellBack = waitFor(context, server, 400, s -> dev.leftbehind.ai.SteveAi.failed() > failedBefore);
+            context.waitTicks(60);
+            context.takeScreenshot("71_ai_down_built_in_talk");
+            if (!fellBack) throw new AssertionError("A failed AI request didn't fall back to the built-in talk");
+            server.runCommand("steveai");
+            // The Claude add-on, when it's in the mods folder: same conversation, through Anthropic's SDK.
+            if (dev.leftbehind.ai.AiProviders.get("claude") != null) {
+                java.nio.file.Files.writeString(config, "{\"provider\": \"claude\", \"api_key\": \"test-key-not-real\","
+                        + " \"base_url\": \"http://127.0.0.1:" + http.getAddress().getPort() + "\"}");
+                server.runOnServer(s -> {
+                    dev.leftbehind.ai.SteveAi.reload();
+                    var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                    steve.orderNothing();
+                });
+                bodies.clear();
+                server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^4 facing entity " + STEVE + " eyes");
+                context.waitTicks(20);
+                context.runOnClient(client -> client.player.connection.sendChat("steve come here please"));
+                boolean claudeFollows = waitFor(context, server, 400, s -> {
+                    var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                    return steve != null && s.getPlayerList().getPlayers().getFirst().getUUID().equals(steve.followingId());
+                });
+                context.takeScreenshot("72_ai_claude_addon");
+                server.runCommand("steveai");
+                if (bodies.isEmpty()) throw new AssertionError("Nothing was sent through the Claude add-on");
+                String claude = bodies.getFirst();
+                dev.leftbehind.LeftBehind.LOGGER.info("CLAUDE request: {}", claude.length() > 600 ? claude.substring(0, 600) : claude);
+                if (!claude.contains("server-side-fallback-2026-07-01") || !claude.contains("cache_control") || !claude.contains("output_config")) {
+                    throw new AssertionError("The Claude request is missing the fallback, cache or output settings");
+                }
+                if (!claudeFollows) throw new AssertionError("Steve didn't follow after the Claude answer");
+            } else {
+                dev.leftbehind.LeftBehind.LOGGER.info("The Claude add-on isn't in the mods folder; skipping its check");
+            }
+        } catch (java.io.IOException e) {
+            throw new AssertionError("Couldn't write the AI settings", e);
+        } finally {
+            http.stop(0);
+            try {
+                java.nio.file.Files.deleteIfExists(config);
+            } catch (java.io.IOException ignored) {
+            }
+            server.runOnServer(s -> dev.leftbehind.ai.SteveAi.reload());
+        }
+    }
+
+    private static void reply(com.sun.net.httpserver.HttpExchange ex, int code, String body) throws java.io.IOException {
+        byte[] out = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        ex.getResponseHeaders().add("Content-Type", "application/json");
+        ex.sendResponseHeaders(code, out.length);
+        ex.getResponseBody().write(out);
+        ex.close();
+    }
+
     private static boolean haunt(TestServerContext server, String what) {
         return server.computeOnServer(s -> {
             var player = s.getPlayerList().getPlayers().getFirst();
@@ -81,11 +263,29 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        if ("survival".equals(System.getenv("LB_QUICK"))) {
+            // A real world this time (the usual test world is flat, with no trees, stone or ore).
+            try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
+                    .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
+                context.waitTicks(40);
+                survivalRun(context, world.getServer());
+            }
+            return;
+        }
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             TestServerContext server = world.getServer();
             context.waitTicks(40);
             if ("ladder".equals(System.getenv("LB_QUICK"))) {
                 ladderDebug(context, server);
+                return;
+            }
+            if ("ai".equals(System.getenv("LB_QUICK"))) {
+                server.runCommand("time set noon");
+                server.runCommand("leftbehind settings hunt false");
+                server.runCommand("leftbehind summon");
+                server.runCommand("leftbehind trust @a 50");
+                context.waitTicks(40);
+                aiCheck(context, server);
                 return;
             }
 
@@ -706,6 +906,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             context.setScreen(() -> null);
             context.waitTicks(5);
             server.runCommand("leftbehind status");
+
+            // 0.8: the optional AI brain.
+            aiCheck(context, server);
 
             // The hunt.
             server.runCommand("leftbehind settings hunt true");

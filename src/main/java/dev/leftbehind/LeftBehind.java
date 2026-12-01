@@ -33,6 +33,8 @@ public class LeftBehind implements ModInitializer {
             StoryDirector.resetTransient();
             SteveVoice.reset();
             Talk.reset();
+            dev.leftbehind.ai.SteveAi.reload();
+            if (dev.leftbehind.ai.SteveAi.enabled()) LOGGER.info("Steve's AI brain is on ({}).", dev.leftbehind.ai.SteveAi.config().provider);
         });
         ServerTickEvents.END_SERVER_TICK.register(server -> {
             StoryDirector.tick(server);

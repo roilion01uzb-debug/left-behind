@@ -16,6 +16,10 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
 
     public OriginalSteveRenderer(EntityRendererProvider.Context context) {
         super(context, new SteveModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
+        // The armour he makes, worn the way you wear yours.
+        this.addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this,
+                net.minecraft.client.renderer.entity.ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), SteveModel::new),
+                context.getEquipmentRenderer()));
     }
 
     @Override

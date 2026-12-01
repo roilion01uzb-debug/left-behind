@@ -101,7 +101,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               "story/HerobrineMind.java",
               # 0.7: his body (danger, swimming, climbing), getting places, chores, building, and explaining the story.
               "entity/SteveBody.java", "entity/SteveMoves.java", "entity/SteveChores.java", "entity/SteveBuild.java",
-              "story/StoryLog.java"]
+              "story/StoryLog.java",
+              # 0.8: his own survival goals and mining trips.
+              "entity/SteveGoals.java", "entity/SteveMining.java"]
 NOT_LINES = {
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",
@@ -118,11 +120,14 @@ NOT_LINES = {
     "Right here. Under your feet, nearly", "Do you want one?", "Do you want them?",
     # 0.7: journal headings and sign text.
     "Where things stand", "Nothing written yet. Meet him first.",
+    # 0.8: examples quoted in comments.
+    "Follow me",
 }
 HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stalker.java", "story/Structures.java", "story/HerobrineMind.java"}
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
 FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "talk/Mind.java": "work",
-                "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work"}
+                "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work",
+                "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work"}
 
 
 def java_lines():

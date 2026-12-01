@@ -109,6 +109,10 @@ public class OriginalSteve extends PathfinderMob {
         this.setPersistenceRequired();
         // He starts with nothing, like anyone. What he holds is whatever he has made.
         this.setDropChance(EquipmentSlot.MAINHAND, 0.0f);
+        // What he wears is his, and real: if he dies, it falls where he fell.
+        for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND}) {
+            this.setDropChance(slot, 1.0f);
+        }
         // He would rather walk around running water than through it, and around water than swim, but he will swim.
         this.setPathfindingMalus(SteveNavigation.CURRENT, 14.0f);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 6.0f);
@@ -139,7 +143,7 @@ public class OriginalSteve extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 40.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE, 4.0)
-                .add(Attributes.FOLLOW_RANGE, 48.0);
+                .add(Attributes.FOLLOW_RANGE, 64.0);
     }
 
     @Override
@@ -226,6 +230,11 @@ public class OriginalSteve extends PathfinderMob {
     public void orderFollow(ServerPlayer player) {
         followId = player.getUUID();
         stayAt = null;
+        // Whatever he was off doing on his own can wait.
+        if (work.goals().trip() != null) {
+            work.goals().abort();
+            work.cancel();
+        }
         // He can talk and walk at the same time. Standing there chatting while you climb away was the bug.
         stopTalking();
     }
@@ -266,6 +275,12 @@ public class OriginalSteve extends PathfinderMob {
         if (idleLineCooldown > 0) idleLineCooldown--;
         if (talkTicks > 0) talkTicks--;
         if (memory == null) return;
+        if (tickCount % 20 == 0 && !memory.mood().inEpisode()) memory.addCounter("steve_age", 20);
+        // A copy of what he carries goes into the world's memory, so it can't be lost with him.
+        if (tickCount % 200 == 0 && isAlive()) {
+            memory.belongings = work.snapshot();
+            memory.setDirty();
+        }
         if (debugPose >= 0) {
             setState(debugPose);
             getNavigation().stop();
@@ -296,6 +311,11 @@ public class OriginalSteve extends PathfinderMob {
             // He keeps half an eye on anything that goes for someone he trusts.
             if (tickCount % 20 == 0 && getTarget() == null) lookForThreats(level, memory);
             if (getTarget() != null && (!getTarget().isAlive() || getTarget().distanceToSqr(this) > 24 * 24)) setTarget(null);
+            // In a fight he holds his sword, not his pickaxe.
+            if (getTarget() != null && tickCount % 10 == 0) {
+                ItemStack weapon = work.bestWeapon();
+                if (!weapon.isEmpty() && !ItemStack.isSameItem(weapon, getMainHandItem())) setItemSlot(EquipmentSlot.MAINHAND, weapon);
+            }
         }
     }
 
@@ -321,6 +341,12 @@ public class OriginalSteve extends PathfinderMob {
         boolean hurt = super.hurtServer(level, source, damage);
         if (hurt && isSleeping()) stopSleeping();
         if (hurt && isAlive() && !(source.getEntity() instanceof Player)) body.hurtBy(source);
+        // A monster went for him: he fights back, if he has something to fight with (creepers he runs from).
+        if (hurt && isAlive() && source.getEntity() instanceof Mob mob && mob instanceof Enemy
+                && !(mob instanceof net.minecraft.world.entity.monster.Creeper) && getTarget() == null && !inEpisode()
+                && (!work.bestWeapon().isEmpty() || getHealth() > getMaxHealth() * 0.5f)) {
+            setTarget(mob);
+        }
         if (!hurt || !isAlive() || !(source.getEntity() instanceof ServerPlayer player)) return hurt;
         SteveMemory memory = memory();
         if (memory == null) return hurt;
@@ -368,6 +394,7 @@ public class OriginalSteve extends PathfinderMob {
         super.die(source);
         if (level() instanceof ServerLevel level) work.dropAll(level);
         SteveMemory memory = memory();
+        if (memory != null) memory.belongings = new java.util.ArrayList<>();
         if (memory != null && level() instanceof ServerLevel level) {
             memory.steveDead = true;
             memory.setMood(Mood.NORMAL);
@@ -982,9 +1009,9 @@ public class OriginalSteve extends PathfinderMob {
                 }
             }
             Player best = null;
-            float bestTrust = 40f;
+            float bestTrust = 10f;
             for (Player player : level().players()) {
-                if (player.isSpectator() || player.distanceToSqr(OriginalSteve.this) > 32 * 32) continue;
+                if (player.isSpectator() || player.distanceToSqr(OriginalSteve.this) > 56 * 56) continue;
                 Relationship r = memory.relationships.get(player.getUUID());
                 if (r == null || r.stage().atLeast(AngerStage.RESENTMENT)) continue;
                 if (r.trust > bestTrust) {

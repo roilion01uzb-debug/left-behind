@@ -83,6 +83,14 @@ public final class SteveMoves {
         return decide(level, memory, goal);
     }
 
+    /** Starts digging out one particular block (an ore in the wall). False if he won't (lava behind it, somebody's wall). */
+    public boolean mineAt(ServerLevel level, SteveMemory memory, BlockPos p) {
+        lastUsed = steve.tickCount;
+        steve.getNavigation().stop();
+        if (mining != null) return true;
+        return dig(level, memory, p);
+    }
+
     private boolean decide(ServerLevel level, SteveMemory memory, BlockPos goal) {
         if (!steve.onGround() && !steve.isInWater() && !steve.onClimbable()) return true; // mid-jump, mid-fall
         BlockPos feet = steve.blockPosition();

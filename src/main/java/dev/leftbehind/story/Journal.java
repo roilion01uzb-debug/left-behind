@@ -289,6 +289,22 @@ public final class Journal {
         body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
         body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
         body.add(Component.literal(" "));
+        // His own road through the game, so you can see him getting somewhere.
+        dev.leftbehind.entity.OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
+        if (steve != null) {
+            var goals = steve.work().goals();
+            body.add(Component.literal("Steve's own progress").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+            body.add(Component.literal("Wearing and carrying: " + goals.gear()).withStyle(ChatFormatting.AQUA));
+            String doing = goals.doingLine();
+            if (doing != null) body.add(Component.literal("Now: " + doing).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            for (String step : goals.ladder(player.level().getServer().overworld(), memory)) {
+                boolean done = step.startsWith("+");
+                boolean now = step.startsWith(">");
+                body.add(Component.literal((done ? "[x] " : now ? "[>] " : "[ ] ") + step.substring(1))
+                        .withStyle(done ? ChatFormatting.GREEN : now ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY));
+            }
+            body.add(Component.literal(" "));
+        }
         if (memory.journal.isEmpty()) {
             body.add(Component.literal("Nothing written yet. Meet him first.").withStyle(ChatFormatting.GRAY));
         } else {

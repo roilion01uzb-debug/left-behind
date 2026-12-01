@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "leftbehind-claude",
+  "version": "${version}",
+  "name": "Left Behind: Claude brain",
+  "description": "Optional add-on for Left Behind: lets Steve's AI brain use Claude. Set \"provider\": \"claude\" and your Anthropic API key in config/leftbehind-ai.json.",
+  "authors": [
+    "Temur"
+  ],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "leftbehind-ai": [
+      "dev.leftbehind.claude.ClaudeAddon"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "java": ">=25",
+    "leftbehind": ">=0.8.0"
+  }
+}

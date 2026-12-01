@@ -64,7 +64,12 @@ public final class SteveWork {
     static final List<Item> STARTING_RECIPES = List.of(Items.OAK_PLANKS, Items.SPRUCE_PLANKS, Items.BIRCH_PLANKS, Items.JUNGLE_PLANKS,
             Items.ACACIA_PLANKS, Items.DARK_OAK_PLANKS, Items.MANGROVE_PLANKS, Items.CHERRY_PLANKS, Items.PALE_OAK_PLANKS, Items.STICK,
             Items.CRAFTING_TABLE, Items.WOODEN_PICKAXE, Items.WOODEN_AXE, Items.STONE_PICKAXE, Items.STONE_AXE, Items.STONE_SWORD,
-            Items.TORCH, Items.FURNACE, Items.CHEST, Items.IRON_PICKAXE);
+            Items.TORCH, Items.FURNACE, Items.CHEST, Items.IRON_PICKAXE,
+            // Since 0.8 he remembers the whole road a player takes: it's his own progress, not only what he watched you do.
+            Items.STONE_SHOVEL, Items.IRON_INGOT, Items.GOLD_INGOT, Items.IRON_SWORD, Items.IRON_AXE, Items.IRON_SHOVEL, Items.SHIELD,
+            Items.IRON_HELMET, Items.IRON_CHESTPLATE, Items.IRON_LEGGINGS, Items.IRON_BOOTS, Items.DIAMOND_PICKAXE, Items.DIAMOND_SWORD,
+            Items.DIAMOND_AXE, Items.DIAMOND_HELMET, Items.DIAMOND_CHESTPLATE, Items.DIAMOND_LEGGINGS, Items.DIAMOND_BOOTS, Items.BREAD,
+            Items.BED.pick(net.minecraft.world.item.DyeColor.WHITE), Items.BUCKET, Items.SHEARS);
 
     public static final TagKey<Block> COAL = BlockItemTags.COAL_ORES.block();
     public static final TagKey<Block> IRON = BlockItemTags.IRON_ORES.block();
@@ -78,6 +83,7 @@ public final class SteveWork {
     private final OriginalSteve steve;
     final SimpleContainer stash = new SimpleContainer(36);
     final SteveChores chores;
+    final SteveGoals goals;
     private @Nullable Job job;
     private int thinkCooldown = 100;
     private int lastTorch;
@@ -85,6 +91,7 @@ public final class SteveWork {
     private @Nullable Request request;
     /** Blocks he gave up on (couldn't reach). */
     private final Set<Long> unreachable = new HashSet<>();
+    private long unreachableSince;
 
     /** Something he offered a player ("Do you want them?"), waiting for a yes or a no. */
     private @Nullable Offer offer;
@@ -105,10 +112,42 @@ public final class SteveWork {
     SteveWork(OriginalSteve steve) {
         this.steve = steve;
         this.chores = new SteveChores(steve, this);
+        this.goals = new SteveGoals(steve, this);
     }
 
     public SteveChores chores() {
         return chores;
+    }
+
+    public SteveGoals goals() {
+        return goals;
+    }
+
+    // ---- his belongings, kept with the world too -------------------------------------------------
+
+    /** Everything he carries and wears, copied, for {@link SteveMemory#belongings}. */
+    public List<ItemStack> snapshot() {
+        List<ItemStack> out = new ArrayList<>();
+        for (int i = 0; i < stash.getContainerSize(); i++) {
+            ItemStack s = stash.getItem(i);
+            if (!s.isEmpty()) out.add(s.copy());
+        }
+        for (EquipmentSlot slot : SteveGoals.ARMOR) {
+            ItemStack worn = steve.getItemBySlot(slot);
+            if (!worn.isEmpty()) out.add(worn.copy());
+        }
+        ItemStack off = steve.getItemBySlot(EquipmentSlot.OFFHAND);
+        if (!off.isEmpty()) out.add(off.copy());
+        return out;
+    }
+
+    /** A new Steve (the old one was left somewhere that went to sleep): he still has everything. */
+    public void restore(List<ItemStack> belongings) {
+        if (!stash.isEmpty()) return;
+        for (ItemStack s : belongings) if (!s.isEmpty()) give(s.copy());
+        if (steve.level() instanceof ServerLevel level && steve.memory() != null) goals.equip(level, steve.memory());
+        ItemStack best = bestHeld();
+        if (!best.isEmpty()) steve.setItemSlot(EquipmentSlot.MAINHAND, best);
     }
 
     // ---- saving -----------------------------------------------------------------------
@@ -217,6 +256,11 @@ public final class SteveWork {
         return job != null;
     }
 
+    /** Where the current job is, for the test log. */
+    public @Nullable BlockPos jobTarget() {
+        return job == null ? null : job.target;
+    }
+
     public @Nullable String jobName() {
         return job == null ? null : job.name();
     }
@@ -243,7 +287,20 @@ public final class SteveWork {
     /** One way to make an item from the game's recipes: the slots it needs filled, and what comes out. */
     record Plan(List<List<ItemStack>> slots, ItemStack result, boolean needsTable) {}
 
+    /** Looking through every recipe is slow in a big modpack: what he worked out once, he remembers. */
+    private static final java.util.Map<Item, List<Plan>> PLANS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static int plansFor = -1;
+
     static List<Plan> plans(ServerLevel level, Item item) {
+        int size = level.recipeAccess().getRecipes().size();
+        if (size != plansFor) {
+            PLANS.clear();
+            plansFor = size;
+        }
+        return PLANS.computeIfAbsent(item, it -> findPlans(level, it));
+    }
+
+    private static List<Plan> findPlans(ServerLevel level, Item item) {
         List<Plan> plans = new ArrayList<>();
         ContextMap context = SlotDisplayContext.fromLevel(level);
         for (RecipeHolder<?> holder : level.recipeAccess().getRecipes()) {
@@ -282,7 +339,7 @@ public final class SteveWork {
         return null;
     }
 
-    private boolean canFill(Plan plan) {
+    boolean canFill(Plan plan) {
         // Count what each slot would use, greedily, without taking anything yet.
         java.util.Map<Item, Integer> used = new java.util.HashMap<>();
         for (List<ItemStack> options : plan.slots()) {
@@ -349,6 +406,12 @@ public final class SteveWork {
         lightsLeft = 0;
         stop();
         pausedUntil = now + ticks;
+    }
+
+    /** Think again right away (a new trip, a new order). */
+    void soon() {
+        thinkCooldown = 0;
+        pausedUntil = 0;
     }
 
     /** "Never mind": drops what he was asked and what he was doing. */
@@ -450,6 +513,11 @@ public final class SteveWork {
             give(held.copy());
         }
         if (--thinkCooldown > 0) return false;
+        // Places he couldn't reach get another chance now and then (a door opens, a hole gets filled).
+        if (level.getGameTime() - unreachableSince > 12000) {
+            unreachable.clear();
+            unreachableSince = level.getGameTime();
+        }
         thinkCooldown = 40 + steve.getRandom().nextInt(40);
         if (level.getGameTime() < pausedUntil && request == null) return false;
         Request asked = request;
@@ -505,6 +573,12 @@ public final class SteveWork {
         Job packUp = packUp(level, anchor);
         if (packUp != null) return packUp;
 
+        // Underground on a trip, he finishes it (or turns back) before anything up here.
+        if (goals.trip() != null && request == null) {
+            Job trip = goals.next(level, memory, anchor);
+            if (trip != null) return trip;
+        }
+
         // Someone asked.
         if (request != null) {
             Job asked = forRequest(level, memory, anchor, griefing);
@@ -512,8 +586,9 @@ public final class SteveWork {
         }
 
         // Something rare: bring it to whoever he trusts.
-        if (count(s -> RARE.contains(s.getItem())) > 0 && memory.trust(anchor.getUUID()) >= 30f && steve.distanceToSqr(anchor) < 32 * 32) {
-            return new Hand(anchor, s -> RARE.contains(s.getItem()), 64, Lines.FOUND_SOMETHING);
+        Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
+        if (count(spare) > 0 && memory.trust(anchor.getUUID()) >= 30f && steve.distanceToSqr(anchor) < 32 * 32) {
+            return new Hand(anchor, spare, 64, Lines.FOUND_SOMETHING);
         }
 
         // You told him what you like. He kept some for you.
@@ -538,8 +613,8 @@ public final class SteveWork {
             if (dark != null && count(Items.TORCH) > 0 && steve.tickCount - lastTorch > 300) return new Light(dark);
         }
 
-        // He does what he has seen you do. After a couple of days he remembers the rest on his own.
-        boolean remembers = level.getOverworldClockTime() / 24000L >= 2;
+        // He does what he has seen you do. After a few minutes with you, or by the next day, he remembers the rest on his own.
+        boolean remembers = level.getOverworldClockTime() / 24000L >= 1 || memory.counter("steve_age") > 20 * 60 * 3;
         boolean sawChop = remembers || memory.habit("chop_wood") > 0;
         boolean sawMine = remembers || memory.habit("mine") > 0;
         if (!sawChop) return null;
@@ -551,7 +626,6 @@ public final class SteveWork {
         boolean table = hasTable(level);
         boolean woodPick = count(Items.WOODEN_PICKAXE) + count(Items.STONE_PICKAXE) + count(Items.IRON_PICKAXE) > 0;
         boolean stonePick = count(Items.STONE_PICKAXE) + count(Items.IRON_PICKAXE) > 0;
-        boolean ironPick = count(Items.IRON_PICKAXE) > 0;
 
         // Wood first. Everything starts with wood.
         if (logs + planks / 4 < 2 && griefing) {
@@ -564,31 +638,10 @@ public final class SteveWork {
         if (!woodPick && table && planks >= 3 && sticks >= 2) return new Craft(Items.WOODEN_PICKAXE, anchor);
         if (!griefing || !sawMine) return null;
 
-        // Stone tools: better than wood, and he remembers that much.
-        int cobble = count(s -> s.is(ItemTags.STONE_TOOL_MATERIALS));
-        if (woodPick && !stonePick) {
-            if (cobble >= 3 && sticks >= 2 && table) return new Craft(Items.STONE_PICKAXE, anchor);
-            Job stone = gather(level, anchor, (l, p, st) -> st.is(BlockTags.BASE_STONE_OVERWORLD) && exposed(l, p), 3, pick(Lines.STONE));
-            if (stone != null) return stone;
-        }
-        if (stonePick && count(Items.STONE_AXE) + count(Items.IRON_PICKAXE) == 0 && cobble >= 3 && sticks >= 2 && table) {
-            return new Craft(Items.STONE_AXE, anchor);
-        }
-
-        // Iron: a furnace, coal, and he can make an iron pickaxe.
-        if (stonePick && !ironPick) {
-            int raw = count(Items.RAW_IRON) + count(Items.IRON_INGOT);
-            if (count(Items.IRON_INGOT) >= 3 && sticks >= 2 && table) return new Craft(Items.IRON_PICKAXE, anchor);
-            if (count(Items.RAW_IRON) > 0 && count(ItemTags.COALS) > 0) {
-                BlockPos furnace = furnaceNear(level, steve.blockPosition(), 24);
-                if (furnace != null || count(Items.FURNACE) > 0) return new Smelt(furnace, Items.RAW_IRON, Items.IRON_INGOT);
-                if (cobble >= 8 && table) return new Craft(Items.FURNACE, anchor);
-            }
-            if (raw < 3) {
-                Job iron = gather(level, anchor, (l, p, st) -> st.is(IRON) && exposed(l, p), 3, pick(Lines.IRON));
-                if (iron != null) return iron;
-            }
-        }
+        // From here it's his own road through the game: better tools, a furnace, food, torches, iron, a bed, a house,
+        // armour, diamonds. It doesn't run out. See SteveGoals.
+        Job next = goals.next(level, memory, anchor);
+        if (next != null) return next;
 
         // Ores he can see, best first.
         if (stonePick) {
@@ -604,7 +657,7 @@ public final class SteveWork {
         if (logs + planks / 4 < 6 && steve.getRandom().nextInt(3) == 0) {
             return gather(level, anchor, SteveWork::naturalLog, 4, null);
         }
-        // Nothing left that he needs. He asks you instead of standing there.
+        // Nothing he can do right now. He asks you instead of standing there.
         if (stonePick && steve.distanceToSqr(anchor) < 10 * 10 && memory.cooldown("idle_offer", level.getGameTime(), 12000)) {
             dev.leftbehind.story.Reactions.remark(steve, "idle_offer", 600, Lines.IDLE_OFFER);
         }
@@ -723,6 +776,50 @@ public final class SteveWork {
             if (!found) missing.add(options);
         }
         return missing;
+    }
+
+    /** The next step toward making an item, for his own goals. */
+    @Nullable Job prepareFor(ServerLevel level, SteveMemory memory, Item item, ServerPlayer anchor) {
+        return prepare(level, memory, item, anchor, StoryDirector.griefingAllowed(level), 0);
+    }
+
+    /** Cooks or smelts something at a furnace (his own, put down, if there isn't one). Null if he has no fuel or nothing to cook. */
+    @Nullable Job smeltJob(ServerLevel level, SteveMemory memory, ServerPlayer anchor, Item raw, Item result) {
+        if (count(raw) == 0 || !hasFuel()) return null;
+        BlockPos furnace = furnaceNear(level, steve.blockPosition(), 24);
+        if (furnace != null || count(Items.FURNACE) > 0) return new Smelt(furnace, raw, result);
+        return prepare(level, memory, Items.FURNACE, anchor, StoryDirector.griefingAllowed(level), 1);
+    }
+
+    /** A gathering job for blocks in reach, or null. */
+    @Nullable Job gatherNear(ServerLevel level, ServerPlayer anchor, BlockMatch match, int count, @Nullable String line) {
+        if (!StoryDirector.griefingAllowed(level)) return null;
+        return gather(level, anchor, match, Math.max(1, count), line);
+    }
+
+    boolean hasFurnaceNear(ServerLevel level) {
+        return furnaceNear(level, steve.blockPosition(), 24) != null;
+    }
+
+    /** Coal, charcoal, or enough wood to keep a furnace going. */
+    boolean hasFuel() {
+        return count(ItemTags.COALS) > 0 || count(s -> s.is(ItemTags.PLANKS)) >= 2 || count(s -> s.is(ItemTags.LOGS)) > 0;
+    }
+
+    private boolean takeFuel() {
+        if (count(ItemTags.COALS) > 0) {
+            take(s -> s.is(ItemTags.COALS), 1);
+            return true;
+        }
+        if (count(s -> s.is(ItemTags.PLANKS)) >= 2) {
+            take(s -> s.is(ItemTags.PLANKS), 2);
+            return true;
+        }
+        if (count(s -> s.is(ItemTags.LOGS)) > 0) {
+            take(s -> s.is(ItemTags.LOGS), 1);
+            return true;
+        }
+        return false;
     }
 
     /** He needs a crafting table and has none: he makes one, once, and keeps it. */
@@ -1119,7 +1216,7 @@ public final class SteveWork {
                 steve.getLookControl().setLookAt(Vec3.atCenterOf(table));
             }
             if (ticks % 6 == 0) steve.swingArm();
-            if (++swings < 24) return false;
+            if (++swings < 12) return false;
             ItemStack made = craft(plan);
             if (made.isEmpty()) return true;
             level.playSound(null, steve.blockPosition(), net.minecraft.sounds.SoundEvents.WOOD_PLACE, SoundSource.NEUTRAL, 0.5f, 1.3f);
@@ -1268,8 +1365,7 @@ public final class SteveWork {
             if (!walkTo(at, 3.0, 0.9)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(at));
             if (burning == 0) {
-                if (count(raw) == 0 || count(ItemTags.COALS) == 0) return true;
-                take(s -> s.is(ItemTags.COALS), 1);
+                if (count(raw) == 0 || !takeFuel()) return true;
                 steve.swingArm();
                 level.playSound(null, at, net.minecraft.sounds.SoundEvents.FURNACE_FIRE_CRACKLE, SoundSource.BLOCKS, 1f, 1f);
             }
@@ -1279,7 +1375,9 @@ public final class SteveWork {
             int n = Math.min(8, count(raw));
             take(s -> s.is(raw), n);
             give(new ItemStack(ingot, n));
-            SteveVoice.steve(steve, ingot == Items.IRON_INGOT ? Lines.IRON_DONE : Lines.SMELTED);
+            if (ingot == Items.IRON_INGOT) SteveVoice.steve(steve, Lines.IRON_DONE);
+            else if (ingot.components().has(net.minecraft.core.component.DataComponents.FOOD)) dev.leftbehind.story.Reactions.remark(steve, "cooked", 300, Lines.COOKED);
+            else SteveVoice.steve(steve, Lines.SMELTED);
             return true;
         }
     }
@@ -1371,8 +1469,11 @@ public final class SteveWork {
         double bestScore = -1;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
-            double d = player.distanceToSqr(steve);
-            if (d > 40 * 40) continue;
+            double dx = player.getX() - steve.getX();
+            double dz = player.getZ() - steve.getZ();
+            double d = dx * dx + dz * dz;
+            // Sideways distance: on a mining trip he is far below you, and still with you.
+            if (d > 48 * 48) continue;
             if (memory.anger(player.getUUID()).atLeast(dev.leftbehind.memory.AngerStage.RESENTMENT)) continue;
             double score = memory.trust(player.getUUID()) - Math.sqrt(d);
             if (score > bestScore) {
@@ -1401,7 +1502,9 @@ public final class SteveWork {
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -6, -radius), origin.offset(radius, 8, radius))) {
             double d = pos.distSqr(origin);
             if (d >= bestDist || unreachable.contains(pos.asLong())) continue;
-            if (pos.distSqr(anchor.blockPosition()) > 30 * 30) continue;
+            int ax = pos.getX() - anchor.getBlockX();
+            int az = pos.getZ() - anchor.getBlockZ();
+            if (ax * ax + az * az > 36 * 36) continue;
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !match.test(level, pos, state)) continue;
             boolean nearHome = false;
@@ -1443,19 +1546,27 @@ public final class SteveWork {
         return null;
     }
 
-    static @Nullable BlockPos tableNear(ServerLevel level, BlockPos center, int r) {
+    @Nullable BlockPos tableNear(ServerLevel level, BlockPos center, int r) {
         return blockNear(level, center, r, st -> st.is(Blocks.CRAFTING_TABLE));
     }
 
-    static @Nullable BlockPos furnaceNear(ServerLevel level, BlockPos center, int r) {
+    @Nullable BlockPos furnaceNear(ServerLevel level, BlockPos center, int r) {
         return blockNear(level, center, r, st -> st.is(Blocks.FURNACE) || st.is(Blocks.BLAST_FURNACE));
     }
 
-    private static @Nullable BlockPos blockNear(ServerLevel level, BlockPos center, int r, Predicate<BlockState> test) {
+    /** The nearest one he hasn't already failed to reach. */
+    private @Nullable BlockPos blockNear(ServerLevel level, BlockPos center, int r, Predicate<BlockState> test) {
+        BlockPos best = null;
+        double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-r, -4, -r), center.offset(r, 4, r))) {
-            if (test.test(level.getBlockState(pos))) return pos.immutable();
+            if (!test.test(level.getBlockState(pos)) || unreachable.contains(pos.asLong())) continue;
+            double d = pos.distSqr(center);
+            if (d < bestDist) {
+                bestDist = d;
+                best = pos.immutable();
+            }
         }
-        return null;
+        return best;
     }
 
     private @Nullable BlockPos groundNear(ServerLevel level, BlockPos center, int min, int max) {
@@ -1492,6 +1603,9 @@ public final class SteveWork {
 
     // ---- tools ------------------------------------------------------------------------
 
+    /** How much faster than a player he breaks blocks. */
+    static final float WORK_SPEED = 2.0f;
+
     ItemStack bestTool(BlockState state) {
         ItemStack best = ItemStack.EMPTY;
         float bestSpeed = 1f;
@@ -1507,7 +1621,7 @@ public final class SteveWork {
         return best;
     }
 
-    private boolean canMine(BlockState state) {
+    boolean canMine(BlockState state) {
         if (!state.requiresCorrectToolForDrops()) return true;
         for (int i = 0; i < stash.getContainerSize(); i++) {
             if (stash.getItem(i).isCorrectToolForDrops(state)) return true;
@@ -1520,15 +1634,34 @@ public final class SteveWork {
         if (hardness < 0) return Integer.MAX_VALUE;
         float speed = tool.isEmpty() ? 1f : Math.max(1f, tool.getDestroySpeed(state));
         boolean right = !state.requiresCorrectToolForDrops() || (!tool.isEmpty() && tool.isCorrectToolForDrops(state));
-        return Math.max(6, (int) Math.ceil(hardness * (right ? 30f : 100f) / speed));
+        // He's quicker at it than you are. You said that was fine.
+        return Math.max(3, (int) Math.ceil(hardness * (right ? 30f : 100f) / speed / WORK_SPEED));
     }
 
-    /** What to hold when he's not using anything: his best pickaxe, else his axe. */
+    /** What to hold when he's not using anything: his best pickaxe, else his best axe. */
     ItemStack bestHeld() {
-        for (Item item : new Item[]{Items.IRON_PICKAXE, Items.STONE_PICKAXE, Items.STONE_AXE, Items.WOODEN_PICKAXE, Items.WOODEN_AXE}) {
-            if (count(item) > 0) return new ItemStack(item);
+        ItemStack pick = best("pickaxe");
+        return pick.isEmpty() ? best("axe") : pick;
+    }
+
+    /** What to fight with: his best sword, else his best axe. */
+    ItemStack bestWeapon() {
+        ItemStack sword = best("sword");
+        return sword.isEmpty() ? best("axe") : sword;
+    }
+
+    private ItemStack best(String kind) {
+        ItemStack best = ItemStack.EMPTY;
+        int tier = 0;
+        for (int i = 0; i < stash.getContainerSize(); i++) {
+            ItemStack s = stash.getItem(i);
+            int t = SteveGoals.tierOf(s, kind);
+            if (t > tier) {
+                tier = t;
+                best = s;
+            }
         }
-        return ItemStack.EMPTY;
+        return best.isEmpty() ? ItemStack.EMPTY : best.copyWithCount(1);
     }
 
     /** What he says while he works. All of these are recorded. */
@@ -1553,6 +1686,7 @@ public final class SteveWork {
         static final String BRIGHT_ENOUGH = "There. It's bright enough now. Bright enough for me.";
         static final String CANT_MAKE = "I can't make it here. Something's missing, and I can't find it.";
         static final String SMELTED = "There. It came out of the fire right.";
+        static final String[] COOKED = {"There. Cooked. It smells like a home.", "Dinner. Don't tell the cows."};
         static final String[] ALL_I_FOUND = {"This is all I could find. Here.", "It's not as many as you wanted. It's all there was."};
         static final String TABLE = "There. A table. Now I can make real things.";
         static final String FURNACE = "A furnace. I'll borrow its fire.";

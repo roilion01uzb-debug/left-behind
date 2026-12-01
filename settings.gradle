@@ -6,3 +6,5 @@ pluginManagement {
     }
 }
 rootProject.name = 'left-behind'
+// The optional Claude add-on (its own jar, because the official SDK is big).
+include 'claude-addon'

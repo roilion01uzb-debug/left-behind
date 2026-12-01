@@ -76,6 +76,7 @@ public final class StoryLog {
             Map.entry("lost_time", "You lost a few seconds, and found yourself back where you had been."),
             Map.entry("door", "Your door opened by itself."),
             Map.entry("built", "Steve built a house."),
+            Map.entry("steve_home", "Steve built a house of his own, near yours."),
             Map.entry("tune", "Steve played the tune he half remembers."));
 
     // spoken again
@@ -157,6 +158,19 @@ public final class StoryLog {
         out.add(Component.literal("What moves the story: " + ACT_NEXT[act]).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
         for (String line : Progress.missing(server, memory)) {
             out.add(Component.literal(line).withStyle(line.startsWith("[x]") ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+        }
+        return out;
+    }
+
+    /** The last few things that happened, newest last, as journal lines. For Steve's AI brain. */
+    public static List<String> recent(MinecraftServer server, int n) {
+        SteveMemory memory = SteveMemory.get(server);
+        List<String> out = new ArrayList<>();
+        for (int i = memory.storyLog.size() - 1; i >= 0 && out.size() < n; i--) {
+            String[] parts = memory.storyLog.get(i).split("\\|", 2);
+            if (parts.length < 2) continue;
+            String what = describe(parts[1]);
+            if (what != null) out.add(0, "Day " + parts[0] + ": " + what);
         }
         return out;
     }

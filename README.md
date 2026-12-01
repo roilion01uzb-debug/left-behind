@@ -7,7 +7,10 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.7.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.8.0.jar`. Put it in your `mods` folder together with Fabric API.
+
+Optional: `downloads/left-behind-claude-0.8.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+You don't need it for anything else.
 
 ## What's in it
 
@@ -56,6 +59,61 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.8
+
+- **Steve plays the game for himself.** He no longer runs out of things to do. He works up a ladder of goals the way a
+  player does: stone tools, a furnace, food (he hunts and cooks), torches, an iron pickaxe and sword, a bed, a house of
+  his own near yours, a shield, a full set of iron armour, then a diamond pickaxe, a diamond sword and diamond armour, and
+  after that he goes treasure hunting for you. He works about twice as fast as a player.
+- **He goes mining.** When he needs iron, coal or diamonds he finds a spot away from your house, digs a staircase down
+  (never straight down), tunnels at the right depth, mines the ores he sees in the walls, lights the way with torches,
+  and comes back up the same stairs to tell you what he found. He turns back when he's hurt, full, too far from you, or
+  when lava and water are in the way.
+- **He wears what he makes.** Armour shows on him, a shield goes in his other hand, and he fights back against monsters
+  with his best sword. If he dies or wanders off, he comes back with his things.
+- **He never gets stranded.** If you go far away he catches up, even from underground, and if one goal goes nowhere (an
+  animal he can't catch, a furnace he can't reach) he puts it aside and does the next thing.
+- **Ask him what he's doing** and he tells you his real plan ("Iron armour. A whole set. It takes a lot of iron, so I'm
+  digging for it."). "What are you wearing?" and "how strong are you?" work too, and the journal shows his own progress.
+- **Optional: a real AI brain** (below). Without it everything above still works; with it, what he says comes from a
+  real AI that knows the story, what's going on and what you've told him, and turns your requests into actions.
+
+### Steve's AI brain (optional)
+
+With an API key, a real AI answers for Steve when you talk to him: anything you say gets an answer that fits, and
+requests like "go get diamonds", "make me an iron sword" or "remember that I hate creepers" become actions his survival
+code carries out. The story, the scares and Herobrine stay written; the AI only speaks for Steve. If the AI doesn't
+answer (no internet, a wrong key, too many requests), his built-in talk answers instead.
+
+1. Start the game once with the mod. It writes `config/leftbehind-ai.json` in your `.minecraft` folder.
+2. Get a key and fill in the file:
+
+   | `provider` | Key from | Cost |
+   |---|---|---|
+   | `gemini` | [aistudio.google.com](https://aistudio.google.com) (Google account, "Get API key") | Free tier |
+   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.0.jar` in `mods`) | Paid |
+   | `openai` | [platform.openai.com](https://platform.openai.com) (a ChatGPT Plus subscription doesn't include this) | Paid |
+   | `openrouter` | [openrouter.ai](https://openrouter.ai) | Some free models |
+   | `ollama` | No key: install [Ollama](https://ollama.com) and run a model on your own PC | Free |
+   | `custom` | Any OpenAI-compatible server: set `base_url` too | |
+
+   ```json
+   {
+     "provider": "gemini",
+     "api_key": "paste your key here",
+     "model": "",
+     "base_url": "",
+     "max_requests_per_minute": 12
+   }
+   ```
+
+   Leave `model` empty for the default. Instead of the file you can also set the key in the `LEFTBEHIND_AI_KEY`
+   environment variable.
+3. In game, type `/steveai reload`, then `/steveai test`. `/steveai` shows whether it's on and the last problem, if any.
+
+Your key stays on your computer. It is only sent to the provider you picked, never shown in chat or logs. Don't share
+the file, and don't post screenshots of it.
 
 ### What's new in 0.7
 
@@ -219,6 +277,7 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind cave <torches\|mining\|torch\|footsteps\|sign\|end>` | Runs one cave event where you stand |
 | `/leftbehind haunt <footsteps\|reset\|echo\|other_steve\|animals\|sign_words\|lost_time\|door>` | Makes one of the 0.7 haunts happen to you now |
 | `/leftbehind reset` | Makes the world forget everything |
+| `/steveai [status\|reload\|test]` | The optional AI brain: whether it's on, reload its settings, ask it one test question (also works for the singleplayer host without cheats) |
 
 Everyone can use `/steve journal`, and `/steve say <text>` talks to Steve without chat (for servers where chat is off).
 
@@ -230,7 +289,8 @@ You need JDK 25.
 ./gradlew build
 ```
 
-The mod jar ends up in `build/libs/left-behind-<version>.jar`.
+The mod jar ends up in `build/libs/left-behind-<version>.jar`, and the optional Claude add-on (which bundles
+Anthropic's official Java SDK) in `claude-addon/build/libs/left-behind-claude-<version>.jar`.
 
 `./gradlew runClientGameTest` starts a real game, walks through the main features and saves screenshots to
 `build/run/clientGameTest/screenshots`.
@@ -241,6 +301,5 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The plan, in order: 0.7 gives Steve building and pillaring, Herobrine more tricks, and an optional AI key for free
-conversation and voice chat with Steve. 0.8 brings memories as flashbacks and more old places (the Removed Village). 0.9 the endings,
-with Alex. Then 1.0. And the question the last torn page asks: what was here before the seed?
+The plan, in order: more of the story (memories as flashbacks and more old places, like the Removed Village), then the
+endings, with Alex. Then 1.0. And the question the last torn page asks: what was here before the seed?
