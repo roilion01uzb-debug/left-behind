@@ -205,6 +205,19 @@ public final class Reactions {
             SteveVoice.steve(steve, "Where did mine go? I had it yesterday.");
             return true;
         }
+        // A woven bandage: he lets you wrap his hands.
+        if (stack.is(dev.leftbehind.registry.ModItems.WOVEN_BANDAGE)) {
+            if (steve.getHealth() >= steve.getMaxHealth()) return say(steve, memory, r, time, "bandage_fine", "I'm all right. Keep it. You'll need it more than me.");
+            stack.shrink(1);
+            steve.heal(8.0F);
+            steve.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 100, 0));
+            level.playSound(null, steve.getX(), steve.getY(), steve.getZ(), dev.leftbehind.registry.ModSounds.BANDAGE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8F, 1.0F);
+            r.addTrust(3f);
+            if (memory.setFlag("bandaged")) SteveVoice.steve(steve, "Beast Boy wrapped them like this. Over, under, over. ...he never let anyone do his.");
+            else SteveVoice.steve(steve, "Over, under, over. Thank you.");
+            memory.setDirty();
+            return true;
+        }
         // An old rose, from where she left them. Every one brings back something good, once a day.
         if (stack.is(dev.leftbehind.registry.ModItems.OLD_ROSE) && memory.journal.contains("mem_rose")) {
             if (!memory.cooldown("old_rose_gift", time, 24000)) return say(steve, memory, r, time, "old_rose_again", "Keep that one. She'd want somebody to have it.");

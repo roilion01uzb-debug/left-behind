@@ -136,6 +136,7 @@ public final class Crossing {
         GAP_WARNED.clear();
         DimensionInfluence.reset();
         DreamLife.reset();
+        QuietLake.reset();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
@@ -535,6 +536,7 @@ public final class Crossing {
         if (!ex.active) return;
         DimensionInfluence.tick(server, ex, dream, steve, inside, now);
         DreamLife.tick(server, ex, dream, steve, inside, now);
+        QuietLake.tick(server, ex, dream, steve, inside, now);
 
         // The way out.
         DreamWorld.Crossing awake = ex.awakeCrossing();
@@ -878,6 +880,7 @@ public final class Crossing {
         }
         DimensionInfluence.reset();
         DreamLife.reset();
+        QuietLake.reset();
     }
 
     /** Sends one player back to the bed they fell asleep in. */

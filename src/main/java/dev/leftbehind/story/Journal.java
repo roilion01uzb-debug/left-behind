@@ -258,6 +258,10 @@ public final class Journal {
                 "\"Rana fed one every morning. Apples, cut small, because she said it had no teeth and that wasn't its fault. "
                 + "It followed her to the garden and dug up whatever she'd lost the day before.\n\n"
                 + "It still digs. I don't think it knows she isn't losing things any more.\"");
+        add("mem_lake", Section.MEMORY, "The Quiet Lake",
+                "\"We went to the lake when the house got too loud. Nobody talked. Black Steve skipped stones. "
+                + "Beast Boy fell asleep on the dock and the moths sat on him like he was a lamp.\n\n"
+                + "Rana said the water was the only thing here that ever kept still. I think she meant us, too, for a while.\"");
         add("place_garden", Section.PLACE, "Rana's Garden",
                 "A ring of old roses around a bench, the soil still turned. Steve says she talked to them every evening.\n\n"
                 + "Something under the garden: the ground sounds hollow by the well.");
