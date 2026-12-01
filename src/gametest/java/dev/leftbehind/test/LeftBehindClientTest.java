@@ -71,6 +71,25 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
         server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setCounter("steve_age", 20 * 60 * 4));
+        // The player's home: where they respawn (Steve builds his own house near it).
+        server.runCommand("execute as @a at @s run spawnpoint @s ~ ~ ~");
+        if (System.getenv("LB_MINE") != null) {
+            // Straight to a mining trip: a stone pickaxe, torches and food, and "go get iron".
+            server.runOnServer(s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                var w = steve.work();
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_AXE));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 8));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FURNACE));
+                w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 16));
+                boolean went = w.goals().goMine(s.overworld(), dev.leftbehind.memory.SteveMemory.get(s), s.getPlayerList().getPlayers().getFirst(),
+                        System.getenv("LB_MINE"));
+                dev.leftbehind.LeftBehind.LOGGER.info("MINE ordered {}: {}", System.getenv("LB_MINE"), went);
+            });
+        }
         int total = Integer.parseInt(System.getenv().getOrDefault("LB_SURVIVAL_TICKS", "24000"));
         long started = System.currentTimeMillis();
         for (int done = 0; done < total; done += 1200) {
@@ -94,6 +113,11 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         }
         var w = steve.work();
         var g = w.goals();
+        int ironNear = 0;
+        for (var pos : net.minecraft.core.BlockPos.betweenClosed(steve.blockPosition().offset(-8, -8, -8), steve.blockPosition().offset(8, 8, 8))) {
+            if (s.overworld().getBlockState(pos).is(net.minecraft.tags.BlockTags.IRON_ORES)) ironNear++;
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("{} iron ore blocks within 8: {}", tag, ironNear);
         StringBuilder all = new StringBuilder();
         for (var st : w.snapshot()) {
             if (!st.isEmpty()) all.append(st.getCount()).append(' ').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append(", ");

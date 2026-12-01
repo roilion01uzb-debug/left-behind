@@ -952,7 +952,7 @@ public final class SteveWork {
 
     /** Blocks that grow or lie around in the world, which he can take without wrecking anyone's build. */
     static boolean natural(BlockState st) {
-        return st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.BASE_STONE_NETHER)
+        return st.is(BlockTags.SUBSTRATE_OVERWORLD) || st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.BASE_STONE_NETHER)
                 || st.is(BlockTags.FLOWERS) || st.is(BlockTags.ICE) || st.is(BlockTags.LEAVES) || st.is(BlockTags.SNOW)
                 || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY) || st.is(Blocks.OBSIDIAN) || st.is(Blocks.PUMPKIN) || st.is(Blocks.MELON)
                 || st.is(Blocks.SUGAR_CANE) || st.is(Blocks.CACTUS) || st.is(Blocks.BAMBOO) || st.is(Blocks.AMETHYST_CLUSTER)

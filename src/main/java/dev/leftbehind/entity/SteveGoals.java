@@ -607,8 +607,8 @@ public final class SteveGoals {
         String[] names = {"", "wooden", "stone", "iron", "diamond", "netherite"};
         int pick = tier("pickaxe");
         int sword = tier("sword");
-        if (pick > 0) parts.add("a " + names[pick] + " pickaxe");
-        if (sword > 0) parts.add("a " + names[sword] + " sword");
+        if (pick > 0) parts.add((names[pick].startsWith("i") ? "an " : "a ") + names[pick] + " pickaxe");
+        if (sword > 0) parts.add((names[sword].startsWith("i") ? "an " : "a ") + names[sword] + " sword");
         if (steve.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD)) parts.add("a shield");
         if (parts.isEmpty()) return "nothing yet";
         if (parts.size() == 1) return parts.getFirst();

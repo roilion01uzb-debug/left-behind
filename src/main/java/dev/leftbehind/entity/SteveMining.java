@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -42,7 +43,11 @@ public final class SteveMining {
     private final int depth;
     private final Item item;
     private final int want;
-    private final BlockPos start;
+    private BlockPos start;
+    /** Ways out of the spot he's on that didn't work, and how many times he's moved to a new spot to start digging. */
+    private int spotRefusals;
+    private int oreTicks;
+    private int restarts;
     private final long began;
     private Phase phase = Phase.WALK;
     private Direction dir;
@@ -145,7 +150,7 @@ public final class SteveMining {
             if (dx * dx + dz * dz < 72 * 72) near = p;
         }
         if (near == null) return "far";
-        if (refusals > 8) return "blocked";
+        if (refusals > 16) return "blocked";
         return null;
     }
 
@@ -177,6 +182,7 @@ public final class SteveMining {
         }
         boolean lower = lastFeet != null && feet.getY() < lastFeet.getY();
         lastFeet = feet.immutable();
+        spotRefusals = 0;
         path.addLast(lastFeet);
         if (path.size() > 900) path.removeFirst();
         sinceMoved = 0;
@@ -230,10 +236,35 @@ public final class SteveMining {
 
     private void refused() {
         refusals++;
+        spotRefusals++;
+        LeftBehind.LOGGER.info("Steve's {} trip: can't go {} from {} ({})", what, dir.getName(), steve.blockPosition().toShortString(),
+                sinceMoved > 400 ? "not moving" : steve.moves().lastRefusal);
+        steve.moves().lastRefusal = "";
         sinceMoved = 0;
         steve.moves().reset();
-        dir = refusals % 2 == 0 ? dir.getClockWise() : dir.getCounterClockWise();
+        // Try every way out of here, one after the other.
+        dir = dir.getClockWise();
         tunnelLen = 0;
+        if (spotRefusals < 4) return;
+        spotRefusals = 0;
+        // Boxed in near the top (a tree root, a house, water): start somewhere else instead of giving up.
+        if (phase == Phase.DOWN && path.size() < 16 && restarts < 3 && steve.level() instanceof ServerLevel level) {
+            BlockPos other = null;
+            for (int attempt = 0; attempt < 12 && other == null; attempt++) {
+                BlockPos p = StoryDirector.surfaceNear(level, start, 6, 18);
+                if (p != null && ok(level, p)) other = p;
+            }
+            if (other != null) {
+                restarts++;
+                LeftBehind.LOGGER.info("Steve's {} trip: starting again from {}", what, other.toShortString());
+                start = other;
+                phase = Phase.WALK;
+                path.clear();
+                lastFeet = null;
+                downSteps = 0;
+                refusals = Math.max(0, refusals - 4);
+            }
+        }
     }
 
     /** Ore in the walls: he digs it out if he can reach it. Returns true while he's busy with one. */
@@ -244,22 +275,31 @@ public final class SteveMining {
                 ore = null;
                 return false;
             }
+            // Can't get at it after a while (it's across a gap, up a wall): leave it.
+            if (++oreTicks > 300) {
+                LeftBehind.LOGGER.info("Steve's {} trip: gave up on the ore at {}", what, ore.toShortString());
+                skip.add(ore.asLong());
+                ore = null;
+                steve.moves().reset();
+                return false;
+            }
             if (!steve.moves().toward(level, memory, ore)) {
                 skip.add(ore.asLong());
                 ore = null;
             }
             return true;
         }
-        if (steve.moves().active() && steve.tickCount % 2 == 0) return false;
+        // A look at the walls twice a second, even in the middle of breaking a block.
         if (steve.tickCount % 10 != 0) return false;
+        if (steve.tickCount % 400 == 0) tidy(level);
         Vec3 eye = steve.getEyePosition();
         BlockPos best = null;
-        double bestDist = 4.4 * 4.4;
+        double bestDist = 5.4 * 5.4;
         BlockPos c = BlockPos.containing(eye);
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-4, -4, -4), c.offset(4, 4, 4))) {
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-5, -4, -5), c.offset(5, 4, 5))) {
             if (skip.contains(p.asLong())) continue;
             BlockState st = level.getBlockState(p);
-            if (!isOre(st) || !work.canMine(st) || !SteveWork.exposed(level, p)) continue;
+            if (!isOre(st) || !work.canMine(st) || !SteveWork.exposed(level, p) || !worth(st)) continue;
             double d = Vec3.atCenterOf(p).distanceToSqr(eye);
             if (d < bestDist) {
                 bestDist = d;
@@ -272,10 +312,19 @@ public final class SteveMining {
             return false;
         }
         ore = best;
+        oreTicks = 0;
         BlockState st = level.getBlockState(best);
+        LeftBehind.LOGGER.info("Steve's {} trip: mining {} at {}", what, BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath(), best.toShortString());
         if (st.is(SteveWork.DIAMOND) && memory.setFlag("steve_diamond_trip")) {
             SteveVoice.steve(steve, "Oh. Oh, these are the blue ones. People used to fight over these.");
         }
+        return true;
+    }
+
+    /** Copper is everywhere: a little is useful, a stack is a waste of the trip. */
+    private boolean worth(BlockState st) {
+        if (st.is(SteveWork.COPPER)) return work.count(Items.RAW_COPPER) < 12 && !what.equals("diamonds");
+        if (st.is(SteveWork.COAL)) return work.count(Items.COAL) < 32;
         return true;
     }
 
@@ -380,11 +429,12 @@ public final class SteveMining {
             if (s.isEmpty()) continue;
             boolean junk = s.is(Items.ANDESITE) || s.is(Items.DIORITE) || s.is(Items.GRANITE) || s.is(Items.TUFF) || s.is(Items.GRAVEL)
                     || s.is(Items.FLINT) || s.is(Items.CALCITE) || s.is(Items.DRIPSTONE_BLOCK) || s.is(Items.POINTED_DRIPSTONE)
-                    || s.is(Items.DIRT) && s.getCount() > 16 || s.is(Items.DEEPSLATE) || s.is(Items.SMOOTH_BASALT)
+                    || s.is(Items.DIRT) && s.getCount() > 16 || s.is(Items.MUD) || s.is(Items.SAND) && s.getCount() > 16 || s.is(Items.DEEPSLATE) || s.is(Items.SMOOTH_BASALT)
                     || s.is(Items.AMETHYST_BLOCK) || s.is(Items.MOSS_BLOCK) || s.is(Items.CLAY_BALL) || s.is(Items.ROTTEN_FLESH)
                     || s.is(Items.BONE) || s.is(Items.ARROW) || s.is(Items.STRING) && s.getCount() > 16;
-            if (s.is(ItemTags.STONE_TOOL_MATERIALS)) {
+            if (s.is(ItemTags.STONE_TOOL_MATERIALS) || s.is(Items.COBBLED_DEEPSLATE) || s.is(Items.COBBLESTONE)) {
                 cobble += s.getCount();
+                // A stack and a half to build with is plenty.
                 if (cobble > 96) junk = true;
             }
             if (!junk) continue;

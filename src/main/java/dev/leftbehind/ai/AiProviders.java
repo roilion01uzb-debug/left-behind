@@ -40,5 +40,16 @@ public final class AiProviders {
         return PROVIDERS.get(name);
     }
 
+    /** Called when the world closes. */
+    public static void closeAll() {
+        for (AiProvider provider : new java.util.HashSet<>(PROVIDERS.values())) {
+            try {
+                provider.close();
+            } catch (RuntimeException e) {
+                LeftBehind.LOGGER.warn("An AI provider didn't close cleanly", e);
+            }
+        }
+    }
+
     private AiProviders() {}
 }

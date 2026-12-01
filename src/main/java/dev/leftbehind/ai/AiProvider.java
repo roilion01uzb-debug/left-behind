@@ -12,5 +12,8 @@ public interface AiProvider {
      */
     CompletableFuture<String> reply(String system, List<Turn> turns, AiConfig config);
 
+    /** The world is closing: let go of connections and threads, so the game can quit. */
+    default void close() {}
+
     record Turn(boolean player, String text) {}
 }

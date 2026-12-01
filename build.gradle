@@ -45,3 +45,8 @@ java {
     sourceCompatibility = JavaVersion.VERSION_25
     targetCompatibility = JavaVersion.VERSION_25
 }
+
+// The optional Claude add-on goes into the in-game test too, so its path gets tested against a pretend server.
+dependencies {
+    gametestRuntimeOnly project(':claude-addon')
+}

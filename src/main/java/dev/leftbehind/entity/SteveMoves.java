@@ -58,6 +58,9 @@ public final class SteveMoves {
         return wantsUp && active();
     }
 
+    /** Why he last said no (for the log). */
+    String lastRefusal = "";
+
     public void reset() {
         if (mining != null && steve.level() instanceof ServerLevel level) level.destroyBlockProgress(steve.getId() + 7, mining, -1);
         mining = null;
@@ -237,7 +240,11 @@ public final class SteveMoves {
             }
         }
         if (!StoryDirector.griefingAllowed(level) || !SteveWork.diggable(state) || nearHome(level, p)) {
-            return refuse("wall", "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
+            lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
+                    + (nearHome(level, p) ? " near a home" : "");
+            Reactions.remark(steve, "moves_wall", 40, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
+            reset();
+            return false;
         }
         if (state.getDestroySpeed(level, p) > 20f) return refuse("hard", "Too hard. I'd be here all night.");
         return startMine(level, p);
@@ -294,12 +301,14 @@ public final class SteveMoves {
     }
 
     private boolean noBlocks() {
+        lastRefusal = "no blocks";
         Reactions.remark(steve, "moves_noblocks", 40, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
                 "I've got nothing to build with. Give me some dirt?");
         return false;
     }
 
     private boolean refuse(String why, String... lines) {
+        lastRefusal = why;
         Reactions.remark(steve, "moves_" + why, 40, lines);
         reset();
         return false;

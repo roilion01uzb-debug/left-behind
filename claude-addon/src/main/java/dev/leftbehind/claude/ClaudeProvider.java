@@ -52,6 +52,7 @@ final class ClaudeProvider implements AiProvider {
 
     private synchronized AnthropicClientAsync client(AiConfig config) {
         if (client == null || !clientKey.equals(config.api_key)) {
+            close();
             AnthropicOkHttpClientAsync.Builder b = AnthropicOkHttpClientAsync.builder()
                     .apiKey(config.api_key)
                     .maxRetries(1)
@@ -61,6 +62,14 @@ final class ClaudeProvider implements AiProvider {
             clientKey = config.api_key;
         }
         return client;
+    }
+
+    /** OkHttp keeps worker threads alive for a minute; without this the game can't quit. */
+    @Override
+    public synchronized void close() {
+        if (client != null) client.close();
+        client = null;
+        clientKey = "";
     }
 
     @Override

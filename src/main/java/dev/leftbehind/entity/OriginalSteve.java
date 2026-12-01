@@ -230,8 +230,8 @@ public class OriginalSteve extends PathfinderMob {
     public void orderFollow(ServerPlayer player) {
         followId = player.getUUID();
         stayAt = null;
-        // Whatever he was off doing on his own can wait.
-        if (work.goals().trip() != null) {
+        // Whatever he was off doing on his own can wait (what you asked him for doesn't).
+        if (work.goals().trip() != null || work.request() == null) {
             work.goals().abort();
             work.cancel();
         }
