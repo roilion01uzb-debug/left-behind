@@ -399,5 +399,49 @@
         "stream": true
       }
     ]
+  },
+  "dream.crossing": {
+    "subtitle": "subtitles.leftbehind.dream.crossing",
+    "sounds": [
+      "leftbehind:dream/crossing_1",
+      "leftbehind:dream/crossing_2"
+    ]
+  },
+  "item.return_bell": {
+    "subtitle": "subtitles.leftbehind.item.return_bell",
+    "sounds": [
+      "leftbehind:item/return_bell_1",
+      "leftbehind:item/return_bell_2"
+    ]
+  },
+  "dream.bell_answer": {
+    "subtitle": "subtitles.leftbehind.dream.bell_answer",
+    "sounds": [
+      "leftbehind:dream/bell_answer_1",
+      "leftbehind:dream/bell_answer_2"
+    ]
+  },
+  "dream.wake": {
+    "subtitle": "subtitles.leftbehind.dream.wake",
+    "sounds": [
+      "leftbehind:dream/wake_1",
+      "leftbehind:dream/wake_2"
+    ]
+  },
+  "music.home": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/home",
+        "stream": true
+      }
+    ]
+  },
+  "music.dream": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/dream",
+        "stream": true
+      }
+    ]
   }
 }

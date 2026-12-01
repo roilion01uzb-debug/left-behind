@@ -103,7 +103,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               "entity/SteveBody.java", "entity/SteveMoves.java", "entity/SteveChores.java", "entity/SteveBuild.java",
               "story/StoryLog.java",
               # 0.8: his own survival goals and mining trips.
-              "entity/SteveGoals.java", "entity/SteveMining.java"]
+              "entity/SteveGoals.java", "entity/SteveMining.java",
+              # 0.8.1: the first crossing into the World That Left Behind.
+              "dream/Crossing.java"]
 NOT_LINES = {
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",
@@ -122,6 +124,14 @@ NOT_LINES = {
     "Where things stand", "Nothing written yet. Meet him first.",
     # 0.8: examples quoted in comments.
     "Follow me",
+    # 0.8.1: titles, hints and log text in the crossing.
+    "Lie down in a bed under a roof. Steve will take a bed near yours.", "Somewhere, a door has opened.",
+    "Steve didn't make it into the dream; he'll be found there.", "Steve found the others in the dream again.",
+    "The bell rings, and nothing answers. Not yet.", "It sounds muffled, as if it's ringing in another room.",
+    "You wake up. Whatever you were dreaming is over.", "You woke up. The others are still in there.",
+    "DIMENSION DISCOVERED", "STEVE DID NOT WAKE UP", "THE CROSSING FAILED", "THE WORLD THAT LEFT BEHIND",
+    "Some places never stopped waiting.", "It won't let you through without him.", "Steve woke up without part of himself.",
+    "The World That Left Behind isn't loaded; no crossing.", "Some places keep what they take.",
 }
 HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stalker.java", "story/Structures.java", "story/HerobrineMind.java"}
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
@@ -181,6 +191,17 @@ WARM = ("thank", "kind", "friend", "glad", "like when", "i like", "nice", "good"
 
 # Lines whose words fool the keyword rules (a rose on "my door" is not anger).
 MOOD_OVERRIDE = {
+    # 0.8.1: the crossing.
+    "This is home.": "sad",
+    "...No.": "hushed",
+    "I used to like sleeping.": "sad",
+    "You'll still be here, right?": "hushed",
+    "Okay.": "warm",
+    "...you're here. You stayed. You actually stayed.": "warm",
+    "We're back. ...we're back.": "warm",
+    "Wait! Don't leave before I wake up!": "panic",
+    "It's closing. Please. Hurry.": "scared",
+    "I hear it. I'm coming.": "warm",
     "Swim up! Now!": "panic",
     "Up! Go up! You need air!": "panic",
     "Watch out!": "panic",

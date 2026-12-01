@@ -1013,6 +1013,116 @@ def sfx_07():
     save("herobrine/presence", presence_lore(999), quality=3, peak=0.75)
 
 
+# ------------------------------------------------------------------ 0.8.1: the first crossing
+def crossing_hum(seed):
+    """A crossing point that has woken up: a low two-note hum with a held breath moving through it."""
+    rng = np.random.default_rng(seed)
+    seconds = 4.6
+    tt = t(seconds)
+    root = note(-33) * rng.uniform(0.99, 1.01)
+    tone = np.zeros_like(tt)
+    for ratio, amp in ((1.0, 1.0), (1.498, 0.45), (2.0, 0.3), (3.01, 0.08)):
+        wobble = 1 + 0.003 * np.sin(2 * np.pi * rng.uniform(0.2, 0.5) * tt + rng.uniform(0, 6))
+        tone += amp * np.sin(2 * np.pi * np.cumsum(root * ratio * wobble) / SR)
+    breath = formant_noise(seconds, rng, [(500, 700, 2350), (400, 1620, 2400), (320, 870, 2250)], breathy=0.4)
+    swell = np.sin(np.pi * tt / seconds) ** 1.5
+    shimmer = np.zeros_like(tt)
+    for _ in range(5):
+        place(shimmer, bell(note(rng.choice([19, 22, 24, 27])), 1.6, rng, 0.6), rng.uniform(0.2, seconds - 1.5), 0.05)
+    out = lp(tone, 700) * 0.6 * swell + breath * 0.18 * swell + shimmer
+    return fade(reverb(out, 2.5, 0.45, rng, tone=3000, tail=False), 0.4, 0.8)
+
+
+def hand_bell(rng, pitch=1.0, hits=3):
+    """A small brass hand bell, shaken: two or three strikes of the clapper, ringing into each other."""
+    base = 1318.5 * pitch
+    out = np.zeros(int(SR * 2.6))
+    at = 0.0
+    for i in range(hits):
+        tt = t(2.2)
+        tone = np.zeros_like(tt)
+        for ratio, amp, decay in ((1.0, 1.0, 2.2), (2.0, 0.5, 3.5), (2.42, 0.35, 4.0), (3.0, 0.22, 5.5), (4.16, 0.12, 7.0)):
+            tone += amp * np.sin(2 * np.pi * base * ratio * (1 + rng.uniform(-0.002, 0.002)) * tt) * np.exp(-decay * tt)
+        tone[: int(SR * 0.003)] *= np.linspace(0, 1, int(SR * 0.003))
+        click = bp(noise(0.01, rng), 3000, 9000) * np.exp(-t(0.01) * 400)
+        place(out, tone * (1.0 - 0.18 * i), at, 0.7)
+        place(out, click, at, 0.3)
+        at += rng.uniform(0.17, 0.26)
+    return out
+
+
+def return_bell(seed):
+    rng = np.random.default_rng(seed)
+    out = hand_bell(rng, rng.uniform(0.98, 1.02), 3)
+    return fade(reverb(out, 1.2, 0.2, rng, tone=6000), 0.001, 0.4)
+
+
+def bell_answer(seed):
+    """The same bell, somewhere far off, a little lower, as if answering from the other side of something."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(SR * 5.0))
+    place(out, hand_bell(rng, 0.94, 2), 0.35, 0.8)
+    out = lp(out, 2600)
+    return fade(reverb(out, 4.0, 0.8, rng, tone=2400, tail=False), 0.05, 1.0)
+
+
+def wake(seed):
+    """Waking up: a sharp breath in, sheets, the bed taking your weight."""
+    rng = np.random.default_rng(seed)
+    out = np.zeros(int(SR * 2.4))
+    gasp = formant_noise(0.55, rng, [(320, 870, 2250), (500, 1100, 2500)], breathy=1.2)
+    gasp *= np.linspace(0.3, 1.0, len(gasp)) ** 2
+    place(out, gasp, 0.05, 0.9)
+    sheets = bp(noise(1.1, rng), 800, 6000) * (0.3 + 0.7 * np.abs(np.sin(2 * np.pi * 2.3 * t(1.1)))) * np.hanning(int(SR * 1.1))
+    place(out, sheets, 0.55, 0.25)
+    creak = np.zeros(int(SR * 0.5))
+    f = 30 + 20 * t(0.5)
+    pulses = (np.mod(np.cumsum(f) / SR, 1.0) < 0.08).astype(float)
+    creak += bp(pulses, 300, 1400) * np.hanning(len(pulses))
+    place(out, creak, 0.9, 0.35)
+    return fade(reverb(out, 0.8, 0.15, rng, tone=3000), 0.001, 0.3)
+
+
+def music_home(seed):
+    """'This is home': the theme turned to C major and slowed down, the tape almost clean. The one time it sounds happy."""
+    rng = np.random.default_rng(seed)
+    melody = [(10, 1), (3, 1), (7, 1), (5, 2), (None, 1), (10, 1), (3, 1), (8, 1), (7, 2), (None, 1),
+              (12, 1), (10, 1), (7, 1), (5, 1), (3, 1), (2, 1), (3, 3), (None, 2),
+              (15, 1), (10, 1), (7, 1), (5, 2), (None, 1), (14, 1), (12, 1), (10, 1), (7, 2), (None, 1),
+              (8, 1), (7, 1), (5, 1), (3, 1), (2, 1), (-2, 1), (3, 5), (None, 2)]
+    bass = [-21, -21, -16, -16, -26, -26, -21, -21, -21, -21, -16, -16, -26, -26, -21, -21]
+    box = music_box(seed, melody, bass, 66, wow=10, flutter=1.0, harmony=-5, lowpass=7000, hiss=0.003, crackles=1,
+                    gain=0.75, bass_gain=0.42, space=3.6)
+    return fade(box + pad(len(box) / SR, [65.4, 98.0, 130.8], rng, 0.14), 0.05, 3.5)
+
+
+def music_dream(seed):
+    """In the dream again: the home tune, half remembered, with the long gaps of a place that is still there but quieter."""
+    rng = np.random.default_rng(seed)
+    melody = [(10, 2), (3, 1), (7, 3), (None, 3), (10, 2), (3, 1), (8, 3), (None, 3),
+              (12, 1), (10, 1), (7, 1), (5, 3), (None, 4), (3, 6), (None, 3),
+              (15, 2), (10, 1), (7, 3), (None, 2), (14, 2), (12, 1), (10, 3), (None, 3),
+              (8, 1), (7, 1), (5, 1), (3, 2), (-2, 1), (3, 6), (None, 3)]
+    bass = [-21, None, -16, None, -26, None, -21, None, -21, -16, None, -21]
+    box = music_box(seed, melody, bass, 54, wow=32, flutter=2.5, lowpass=5200, hiss=0.006, crackles=3, gain=0.7,
+                    bass_gain=0.36, space=5.0)
+    air = lp(noise(len(box) / SR, rng), 500) * 0.02
+    return fade(box + pad(len(box) / SR, [65.4, 98.0], rng, 0.16) + air, 0.05, 4.0)
+
+
+def sfx_081():
+    for i in range(1, 3):
+        save(f"dream/crossing_{i}", crossing_hum(1101 + i), peak=0.7)
+    for i in range(1, 3):
+        save(f"item/return_bell_{i}", return_bell(1110 + i), peak=0.8)
+    for i in range(1, 3):
+        save(f"dream/bell_answer_{i}", bell_answer(1120 + i), peak=0.7)
+    for i in range(1, 3):
+        save(f"dream/wake_{i}", wake(1130 + i), peak=0.75)
+    save("music/home", music_home(1141), quality=4, peak=0.72)
+    save("music/dream", music_dream(1151), quality=4, peak=0.7)
+
+
 WHISPERS = [
     [(400, 2000, 2550), (320, 870, 2250), (640, 1190, 2390)],
     [(500, 700, 2350), (400, 1620, 2400), (600, 1040, 2250), (320, 870, 2250)],
@@ -1023,6 +1133,9 @@ if __name__ == "__main__":
     import sys
     if sys.argv[1:] == ["07"]:
         sfx_07()
+        sys.exit(0)
+    if sys.argv[1:] == ["081"]:
+        sfx_081()
         sys.exit(0)
     save("ambient/dread_1", dread(101, 43.65), quality=3, peak=0.7)
     save("ambient/dread_2", dread(102, 38.89), quality=3, peak=0.7)
@@ -1054,3 +1167,4 @@ if __name__ == "__main__":
         save(f"music/act_{act}", music_act(650 + act, act), quality=4, peak=0.75)
     sfx_06()
     sfx_07()
+    sfx_081()

@@ -101,5 +101,21 @@
   "advancements.leftbehind.memories.title": "Everything He Remembers",
   "advancements.leftbehind.memories.description": "Help Steve recover every memory",
   "advancements.leftbehind.angry.title": "You Know What You Did",
-  "advancements.leftbehind.angry.description": "Push Steve too far"
+  "advancements.leftbehind.angry.description": "Push Steve too far",
+  "block.leftbehind.old_rose": "Old Rose",
+  "block.leftbehind.potted_old_rose": "Potted Old Rose",
+  "item.leftbehind.faded_compass": "Faded Compass",
+  "item.leftbehind.return_bell": "Return Bell",
+  "itemGroup.leftbehind": "Left Behind",
+  "subtitles.leftbehind.dream.crossing": "A crossing point hums",
+  "subtitles.leftbehind.item.return_bell": "Return Bell rings",
+  "subtitles.leftbehind.dream.bell_answer": "Something answers the bell",
+  "subtitles.leftbehind.dream.wake": "You wake up",
+  "advancements.leftbehind.crossing.title": "The World That Left Behind",
+  "advancements.leftbehind.crossing.description": "Fall asleep next to Steve and wake up where he came from",
+  "biome.leftbehind.paradise": "Paradise",
+  "biome.leftbehind.woods": "The Woods",
+  "biome.leftbehind.hell": "Hell",
+  "biome.leftbehind.floating_remains": "The Floating Remains",
+  "dimension.leftbehind.world_that_left_behind": "The World That Left Behind"
 }

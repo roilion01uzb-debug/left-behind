@@ -205,7 +205,25 @@ public final class Reactions {
             SteveVoice.steve(steve, "Where did mine go? I had it yesterday.");
             return true;
         }
-        if (Remnant.isRose(stack) || (stack.is(Items.POPPY) && memory.flag("seen_0"))) {
+        // An old rose, from where she left them. Every one brings back something good, once a day.
+        if (stack.is(dev.leftbehind.registry.ModItems.OLD_ROSE) && memory.journal.contains("mem_rose")) {
+            if (!memory.cooldown("old_rose_gift", time, 24000)) return say(steve, memory, r, time, "old_rose_again", "Keep that one. She'd want somebody to have it.");
+            stack.shrink(1);
+            String[] good = {
+                    "She used to tuck one behind Black Steve's ear when he was asleep. He wore it all day. He pretended he didn't know.",
+                    "The four of us on the roof of the house, counting stars wrong on purpose. She always said one more than you.",
+                    "She planted these all the way to the pyramid so nobody would get lost. We ran the whole way, every time. Every time.",
+                    "Beast Boy brought her a whole armful once. Roots and dirt and everything. She put them in the bed.",
+                    "I remember her laughing. Not the words. Just that she was. ...that's enough."};
+            int n = (int) memory.addCounter("old_roses_given", 1);
+            SteveVoice.steve(steve, good[(n - 1) % good.length]);
+            Fx.memoryDust(steve, 14);
+            memory.addSanity(8f);
+            r.addTrust(3f);
+            memory.setDirty();
+            return true;
+        }
+        if (Remnant.isRose(stack) || stack.is(dev.leftbehind.registry.ModItems.OLD_ROSE) || (stack.is(Items.POPPY) && memory.flag("seen_0"))) {
             if (!memory.journal.contains("mem_rose")) {
                 stack.shrink(1);
                 SteveVoice.steve(steve, "A rose. They were called roses. Rana put them on everything she wanted to keep. ...why did I forget that?");

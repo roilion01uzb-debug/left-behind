@@ -1,0 +1,13 @@
+{
+  "type": "leftbehind:world_that_left_behind",
+  "generator": {
+    "type": "leftbehind:dream",
+    "biome_source": {
+      "type": "leftbehind:dream",
+      "paradise": "leftbehind:paradise",
+      "woods": "leftbehind:woods",
+      "hell": "leftbehind:hell",
+      "remains": "leftbehind:floating_remains"
+    }
+  }
+}

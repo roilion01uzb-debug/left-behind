@@ -60,10 +60,19 @@ public final class ModSounds {
     /** A wooden door, opening slowly by itself. */
     public static final Holder<SoundEvent> DOOR_OPEN = register("lore.door_open");
 
+    /** A crossing point that has woken up: a low hum with something like a held breath in it. */
+    public static final Holder<SoundEvent> CROSSING_HUM = register("dream.crossing");
+    /** The Return Bell, rung by you. */
+    public static final Holder<SoundEvent> RETURN_BELL = register("item.return_bell");
+    /** The bell answering, from the direction of the way out. */
+    public static final Holder<SoundEvent> BELL_ANSWER = register("dream.bell_answer");
+    /** Waking up: a breath in, sheets, a bed creaking. */
+    public static final Holder<SoundEvent> WAKE = register("dream.wake");
+
     /** The music cues, in the order of the cue numbers in {@link dev.leftbehind.story.Score}. */
     public static final List<Holder<SoundEvent>> MUSIC = List.of(THEME, register("music.night"), register("music.underground"),
             register("music.fire"), register("music.flashback"), register("music.near"), register("music.act_2"),
-            register("music.act_3"), register("music.act_4"));
+            register("music.act_3"), register("music.act_4"), register("music.home"), register("music.dream"));
 
     private ModSounds() {}
 

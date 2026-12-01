@@ -571,15 +571,17 @@ public final class SteveWork {
         ServerPlayer anchor = anchor(level, memory);
         if (anchor == null) return null;
         boolean griefing = StoryDirector.griefingAllowed(level);
+        // In the World That Left Behind he doesn't get on with his life: he does what you ask, and stays close.
+        boolean dreaming = dev.leftbehind.dream.DreamWorld.is(level);
 
         // Underground on a trip, he finishes it (or turns back) before anything up here.
-        if (goals.trip() != null && request == null) {
+        if (goals.trip() != null && request == null && !dreaming) {
             Job trip = goals.next(level, memory, anchor);
             if (trip != null) return trip;
         }
 
         // You moved on, or he did: he packs up his table and furnace and takes them with him, like anyone would.
-        Job packUp = packUp(level, anchor);
+        Job packUp = dreaming ? null : packUp(level, anchor);
         if (packUp != null) return packUp;
 
         // Someone asked.
@@ -587,6 +589,7 @@ public final class SteveWork {
             Job asked = forRequest(level, memory, anchor, griefing);
             if (asked != null) return asked;
         }
+        if (dreaming) return null;
 
         // Something rare: bring it to whoever he trusts.
         Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));

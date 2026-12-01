@@ -77,7 +77,12 @@ public final class StoryLog {
             Map.entry("door", "Your door opened by itself."),
             Map.entry("built", "Steve built a house."),
             Map.entry("steve_home", "Steve built a house of his own, near yours."),
-            Map.entry("tune", "Steve played the tune he half remembers."));
+            Map.entry("tune", "Steve played the tune he half remembers."),
+            Map.entry("crossing", "You fell asleep next to Steve and woke up in the World That Left Behind."),
+            Map.entry("crossing_back", "You found the way out of the dream together, and woke up."),
+            Map.entry("crossing_alone", "Everyone woke up before Steve did. He was alone in the dream."),
+            Map.entry("crossing_failed", "Steve died in the dream. The crossing failed, and it cost him."),
+            Map.entry("steve_gone", "Steve died in the dream and did not wake up."));
 
     // spoken again
 

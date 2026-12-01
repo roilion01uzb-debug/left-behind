@@ -86,7 +86,7 @@ public final class SteveChores {
     // ---- sleep ------------------------------------------------------------------------------
 
     private SteveWork.@Nullable Job sleep(ServerLevel level, ServerPlayer anchor) {
-        if (!anchor.isSleeping() || steve.isSleeping()) return null;
+        if (!anchor.isSleeping() || steve.isSleeping() || dev.leftbehind.dream.Crossing.preparing()) return null;
         BlockPos bed = find(level, anchor.blockPosition(), 16, 4, st -> st.is(BlockTags.BEDS)
                 && st.getValue(AbstractBedBlock.PART) == BedPart.HEAD && !st.getValue(AbstractBedBlock.OCCUPIED));
         if (bed == null) {
