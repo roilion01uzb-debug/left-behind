@@ -34,7 +34,7 @@ public class SurveyorsChalkItem extends Item {
         if (!mark.canSurvive(level, pos)) return InteractionResult.FAIL;
         if (!level.isClientSide()) {
             level.setBlock(pos, mark, 3);
-            level.playSound(null, pos, ModSounds.CHALK, SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
+            level.playSound(null, pos, ModSounds.CHALK.value(), SoundSource.BLOCKS, 0.7F, 0.9F + level.getRandom().nextFloat() * 0.2F);
             Player player = context.getPlayer();
             ItemStack stack = context.getItemInHand();
             if (player != null) stack.hurtAndBreak(1, player, context.getHand());

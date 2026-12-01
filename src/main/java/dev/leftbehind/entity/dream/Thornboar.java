@@ -163,7 +163,7 @@ public class Thornboar extends Animal implements DreamCreature {
                     if (foe.hurtServer(level, source, damage)) {
                         foe.knockback(1.5, getX() - foe.getX(), getZ() - foe.getZ(), source, damage);
                         foe.setDeltaMovement(foe.getDeltaMovement().add(0, 0.35, 0));
-                        foe.hurtMarked = true;
+                        foe.syncVelocity = true;
                     }
                     endCharge();
                 }

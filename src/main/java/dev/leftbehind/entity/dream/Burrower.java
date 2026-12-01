@@ -280,7 +280,7 @@ public class Burrower extends PathfinderMob implements DreamCreature {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (buried() && !source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-        if (source.is(net.minecraft.tags.DamageTypeTags.IN_WALL)) return false;
+        if (source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) return false;
         return super.hurtServer(level, source, damage);
     }
 

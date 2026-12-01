@@ -10,13 +10,20 @@ public interface DreamCreature {
     /** Ticks since the mode last changed, counted on the client. */
     int modeTicks();
 
+    /** The mode before this one, counted on the client (-1 when unknown). */
+    default int lastMode() {
+        return -1;
+    }
+
     /** Counts mode changes on the client, for animations that play once when a mode starts. */
     final class Clock {
         private int last = -1;
+        private int previous = -1;
         private int ticks;
 
         public void tick(int mode) {
             if (mode != last) {
+                previous = last;
                 last = mode;
                 ticks = 0;
             } else {
@@ -26,6 +33,10 @@ public interface DreamCreature {
 
         public int ticks() {
             return ticks;
+        }
+
+        public int previous() {
+            return previous;
         }
     }
 }

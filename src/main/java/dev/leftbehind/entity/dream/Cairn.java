@@ -82,6 +82,11 @@ public class Cairn extends PathfinderMob implements DreamCreature {
         return clock.ticks();
     }
 
+    @Override
+    public int lastMode() {
+        return clock.previous();
+    }
+
     private void setMode(int mode) {
         if (mode() != mode) {
             entityData.set(DATA_MODE, mode);
@@ -216,7 +221,7 @@ public class Cairn extends PathfinderMob implements DreamCreature {
             if (hit.hurtServer(level, source, damage)) {
                 hit.knockback(1.6, getX() - hit.getX(), getZ() - hit.getZ(), source, damage);
                 hit.setDeltaMovement(hit.getDeltaMovement().add(0, 0.45, 0));
-                hit.hurtMarked = true;
+                hit.syncVelocity = true;
             }
         }
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(this) < 12 * 12) Fx.shake(p, 8);

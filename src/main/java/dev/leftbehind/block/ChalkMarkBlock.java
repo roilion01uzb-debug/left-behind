@@ -1,6 +1,5 @@
 package dev.leftbehind.block;
 
-import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -17,17 +16,11 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** An arrow of chalk on the ground, pointing the way the person who drew it was facing. */
 public class ChalkMarkBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<ChalkMarkBlock> CODEC = simpleCodec(ChalkMarkBlock::new);
     private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.0, 15.0, 0.5, 15.0);
 
     public ChalkMarkBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

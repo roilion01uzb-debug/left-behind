@@ -163,7 +163,7 @@ public class HollowOwl extends PathfinderMob implements DreamCreature {
                         Vec3 push = getDeltaMovement().multiply(1, 0, 1).normalize();
                         prey.knockback(1.2, -push.x, -push.z, source, damage);
                         prey.setDeltaMovement(prey.getDeltaMovement().add(0, 0.25, 0));
-                        prey.hurtMarked = true;
+                        prey.syncVelocity = true;
                     }
                     setMode(CLIMB);
                 }

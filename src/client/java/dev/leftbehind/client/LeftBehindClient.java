@@ -23,6 +23,7 @@ public class LeftBehindClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.ORIGINAL_STEVE, OriginalSteveRenderer::new);
         EntityRendererRegistry.register(ModEntities.HEROBRINE, HerobrineRenderer::new);
         EntityRendererRegistry.register(ModEntities.REMNANT, RemnantRenderer::new);
+        dev.leftbehind.client.render.creature.Creatures.register();
 
         ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> context.client().execute(() -> ScreenFx.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpeechPayload.TYPE, (payload, context) -> context.client().execute(() -> SpeechClient.receive(payload)));

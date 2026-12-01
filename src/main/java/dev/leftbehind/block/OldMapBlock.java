@@ -1,6 +1,5 @@
 package dev.leftbehind.block;
 
-import com.mojang.serialization.MapCodec;
 import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -29,18 +28,12 @@ import org.jspecify.annotations.Nullable;
  * land at four different times, each one smaller. 4 and 5 are Beast Boy's sketches from the Lookout.
  */
 public class OldMapBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<OldMapBlock> CODEC = simpleCodec(OldMapBlock::new);
     public static final IntegerProperty VARIANT = IntegerProperty.create("variant", 0, 5);
     private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(Block.boxZ(16.0, 15.0, 16.0));
 
     public OldMapBlock(Properties properties) {
         super(properties);
         registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(VARIANT, 0));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override

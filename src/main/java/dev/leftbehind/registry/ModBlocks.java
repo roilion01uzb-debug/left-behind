@@ -37,14 +37,14 @@ public final class ModBlocks {
             .lightLevel(state -> 11).noOcclusion().pushReaction(PushReaction.POPPED)));
     /** A chalk arrow on the ground. */
     public static final Block CHALK_MARK = register("chalk_mark", new ChalkMarkBlock(props("chalk_mark")
-            .mapColor(MapColor.SNOW).noCollision().instabreak().sound(SoundType.CALCITE).pushReaction(PushReaction.DESTROY)));
+            .mapColor(MapColor.SNOW).noCollision().instabreak().sound(SoundType.CALCITE).pushReaction(PushReaction.POPPED)));
     /** A lock rusted solid. Only an old gear moves it. */
     public static final Block SEIZED_LOCK = register("seized_lock", new SeizedLockBlock(props("seized_lock")
             .mapColor(MapColor.COLOR_BROWN).strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.COPPER)
-            .pushReaction(PushReaction.BLOCK)));
+            .pushReaction(PushReaction.IMMOVEABLE)));
     /** An old map pinned to the wall. Each one shows a smaller world. */
     public static final Block OLD_MAP = register("old_map", new OldMapBlock(props("old_map")
-            .mapColor(MapColor.WOOL).noCollision().strength(0.3F).sound(SoundType.WOOL).pushReaction(PushReaction.DESTROY)));
+            .mapColor(MapColor.WOOL).noCollision().strength(0.3F).sound(SoundType.WOOL).pushReaction(PushReaction.POPPED)));
 
     private ModBlocks() {}
 
