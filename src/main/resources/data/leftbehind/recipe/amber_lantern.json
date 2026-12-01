@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    "minecraft:lantern",
+    "minecraft:honeycomb"
+  ],
+  "result": {
+    "id": "leftbehind:amber_lantern",
+    "count": 1
+  }
+}

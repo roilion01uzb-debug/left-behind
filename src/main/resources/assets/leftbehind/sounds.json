@@ -443,5 +443,352 @@
         "stream": true
       }
     ]
+  },
+  "entity.mossback.ambient": {
+    "sounds": [
+      "leftbehind:entity/mossback/ambient_1",
+      "leftbehind:entity/mossback/ambient_2",
+      "leftbehind:entity/mossback/ambient_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.mossback.ambient"
+  },
+  "entity.mossback.hurt": {
+    "sounds": [
+      "leftbehind:entity/mossback/hurt_1",
+      "leftbehind:entity/mossback/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.mossback.hurt"
+  },
+  "entity.mossback.death": {
+    "sounds": [
+      "leftbehind:entity/mossback/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.mossback.death"
+  },
+  "entity.stoneback.ambient": {
+    "sounds": [
+      "leftbehind:entity/stoneback/ambient_1",
+      "leftbehind:entity/stoneback/ambient_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.stoneback.ambient"
+  },
+  "entity.stoneback.hurt": {
+    "sounds": [
+      "leftbehind:entity/stoneback/hurt_1",
+      "leftbehind:entity/stoneback/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.stoneback.hurt"
+  },
+  "entity.stoneback.death": {
+    "sounds": [
+      "leftbehind:entity/stoneback/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.stoneback.death"
+  },
+  "entity.stoneback.hide": {
+    "sounds": [
+      "leftbehind:entity/stoneback/hide"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.stoneback.hide"
+  },
+  "entity.stoneback.dig": {
+    "sounds": [
+      "leftbehind:entity/stoneback/dig_1",
+      "leftbehind:entity/stoneback/dig_2",
+      "leftbehind:entity/stoneback/dig_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.stoneback.dig"
+  },
+  "entity.amberwing.flutter": {
+    "sounds": [
+      "leftbehind:entity/amberwing/flutter_1",
+      "leftbehind:entity/amberwing/flutter_2",
+      "leftbehind:entity/amberwing/flutter_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.amberwing.flutter"
+  },
+  "entity.amberwing.hurt": {
+    "sounds": [
+      "leftbehind:entity/amberwing/hurt"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.amberwing.hurt"
+  },
+  "entity.bramblefox.ambient": {
+    "sounds": [
+      "leftbehind:entity/bramblefox/ambient_1",
+      "leftbehind:entity/bramblefox/ambient_2",
+      "leftbehind:entity/bramblefox/ambient_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.bramblefox.ambient"
+  },
+  "entity.bramblefox.hurt": {
+    "sounds": [
+      "leftbehind:entity/bramblefox/hurt_1",
+      "leftbehind:entity/bramblefox/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.bramblefox.hurt"
+  },
+  "entity.bramblefox.death": {
+    "sounds": [
+      "leftbehind:entity/bramblefox/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.bramblefox.death"
+  },
+  "entity.cairn.ambient": {
+    "sounds": [
+      "leftbehind:entity/cairn/ambient_1",
+      "leftbehind:entity/cairn/ambient_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.ambient"
+  },
+  "entity.cairn.wake": {
+    "sounds": [
+      "leftbehind:entity/cairn/wake"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.wake"
+  },
+  "entity.cairn.windup": {
+    "sounds": [
+      "leftbehind:entity/cairn/windup"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.windup"
+  },
+  "entity.cairn.slam": {
+    "sounds": [
+      "leftbehind:entity/cairn/slam_1",
+      "leftbehind:entity/cairn/slam_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.slam"
+  },
+  "entity.cairn.step": {
+    "sounds": [
+      "leftbehind:entity/cairn/step_1",
+      "leftbehind:entity/cairn/step_2",
+      "leftbehind:entity/cairn/step_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.step"
+  },
+  "entity.cairn.hurt": {
+    "sounds": [
+      "leftbehind:entity/cairn/hurt_1",
+      "leftbehind:entity/cairn/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.hurt"
+  },
+  "entity.cairn.death": {
+    "sounds": [
+      "leftbehind:entity/cairn/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.cairn.death"
+  },
+  "entity.burrower.ambient": {
+    "sounds": [
+      "leftbehind:entity/burrower/ambient_1",
+      "leftbehind:entity/burrower/ambient_2",
+      "leftbehind:entity/burrower/ambient_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.burrower.ambient"
+  },
+  "entity.burrower.dig": {
+    "sounds": [
+      "leftbehind:entity/burrower/dig_1",
+      "leftbehind:entity/burrower/dig_2",
+      "leftbehind:entity/burrower/dig_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.burrower.dig"
+  },
+  "entity.burrower.emerge": {
+    "sounds": [
+      "leftbehind:entity/burrower/emerge"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.burrower.emerge"
+  },
+  "entity.burrower.hurt": {
+    "sounds": [
+      "leftbehind:entity/burrower/hurt_1",
+      "leftbehind:entity/burrower/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.burrower.hurt"
+  },
+  "entity.burrower.death": {
+    "sounds": [
+      "leftbehind:entity/burrower/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.burrower.death"
+  },
+  "entity.thornboar.ambient": {
+    "sounds": [
+      "leftbehind:entity/thornboar/ambient_1",
+      "leftbehind:entity/thornboar/ambient_2",
+      "leftbehind:entity/thornboar/ambient_3"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.thornboar.ambient"
+  },
+  "entity.thornboar.snort": {
+    "sounds": [
+      "leftbehind:entity/thornboar/snort_1",
+      "leftbehind:entity/thornboar/snort_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.thornboar.snort"
+  },
+  "entity.thornboar.charge": {
+    "sounds": [
+      "leftbehind:entity/thornboar/charge"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.thornboar.charge"
+  },
+  "entity.thornboar.hurt": {
+    "sounds": [
+      "leftbehind:entity/thornboar/hurt_1",
+      "leftbehind:entity/thornboar/hurt_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.thornboar.hurt"
+  },
+  "entity.thornboar.death": {
+    "sounds": [
+      "leftbehind:entity/thornboar/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.thornboar.death"
+  },
+  "entity.hollow_owl.hoot": {
+    "sounds": [
+      "leftbehind:entity/hollow_owl/hoot_1",
+      "leftbehind:entity/hollow_owl/hoot_2"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.hollow_owl.hoot"
+  },
+  "entity.hollow_owl.screech": {
+    "sounds": [
+      "leftbehind:entity/hollow_owl/screech"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.hollow_owl.screech"
+  },
+  "entity.hollow_owl.hurt": {
+    "sounds": [
+      "leftbehind:entity/hollow_owl/hurt"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.hollow_owl.hurt"
+  },
+  "entity.hollow_owl.death": {
+    "sounds": [
+      "leftbehind:entity/hollow_owl/death"
+    ],
+    "subtitle": "subtitles.leftbehind.entity.hollow_owl.death"
+  },
+  "dream.birds": {
+    "sounds": [
+      "leftbehind:dream/birds_1",
+      "leftbehind:dream/birds_2",
+      "leftbehind:dream/birds_3"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.birds"
+  },
+  "dream.crickets": {
+    "sounds": [
+      "leftbehind:dream/crickets_1",
+      "leftbehind:dream/crickets_2"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.crickets"
+  },
+  "dream.leaves": {
+    "sounds": [
+      "leftbehind:dream/leaves_1",
+      "leftbehind:dream/leaves_2"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.leaves"
+  },
+  "dream.embers": {
+    "sounds": [
+      "leftbehind:dream/embers_1",
+      "leftbehind:dream/embers_2"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.embers"
+  },
+  "dream.void_wind": {
+    "sounds": [
+      "leftbehind:dream/void_wind_1",
+      "leftbehind:dream/void_wind_2"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.void_wind"
+  },
+  "dream.steve_breathing": {
+    "sounds": [
+      "leftbehind:dream/steve_breathing_1",
+      "leftbehind:dream/steve_breathing_2"
+    ],
+    "subtitle": "subtitles.leftbehind.dream.steve_breathing"
+  },
+  "item.chalk": {
+    "sounds": [
+      "leftbehind:item/chalk_1",
+      "leftbehind:item/chalk_2"
+    ],
+    "subtitle": "subtitles.leftbehind.item.chalk"
+  },
+  "item.gear_fit": {
+    "sounds": [
+      "leftbehind:item/gear_fit"
+    ],
+    "subtitle": "subtitles.leftbehind.item.gear_fit"
+  },
+  "item.bandage": {
+    "sounds": [
+      "leftbehind:item/bandage"
+    ],
+    "subtitle": "subtitles.leftbehind.item.bandage"
+  },
+  "item.disc_listens": {
+    "sounds": [
+      "leftbehind:item/disc_listens"
+    ],
+    "subtitle": "subtitles.leftbehind.item.disc_listens"
+  },
+  "music_disc.quiet_lake": {
+    "sounds": [
+      {
+        "name": "leftbehind:records/quiet_lake",
+        "stream": true
+      }
+    ]
+  },
+  "music.world": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/world",
+        "stream": true
+      }
+    ]
+  },
+  "music.garden": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/garden",
+        "stream": true
+      }
+    ]
+  },
+  "music.woods": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/woods",
+        "stream": true
+      }
+    ]
+  },
+  "music.bridge": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/bridge",
+        "stream": true
+      }
+    ]
+  },
+  "music.hell": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/hell",
+        "stream": true
+      }
+    ]
   }
 }

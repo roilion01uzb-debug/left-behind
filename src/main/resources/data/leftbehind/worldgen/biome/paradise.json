@@ -3,47 +3,7 @@
     "minecraft:gameplay/natural_mob_spawns": {
       "argument": {
         "spawn_costs": {},
-        "spawns_by_category": {
-          "creature": [
-            {
-              "type": "minecraft:sheep",
-              "count": 4,
-              "weight": 12
-            },
-            {
-              "type": "minecraft:pig",
-              "count": 4,
-              "weight": 10
-            },
-            {
-              "type": "minecraft:chicken",
-              "count": 4,
-              "weight": 10
-            },
-            {
-              "type": "minecraft:cow",
-              "count": 4,
-              "weight": 8
-            }
-          ],
-          "monster": [
-            {
-              "type": "minecraft:zombie",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:skeleton",
-              "count": 4,
-              "weight": 100
-            },
-            {
-              "type": "minecraft:spider",
-              "count": 4,
-              "weight": 80
-            }
-          ]
-        }
+        "spawns_by_category": {}
       },
       "modifier": "overlay"
     },
@@ -58,6 +18,14 @@
         }
       ],
       "modifier": "append"
+    },
+    "minecraft:audio/background_music": {
+      "default": {
+        "sound": "leftbehind:music.world",
+        "min_delay": 2400,
+        "max_delay": 6000,
+        "replace_current_music": false
+      }
     }
   },
   "carvers": [],

@@ -767,6 +767,7 @@ public final class Crossing {
                 }
                 if (steve != null && steve.distanceTo(p) < 24) SteveVoice.steve(steve, place.steveLine());
                 if (place.journal() != null) Journal.unlock(server, place.journal());
+                if (place == DreamPlaces.GARDEN) for (ServerPlayer q : inside) if (q.distanceTo(p) < 32) Score.play(q, Score.GARDEN);
                 LeftBehind.LOGGER.info("Found {} in the dream", place.title());
             }
             if (DreamGenerator.trailDistance(x, z) < 3 && ex.find("roses") && steve != null && steve.distanceTo(p) < 16) {
