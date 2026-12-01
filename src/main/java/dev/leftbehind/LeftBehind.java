@@ -34,6 +34,7 @@ public class LeftBehind implements ModInitializer {
     public void onInitialize() {
         ModSounds.init();
         ModBlocks.init();
+        dev.leftbehind.registry.ModComponents.init();
         ModItems.init();
         ModEntities.init();
         // The World That Left Behind: its ground and its four regions are made by the mod, everything else is data.
@@ -45,6 +46,7 @@ public class LeftBehind implements ModInitializer {
         dev.leftbehind.dream.DreamReset.register();
         PayloadTypeRegistry.clientboundPlay().register(FxPayload.TYPE, FxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpeechPayload.TYPE, SpeechPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.fx.HallucinationPayload.TYPE, dev.leftbehind.fx.HallucinationPayload.CODEC);
         Observation.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             StoryDirector.resetTransient();

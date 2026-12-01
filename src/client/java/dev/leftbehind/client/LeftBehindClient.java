@@ -23,17 +23,26 @@ public class LeftBehindClient implements ClientModInitializer {
         EntityRendererRegistry.register(ModEntities.ORIGINAL_STEVE, OriginalSteveRenderer::new);
         EntityRendererRegistry.register(ModEntities.HEROBRINE, HerobrineRenderer::new);
         EntityRendererRegistry.register(ModEntities.REMNANT, RemnantRenderer::new);
+        EntityRendererRegistry.register(ModEntities.WITNESS, dev.leftbehind.client.render.WitnessRenderer::new);
         dev.leftbehind.client.render.creature.Creatures.register();
 
         ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> context.client().execute(() -> ScreenFx.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpeechPayload.TYPE, (payload, context) -> context.client().execute(() -> SpeechClient.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.fx.HallucinationPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> dev.leftbehind.client.fx.Phantoms.receive(payload)));
+        dev.leftbehind.ClientHooks.openCanvas = mask -> net.minecraft.client.Minecraft.getInstance().gui
+                .setScreen(new dev.leftbehind.client.screen.CanvasScreen(mask));
+        dev.leftbehind.ClientHooks.openFieldMap = stack -> net.minecraft.client.Minecraft.getInstance().gui
+                .setScreen(new dev.leftbehind.client.screen.FieldMapScreen(stack.getOrDefault(dev.leftbehind.registry.ModComponents.FOUND_PLACES, java.util.List.of())));
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
             ScreenFx.reset();
             SpeechClient.reset();
+            dev.leftbehind.client.fx.Phantoms.reset();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ScreenFx.tick(client);
             SpeechClient.tick(client);
+            dev.leftbehind.client.fx.Phantoms.tick(client);
         });
         HudElementRegistry.addLast(SpeechClient.ID, SpeechClient::extract);
         HudElementRegistry.addLast(ScreenFx.ID, ScreenFx::extract);

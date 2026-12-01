@@ -142,6 +142,22 @@ FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "
                 "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work"}
 
 
+# 0.8.3: the witnesses. Every line in Testimony.java is line(Voice.X, "..."), said in X's own voice.
+TESTIMONY = "dream/Testimony.java"
+WITNESS_SPEAKERS = ["rana", "rana_p", "black_steve", "black_steve_p", "beast_boy", "beast_boy_p", "cartographer", "cartographer_p"]
+SPEAKERS = ["steve", "herobrine"] + WITNESS_SPEAKERS
+
+
+def testimony_lines():
+    """(speaker, text) for every line of testimony: Steve's go to Steve, the rest to whoever says them."""
+    src = open(os.path.join(JAVA, TESTIMONY)).read()
+    out = []
+    for m in re.finditer(r'line\(\s*Voice\.(\w+)\s*,\s*"((?:[^"\\]|\\.)*)"', src):
+        text = m.group(2).replace('\\"', '"')
+        out.append((m.group(1).lower(), text))
+    return out
+
+
 def java_lines():
     """(speaker, text) for every string literal in the story code that looks like something said out loud."""
     lit = re.compile(r'"((?:[^"\\]|\\.)*)"')
@@ -307,6 +323,20 @@ PRESETS = {
 }
 
 
+# The witnesses: their own timbre (BASE), and a way of speaking each. "_p" is the same person with him behind
+# their eyes: slower, flatter, and his voice under theirs, an octave of dread lower.
+WITNESS_PRESETS = {
+    #                 base         prosody mix                                  speed  gap   gain  breathy inhale sigh
+    "rana":         ("af_sarah",   {"af_sarah": 0.7, "af_heart": 0.3},          0.92, 0.42, -20, 0.08, 0.10, 0.20),
+    "black_steve":  ("am_eric",    {"am_eric": 0.8, "am_adam": 0.2},            0.94, 0.36, -19, 0.00, 0.10, 0.10),
+    "beast_boy":    ("am_puck",    {"am_puck": 0.8, "am_liam": 0.2},            1.05, 0.26, -21, 0.22, 0.30, 0.00),
+    "cartographer": ("bm_george",  {"bm_george": 0.85, "bm_lewis": 0.15},       0.90, 0.40, -20, 0.00, 0.00, 0.10),
+}
+for _w, (_b, _p, _sp, _g, _gain, _br, _in, _si) in list(WITNESS_PRESETS.items()):
+    WITNESS_PRESETS[_w + "_p"] = (_b, {**{k: v * 0.6 for k, v in _p.items()}, "am_onyx": 0.4}, _sp * 0.86, _g * 1.4, _gain - 1, 0.35, 0.0, 0.0)
+LANG = {"cartographer": "en-gb", "cartographer_p": "en-gb"}
+
+
 # ---- making the sound --------------------------------------------------------------------------
 
 _k = None
@@ -320,8 +350,8 @@ def init(models):
     _voices = np.load(os.path.join(models, "voices-v1.0.bin"))
 
 
-def style(prosody):
-    s = _voices["am_michael"].copy()
+def style(prosody, base="am_michael"):
+    s = _voices[base].copy()
     s[:, :, 128:] = sum(w * _voices[n][:, :, 128:] for n, w in prosody.items())
     return s
 
@@ -405,14 +435,19 @@ def pitch_down(x, semitones):
 
 
 def render(text, emotion, seed):
-    prosody, speed, gap, gain_db, breathy, inhale, sigh = PRESETS[emotion]
+    base = "am_michael"
+    if emotion in WITNESS_PRESETS:
+        base, prosody, speed, gap, gain_db, breathy, inhale, sigh = WITNESS_PRESETS[emotion]
+    else:
+        prosody, speed, gap, gain_db, breathy, inhale, sigh = PRESETS[emotion]
+    lang = LANG.get(emotion, "en-us")
     rng = np.random.default_rng(seed)
-    st = style(prosody)
+    st = style(prosody, base)
     pieces = sentences(text)
     audio = []
     for i, piece in enumerate(pieces):
         jitter = 1.0 + rng.uniform(-0.03, 0.03)
-        a, _ = _k.create(spoken_text(piece), voice=st, speed=speed * jitter, lang="en-us")
+        a, _ = _k.create(spoken_text(piece), voice=st, speed=speed * jitter, lang=lang)
         audio.append(a.astype(np.float64))
         if i < len(pieces) - 1:
             pause = gap * rng.uniform(0.85, 1.2)
@@ -434,6 +469,12 @@ def render(text, emotion, seed):
     if emotion == "herobrine":
         x = pitch_down(x.astype(np.float32), 3).astype(np.float64)
         x = reverb(x, rng=rng)
+    if emotion.endswith("_p"):
+        # Their voice, and his under it: the same words a fourth lower, in a bigger room.
+        low = pitch_down(x.astype(np.float32), 5).astype(np.float64)
+        n = min(len(x), len(low))
+        x = x[:n] * 0.7 + low[:n] * 0.55
+        x = reverb(x, seconds=1.1, mix=0.25, rng=rng)
     if emotion == "ear":
         # Close and dry: no room, just breath, a little too low to be Steve.
         x = pitch_down(x.astype(np.float32), 2).astype(np.float64)
@@ -484,6 +525,8 @@ def collect():
         lines.setdefault(("steve", text), mood(text, ctx, "steve"))
     for speaker, text, ctx in java_lines():
         lines.setdefault((speaker, text), mood(text, ctx, speaker))
+    for speaker, text in testimony_lines():
+        lines.setdefault((speaker, text), mood(text, "", speaker) if speaker == "steve" else speaker)
     return lines
 
 
@@ -559,7 +602,7 @@ def main():
             if (speaker, h) in hashes and hashes[(speaker, h)] != text:
                 sys.exit(f"hash collision: {text!r} / {hashes[(speaker, h)]!r}")
             hashes[(speaker, h)] = text
-        for speaker in ("steve", "herobrine"):
+        for speaker in SPEAKERS:
             os.makedirs(os.path.join(ASSETS, "sounds", speaker), exist_ok=True)
         old = {}
         if not args.all and os.path.exists(INDEX):
@@ -586,12 +629,12 @@ def main():
         return
 
     keep = {os.path.join(ASSETS, "sounds", s, fnv(t) + ".ogg") for s, t, _, _ in results}
-    for speaker in ("steve", "herobrine"):
+    for speaker in SPEAKERS:
         folder = os.path.join(ASSETS, "sounds", speaker)
         for f in os.listdir(folder):
             if os.path.join(folder, f) not in keep:
                 os.remove(os.path.join(folder, f))
-    sounds, index = {}, {"steve": {}, "herobrine": {}}
+    sounds, index = {}, {sp: {} for sp in SPEAKERS}
     for speaker, text, m, seconds in sorted(results):
         h = fnv(text)
         sounds[f"{speaker}.{h}"] = {"sounds": [{"name": f"leftbehind_voice:{speaker}/{h}", "attenuation_distance": 40}]}

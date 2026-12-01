@@ -137,6 +137,8 @@ public final class Crossing {
         DimensionInfluence.reset();
         DreamLife.reset();
         QuietLake.reset();
+        Witnesses.reset();
+        Hallucinations.reset();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
@@ -518,7 +520,9 @@ public final class Crossing {
         switch (ex.phase) {
             case Expedition.ARRIVING -> arriving(server, ex, dream, steve, inside, memory, now, t);
             case Expedition.EXPLORING -> {
-                if (t > (ex.crossings <= 1 ? FIRST_EXPLORE : EXPLORE)) fade(server, ex, dream, steve, inside, now);
+                // A witness telling their part, or a fight for one of them, holds the afternoon a while.
+                long limit = ex.crossings <= 1 ? FIRST_EXPLORE : EXPLORE;
+                if (t > limit && (!Witnesses.holdsAfternoon(inside) || t > limit + 20 * 60 * 6)) fade(server, ex, dream, steve, inside, now);
             }
             case Expedition.FADING -> {
                 // He comes at dusk: see DimensionInfluence.
@@ -537,6 +541,7 @@ public final class Crossing {
         DimensionInfluence.tick(server, ex, dream, steve, inside, now);
         DreamLife.tick(server, ex, dream, steve, inside, now);
         QuietLake.tick(server, ex, dream, steve, inside, now);
+        Witnesses.tick(server, ex, dream, steve, inside, now);
 
         // The way out.
         DreamWorld.Crossing awake = ex.awakeCrossing();
@@ -686,6 +691,7 @@ public final class Crossing {
         if (best == null) best = new DreamWorld.Crossing(DreamWorld.Arm.SOUTH, 0);
         ex.awake = best.id();
         ex.setPhase(Expedition.FADING, now);
+        Possession.dusk(dream);
         BlockPos gate = best.pos();
         for (BlockPos light : new BlockPos[]{gate, gate.above()}) {
             if (dream.getBlockState(light).isAir()) dream.setBlockAndUpdate(light, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 13));
@@ -882,6 +888,9 @@ public final class Crossing {
         DimensionInfluence.reset();
         DreamLife.reset();
         QuietLake.reset();
+        if (dream != null) Possession.dusk(dream);
+        Witnesses.reset();
+        Hallucinations.reset();
     }
 
     /** Sends one player back to the bed they fell asleep in. */

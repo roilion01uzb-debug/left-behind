@@ -118,11 +118,35 @@ public final class ModSounds {
     /** "The Quiet Lake", recorded on a blank disc: the lake and Steve's memory. */
     public static final Holder<SoundEvent> DISC_QUIET_LAKE = register("music_disc.quiet_lake");
 
+    // ---- the witnesses (0.8.3) ----
+    /** Something handed over: a small, warm sound. */
+    public static final Holder<SoundEvent> GIFT = register("witness.gift");
+    /** He takes one of them: a breath drawn in, backwards. */
+    public static final Holder<SoundEvent> POSSESSION_TAKE = register("witness.possession_take");
+    /** His hold breaks. */
+    public static final Holder<SoundEvent> POSSESSION_FREED = register("witness.possession_freed");
+    public static final Holder<SoundEvent> WITNESS_FALTER = register("witness.falter");
+    /** Beast Boy, looked at: a hiss through teeth. */
+    public static final Holder<SoundEvent> WITNESS_SEEN = register("witness.seen");
+    public static final Holder<SoundEvent> WITNESS_CAUGHT = register("witness.caught");
+    public static final Holder<SoundEvent> WITNESS_PUSH = register("witness.push");
+    public static final Holder<SoundEvent> HAMMER_WINDUP = register("witness.hammer_windup");
+    public static final Holder<SoundEvent> HAMMER_BLOCK = register("witness.hammer_block");
+    public static final Holder<SoundEvent> SUPPORT_BREAK = register("block.bridge_support.break");
+    public static final Holder<SoundEvent> SUPPORT_MEND = register("block.bridge_support.mend");
+    public static final Holder<SoundEvent> BRIDGE_CREAK = register("block.bridge_support.creak");
+    public static final Holder<SoundEvent> BRIDGE_COLLAPSE = register("block.bridge_support.collapse");
+    public static final Holder<SoundEvent> MAP_REDRAWN = register("block.old_map.redrawn");
+    public static final Holder<SoundEvent> CANVAS_MEND = register("block.torn_canvas.mend");
+    public static final Holder<SoundEvent> CANVAS_TEAR = register("block.torn_canvas.tear");
+    public static final Holder<SoundEvent> LOCKET_OPEN = register("item.locket_open");
+
     /** The music cues, in the order of the cue numbers in {@link dev.leftbehind.story.Score}. */
     public static final List<Holder<SoundEvent>> MUSIC = List.of(THEME, register("music.night"), register("music.underground"),
             register("music.fire"), register("music.flashback"), register("music.near"), register("music.act_2"),
             register("music.act_3"), register("music.act_4"), register("music.home"), register("music.dream"),
-            register("music.world"), register("music.garden"), register("music.woods"), register("music.bridge"), register("music.hell"));
+            register("music.world"), register("music.garden"), register("music.woods"), register("music.bridge"), register("music.hell"),
+            register("music.possession"), register("music.rose"));
 
     private ModSounds() {}
 

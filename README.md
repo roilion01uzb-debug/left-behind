@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.8.2.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.8.3.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.8.2.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.8.3.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,32 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.8.3: the witnesses
+
+The four who lived in the House of Four are still here. They remember what happened to Steve, and Herobrine doesn't
+want you to hear it.
+
+- **One witness a crossing**, from the second crossing on, in order: **Rana** in her garden, **Black Steve** on the
+  Unfinished Bridge, **Beast Boy** up the Lookout, **the Cartographer** in the Hall of Maps. Bring Steve. With him
+  there, they tell him what he forgot, in their own voices, and give you something:
+  **Keepsake Locket**, **Black Steve's Hammer**, **Field Map**, a **Strip of Canvas**.
+- **Then Herobrine takes them.** Each one is a different fight:
+  - **Rana** goes for Steve. Hold out the locket or one of her roses, with Steve close, and she comes back.
+  - **Black Steve** breaks the bridge's three supports one by one. Mend them with his hammer, keep them standing and he
+    lets go. Hit him from the front and his guard takes it.
+  - **Beast Boy** only moves when you're not looking, and calls to you in voices you know. Catch him in your sight and
+    hold it, three times, and he lets go.
+  - **The Cartographer** seals the hall and keeps redrawing the maps. Put the four maps back in order.
+- **Or beat them down.** They fall to their knees for a little while: hold them on a lead, with Steve close, and
+  they're restrained. Kill them instead and they're gone for good. Steve won't forget who did it, Herobrine gets
+  stronger, and their strip of the canvas tears.
+- **The Torn Canvas** in the House of Four: the painting of the four of them on the roof, with Steve. Each witness you
+  saved puts a strip back. Steve's own strip you have to carry there yourself.
+- **Seeing things**: once you've met any of them, you start seeing them standing out in the open, and hearing them call
+  from behind you. Steve notices you staring.
+- A new journal section, **What They Told**, 143 new voiced lines (four new voices), and two pieces of music:
+  "Don't Close Your Eyes" and "The Rose She Left".
 
 ### What's new in 0.8.2: the forgotten world
 
@@ -151,7 +177,7 @@ answer (no internet, a wrong key, too many requests), his built-in talk answers 
    | `provider` | Key from | Cost |
    |---|---|---|
    | `gemini` | [aistudio.google.com](https://aistudio.google.com) (Google account, "Get API key") | Free tier |
-   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.2.jar` in `mods`) | Paid |
+   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.3.jar` in `mods`) | Paid |
    | `openai` | [platform.openai.com](https://platform.openai.com) (a ChatGPT Plus subscription doesn't include this) | Paid |
    | `openrouter` | [openrouter.ai](https://openrouter.ai) | Some free models |
    | `ollama` | No key: install [Ollama](https://ollama.com) and run a model on your own PC | Free |
@@ -341,6 +367,10 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind crossing end` | Wakes everyone up |
 | `/leftbehind crossing status` | What the current crossing is doing |
 | `/leftbehind crossing visit [x z]` | Looks around the dream without a crossing |
+| `/leftbehind witness status` | Where each witness's story is |
+| `/leftbehind witness <who> <spawn\|testify\|possess\|falter\|free\|hold\|kill\|reset>` | Moves one witness's story along (`rana`, `black_steve`, `beast_boy`, `cartographer`) |
+| `/leftbehind witness reset` | Forgets all four |
+| `/leftbehind hallucinate <see\|hear>` | Shows you a phantom or calls you, now |
 | `/leftbehind reset` | Makes the world forget everything |
 | `/steveai [status\|reload\|test]` | The optional AI brain: whether it's on, reload its settings, ask it one test question (also works for the singleplayer host without cheats) |
 
@@ -366,6 +396,5 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The World That Left Behind grows build by build: 0.8.3 brings the witnesses (Rana, Black Steve, Beast Boy and the Cartographer) and the Torn Canvas, 0.8.4 the aftermath
-of coming back, and 0.9 the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
+The World That Left Behind grows build by build: 0.8.4 brings the aftermath of coming back, and 0.9 the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
 last torn page asks: what was here before the seed?

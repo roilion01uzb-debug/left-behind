@@ -39,6 +39,51 @@ import org.jspecify.annotations.Nullable;
 public final class LeftBehindCommand {
     private LeftBehindCommand() {}
 
+    /** Test hooks for the witnesses: put one there, have them tell it, take them, end it. */
+    private static int witness(CommandSourceStack src, @Nullable String id, String what) {
+        ServerLevel dream = DreamWorld.level(src.getServer());
+        if (dream == null) {
+            src.sendFailure(Component.literal("The World That Left Behind isn't loaded."));
+            return 0;
+        }
+        dev.leftbehind.dream.Witnesses.Who who = id == null ? null : dev.leftbehind.dream.Witnesses.Who.byId(id);
+        if (id != null && who == null) {
+            src.sendFailure(Component.literal("Nobody called " + id + "."));
+            return 0;
+        }
+        ServerPlayer player = playerFor(src);
+        switch (what) {
+            case "status" -> { }
+            case "reset" -> dev.leftbehind.dream.Witnesses.forceReset(dream, who);
+            case "spawn" -> {
+                if (dev.leftbehind.dream.Witnesses.forceSpawn(dream, who) == null) {
+                    src.sendFailure(Component.literal("Couldn't put " + who.title + " there (is the place loaded?)."));
+                    return 0;
+                }
+            }
+            case "testify" -> dev.leftbehind.dream.Witnesses.forceTestify(dream, who);
+            case "possess" -> dev.leftbehind.dream.Witnesses.forcePossess(dream, who);
+            case "falter" -> dev.leftbehind.dream.Witnesses.forceFalter(dream, who);
+            case "free" -> dev.leftbehind.dream.Witnesses.forceSettle(dream, who, dev.leftbehind.dream.LoreLedger.FREED, player);
+            case "hold" -> dev.leftbehind.dream.Witnesses.forceSettle(dream, who, dev.leftbehind.dream.LoreLedger.RESTRAINED, player);
+            case "kill" -> dev.leftbehind.dream.Witnesses.forceSettle(dream, who, dev.leftbehind.dream.LoreLedger.KILLED, player);
+            default -> {
+                src.sendFailure(Component.literal("spawn, testify, possess, falter, free, hold, kill or reset"));
+                return 0;
+            }
+        }
+        src.sendSuccess(() -> Component.literal(dev.leftbehind.dream.Witnesses.describe(dream)), false);
+        return 1;
+    }
+
+    private static int hallucinate(CommandSourceStack src, boolean see) {
+        ServerPlayer player = playerFor(src);
+        if (player == null || !(player.level() instanceof ServerLevel level)) return 0;
+        boolean ok = dev.leftbehind.dream.Hallucinations.force(level, player, see);
+        if (!ok) src.sendFailure(Component.literal("Nowhere to put it."));
+        return ok ? 1 : 0;
+    }
+
     private static int aiStatus(CommandSourceStack src) {
         src.sendSuccess(() -> Component.literal(dev.leftbehind.ai.SteveAi.status()), false);
         return 1;
@@ -195,6 +240,23 @@ public final class LeftBehindCommand {
                                                             FloatArgumentType.getFloat(ctx, "value"));
                                                     return 1;
                                                 })))))
+                .then(Commands.literal("witness")
+                        .then(Commands.literal("status").executes(ctx -> witness(ctx.getSource(), null, "status")))
+                        .then(Commands.literal("reset").executes(ctx -> witness(ctx.getSource(), null, "reset")))
+                        .then(Commands.argument("who", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (dev.leftbehind.dream.Witnesses.Who w : dev.leftbehind.dream.Witnesses.Who.values()) b.suggest(w.id);
+                                    return b.buildFuture();
+                                })
+                                .then(Commands.argument("what", StringArgumentType.word())
+                                        .suggests((ctx, b) -> {
+                                            for (String w : new String[]{"spawn", "testify", "possess", "falter", "free", "hold", "kill", "reset"}) b.suggest(w);
+                                            return b.buildFuture();
+                                        })
+                                        .executes(ctx -> witness(ctx.getSource(), StringArgumentType.getString(ctx, "who"), StringArgumentType.getString(ctx, "what"))))))
+                .then(Commands.literal("hallucinate")
+                        .then(Commands.literal("see").executes(ctx -> hallucinate(ctx.getSource(), true)))
+                        .then(Commands.literal("hear").executes(ctx -> hallucinate(ctx.getSource(), false))))
                 .then(Commands.literal("reset").executes(ctx -> reset(ctx.getSource()))));
 
         // The optional AI brain: whoever runs the game (the singleplayer host, or an operator) can check and reload it.

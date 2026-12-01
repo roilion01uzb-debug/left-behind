@@ -29,6 +29,7 @@ public final class Journal {
     public enum Section {
         ACT("The Story", ChatFormatting.GOLD),
         MEMORY("What Steve Remembers", ChatFormatting.AQUA),
+        TESTIMONY("What They Told", ChatFormatting.LIGHT_PURPLE),
         PAGE("Torn Pages", ChatFormatting.YELLOW),
         PLACE("The World That Left Behind", ChatFormatting.DARK_GREEN),
         NOTE("Field Notes", ChatFormatting.GRAY);
@@ -262,6 +263,10 @@ public final class Journal {
                 "\"We went to the lake when the house got too loud. Nobody talked. Black Steve skipped stones. "
                 + "Beast Boy fell asleep on the dock and the moths sat on him like he was a lamp.\n\n"
                 + "Rana said the water was the only thing here that ever kept still. I think she meant us, too, for a while.\"");
+        add("mem_locket", Section.MEMORY, "Pointing at the Wrong Star",
+                "\"Inside her locket: a petal, and a drawing of the four of us on the roof. Too small for faces. I know which one I am. "
+                + "I'm the one pointing at the wrong star, on purpose, so she'd laugh.\n\n"
+                + "She kept it for when I came back. I came back. It took me so long.\"");
         add("place_garden", Section.PLACE, "Rana's Garden",
                 "A ring of old roses around a bench, the soil still turned. Steve says she talked to them every evening.\n\n"
                 + "Something under the garden: the ground sounds hollow by the well.");
@@ -301,6 +306,65 @@ public final class Journal {
         add("place_hall", Section.PLACE, "The Hall of Maps",
                 "The Cartographer drew the world every time it changed. Four maps of the same land, side by side, each one smaller than the last. "
                 + "There is a space on the wall for a fifth.");
+        // ---- the witnesses (0.8.3) ------------------------------------------------------------------
+        add("told_rana", Section.TESTIMONY, "Rana: The One Who Waited",
+                "She was in her garden, sitting with the roses. She said Steve did come back for them: three times. She watched "
+                + "him from the well. Every time, the path led somewhere else. It wasn't him. It was the path.\n\n"
+                + "\"You always thought you left us behind, Steve. But you went looking for a way to bring us home.\"\n\n"
+                + "She never blamed him. She gave him a locket she kept for when he came back. Then her eyes went white.");
+        add("told_black_steve", Section.TESTIMONY, "Black Steve: The One Who Held the Door",
+                "On his bridge, at the edge. There was a plan, he said: split up four ways, and whoever found a way out comes back "
+                + "for the others. Rana took the well, Beast Boy the trees, Black Steve the islands. Steve took the long road.\n\n"
+                + "\"We told you to go. All three of us. Somebody had to make it through.\"\n\n"
+                + "Steve wasn't running away. He was the one they sent. Black Steve gave us his hammer. Then he went for the supports.");
+        add("told_beast_boy", Section.TESTIMONY, "Beast Boy: The One Who Saw Him First",
+                "Up in the Lookout. He saw a man at the edge of the trees, before the walls: Steve's shape, Steve's clothes, eyes "
+                + "like windows with no house behind them. He came every evening. Beast Boy drew him every time, in the same spot.\n\n"
+                + "\"He wasn't watching our house. He was watching you.\"\n\n"
+                + "And then he was standing there, where the drawing said. Beast Boy gave us his map.");
+        add("told_cartographer", Section.TESTIMONY, "The Cartographer: The One Who Kept the Maps",
+                "He never knew Steve. He mapped this land every week since it stopped growing: the same land, smaller every time. "
+                + "Roads between places don't break, he says. They thin, until nobody walks them.\n\n"
+                + "\"A forgotten place is still a place. Until there is nobody left who can find it.\"\n\n"
+                + "Every road is thinning except one: the middle, where the walls cross. He gave us a strip of a painting that was "
+                + "in a drawer of things that were never filed. It's Steve.");
+        add("freed_rana", Section.TESTIMONY, "Rana Remembered Herself",
+                "She knew the roses. She knew the locket. His hold broke and she was Rana again, and frightened, and kind.\n\n"
+                + "She said he was in the house before any of them, under the floor, listening. Don't let him tell it so it's Steve's fault.");
+        add("held_rana", Section.TESTIMONY, "We Held Rana",
+                "We held her until he let go. She asked us not to let go too soon. Then she went to sit with the roses.");
+        add("killed_rana", Section.TESTIMONY, "Rana",
+                "She was still in there. Steve said it twice. Her strip of the canvas has torn again, and the roses have stopped opening.");
+        add("freed_black_steve", Section.TESTIMONY, "The Bridge Held",
+                "We kept the supports standing until he remembered that he'd built them to stand. \"It's still standing. You kept it standing.\"\n\n"
+                + "He said there's a road on the old maps none of them built. Ask the Cartographer who drew it.");
+        add("held_black_steve", Section.TESTIMONY, "We Held Black Steve",
+                "We held him away from the edge until his hands were his own. He's keeping his end of the bridge.");
+        add("killed_black_steve", Section.TESTIMONY, "Black Steve",
+                "He built everything they had. Now there's nobody to finish it. His strip of the canvas has torn again.");
+        add("freed_beast_boy", Section.TESTIMONY, "We Kept Looking at Him",
+                "He hates being looked at. We caught him in our eyes three times and he was Beast Boy again.\n\n"
+                + "Before the walls, he said, the other one didn't come from outside. He came from under. From the middle, where the "
+                + "roads cross. Nobody who goes there alone comes back the same.");
+        add("held_beast_boy", Section.TESTIMONY, "We Held Beast Boy",
+                "We held him until he was himself. \"He always leaves when you hold on.\"");
+        add("killed_beast_boy", Section.TESTIMONY, "Beast Boy",
+                "He was a kid with a notebook. Steve asked us not to talk to him for a while. His strip of the canvas has torn again.");
+        add("freed_cartographer", Section.TESTIMONY, "Left to Right",
+                "We put his maps back in his own order, largest to smallest, and he remembered his rule.\n\n"
+                + "While the other one held his hand, he saw his map. It has one place on it, drawn over and over. The middle.");
+        add("held_cartographer", Section.TESTIMONY, "We Held the Cartographer",
+                "We held him until his hands stopped drawing on their own. \"Mind the fourth map. It is the true one, for now.\"");
+        add("killed_cartographer", Section.TESTIMONY, "The Cartographer",
+                "He knew where everything was. Nobody does now. If Steve's strip was back in the canvas, it has torn again.");
+        add("canvas", Section.NOTE, "The Torn Canvas",
+                "There's a painting on the west wall of the House of Four, torn into strips: Steve, Rana, Black Steve, Beast Boy. "
+                + "When one of them told us their part, their strip was whole again. Steve's strip is missing.");
+        add("canvas_steve", Section.NOTE, "His Strip",
+                "We put Steve's strip back in the canvas. It fit exactly. He has a face in it, and he's laughing at something off the edge.");
+        add("canvas_whole", Section.NOTE, "All Four of Them",
+                "The canvas is whole. Four of them on the roof of the house, counting stars wrong on purpose. Nobody in it looks like "
+                + "they're waiting for anything.");
         add("note_other", Section.NOTE, "The Other One",
                 "There was a Steve on the hill. Mine was next to me. The one on the hill didn't move until I looked away.");
         add("note_hunt", Section.NOTE, "Removed",

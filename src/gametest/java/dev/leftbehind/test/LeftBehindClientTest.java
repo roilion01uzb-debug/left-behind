@@ -733,6 +733,381 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("world test done");
     }
 
+    // ---- 0.8.3: the witnesses -------------------------------------------------------------------------
+
+    private static String witnesses(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.dream.Witnesses.describe(dev.leftbehind.dream.DreamWorld.level(s));
+    }
+
+    private static int stage(net.minecraft.server.MinecraftServer s, dev.leftbehind.dream.Witnesses.Who who) {
+        return dev.leftbehind.dream.LoreLedger.get(s).stage(who);
+    }
+
+    private static int witnessState(net.minecraft.server.MinecraftServer s, dev.leftbehind.dream.Witnesses.Who who) {
+        var w = dev.leftbehind.dream.Witnesses.entity(dev.leftbehind.dream.DreamWorld.level(s), who);
+        return w == null ? -1 : w.witnessState();
+    }
+
+    private static boolean journal(net.minecraft.server.MinecraftServer s, String id) {
+        return dev.leftbehind.memory.SteveMemory.get(s).journal.contains(id);
+    }
+
+    /** The next one becomes available only in a later crossing: pretend one has passed. */
+    private static void nextCrossing(TestServerContext server) {
+        server.runOnServer(s -> dev.leftbehind.dream.Expedition.get(s).crossings++);
+    }
+
+    /** Hits a witness as the player would, from where the player stands. */
+    private static float hit(TestServerContext server, dev.leftbehind.dream.Witnesses.Who who, float damage) {
+        return server.computeOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var w = dev.leftbehind.dream.Witnesses.entity(dream, who);
+            if (w == null) return -1f;
+            var p = s.getPlayerList().getPlayers().getFirst();
+            w.setInvulnerableTime(0);
+            w.damageCooldownTime = 0;
+            w.hurtServer(dream, dream.damageSources().playerAttack(p), damage);
+            return w.getHealth();
+        });
+    }
+
+    /** The camera a few blocks from a witness, flying so nothing underfoot matters, looking them in the eyes. */
+    private static void faceWitness(ClientGameTestContext context, TestServerContext server, dev.leftbehind.dream.Witnesses.Who who, double dist) {
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var w = dev.leftbehind.dream.Witnesses.entity(dream, who);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            if (w == null) return;
+            var from = p.position().subtract(w.position()).multiply(1, 0, 1);
+            if (from.lengthSqr() < 0.01) from = new net.minecraft.world.phys.Vec3(1, 0, 0);
+            var at = w.position().add(from.normalize().scale(dist));
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(at.x, w.getY() + 0.3, at.z);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, w.getEyePosition());
+        });
+        context.waitTicks(20);
+    }
+
+    /**
+     * The four witnesses, one after another: Rana tells her story to Steve and hands over the locket, he takes her and the
+     * locket brings her back; Black Steve breaks a bridge support, is held on a lead; Beast Boy is beaten down and killed;
+     * the Cartographer's maps are put back in order. Then the canvas, the field map, a phantom and a voice.
+     */
+    private static void witnessRun(ClientGameTestContext context, TestServerContext server) {
+        var RANA = dev.leftbehind.dream.Witnesses.Who.RANA;
+        var BLACK = dev.leftbehind.dream.Witnesses.Who.BLACK_STEVE;
+        var BEAST = dev.leftbehind.dream.Witnesses.Who.BEAST_BOY;
+        var CARTO = dev.leftbehind.dream.Witnesses.Who.CARTOGRAPHER;
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 70");
+        server.runCommand("leftbehind sanity 80");
+        server.runCommand("time set 18000");
+        context.waitTicks(40);
+        server.runCommand("leftbehind crossing start");
+        boolean in = waitFor(context, server, 400, s -> dev.leftbehind.dream.Expedition.get(s).active
+                && dev.leftbehind.dream.DreamWorld.is(s.getPlayerList().getPlayers().getFirst().level()));
+        if (!in) throw new AssertionError("Couldn't get into the dream: " + server.computeOnServer(LeftBehindClientTest::crossing));
+        waitFor(context, server, 900, s -> dev.leftbehind.dream.Expedition.get(s).phase == dev.leftbehind.dream.Expedition.EXPLORING);
+        // Rana only comes from the second crossing.
+        server.runOnServer(s -> dev.leftbehind.dream.Expedition.get(s).crossings = Math.max(2, dev.leftbehind.dream.Expedition.get(s).crossings));
+        server.runCommand("leftbehind witness reset");
+        int shot = 90;
+
+        // ---- Rana, in the garden: her testimony, the locket, then he takes her.
+        BlockPos rana = dev.leftbehind.dream.Witnesses.spot(RANA);
+        server.runCommand("execute in " + DREAM + " run tp @p " + (rana.getX() + 4) + " " + rana.getY() + " " + (rana.getZ() + 3)
+                + " facing " + rana.getX() + " " + (rana.getY() + 1) + " " + rana.getZ());
+        steveTo(server, rana.getX() + 2, rana.getY(), rana.getZ() - 1);
+        context.waitTicks(60);
+        boolean spawned = waitFor(context, server, 200, s -> witnessState(s, RANA) >= 0);
+        log("rana spawned near the garden on her own: {} ({})", spawned, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!spawned) server.runCommand("leftbehind witness rana spawn");
+        server.runCommand("leftbehind witness rana testify");
+        boolean talking = waitFor(context, server, 400, s -> witnessState(s, RANA) == dev.leftbehind.entity.dream.Witness.TALKING);
+        context.waitTicks(100);
+        hud(context, true);
+        context.takeScreenshot(shot++ + "_rana_tells");
+        log("rana talking: {} ({})", talking, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!talking) throw new AssertionError("Rana never started telling: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        boolean told = waitFor(context, server, 6000, s -> stage(s, RANA) >= dev.leftbehind.dream.LoreLedger.TOLD);
+        boolean locket = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory()
+                .contains(new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.KEEPSAKE_LOCKET)));
+        log("rana told {} locket {} ({})", told, locket, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!told) throw new AssertionError("Rana's testimony never finished: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!locket) throw new AssertionError("Rana didn't give the locket");
+        if (!server.computeOnServer(s -> journal(s, "told_rana"))) throw new AssertionError("Rana's testimony isn't in the journal");
+        boolean turning = waitFor(context, server, 200, s -> witnessState(s, RANA) == dev.leftbehind.entity.dream.Witness.TURNING);
+        context.waitTicks(60);
+        context.takeScreenshot(shot++ + "_rana_turning");
+        boolean possessed = waitFor(context, server, 3000, s -> stage(s, RANA) == dev.leftbehind.dream.LoreLedger.POSSESSED
+                && witnessState(s, RANA) == dev.leftbehind.entity.dream.Witness.POSSESSED);
+        context.waitTicks(60);
+        faceWitness(context, server, RANA, 4);
+        context.takeScreenshot(shot++ + "_rana_possessed");
+        log("rana turning {} possessed {} ({})", turning, possessed, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!possessed) throw new AssertionError("He never took Rana: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        // Hitting her only takes her so far down.
+        float h1 = hit(server, RANA, 100f);
+        log("rana after a big hit: {}", h1);
+        if (h1 < 9.9f) throw new AssertionError("A possessed witness went below a quarter of her health: " + h1);
+        // The locket, with Steve there, brings her back.
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var w = dev.leftbehind.dream.Witnesses.entity(dream, RANA);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dream);
+            if (steve != null && w != null) steve.teleportTo(w.getX() + 2, w.getY(), w.getZ());
+            if (w != null) dev.leftbehind.dream.Possession.offered(dream, w, p, new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.KEEPSAKE_LOCKET));
+        });
+        faceWitness(context, server, RANA, 4);
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_rana_freed");
+        log("after the locket: {}", server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (server.computeOnServer(s -> stage(s, RANA)) != dev.leftbehind.dream.LoreLedger.FREED)
+            throw new AssertionError("The locket didn't free Rana: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!server.computeOnServer(s -> journal(s, "freed_rana"))) throw new AssertionError("Freeing Rana isn't in the journal");
+        // Let the scene after it play out before the next one.
+        waitFor(context, server, 1600, s -> !dev.leftbehind.dream.Witnesses.busy());
+
+        // ---- Black Steve, on the bridge.
+        nextCrossing(server);
+        BlockPos black = dev.leftbehind.dream.Witnesses.spot(BLACK);
+        server.runCommand("execute in " + DREAM + " run tp @p " + black.getX() + " " + (black.getY() + 2) + " " + black.getZ());
+        context.waitTicks(60);
+        server.runCommand("leftbehind witness black_steve possess");
+        context.waitTicks(20);
+        BlockPos firstSupport = server.computeOnServer(s -> dev.leftbehind.dream.Possession.Bridge.at(dev.leftbehind.dream.DreamPlaces.BRIDGE.island() + 4, -2, 1));
+        double yaw = server.computeOnServer(s -> (double) dev.leftbehind.dream.Possession.Bridge.yaw());
+        server.runCommand("execute in " + DREAM + " run tp @p " + firstSupport.getX() + " " + (firstSupport.getY() + 3) + " " + (firstSupport.getZ() + 0)
+                + " facing " + black.getX() + " " + (black.getY() + 1) + " " + black.getZ());
+        context.waitTicks(40);
+        faceWitness(context, server, BLACK, 5);
+        context.takeScreenshot(shot++ + "_black_steve_possessed");
+        String supports = server.computeOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            StringBuilder b = new StringBuilder();
+            double i = dev.leftbehind.dream.DreamPlaces.BRIDGE.island();
+            for (double t : new double[]{i + 4, i + 12, i + 20}) {
+                for (int w : new int[]{-2, 2}) {
+                    var st = dream.getBlockState(dev.leftbehind.dream.Possession.Bridge.at(t, w, 1));
+                    if (st.is(dev.leftbehind.registry.ModBlocks.BRIDGE_SUPPORT)) b.append(st.getValue(dev.leftbehind.block.BridgeSupportBlock.BROKEN) ? "X" : "|");
+                }
+            }
+            return b.toString();
+        });
+        log("black steve: {} supports {} yaw {}", server.computeOnServer(LeftBehindClientTest::witnesses), supports, yaw);
+        if (supports.length() != 3) throw new AssertionError("The bridge should have three supports: " + supports);
+        // He goes for a support.
+        boolean broke = waitFor(context, server, 900, s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            double i = dev.leftbehind.dream.DreamPlaces.BRIDGE.island();
+            int[] ws = {-2, 2, -2};
+            double[] ts = {i + 4, i + 12, i + 20};
+            for (int k = 0; k < 3; k++) {
+                var st = dream.getBlockState(dev.leftbehind.dream.Possession.Bridge.at(ts[k], ws[k], 1));
+                if (st.is(dev.leftbehind.registry.ModBlocks.BRIDGE_SUPPORT) && st.getValue(dev.leftbehind.block.BridgeSupportBlock.BROKEN)) return true;
+            }
+            return false;
+        });
+        context.takeScreenshot(shot++ + "_support_broken");
+        log("a support broke: {}", broke);
+        if (!broke) throw new AssertionError("Black Steve never broke a support: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        // The hammer mends it.
+        int mended = server.computeOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            double i = dev.leftbehind.dream.DreamPlaces.BRIDGE.island();
+            int[] ws = {-2, 2, -2};
+            double[] ts = {i + 4, i + 12, i + 20};
+            int n = 0;
+            for (int k = 0; k < 3; k++) {
+                BlockPos at = dev.leftbehind.dream.Possession.Bridge.at(ts[k], ws[k], 1);
+                if (dev.leftbehind.dream.Possession.repair(dream, at, p)) n++;
+            }
+            return n;
+        });
+        log("mended {} supports", mended);
+        if (mended == 0) throw new AssertionError("The hammer didn't mend a broken support");
+        // From the front, his guard takes the hit; from behind it lands.
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var w = dev.leftbehind.dream.Witnesses.entity(dream, BLACK);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            if (w == null) return;
+            w.setAction(dev.leftbehind.entity.dream.Witness.ACT_NONE);
+            var front = w.position().add(net.minecraft.world.phys.Vec3.directionFromRotation(0, w.getYRot()).scale(2));
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(front.x, w.getY() + 0.3, front.z);
+        });
+        float before = server.computeOnServer(s -> {
+            var w = dev.leftbehind.dream.Witnesses.entity(dev.leftbehind.dream.DreamWorld.level(s), BLACK);
+            return w == null ? -1f : w.getHealth();
+        });
+        float afterFront = hit(server, BLACK, 4f);
+        log("black steve hit from the front: {} -> {}", before, afterFront);
+        // Beaten down, then held on a lead with Steve close by.
+        server.runCommand("leftbehind witness black_steve falter");
+        context.waitTicks(10);
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var w = dev.leftbehind.dream.Witnesses.entity(dream, BLACK);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dream);
+            if (w == null) return;
+            // Along the deck, not off the side of it.
+            var along = net.minecraft.world.phys.Vec3.directionFromRotation(0, dev.leftbehind.dream.Possession.Bridge.yaw());
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(w.getX() + along.x * 3, w.getY() + 0.3, w.getZ() + along.z * 3);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, w.getEyePosition());
+            if (steve != null) steve.teleportTo(w.getX() - along.x * 2, w.getY(), w.getZ() - along.z * 2);
+            w.setLeashedTo(p, true);
+        });
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_black_steve_held");
+        boolean held = waitFor(context, server, 400, s -> stage(s, BLACK) == dev.leftbehind.dream.LoreLedger.RESTRAINED);
+        log("black steve held: {} ({})", held, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!held) throw new AssertionError("Holding Black Steve on a lead didn't restrain him: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        waitFor(context, server, 1600, s -> !dev.leftbehind.dream.Witnesses.busy());
+
+        // ---- Beast Boy, at the lookout: beaten down and killed.
+        nextCrossing(server);
+        var lookout = dev.leftbehind.dream.DreamPlaces.LOOKOUT;
+        server.runCommand("execute in " + DREAM + " run tp @p " + (lookout.x() + 6) + " " + (lookout.y() + 4) + " " + (lookout.z() + 6));
+        context.waitTicks(60);
+        server.runCommand("leftbehind witness beast_boy possess");
+        context.waitTicks(40);
+        faceWitness(context, server, BEAST, 6);
+        context.waitTicks(10);
+        context.takeScreenshot(shot++ + "_beast_boy_seen");
+        log("beast boy: {}", server.computeOnServer(LeftBehindClientTest::witnesses));
+        // A few small hits first: he doesn't go below a quarter, and at the bottom he falls to his knees.
+        float b1 = hit(server, BEAST, 7f);
+        float b2 = hit(server, BEAST, 100f);
+        int beastState = server.computeOnServer(s -> witnessState(s, BEAST));
+        log("beast boy hit: {} then {} state {}", b1, b2, beastState);
+        if (b1 < 32.9f) throw new AssertionError("A small hit should land in full: " + b1);
+        if (beastState != dev.leftbehind.entity.dream.Witness.FALTERING) throw new AssertionError("Beast Boy didn't falter: " + beastState);
+        faceWitness(context, server, BEAST, 4);
+        context.takeScreenshot(shot++ + "_beast_boy_faltering");
+        hit(server, BEAST, 100f);
+        context.waitTicks(40);
+        int beast = server.computeOnServer(s -> stage(s, BEAST));
+        log("beast boy after the last hit: {} ({})", beast, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (beast != dev.leftbehind.dream.LoreLedger.KILLED) throw new AssertionError("Killing a faltering Beast Boy didn't count: " + beast);
+        if (!server.computeOnServer(s -> journal(s, "killed_beast_boy"))) throw new AssertionError("Killing Beast Boy isn't in the journal");
+        waitFor(context, server, 1600, s -> !dev.leftbehind.dream.Witnesses.busy());
+
+        // ---- The Cartographer, in the hall: the door seals and the maps are wrong until you put them right.
+        nextCrossing(server);
+        var hall = dev.leftbehind.dream.DreamPlaces.HALL;
+        int g = hall.top();
+        server.runCommand("execute in " + DREAM + " run tp @p " + hall.x() + " " + (g + 1) + " " + (hall.z() + 3)
+                + " facing " + hall.x() + " " + (g + 3) + " " + (hall.z() - 4));
+        context.waitTicks(60);
+        server.runCommand("leftbehind witness cartographer possess");
+        context.waitTicks(60);
+        context.takeScreenshot(shot++ + "_cartographer_maps");
+        boolean sealed = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.level(s)
+                .getBlockState(new BlockPos(hall.x(), g + 1, hall.z() + 5)).is(dev.leftbehind.registry.ModBlocks.SEIZED_LOCK));
+        boolean turnable = server.computeOnServer(s -> dev.leftbehind.dream.Possession.mapsActive(new BlockPos(hall.x() - 4, g + 3, hall.z() - 4)));
+        log("cartographer: sealed {} maps turnable {} ({})", sealed, turnable, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!sealed) throw new AssertionError("The hall door wasn't sealed");
+        if (!turnable) throw new AssertionError("The maps can't be turned during the Cartographer's possession");
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            int[] mx = {hall.x() - 4, hall.x() - 2, hall.x(), hall.x() + 2};
+            for (int k = 0; k < 4; k++) {
+                BlockPos m = new BlockPos(mx[k], g + 3, hall.z() - 4);
+                var st = dream.getBlockState(m);
+                if (st.is(dev.leftbehind.registry.ModBlocks.OLD_MAP)) dream.setBlockAndUpdate(m, st.setValue(dev.leftbehind.block.OldMapBlock.VARIANT, k));
+            }
+        });
+        boolean solved = waitFor(context, server, 200, s -> stage(s, CARTO) == dev.leftbehind.dream.LoreLedger.FREED);
+        context.waitTicks(20);
+        boolean unsealed = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.level(s)
+                .getBlockState(new BlockPos(hall.x(), g + 1, hall.z() + 5)).getBlock() instanceof net.minecraft.world.level.block.DoorBlock);
+        context.takeScreenshot(shot++ + "_cartographer_freed");
+        log("maps in order: freed {} door back {} ({})", solved, unsealed, server.computeOnServer(LeftBehindClientTest::witnesses));
+        if (!solved) throw new AssertionError("Putting the maps in order didn't free the Cartographer");
+        if (!unsealed) throw new AssertionError("The hall door didn't come back");
+        boolean strip = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().getInventory()
+                .contains(new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.CANVAS_STRIP)));
+        log("canvas strip handed over: {}", strip);
+        waitFor(context, server, 1600, s -> !dev.leftbehind.dream.Witnesses.busy());
+
+        // ---- The canvas in the House of Four: three strips back, Beast Boy's torn out, Steve's still in your pocket.
+        BlockPos canvas = dev.leftbehind.dream.Witnesses.canvasPos();
+        server.runCommand("execute in " + DREAM + " run tp @p " + (canvas.getX() + 4) + " " + canvas.getY() + " " + canvas.getZ()
+                + " facing " + canvas.getX() + " " + (canvas.getY() + 1) + " " + canvas.getZ());
+        context.waitTicks(120);
+        int restored = server.computeOnServer(s -> {
+            var st = dev.leftbehind.dream.DreamWorld.level(s).getBlockState(canvas);
+            return st.is(dev.leftbehind.registry.ModBlocks.TORN_CANVAS) ? st.getValue(dev.leftbehind.block.TornCanvasBlock.RESTORED) : -1;
+        });
+        hud(context, false);
+        context.takeScreenshot(shot++ + "_canvas");
+        log("canvas restored {} (ledger {})", restored, server.computeOnServer(s -> dev.leftbehind.dream.LoreLedger.get(s).canvas()));
+        if (restored != 6) throw new AssertionError("The canvas should show Rana's and Black Steve's strips (6), shows " + restored);
+        server.runOnServer(s -> dev.leftbehind.dream.LoreLedger.get(s).placeSteveStrip());
+        context.waitTicks(120);
+        int after = server.computeOnServer(s -> dev.leftbehind.dream.DreamWorld.level(s).getBlockState(canvas)
+                .getValue(dev.leftbehind.block.TornCanvasBlock.RESTORED));
+        context.takeScreenshot(shot++ + "_canvas_steve");
+        log("canvas with Steve's strip: {}", after);
+        if (after != 7) throw new AssertionError("Steve's strip didn't go back on the canvas: " + after);
+        context.runOnClient(client -> dev.leftbehind.ClientHooks.openCanvas.accept(7));
+        context.waitTicks(10);
+        context.takeScreenshot(shot++ + "_canvas_screen");
+        context.runOnClient(client -> client.gui.setScreen(null));
+
+        // ---- The field map, with the places found so far.
+        server.runCommand("clear @p");
+        server.runCommand("item replace entity @p weapon.mainhand with leftbehind:field_map");
+        context.waitTicks(60);
+        context.runOnClient(client -> dev.leftbehind.ClientHooks.openFieldMap.accept(client.player.getMainHandItem()));
+        context.waitTicks(10);
+        context.takeScreenshot(shot++ + "_field_map");
+        context.runOnClient(client -> client.gui.setScreen(null));
+        server.runCommand("item replace entity @p weapon.mainhand with leftbehind:keepsake_locket");
+        server.runCommand("item replace entity @p hotbar.1 with leftbehind:black_steves_hammer");
+        server.runCommand("item replace entity @p hotbar.2 with leftbehind:field_map");
+        server.runCommand("item replace entity @p hotbar.3 with leftbehind:canvas_strip");
+        hud(context, true);
+        context.waitTicks(20);
+        context.takeScreenshot(shot++ + "_witness_items");
+
+        // ---- Seeing things: one of them standing out there, and a voice.
+        var garden = dev.leftbehind.dream.DreamPlaces.GARDEN;
+        server.runCommand("execute in " + DREAM + " run tp @p " + (garden.x() + 20) + " " + (garden.y() + 1) + " " + garden.z() + " facing "
+                + (garden.x() + 50) + " " + (garden.y() + 1) + " " + garden.z());
+        server.runCommand("gamemode survival @a");
+        // Steve behind you, not in the way.
+        steveTo(server, garden.x() + 4, garden.y() + 1, garden.z());
+        context.waitTicks(60);
+        boolean seen = server.computeOnServer(s -> dev.leftbehind.dream.Hallucinations.force(dev.leftbehind.dream.DreamWorld.level(s),
+                s.getPlayerList().getPlayers().getFirst(), true));
+        context.waitTicks(20);
+        int phantoms = context.computeOnClient(client -> {
+            int n = 0;
+            for (var e : client.level.entitiesForRendering()) if (e.getId() < 0) n++;
+            return n;
+        });
+        context.takeScreenshot(shot++ + "_phantom");
+        log("phantom sent {} on the client {}", seen, phantoms);
+        if (seen && phantoms == 0) throw new AssertionError("The phantom never showed up on the client");
+        server.runCommand("leftbehind hallucinate hear");
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_voice");
+        server.runCommand("gamemode creative @a");
+        log("witness test done: {}", server.computeOnServer(LeftBehindClientTest::witnesses));
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         if ("survival".equals(System.getenv("LB_QUICK"))) {
@@ -757,6 +1132,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("world".equals(System.getenv("LB_QUICK"))) {
                 worldRun(context, server);
+                return;
+            }
+            if ("witness".equals(System.getenv("LB_QUICK"))) {
+                witnessRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

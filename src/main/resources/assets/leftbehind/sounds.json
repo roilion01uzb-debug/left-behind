@@ -790,5 +790,130 @@
         "stream": true
       }
     ]
+  },
+  "witness.gift": {
+    "sounds": [
+      "leftbehind:witness/gift"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.gift"
+  },
+  "witness.possession_take": {
+    "sounds": [
+      "leftbehind:witness/possession_take"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.possession_take"
+  },
+  "witness.possession_freed": {
+    "sounds": [
+      "leftbehind:witness/possession_freed"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.possession_freed"
+  },
+  "witness.falter": {
+    "sounds": [
+      "leftbehind:witness/falter_1",
+      "leftbehind:witness/falter_2"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.falter"
+  },
+  "witness.seen": {
+    "sounds": [
+      "leftbehind:witness/seen"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.seen"
+  },
+  "witness.caught": {
+    "sounds": [
+      "leftbehind:witness/caught"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.caught"
+  },
+  "witness.push": {
+    "sounds": [
+      "leftbehind:witness/push_1",
+      "leftbehind:witness/push_2"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.push"
+  },
+  "witness.hammer_windup": {
+    "sounds": [
+      "leftbehind:witness/hammer_windup"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.hammer_windup"
+  },
+  "witness.hammer_block": {
+    "sounds": [
+      "leftbehind:witness/hammer_block_1",
+      "leftbehind:witness/hammer_block_2"
+    ],
+    "subtitle": "subtitles.leftbehind.witness.hammer_block"
+  },
+  "block.bridge_support.break": {
+    "sounds": [
+      "leftbehind:block/bridge_support/break_1",
+      "leftbehind:block/bridge_support/break_2"
+    ],
+    "subtitle": "subtitles.leftbehind.block.bridge_support.break"
+  },
+  "block.bridge_support.mend": {
+    "sounds": [
+      "leftbehind:block/bridge_support/mend"
+    ],
+    "subtitle": "subtitles.leftbehind.block.bridge_support.mend"
+  },
+  "block.bridge_support.creak": {
+    "sounds": [
+      "leftbehind:block/bridge_support/creak_1",
+      "leftbehind:block/bridge_support/creak_2",
+      "leftbehind:block/bridge_support/creak_3"
+    ],
+    "subtitle": "subtitles.leftbehind.block.bridge_support.creak"
+  },
+  "block.bridge_support.collapse": {
+    "sounds": [
+      "leftbehind:block/bridge_support/collapse"
+    ],
+    "subtitle": "subtitles.leftbehind.block.bridge_support.collapse"
+  },
+  "block.old_map.redrawn": {
+    "sounds": [
+      "leftbehind:block/old_map/redrawn_1",
+      "leftbehind:block/old_map/redrawn_2"
+    ],
+    "subtitle": "subtitles.leftbehind.block.old_map.redrawn"
+  },
+  "block.torn_canvas.mend": {
+    "sounds": [
+      "leftbehind:block/torn_canvas/mend"
+    ],
+    "subtitle": "subtitles.leftbehind.block.torn_canvas.mend"
+  },
+  "block.torn_canvas.tear": {
+    "sounds": [
+      "leftbehind:block/torn_canvas/tear"
+    ],
+    "subtitle": "subtitles.leftbehind.block.torn_canvas.tear"
+  },
+  "item.locket_open": {
+    "sounds": [
+      "leftbehind:item/locket_open"
+    ],
+    "subtitle": "subtitles.leftbehind.item.locket_open"
+  },
+  "music.possession": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/possession",
+        "stream": true
+      }
+    ]
+  },
+  "music.rose": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/rose",
+        "stream": true
+      }
+    ]
   }
 }

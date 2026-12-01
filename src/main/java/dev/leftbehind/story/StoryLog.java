@@ -82,6 +82,22 @@ public final class StoryLog {
             Map.entry("crossing_back", "You found the way out of the dream together, and woke up."),
             Map.entry("crossing_alone", "Everyone woke up before Steve did. He was alone in the dream."),
             Map.entry("crossing_failed", "Steve died in the dream. The crossing failed, and it cost him."),
+            Map.entry("told_rana", "Rana told her part in the garden. Then he took her."),
+            Map.entry("told_black_steve", "Black Steve told his part on the bridge. Then he took him."),
+            Map.entry("told_beast_boy", "Beast Boy told what he saw from the Lookout. Then he took him."),
+            Map.entry("told_cartographer", "The Cartographer explained the maps. Then he took him."),
+            Map.entry("freed_rana", "Rana remembered herself."),
+            Map.entry("held_rana", "You held Rana until he let her go."),
+            Map.entry("killed_rana", "Rana was killed while he had her."),
+            Map.entry("freed_black_steve", "The bridge held, and Black Steve remembered himself."),
+            Map.entry("held_black_steve", "You held Black Steve until he let him go."),
+            Map.entry("killed_black_steve", "Black Steve was killed while he had him."),
+            Map.entry("freed_beast_boy", "You kept looking at Beast Boy until he was himself."),
+            Map.entry("held_beast_boy", "You held Beast Boy until he let him go."),
+            Map.entry("killed_beast_boy", "Beast Boy was killed while he had him."),
+            Map.entry("freed_cartographer", "The maps went back in order, and the Cartographer remembered himself."),
+            Map.entry("held_cartographer", "You held the Cartographer until he let him go."),
+            Map.entry("killed_cartographer", "The Cartographer was killed while he had him."),
             Map.entry("steve_gone", "Steve died in the dream and did not wake up."));
 
     // spoken again

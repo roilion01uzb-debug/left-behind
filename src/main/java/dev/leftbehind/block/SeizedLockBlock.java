@@ -35,6 +35,18 @@ public class SeizedLockBlock extends Block {
 
     @Override
     protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+        if (stack.is(ModItems.BLACK_STEVES_HAMMER)) {
+            // His hammer knows his locks. It costs the hammer, though.
+            if (level instanceof ServerLevel server) {
+                int opened = open(server, pos);
+                stack.hurtAndBreak(32, player, hand);
+                Fx.sound(server, Vec3.atCenterOf(pos), ModSounds.HAMMER_BLOCK, SoundSource.BLOCKS, 1.4f, 0.7f);
+                if (player instanceof ServerPlayer sp && opened > 0) {
+                    sp.sendSystemMessage(Component.literal("Three blows, exactly where he would have hit it. The rust gives.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+                }
+            }
+            return InteractionResult.SUCCESS;
+        }
         if (!stack.is(ModItems.OLD_GEAR)) return InteractionResult.TRY_WITH_EMPTY_HAND;
         if (level instanceof ServerLevel server) {
             stack.consume(1, player);

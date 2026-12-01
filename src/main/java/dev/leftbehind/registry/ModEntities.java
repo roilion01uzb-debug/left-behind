@@ -12,6 +12,7 @@ import dev.leftbehind.entity.dream.HollowOwl;
 import dev.leftbehind.entity.dream.Mossback;
 import dev.leftbehind.entity.dream.Stoneback;
 import dev.leftbehind.entity.dream.Thornboar;
+import dev.leftbehind.entity.dream.Witness;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -47,6 +48,8 @@ public final class ModEntities {
             EntityType.Builder.<Cairn>of(Cairn::new, MobCategory.MONSTER).sized(1.4F, 2.4F).clientTrackingRange(10));
     public static final EntityType<Burrower> BURROWER = register("burrower",
             EntityType.Builder.<Burrower>of(Burrower::new, MobCategory.MONSTER).sized(1.1F, 0.7F).clientTrackingRange(8));
+    public static final EntityType<Witness> WITNESS = register("witness",
+            EntityType.Builder.<Witness>of(Witness::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).fireImmune());
     public static final EntityType<Thornboar> THORNBOAR = register("thornboar",
             EntityType.Builder.<Thornboar>of(Thornboar::new, MobCategory.CREATURE).sized(1.0F, 0.95F).clientTrackingRange(10));
     public static final EntityType<HollowOwl> HOLLOW_OWL = register("hollow_owl",
@@ -71,5 +74,6 @@ public final class ModEntities {
         FabricDefaultAttributeRegistry.register(BURROWER, Burrower.createAttributes());
         FabricDefaultAttributeRegistry.register(THORNBOAR, Thornboar.createAttributes());
         FabricDefaultAttributeRegistry.register(HOLLOW_OWL, HollowOwl.createAttributes());
+        FabricDefaultAttributeRegistry.register(WITNESS, Witness.createAttributes());
     }
 }

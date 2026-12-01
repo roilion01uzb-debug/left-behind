@@ -63,6 +63,21 @@ public class OldMapBlock extends HorizontalDirectionalBlock {
         return state.canSurvive(context.getLevel(), context.getClickedPos()) ? state : null;
     }
 
+    /**
+     * While he has the Cartographer, the maps on the hall wall can be turned over to another land, one after
+     * another: the first, year two, after the Woods, the last.
+     */
+    @Override
+    protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level, BlockPos pos,
+                                                                  net.minecraft.world.entity.player.Player player, net.minecraft.world.phys.BlockHitResult hit) {
+        if (!(level instanceof net.minecraft.server.level.ServerLevel server)) return net.minecraft.world.InteractionResult.SUCCESS;
+        if (!dev.leftbehind.dream.Possession.mapsActive(pos)) return net.minecraft.world.InteractionResult.PASS;
+        int next = (state.getValue(VARIANT) + 1) % 4;
+        server.setBlockAndUpdate(pos, state.setValue(VARIANT, next));
+        server.playSound(null, pos, dev.leftbehind.registry.ModSounds.PAGE.value(), net.minecraft.sounds.SoundSource.BLOCKS, 0.9f, 0.9f + next * 0.08f);
+        return net.minecraft.world.InteractionResult.SUCCESS;
+    }
+
     /** An old map item that places the given variant. */
     public static ItemStack stack(int variant) {
         ItemStack stack = new ItemStack(ModItems.OLD_MAP);
