@@ -483,6 +483,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (!back || after.contains(DREAM) || after.contains("steve missing")) throw new AssertionError("Didn't come back together: " + after);
         context.waitTicks(100);
         context.takeScreenshot("57_after");
+        // 0.8.4: every crossing has an aftermath; this one was gentle. And he remembers who said they'd be there.
+        String aftermath = server.computeOnServer(s -> dev.leftbehind.dream.Aftermath.describe(s));
+        boolean kept = server.computeOnServer(s -> journal(s, "note_promise_kept"));
+        log("aftermath: {} (promise kept: {})", aftermath, kept);
+        if (!aftermath.startsWith("mild")) throw new AssertionError("No mild aftermath after a safe crossing: " + aftermath);
+        if (!kept) throw new AssertionError("The kept promise wasn't remembered");
 
         // A crossing where he dies in there: it fails, and it costs him.
         server.runCommand("leftbehind crossing start");
@@ -503,6 +509,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         log("failed: {}", failed);
         if (!failed.contains("alive in overworld") || !failed.contains("note_failed true")) throw new AssertionError("A failed crossing went wrong: " + failed);
+        String afterFail = server.computeOnServer(s -> dev.leftbehind.dream.Aftermath.describe(s));
+        log("aftermath after dying: {}", afterFail);
+        if (!afterFail.startsWith("severe (died")) throw new AssertionError("Dying in there should leave a severe aftermath: " + afterFail);
 
         // The same in hardcore: he's gone.
         server.runCommand("leftbehind settings hardcore true");
@@ -850,6 +859,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.takeScreenshot(shot++ + "_rana_possessed");
         log("rana turning {} possessed {} ({})", turning, possessed, server.computeOnServer(LeftBehindClientTest::witnesses));
         if (!possessed) throw new AssertionError("He never took Rana: " + server.computeOnServer(LeftBehindClientTest::witnesses));
+        // 0.8.4, the Last Crossing: no natural healing this close to one of them while he has them.
+        boolean noHeal = server.computeOnServer(s -> dev.leftbehind.dream.LastCrossingRules.noNaturalHealing(s.getPlayerList().getPlayers().getFirst()));
+        log("natural healing stopped near possessed Rana: {}", noHeal);
+        if (!noHeal) throw new AssertionError("Natural healing still works next to a possessed witness");
         // Hitting her only takes her so far down.
         float h1 = hit(server, RANA, 100f);
         log("rana after a big hit: {}", h1);
@@ -1108,6 +1121,167 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("witness test done: {}", server.computeOnServer(LeftBehindClientTest::witnesses));
     }
 
+
+    // ---- 0.8.4: Aftermath ------------------------------------------------------------------------------
+
+    private static String aftermath(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.dream.Aftermath.describe(s);
+    }
+
+    private static int gestures(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.dream.Aftermath.get(s).gestures(s.getPlayerList().getPlayers().getFirst().getUUID());
+    }
+
+    /** The player a few blocks from Steve, on the ground, looking at him sitting there. */
+    private static void lookAtSteve(ClientGameTestContext context, TestServerContext server, double dx, double dz) {
+        server.runOnServer(s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+            var p = s.getPlayerList().getPlayers().getFirst();
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            p.teleportTo(steve.getX() + dx, steve.getY(), steve.getZ() + dz);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, steve.position().add(0, 0.8, 0));
+        });
+        context.waitTicks(40);
+    }
+
+    private static void say(ClientGameTestContext context, String what) {
+        context.runOnClient(client -> client.player.connection.sendChat(what));
+    }
+
+    /**
+     * The days after a bad crossing, by hand (Rana possessed and freed): Steve goes to the water and sits; won't talk,
+     * pushes back when pressed, won't sleep; "You came back" with the bars and the music, and staying with him; a meal,
+     * a rose, his house mended, then something of his broken; ready to talk; the end of it. Then the journal's page for
+     * the next crossing.
+     */
+    private static void aftermathRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind sanity 80");
+        server.runCommand("time set 1000");
+        context.waitTicks(20);
+        BlockPos origin = server.computeOnServer(s -> s.getPlayerList().getPlayers().getFirst().blockPosition());
+        server.runOnServer(s -> {
+            var m = dev.leftbehind.memory.SteveMemory.get(s);
+            m.journal.add("mem_rose");
+            m.setFlag("relic_seen");
+            // His house is where the player stands.
+            m.setFlag("steve_home");
+            m.setCounter("home_x", origin.getX());
+            m.setCounter("home_y", origin.getY());
+            m.setCounter("home_z", origin.getZ());
+            m.setDirty();
+        });
+        // A pond to the east (the test world is flat).
+        server.runCommand("fill " + (origin.getX() + 14) + " " + (origin.getY() - 3) + " " + (origin.getZ() - 6) + " "
+                + (origin.getX() + 26) + " " + (origin.getY() - 1) + " " + (origin.getZ() + 6) + " minecraft:water");
+        server.runCommand("execute at @p run tp " + STEVE + " ~2 ~ ~");
+        context.waitTicks(20);
+
+        // A severe one: he goes to the water and sits down.
+        server.runCommand("leftbehind aftermath start severe rana");
+        boolean sat = waitFor(context, server, 1600, s -> dev.leftbehind.dream.Aftermath.sitting() && aftermath(s).contains("(water)"));
+        log("by the water: {} ({})", sat, server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (!sat) throw new AssertionError("Steve didn't go and sit by the water: " + server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (!server.computeOnServer(LeftBehindClientTest::aftermath).contains("lake waiting")) throw new AssertionError("No scene waiting at the lake");
+        int state = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState());
+        if (state != dev.leftbehind.entity.OriginalSteve.STATE_SIT) throw new AssertionError("He isn't sitting: state " + state);
+        lookAtSteve(context, server, -6, -6);
+        context.takeScreenshot("60_aftermath_by_the_water");
+
+        // Pressed for answers, and asked to sleep again: no, and it costs.
+        say(context, "steve, what happened in there?");
+        boolean pressed = waitFor(context, server, 200, s -> dev.leftbehind.dream.Aftermath.get(s).pressure() >= 1);
+        say(context, "steve, can you sleep tonight?");
+        boolean refused = waitFor(context, server, 200, s -> dev.leftbehind.dream.Aftermath.get(s).pressure() >= 2);
+        String asked = server.computeOnServer(LeftBehindClientTest::crossing);
+        log("pressed {} refused to sleep {} ({}) ({})", pressed, refused, server.computeOnServer(LeftBehindClientTest::aftermath), asked);
+        if (!pressed) throw new AssertionError("Pressing him for answers didn't count");
+        if (!refused || asked.contains("WILLING")) throw new AssertionError("He agreed to sleep during the aftermath: " + asked);
+
+        // 'You came back': find him there, and he says it.
+        server.runCommand("leftbehind aftermath ready");
+        lookAtSteve(context, server, -3, -2);
+        // He finishes whatever he's saying first.
+        boolean scene = waitFor(context, server, 800, s -> aftermath(s).contains("lake scene"));
+        context.waitTicks(60);
+        float bars = context.computeOnClient(client -> dev.leftbehind.client.fx.ScreenFx.cinema());
+        String music = context.computeOnClient(client -> dev.leftbehind.client.fx.ScoreClient.last());
+        context.takeScreenshot("61_you_came_back");
+        log("scene {} bars {} music {}", scene, bars, music);
+        if (!scene) throw new AssertionError("'You came back' didn't start: " + server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (bars < 0.9f) throw new AssertionError("No cutscene bars: " + bars);
+        if (!"music.after".equals(music)) throw new AssertionError("The scene played " + music + ", not music.after");
+        boolean question = waitFor(context, server, 2400, s -> aftermath(s).contains("lake asked"));
+        context.waitTicks(20);
+        context.takeScreenshot("62_can_you_stay");
+        log("asked to stay: {} ({})", question, server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (!question) throw new AssertionError("He never asked: " + server.computeOnServer(LeftBehindClientTest::aftermath));
+        // Stay.
+        boolean stayed = waitFor(context, server, 900, s -> aftermath(s).contains("lake stayed"));
+        float barsAfter = context.computeOnClient(client -> dev.leftbehind.client.fx.ScreenFx.cinema());
+        log("stayed {} bars after {} ({})", stayed, barsAfter, server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (!stayed || !server.computeOnServer(s -> journal(s, "note_lake_stayed"))) throw new AssertionError("Staying with him didn't count");
+        if (barsAfter > 0.1f) throw new AssertionError("The cutscene bars didn't go away");
+
+        // A meal and a rose, his house mended, then something of his broken.
+        server.runOnServer(s -> {
+            var p = s.getPlayerList().getPlayers().getFirst();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+            var m = dev.leftbehind.memory.SteveMemory.get(s);
+            var r = m.relationship(p.getUUID());
+            dev.leftbehind.story.Reactions.item(steve, p, m, r, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD));
+            dev.leftbehind.story.Reactions.item(steve, p, m, r, new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.OLD_ROSE));
+            for (int i = 0; i < 6; i++) dev.leftbehind.dream.Aftermath.placed(s.overworld(), p, origin.offset(i - 3, 0, -4));
+        });
+        int g = server.computeOnServer(LeftBehindClientTest::gestures);
+        log("gestures after a meal, a rose and the house: {} ({})", g, server.computeOnServer(LeftBehindClientTest::aftermath));
+        if ((g & 2) == 0 || (g & 4) == 0 || (g & 8) == 0) throw new AssertionError("Missing gestures: " + g);
+        float trustBefore = server.computeOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).trust(s.getPlayerList().getPlayers().getFirst().getUUID()));
+        server.runOnServer(s -> dev.leftbehind.dream.Aftermath.broke(s.overworld(), s.getPlayerList().getPlayers().getFirst(), origin.offset(1, 0, 1),
+                net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState()));
+        float trustAfter = server.computeOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).trust(s.getPlayerList().getPlayers().getFirst().getUUID()));
+        log("broke his things: trust {} -> {}", trustBefore, trustAfter);
+        if (trustAfter >= trustBefore) throw new AssertionError("Breaking his things didn't hurt");
+
+        // Ready to talk: it's okay.
+        server.runCommand("leftbehind aftermath progress 75");
+        context.waitTicks(30);
+        say(context, "steve, it's okay. you're safe now.");
+        boolean talked = waitFor(context, server, 200, s -> (gestures(s) & 16) != 0);
+        lookAtSteve(context, server, -3, -2);
+        context.waitTicks(60);
+        context.takeScreenshot("63_ready_to_talk");
+        log("talked it through: {} ({})", talked, server.computeOnServer(LeftBehindClientTest::aftermath));
+        if (!talked) throw new AssertionError("Reassurance didn't land once he was ready");
+
+        // The end of it.
+        server.runCommand("leftbehind aftermath progress 99");
+        boolean over = waitFor(context, server, 1200, s -> !dev.leftbehind.dream.Aftermath.active(s));
+        String end = server.computeOnServer(s -> "aftermaths " + dev.leftbehind.memory.SteveMemory.get(s).counter("aftermaths") + ", note "
+                + journal(s, "note_aftermath") + ", state " + dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState());
+        log("over {}: {}", over, end);
+        if (!over || !end.contains("aftermaths 1") || !end.contains("note true") || !end.endsWith("state 0")) throw new AssertionError("It didn't end right: " + end);
+
+        // The journal: what to have ready for the next crossing.
+        String page = server.computeOnServer(s -> {
+            StringBuilder b = new StringBuilder();
+            for (var c : dev.leftbehind.dream.Preparation.lines(s.getPlayerList().getPlayers().getFirst())) b.append(c.getString()).append(" | ");
+            return b.toString();
+        });
+        log("preparation: {}", page);
+        if (!page.contains("Before the next crossing") || !page.contains("Steve: ready")) throw new AssertionError("The preparation page is wrong: " + page);
+        server.runOnServer(s -> dev.leftbehind.story.Journal.open(s.getPlayerList().getPlayers().getFirst()));
+        context.waitTicks(20);
+        context.takeScreenshot("64_journal_preparation");
+        context.runOnClient(client -> client.gui.setScreen(null));
+        log("aftermath test done");
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         if ("survival".equals(System.getenv("LB_QUICK"))) {
@@ -1136,6 +1310,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("witness".equals(System.getenv("LB_QUICK"))) {
                 witnessRun(context, server);
+                return;
+            }
+            if ("aftermath".equals(System.getenv("LB_QUICK"))) {
+                aftermathRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

@@ -32,6 +32,9 @@ public final class ScreenFx {
     private static int blackoutTicks;
     private static int blackoutTotal;
     private static int shakeTicks;
+    private static int cinemaTicks;
+    private static float cinema;
+    private static float cinemaBefore;
     private static int age;
 
     private ScreenFx() {}
@@ -48,6 +51,7 @@ public final class ScreenFx {
             }
             case FxPayload.SHAKE -> shakeTicks = Math.max(shakeTicks, ticks);
             case FxPayload.MUSIC -> ScoreClient.play(ticks);
+            case FxPayload.CINEMA -> cinemaTicks = ticks;
             default -> { }
         }
     }
@@ -59,6 +63,14 @@ public final class ScreenFx {
         eyesTicks = 0;
         blackoutTicks = 0;
         shakeTicks = 0;
+        cinemaTicks = 0;
+        cinema = 0.0F;
+        cinemaBefore = 0.0F;
+    }
+
+    /** For the game test: how far the cutscene bars are in, 0 to 1. */
+    public static float cinema() {
+        return cinema;
     }
 
     public static void tick(Minecraft client) {
@@ -74,6 +86,9 @@ public final class ScreenFx {
         if (eyesTicks > 0) eyesTicks--;
         if (blackoutTicks > 0) blackoutTicks--;
         if (shakeTicks > 0) shakeTicks--;
+        if (cinemaTicks > 0) cinemaTicks--;
+        cinemaBefore = cinema;
+        cinema = Mth.clamp(cinema + (cinemaTicks > 0 ? 0.05F : -0.07F), 0.0F, 1.0F);
     }
 
     public static void extract(GuiGraphicsExtractor graphics, DeltaTracker delta) {
@@ -88,6 +103,14 @@ public final class ScreenFx {
             int jitterY = shakeTicks > 0 ? (int) (Math.cos(time * 9.1) * 3.0) : 0;
             graphics.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, jitterX - 4, jitterY - 4, 0.0F, 0.0F, w + 8, h + 8, w + 8, h + 8, ARGB.white(alpha));
             if (dread > 0.75F) graphics.fill(0, 0, w, h, ARGB.color((dread - 0.75F) * 0.5F, 0x000000));
+        }
+        float bars = Mth.lerp(delta.getGameTimeDeltaPartialTick(true), cinemaBefore, cinema);
+        if (bars > 0.0F) {
+            // A cutscene: the picture narrows. Eased, so the bars slide in instead of snapping.
+            float eased = bars * bars * (3.0F - 2.0F * bars);
+            int bar = Math.round(h * 0.12F * eased);
+            graphics.fill(0, 0, w, bar, 0xFF000000);
+            graphics.fill(0, h - bar, w, h, 0xFF000000);
         }
         if (staticTicks > 0) {
             Identifier frame = STATIC[Math.floorMod((int) (time * 1.7F), STATIC.length)];

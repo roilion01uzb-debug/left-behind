@@ -197,6 +197,8 @@ public final class Reactions {
         ServerLevel level = player.level();
         long time = level.getGameTime();
         if (r.stage().atLeast(AngerStage.PROVOCATION) && !stack.has(DataComponents.FOOD)) return false;
+        // Just back from a crossing: a rose or a meal means something else right now.
+        if (!r.stage().atLeast(AngerStage.PROVOCATION) && dev.leftbehind.dream.Aftermath.gift(steve, player, memory, stack)) return true;
 
         // The morning after: give him an axe back and he takes it like nothing happened.
         if (stack.is(ItemTags.AXES) && steve.getMainHandItem().isEmpty()) {

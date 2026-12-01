@@ -915,5 +915,13 @@
         "stream": true
       }
     ]
+  },
+  "music.after": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/after",
+        "stream": true
+      }
+    ]
   }
 }

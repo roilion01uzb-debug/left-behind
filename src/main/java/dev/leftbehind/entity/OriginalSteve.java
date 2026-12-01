@@ -67,6 +67,8 @@ public class OriginalSteve extends PathfinderMob {
     public static final int STATE_STARE = 2;
     public static final int STATE_PANIC = 3;
     public static final int STATE_RAMPAGE = 4;
+    /** Sitting on the ground, knees up, after a crossing. */
+    public static final int STATE_SIT = 5;
 
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(OriginalSteve.class, EntityDataSerializers.INT);
 
@@ -103,6 +105,8 @@ public class OriginalSteve extends PathfinderMob {
     private @Nullable Vec3 lastRampagePos;
     /** Testing only: holds him in one pose. */
     private int debugPose = -1;
+    /** Somewhere he keeps looking: the water, the fire, you. Not saved. */
+    private @Nullable Vec3 gaze;
 
     public OriginalSteve(EntityType<? extends OriginalSteve> type, Level level) {
         super(type, level);
@@ -222,9 +226,17 @@ public class OriginalSteve extends PathfinderMob {
         talkTicks = 400;
     }
 
+    /** Keeps his eyes on one place (null lets him look around again). */
+    public void gaze(@Nullable Vec3 at) {
+        this.gaze = at;
+    }
+
     @Override
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
+        // After the goals have had their say, before his head turns: what he's looking at wins.
+        if (gaze != null && !dev.leftbehind.dream.Aftermath.withdrawn()) gaze = null;
+        if (gaze != null) getLookControl().setLookAt(gaze.x, gaze.y, gaze.z, 10f, 40f);
         // On a ladder with the next step straight overhead, Minecraft's walking picks a random direction and he runs
         // off the side of it. He just goes up: hands, feet.
         var move = getMoveControl();
@@ -333,9 +345,11 @@ public class OriginalSteve extends PathfinderMob {
             body.tick(level, memory);
         }
         if (!episode) {
-            if (getState() != STATE_NORMAL && !Scenes.sleepwalking()) setState(STATE_NORMAL);
+            if (getState() != STATE_NORMAL && !Scenes.sleepwalking() && !(getState() == STATE_SIT && dev.leftbehind.dream.Aftermath.sitting())) {
+                setState(STATE_NORMAL);
+            }
             if (isSprinting()) setSprinting(false);
-            if (idleLineCooldown == 0 && !Scenes.busy()) {
+            if (idleLineCooldown == 0 && !Scenes.busy() && !dev.leftbehind.dream.Aftermath.withdrawn()) {
                 idleLineCooldown = 2400 + random.nextInt(2400);
                 Reactions.idleThought(this, memory, level);
             }

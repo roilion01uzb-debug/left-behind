@@ -413,6 +413,8 @@ public final class SteveAi {
         var home = StoryDirector.homeOf(player, level);
         if (home != null) out.add("Their home (bed) is " + Math.round(Math.sqrt(home.distSqr(player.blockPosition()))) + " blocks away.");
         if (m.flag("steve_home")) out.add("You built your own house near theirs.");
+        String after = dev.leftbehind.dream.Aftermath.aiContext(level.getServer());
+        if (after != null) out.add(after);
         String asked = Talk.pendingQuestion(c);
         if (asked != null) out.add("You just asked them: \"" + asked + "\"");
         return String.join("\n", out);

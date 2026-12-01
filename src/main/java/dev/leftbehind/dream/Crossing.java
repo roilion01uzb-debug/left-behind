@@ -139,6 +139,7 @@ public final class Crossing {
         QuietLake.reset();
         Witnesses.reset();
         Hallucinations.reset();
+        Aftermath.resetTransient();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
@@ -188,6 +189,7 @@ public final class Crossing {
         }
         String no = refusal(player, steve, memory);
         if (no != null) {
+            Aftermath.pushedToSleep(player, steve);
             LeftBehind.LOGGER.info("Asked to sleep; Steve says no: {}", no);
             SteveVoice.steve(steve, no);
             memory.setFlag("asked_to_sleep");
@@ -210,6 +212,8 @@ public final class Crossing {
         ServerLevel level = (ServerLevel) steve.level();
         long now = level.getGameTime();
         if (steve.inEpisode()) return "Not now. Not now.";
+        String after = Aftermath.notReady(level.getServer());
+        if (after != null) return after;
         if (memory.act() < 2) {
             return "No. I don't sleep. If I close my eyes I go somewhere, and I don't know the way back yet.";
         }
@@ -222,8 +226,19 @@ public final class Crossing {
         if (now - memory.counter("last_crossing_end") < 12000 && memory.counter("last_crossing_end") > 0) {
             return "Not again. Not tonight. Let me be awake for a while.";
         }
-        if (level.isBrightOutside()) return "Now? It's the middle of the day. Ask me when it's dark.";
+        if (level.isBrightOutside()) return DAYLIGHT;
         return null;
+    }
+
+    private static final String DAYLIGHT = "Now? It's the middle of the day. Ask me when it's dark.";
+
+    /** For the journal: what he'd say if this player asked him to sleep tonight (null: he'd say yes). */
+    public static @Nullable String notReady(ServerPlayer player) {
+        OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
+        if (steve == null) return "He isn't here.";
+        if (Expedition.get(player.level().getServer()).active) return "Not yet. Someone is still in there.";
+        String no = refusal(player, steve, SteveMemory.get(player.level().getServer()));
+        return DAYLIGHT.equals(no) ? null : no;
     }
 
     /** His answer to "You'll still be here, right?". */
@@ -232,6 +247,7 @@ public final class Crossing {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve == null || !waitingForAnswer(player)) return;
         if (yes) {
+            Aftermath.promised(player);
             SteveVoice.steve(steve, steve.getRandom(), "Okay.", "Okay. Okay.");
             lieDown(steve, level);
             go(Step.LYING, level.getGameTime());
@@ -275,6 +291,7 @@ public final class Crossing {
             }
         }
         if (ex.active) dreamTick(server, ex, now);
+        Aftermath.tick(server);
     }
 
     // ---- before: falling asleep in the overworld ---------------------------------------------------
@@ -439,6 +456,7 @@ public final class Crossing {
         if (ex.active) return false;
         SteveMemory memory = SteveMemory.get(server);
         long now = server.overworld().getGameTime();
+        Aftermath.crossingStarted(server);
         ex.members.clear();
         ex.active = true;
         ex.crossings++;
@@ -498,6 +516,7 @@ public final class Crossing {
             return;
         }
         lostSince = 0;
+        Aftermath.watch(dream, steve, inside);
 
         // He isn't anywhere we can see (an unloaded chunk, or a restart): he finds you, as he always does.
         if (!ex.steveOut && steve == null) {
@@ -788,6 +807,8 @@ public final class Crossing {
     private static void cameBack(MinecraftServer server, Expedition ex, OriginalSteve steve, List<ServerPlayer> inside, SteveMemory memory, long now) {
         List<ServerPlayer> together = new ArrayList<>();
         for (ServerPlayer p : inside) if (p.distanceTo(steve) < 24) together.add(p);
+        Set<UUID> stillIn = new HashSet<>();
+        for (Expedition.Member m : ex.members) if (m.state == Expedition.IN) stillIn.add(m.id);
         for (ServerPlayer p : together) {
             Relationship r = memory.relationship(p.getUUID());
             r.addTrust(4f);
@@ -802,6 +823,7 @@ public final class Crossing {
         sayAfter(now, memory.flag("came_back_once") ? "We're back. ...we're back." : "...you're here. You stayed. You actually stayed.");
         memory.setFlag("came_back_once");
         LeftBehind.LOGGER.info("Crossing #{}: came back through {} with {} player(s)", ex.crossings, ex.awake, together.size());
+        Aftermath.begin(server, ex, "back", stillIn);
         if (inside(server, ex).isEmpty()) finish(server, ex);
     }
 
@@ -817,12 +839,15 @@ public final class Crossing {
         sayAfter(server.overworld().getGameTime(), "You left before I woke up. I was alone in there. I'm always alone in there.");
         StoryLog.beat(server, null, "crossing_alone");
         LeftBehind.LOGGER.info("Crossing #{}: nobody left in the dream; Steve woke up alone", ex.crossings);
+        Aftermath.begin(server, ex, "alone", Set.of());
         finish(server, ex);
     }
 
     /** Steve died in there. The crossing fails, and it costs him. */
     private static void failed(MinecraftServer server, Expedition ex, @Nullable OriginalSteve steve, boolean gone) {
         SteveMemory memory = SteveMemory.get(server);
+        Set<UUID> stillIn = new HashSet<>();
+        for (Expedition.Member m : ex.members) if (m.state == Expedition.IN) stillIn.add(m.id);
         for (ServerPlayer p : inside(server, ex)) {
             Fx.title(p, Component.literal(gone ? "STEVE DID NOT WAKE UP" : "THE CROSSING FAILED").withStyle(ChatFormatting.DARK_RED),
                     Component.literal(gone ? "Some places keep what they take." : "Steve woke up without part of himself.").withStyle(ChatFormatting.GRAY), 10, 80, 30);
@@ -855,6 +880,7 @@ public final class Crossing {
             Journal.unlock(server, "note_failed");
             StoryLog.beat(server, null, "crossing_failed");
             LeftBehind.LOGGER.info("Crossing #{}: Steve died in the dream; the crossing failed", ex.crossings);
+            Aftermath.begin(server, ex, "failed", stillIn);
         }
         memory.setDirty();
         morning(server);

@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.8.3.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.8.4.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.8.3.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.8.4.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,32 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.8.4: aftermath
+
+Coming back is not the end of a crossing. Steve remembers what happened in there, and it takes him a while.
+
+- **After every crossing**, good or bad, Steve withdraws. He goes somewhere quiet (by a fire you lit near his house,
+  or by water) and sits. He won't work, won't follow, won't make conversation. It lasts about a third to two thirds of a
+  day depending on how bad it was: **mild** if you all came back safe, **severe** if he saw one of them possessed, saw
+  someone die, died himself or woke up alone, **critical** if Herobrine got within a few steps. There's no timer on
+  screen. He shows it: first he wants to be left alone, then he keeps checking that you're still there, then he's
+  ready to talk about it.
+- **What helps** (each once per player, and he remembers who): sitting near him quietly, mending his house, one of
+  Rana's roses, sharing a meal, telling him it's okay once he's ready to hear it, someone who trusts him a lot keeping
+  him company. **What doesn't**: pushing him to talk (he gets up and goes farther away), breaking his things, asking
+  him to sleep again straight away.
+- **"You'll still be here, right?"** is now a promise. Be there when he wakes up and he never forgets it. Leave first,
+  and he says your words back to you.
+- **"You came back"**: after a bad crossing he goes to a lake. Find him there and he tells you about it, the way only
+  he can (it depends on who you lost, or nearly lost), and asks you to stay a little longer. Stay with him, or walk
+  away. He remembers which.
+- **The journal** has a new page at the top, **Before the next crossing**: whether Steve is ready (and if not, why),
+  what you're carrying (food, bandages, light, a weapon, armour, the bell or the compass), who is waiting in there, and
+  the rules of the Last Crossing.
+- **The Last Crossing**: your wounds no longer close on their own near a witness while he has them, or while Herobrine
+  hunts you in there.
+- 108 new voiced lines and a new piece of music, "After the Crossing".
 
 ### What's new in 0.8.3: the witnesses
 
@@ -371,6 +397,8 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind witness <who> <spawn\|testify\|possess\|falter\|free\|hold\|kill\|reset>` | Moves one witness's story along (`rana`, `black_steve`, `beast_boy`, `cartographer`) |
 | `/leftbehind witness reset` | Forgets all four |
 | `/leftbehind hallucinate <see\|hear>` | Shows you a phantom or calls you, now |
+| `/leftbehind aftermath start <mild\|severe\|critical> [who]` | Starts an aftermath now (with `who`, it's about that witness being possessed) |
+| `/leftbehind aftermath <status\|ready\|progress <0-99>\|end>` | What it's doing, skip to "You came back" being ready, skip ahead, or end it |
 | `/leftbehind reset` | Makes the world forget everything |
 | `/steveai [status\|reload\|test]` | The optional AI brain: whether it's on, reload its settings, ask it one test question (also works for the singleplayer host without cheats) |
 
@@ -396,5 +424,5 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The World That Left Behind grows build by build: 0.8.4 brings the aftermath of coming back, and 0.9 the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
+The World That Left Behind grows build by build: 0.9 brings the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
 last torn page asks: what was here before the seed?

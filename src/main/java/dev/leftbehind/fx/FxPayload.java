@@ -21,6 +21,8 @@ public record FxPayload(int kind, float value) implements CustomPacketPayload {
     public static final int SHAKE = 4;
     /** Start one of the mod's music cues (the value is the cue number in {@code Score}) in place of the game's music. */
     public static final int MUSIC = 5;
+    /** Black bars top and bottom for a cutscene, for this many ticks (0 lets them slide away now). */
+    public static final int CINEMA = 6;
 
     public static final CustomPacketPayload.Type<FxPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "fx"));

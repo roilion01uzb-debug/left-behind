@@ -48,6 +48,8 @@ public final class Score {
     public static final int POSSESSION = 16;
     /** "The Rose She Left": Rana's theme. */
     public static final int ROSE = 17;
+    /** "After the Crossing": Steve by the water, "You came back". */
+    public static final int AFTER = 18;
 
     /** At least this long between two cues for the same player, so music stays a moment and not wallpaper. */
     private static final long GAP = 6000;
@@ -76,7 +78,7 @@ public final class Score {
 
     /** Cues that belong to a moment, and so may stop a song that is playing. */
     public static boolean interrupts(int cue) {
-        return cue == THEME || cue == FLASHBACK || cue == NEAR || (cue >= ACT_2 && cue <= DREAM) || cue == GARDEN || cue == POSSESSION || cue == ROSE;
+        return cue == THEME || cue == FLASHBACK || cue == NEAR || (cue >= ACT_2 && cue <= DREAM) || cue == GARDEN || cue == POSSESSION || cue == ROSE || cue == AFTER;
     }
 
     /** Start a cue for one player. Players without the mod only ever hear the theme, as a record. */

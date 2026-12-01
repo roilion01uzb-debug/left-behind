@@ -243,6 +243,8 @@ public final class Talk {
         }
         // Asking him to sleep, and answering "You'll still be here, right?": always the same way, never the AI.
         if (SleepTalk.handle(c, text)) return;
+        // Just back from a crossing: mostly he doesn't want to talk, and what he does say isn't up to the AI.
+        if (dev.leftbehind.dream.Aftermath.hear(c.player, c.steve, text)) return;
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.
@@ -670,7 +672,8 @@ public final class Talk {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve == null || !steve.isAlive()) return;
         SteveMemory memory = SteveMemory.get(level.getServer());
-        boolean busy = steve.inEpisode() || steve.getTarget() != null || SteveVoice.isSpeaking(steve) || Scenes.busy();
+        boolean busy = steve.inEpisode() || steve.getTarget() != null || SteveVoice.isSpeaking(steve) || Scenes.busy()
+                || dev.leftbehind.dream.Aftermath.withdrawn();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 9 * 9) continue;
             Session s = session(player);

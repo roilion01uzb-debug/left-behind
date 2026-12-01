@@ -4,6 +4,7 @@
   "package": "dev.leftbehind.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "FoodDataMixin",
     "ItemStackCraftMixin"
   ],
   "injectors": {
