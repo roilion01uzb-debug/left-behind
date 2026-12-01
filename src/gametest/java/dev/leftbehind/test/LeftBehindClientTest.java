@@ -572,8 +572,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             if (place.kind() == dev.leftbehind.dream.DreamPlaces.Kind.DEN && !place.id().equals("den_1")) continue;
             if (place == dev.leftbehind.dream.DreamPlaces.HOUSE || place == dev.leftbehind.dream.DreamPlaces.PYRAMID) continue;
             int y = place.y();
-            int d = Math.max(9, place.radius() + 6);
-            view(context, server, shot++ + "_" + place.id(), place.x() + d, y + d - 2, place.z() + d, place.x(), y + 2, place.z());
+            int d = Math.max(9, place.radius() + 4);
+            view(context, server, shot++ + "_" + place.id(), place.x() + d, y + d + 2, place.z() + d, place.x(), y + 2, place.z());
         }
         // Underneath: Rana's room, the mine's tunnel and locked room, the workshop.
         var garden = dev.leftbehind.dream.DreamPlaces.GARDEN;
@@ -587,7 +587,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         var hall = dev.leftbehind.dream.DreamPlaces.HALL;
         view(context, server, shot++ + "_hall_inside", hall.x(), hall.top() + 3, hall.z() + 3, hall.x(), hall.top() + 3, hall.z() - 4);
         var lookout = dev.leftbehind.dream.DreamPlaces.LOOKOUT;
-        view(context, server, shot++ + "_lookout_maps", lookout.x(), lookout.y() + 21, lookout.z(), lookout.x() - 2, lookout.y() + 20, lookout.z() - 2);
+        view(context, server, shot++ + "_lookout_maps", lookout.x(), lookout.y() + 19, lookout.z(), lookout.x() - 1, lookout.y() + 20, lookout.z() - 2);
         hud(context, true);
 
         // Chests come with their loot tables.
@@ -604,6 +604,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("gamemode creative @a");
         int hy = dev.leftbehind.dream.DreamWorld.HOUSE_Y;
         BlockPos row = new BlockPos(60, hy, 70);
+        // Go there first: a fill only works where the chunks are loaded.
+        server.runCommand("execute in " + DREAM + " run tp @p 65 " + (hy + 12) + " 60");
+        context.waitTicks(60);
         server.runCommand("execute in " + DREAM + " run fill 52 " + (hy + 1) + " 64 76 " + (hy + 8) + " 76 minecraft:air");
         server.runCommand("execute in " + DREAM + " run fill 52 " + hy + " 64 76 " + hy + " 76 minecraft:grass_block");
         for (int i = 0; i < CREATURES.length; i++) {
@@ -622,7 +625,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(30);
         context.takeScreenshot(shot++ + "_creatures_close_2");
         hud(context, true);
-        server.runCommand("execute in " + DREAM + " run kill @e[type=!player,x=52,y=" + hy + ",z=64,dx=24,dy=12,dz=12]");
+        server.runCommand("execute in " + DREAM + " run kill @e[type=!player,type=!leftbehind:original_steve,x=52,y=" + hy + ",z=64,dx=24,dy=12,dz=12]");
         log("summoned and cleared the line-up");
 
         // With AI this time, and then Herobrine comes: the gentle ones hide, the owl and the stones go quiet.
@@ -649,12 +652,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
         // A Cairn: dormant until you break something near it, then it stands up.
         server.runCommand("execute in " + DREAM + " run summon leftbehind:cairn 64 " + (hy + 1) + " 72");
+        server.runCommand("gamemode survival @a");
         context.waitTicks(20);
+        // Creative players don't wake it, so this happens in survival.
         server.runOnServer(s -> {
             var dream = dev.leftbehind.dream.DreamWorld.level(s);
             dev.leftbehind.entity.dream.Cairn.disturb(dream, new BlockPos(64, hy, 70), s.getPlayerList().getPlayers().getFirst());
         });
-        server.runCommand("gamemode survival @a");
         server.runCommand("execute in " + DREAM + " run tp @p 64 " + (hy + 1) + " 66 facing 64 " + (hy + 2) + " 72");
         context.waitTicks(40);
         context.takeScreenshot(shot++ + "_cairn_awake");

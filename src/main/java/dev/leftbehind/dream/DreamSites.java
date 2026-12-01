@@ -13,6 +13,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.RandomizableContainer;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.level.WorldGenLevel;
@@ -38,7 +39,6 @@ import net.minecraft.world.level.block.WallBlock;
 import net.minecraft.world.level.block.WallSignBlock;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignText;
-import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
@@ -46,6 +46,8 @@ import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.level.storage.loot.LootTable;
 
 /**
@@ -224,7 +226,10 @@ public final class DreamSites {
                 if (lines != null && level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
                     SignText.Mutable text = SignText.EMPTY.asMutable();
                     for (int i = 0; i < Math.min(4, lines.length); i++) text.setLine(i, Component.literal(lines[i]));
-                    sign.setText(text.asImmutable(), SignTextSlot.FRONT);
+                    // Not setText: that tells the level, and a chunk being generated has no level yet.
+                    TagValueOutput out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                    out.store("front_text", SignText.CODEC, text.asImmutable());
+                    sign.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), out.buildResult()));
                 }
             }
             // Fences, panes and walls join up with what is next to them.

@@ -78,7 +78,7 @@
     [],
     [
       "minecraft:patch_tall_grass_2",
-      "minecraft:trees_plains",
+      "leftbehind:trees_plains",
       "minecraft:flower_plains",
       "minecraft:patch_grass_plain",
       "minecraft:patch_sugar_cane"
