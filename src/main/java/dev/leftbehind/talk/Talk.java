@@ -58,6 +58,8 @@ public final class Talk {
         @Nullable String def;
         @Nullable String answer;
         @Nullable String teacher;
+        /** Answer with the built-in talk only (the AI brain already had its turn, or isn't there). */
+        boolean noAi;
 
         Ctx(ServerPlayer player, OriginalSteve steve, ServerLevel level, SteveMemory memory) {
             this.player = player;
@@ -172,6 +174,40 @@ public final class Talk {
 
     // ---- answering -----------------------------------------------------------------
 
+    /** The built-in talk answers what a player said (when the AI brain couldn't). */
+    public static void scripted(ServerPlayer player, String raw) {
+        ServerLevel level = player.level().getServer().overworld();
+        OriginalSteve steve = StoryDirector.findSteve(level);
+        if (steve == null || !steve.isAlive()) return;
+        Ctx c = new Ctx(player, steve, level, SteveMemory.get(level.getServer()));
+        c.noAi = true;
+        respond(c, Words.normalize(raw), raw);
+    }
+
+    /** Forget that he's waiting for an answer to this question (it got answered another way). */
+    public static void clearQuestion(ServerPlayer player, String id) {
+        Session s = session(player);
+        if (id.equals(s.pendingQ)) s.pendingQ = null;
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        memory.relationship(player.getUUID()).firstTime("q_" + id);
+        memory.setDirty();
+    }
+
+    /** The item a few words name ("iron ingots", "a bed"), or null. */
+    public static net.minecraft.world.item.@Nullable Item itemNamed(String text) {
+        return Mind.itemNamed(text);
+    }
+
+    /** What he just asked this player and is waiting to hear back on, or null. */
+    public static @Nullable String pendingQuestion(Ctx c) {
+        Session s = c.session;
+        if (s.pendingQ == null || c.now - s.askedAt > 1600) return null;
+        if (s.pendingQ.equals("define")) return s.pendingWord == null ? null : "What does \"" + s.pendingWord + "\" mean?";
+        TalkBook.Question q = TalkBook.get().questions.get(s.pendingQ);
+        if (q == null || q.ask().isEmpty() || q.ask().getFirst().isEmpty()) return null;
+        return fill(c, q.ask().getFirst().getFirst());
+    }
+
     private static void respond(Ctx c, String text, String raw) {
         Session s = c.session;
         s.lastExchange = c.now;
@@ -202,6 +238,8 @@ public final class Talk {
             if (sorry != null && score(sorry, text) > 0) s.quietUntil = 0;
             else return;
         }
+        // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
+        if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.
         String name = Words.nameStatement(text, raw, false);
         if (name != null) {

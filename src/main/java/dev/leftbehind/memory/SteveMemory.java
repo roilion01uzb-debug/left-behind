@@ -36,7 +36,8 @@ public final class SteveMemory extends SavedData {
             Codec.STRING.listOf().optionalFieldOf("journal", List.of()).forGetter(m -> m.journal),
             Codec.STRING.listOf().optionalFieldOf("night_log", List.of()).forGetter(m -> m.nightLog),
             Codec.unboundedMap(Codec.STRING, Codec.STRING).optionalFieldOf("learned", Map.of()).forGetter(m -> m.learned),
-            Codec.STRING.listOf().optionalFieldOf("story_log", List.of()).forGetter(m -> m.storyLog)
+            Codec.STRING.listOf().optionalFieldOf("story_log", List.of()).forGetter(m -> m.storyLog),
+            net.minecraft.world.item.ItemStack.CODEC.listOf().optionalFieldOf("belongings", List.of()).forGetter(m -> m.belongings)
     ).apply(i, SteveMemory::new));
 
     public static final SavedDataType<SteveMemory> TYPE = new SavedDataType<>(
@@ -63,14 +64,20 @@ public final class SteveMemory extends SavedData {
     public final Map<String, String> learned;
     /** What has happened in the story, in order: "day|id". The journal's "Where things stand" page reads it. */
     public final List<String> storyLog;
+    /**
+     * A copy of everything Steve carries and wears, kept with the world. If the place he was standing goes to sleep
+     * while you travel and he has to find you again, he still has his tools, his armour and his iron.
+     */
+    public List<net.minecraft.world.item.ItemStack> belongings;
 
     public SteveMemory() {
-        this(100f, Map.of(), Map.of(), Optional.empty(), false, 0, Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of());
+        this(100f, Map.of(), Map.of(), Optional.empty(), false, 0, Map.of(), List.of(), List.of(), List.of(), Map.of(), List.of(), List.of());
     }
 
     private SteveMemory(float sanity, Map<UUID, Relationship> relationships, Map<String, Integer> habits,
                         Optional<UUID> steveId, boolean steveDead, int breaches, Map<String, Long> counters,
-                        List<String> flags, List<String> journal, List<String> nightLog, Map<String, String> learned, List<String> storyLog) {
+                        List<String> flags, List<String> journal, List<String> nightLog, Map<String, String> learned, List<String> storyLog,
+                        List<net.minecraft.world.item.ItemStack> belongings) {
         this.sanity = sanity;
         this.relationships = new HashMap<>(relationships);
         this.habits = new HashMap<>(habits);
@@ -83,6 +90,7 @@ public final class SteveMemory extends SavedData {
         this.nightLog = new ArrayList<>(nightLog);
         this.learned = new HashMap<>(learned);
         this.storyLog = new ArrayList<>(storyLog);
+        this.belongings = new ArrayList<>(belongings);
     }
 
     public static SteveMemory get(MinecraftServer server) {

@@ -1,0 +1,45 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+version = rootProject.mod_version
+group = rootProject.maven_group
+
+base { archivesName = 'left-behind-claude' }
+
+configurations {
+    // The Claude SDK and everything it needs, nested inside the add-on jar.
+    bundled
+    implementation.extendsFrom bundled
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    compileOnly project(':')
+    bundled("com.anthropic:anthropic-java:3.3.0") {
+        // Minecraft already has a logger.
+        exclude group: 'org.slf4j'
+    }
+}
+
+afterEvaluate {
+    configurations.bundled.resolvedConfiguration.resolvedArtifacts.each { a ->
+        def id = a.moduleVersion.id
+        dependencies.add('include', "${id.group}:${id.name}:${id.version}${a.classifier ? ':' + a.classifier : ''}") {
+            transitive = false
+        }
+    }
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

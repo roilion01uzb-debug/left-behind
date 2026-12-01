@@ -108,8 +108,13 @@ public final class StoryDirector {
         if (memory.counter("act") == 0) Progress.setAct(server, memory, 1, true);
 
         Mood mood = memory.mood();
-        // He is always around. If everyone wanders off, he finds them again.
-        if (mood == Mood.NORMAL && nearestPlayerDistanceSqr(level, steve) > 96 * 96) {
+        // He is always around. If everyone wanders off, he finds them again. Sideways distance only: deep in a mine
+        // under you he is still with you. And if the place he's standing has gone to sleep (a low simulation distance),
+        // he doesn't stand there frozen: he catches up.
+        double away = nearestPlayerHorizontalSqr(level, steve);
+        if (mood == Mood.NORMAL && (away > 96 * 96 || away > 40 * 40 && !level.isPositionEntityTicking(steve.blockPosition()))) {
+            steve.work().goals().abort();
+            steve.work().cancel();
             ServerPlayer player = randomPlayer(level);
             if (player != null) moveNear(level, steve, player.blockPosition(), 16, 28);
         }
@@ -387,6 +392,11 @@ public final class StoryDirector {
         if (!moveNear(level, steve, center, min, max)) return null;
         level.addFreshEntity(steve);
         boolean firstTime = memory.steveId == null;
+        // Not the first time: he's the same Steve, with the same things in his pockets.
+        if (!firstTime && !memory.belongings.isEmpty()) {
+            steve.work().restore(memory.belongings);
+            LeftBehind.LOGGER.info("Steve found you again ({} things with him).", memory.belongings.size());
+        }
         memory.steveId = steve.getUUID();
         memory.setDirty();
         if (firstTime) LeftBehind.LOGGER.info("Original Steve has arrived.");
@@ -415,6 +425,16 @@ public final class StoryDirector {
             if (below.getFluidState().isEmpty() && !below.isAir()) return new BlockPos(x, y, z);
         }
         return null;
+    }
+
+    private static double nearestPlayerHorizontalSqr(ServerLevel level, Entity entity) {
+        double best = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) {
+            double dx = p.getX() - entity.getX();
+            double dz = p.getZ() - entity.getZ();
+            best = Math.min(best, dx * dx + dz * dz);
+        }
+        return best;
     }
 
     private static double nearestPlayerDistanceSqr(ServerLevel level, Entity entity) {

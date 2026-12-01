@@ -110,6 +110,11 @@ public final class SteveChores {
     /** How much of something he keeps on him. The rest goes in a chest. */
     private static int keep(ItemStack s) {
         if (s.isDamageableItem() || s.is(Items.TORCH) || s.is(Items.CRAFTING_TABLE) || s.is(Items.FURNACE)) return 9999;
+        if (s.has(net.minecraft.core.component.DataComponents.EQUIPPABLE) || s.is(ItemTags.BEDS) || s.is(Items.CHEST)) return 9999;
+        // What his own goals are made of: iron for armour, wool for a bed, meat to cook.
+        if (s.is(Items.RAW_IRON) || s.is(Items.IRON_INGOT)) return 64;
+        if (s.is(ItemTags.WOOL)) return 6;
+        if (SteveGoals.cooked(s.getItem()) != null) return 16;
         if (s.is(ItemTags.LOGS)) return 8;
         if (s.is(ItemTags.PLANKS)) return 16;
         if (s.is(Items.STICK)) return 8;

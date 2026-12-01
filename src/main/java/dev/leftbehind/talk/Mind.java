@@ -61,6 +61,7 @@ final class Mind {
     private static final Pattern GET = Pattern.compile(
             " (get|bring|fetch|collect|gather|find|grab|mine|chop|dig|cut|give|hand|pass) (me |us |up |out |a |an |some |more |the |any |your )*");
     private static final Pattern NEED = Pattern.compile(" (i need|i want|i would like|can i have|could i have|can i get|could i get|i could use|we need|we want) ");
+    private static final Pattern GEAR = Pattern.compile(" (what are you wearing|what armou?r|show me your (gear|stuff|armou?r)|how strong are you|what gear|what tools do you have|what weapons? do you have|are you (strong|ready|geared)) ");
     private static final Pattern DOING = Pattern.compile(" (what are you doing|what you doing|whatcha doing|what are you up to|what is your plan|what is the plan|what are you making|what are you working on) ");
     private static final Pattern LIKE = Pattern.compile(" i (really )?(like|love|enjoy|adore) ([a-z ]+?) ");
     private static final Pattern HATE = Pattern.compile(" i (really )?(hate|do not like|can not stand) ([a-z ]+?) ");
@@ -151,6 +152,12 @@ final class Mind {
             return true;
         }
         if (DOING.matcher(text).find() && doing(c, work)) return true;
+        if (GEAR.matcher(text).find()) {
+            String gear = work.goals().gear();
+            speak(c, gear.equals("nothing yet") ? "Not much yet. I'm working on it." : "I've got " + gear + ". Not bad, right?",
+                    "Look at me. I'm getting there.");
+            return true;
+        }
         if (HAVE.matcher(text).find()) {
             if (work.isEmpty()) speak(c, "Nothing. Empty pockets. I'll find something.");
             else speak(c, "I have " + work.describe() + ".", "Let me look. Here's what I've got.");
@@ -259,8 +266,14 @@ final class Mind {
     private static boolean doing(Talk.Ctx c, SteveWork work) {
         String job = work.jobName();
         SteveWork.Request r = work.request();
+        String goal = work.goals().doingLine();
         if (r != null) {
             speak(c, "Getting you " + nameOf(r.item()) + ". I haven't forgotten.", "I haven't forgotten what you asked.");
+        } else if (goal != null && job != null && (job.startsWith("mine") || job.equals("hunt") || job.startsWith("gather")
+                || job.equals("smelt") || job.startsWith("craft") || job.equals("build") && work.chores().build().kind() != null
+                && work.chores().build().kind().equals("home"))) {
+            // His own plan, from where he really is with it.
+            speak(c, goal);
         } else if (job == null) {
             if (!c.player.getUUID().equals(c.steve.followingId())) return false;
             speak(c, "Following you. You walk fast, you know.");
@@ -503,6 +516,12 @@ final class Mind {
         map.putAll(ALIASES);
         lexicon = map;
         return map;
+    }
+
+    /** The item a few words name ("iron ingots", "a bed"), or null. */
+    public static @Nullable Item itemNamed(String text) {
+        Thing t = thing(" " + Words.normalize(text).strip() + " ");
+        return t == null ? null : t.item();
     }
 
     /** Finds the longest run of words that names an item, plurals and all. */

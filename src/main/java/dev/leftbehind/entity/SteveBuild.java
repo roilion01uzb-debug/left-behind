@@ -71,11 +71,11 @@ public final class SteveBuild {
         }
 
         int size() {
-            return kind.equals("base") ? 7 : 5;
+            return kind.equals("shelter") ? 5 : 7;
         }
 
         int height() {
-            return kind.equals("base") ? 3 : 2;
+            return kind.equals("shelter") ? 2 : 3;
         }
 
         BlockPos center() {
@@ -129,6 +129,30 @@ public final class SteveBuild {
     }
 
     // ---- starting ----------------------------------------------------------------------------
+
+    /** His own house, near yours. Quiet if there's nowhere flat; he'll try again later. */
+    public boolean startHome(ServerLevel level, SteveMemory memory, ServerPlayer player, BlockPos near) {
+        BlockPos origin = null;
+        for (int r = 8; r <= 22 && origin == null; r += 2) {
+            for (int k = 0; k < 12 && origin == null; k++) {
+                double angle = k * Math.PI / 6 + r;
+                int cx = (int) Math.floor(near.getX() + Math.cos(angle) * r);
+                int cz = (int) Math.floor(near.getZ() + Math.sin(angle) * r);
+                origin = fits(level, cx - 3, cz - 3, 7, 3);
+            }
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("Steve looks for a place for his own house near {}: {}", near.toShortString(),
+                origin == null ? "nowhere flat" : origin.toShortString());
+        if (origin == null) return false;
+        BlockPos center = origin.offset(3, 0, 3);
+        Direction front = Direction.getApproximateNearest(near.getX() - center.getX(), 0, near.getZ() - center.getZ());
+        if (!front.getAxis().isHorizontal()) front = Direction.SOUTH;
+        plan = new Plan("home", origin, front, player.getUUID(), wallBlock(memory, "home"));
+        blueprint(level, plan);
+        SteveVoice.steve(steve, steve.getRandom(), "I'm going to build a house. My own. Near yours, if that's okay.",
+                "I want a place of my own. Just a small one. Next to yours.");
+        return true;
+    }
 
     /** Someone asked him to build. Returns false if there's nowhere to build here (he says so). */
     public boolean start(ServerLevel level, SteveMemory memory, ServerPlayer player, String kind) {
@@ -235,7 +259,7 @@ public final class SteveBuild {
         int s = p.size();
         int h = p.height();
         BlockPos o = p.origin;
-        boolean base = p.kind.equals("base");
+        boolean base = !p.kind.equals("shelter");
         BlockState foundation = (p.wall == Blocks.DIRT ? Blocks.DIRT : Blocks.COBBLESTONE).defaultBlockState();
         BlockState wall = p.wall.defaultBlockState();
         Block logBlock = logFor(p.wall);
@@ -299,10 +323,34 @@ public final class SteveBuild {
             p.spots.add(new Spot(back, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, p.front)));
             BlockPos overDoor = doorPos.relative(p.front.getOpposite()).above(2);
             if (h >= 3) p.spots.add(new Spot(overDoor, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, p.front.getOpposite())));
+            if (p.kind.equals("home")) {
+                // His own: a bed against the back wall, and a chest beside it.
+                Direction in = p.front.getOpposite();
+                Direction side = in.getClockWise();
+                BlockPos foot = doorPos.relative(in, s - 3).relative(side, 1);
+                Block bed = bedBlock();
+                if (bed != null) {
+                    p.spots.add(new Spot(foot, bed.defaultBlockState().setValue(net.minecraft.world.level.block.BedBlock.FACING, in)
+                            .setValue(net.minecraft.world.level.block.BedBlock.PART, net.minecraft.world.level.block.state.properties.BedPart.FOOT)));
+                }
+                p.spots.add(new Spot(doorPos.relative(in, s - 2).relative(side.getOpposite(), 1),
+                        Blocks.CHEST.defaultBlockState().setValue(net.minecraft.world.level.block.ChestBlock.FACING, p.front)));
+            }
         } else {
             BlockPos inside = o.offset(m, 1, m).relative(p.front.getOpposite(), m - 1);
             p.spots.add(new Spot(inside, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, p.front)));
         }
+    }
+
+    /** The bed he carries, as a block. */
+    private @Nullable Block bedBlock() {
+        for (int i = 0; i < work.stash.getContainerSize(); i++) {
+            ItemStack st = work.stash.getItem(i);
+            if (st.is(net.minecraft.tags.ItemTags.BEDS) && st.getItem() instanceof BlockItem bi) {
+                return bi.getBlock();
+            }
+        }
+        return null;
     }
 
     private static Block logFor(Block wall) {
@@ -452,6 +500,12 @@ public final class SteveBuild {
         if (s.state().getBlock() instanceof DoorBlock) {
             level.setBlock(s.pos().above(), s.state().setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), 3);
         }
+        if (s.state().getBlock() instanceof net.minecraft.world.level.block.BedBlock) {
+            Direction facing = s.state().getValue(net.minecraft.world.level.block.BedBlock.FACING);
+            level.setBlock(s.pos().relative(facing), s.state().setValue(net.minecraft.world.level.block.BedBlock.PART,
+                    net.minecraft.world.level.block.state.properties.BedPart.HEAD), 3);
+            memory.setFlag("steve_bed");
+        }
         level.playSound(null, s.pos(), s.state().getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1f, 0.9f);
         steve.swingArm();
         work.take(x -> x.is(need), 1);
@@ -475,7 +529,14 @@ public final class SteveBuild {
 
     private void finish(ServerLevel level, SteveMemory memory, Plan p, @Nullable ServerPlayer owner) {
         plan = null;
-        if (p.kind.equals("base")) {
+        if (p.kind.equals("home")) {
+            SteveVoice.steve(steve, "My house. I built a house. I think I used to have one. It had a red door.");
+            memory.setFlag("steve_home");
+            memory.setCounter("home_x", p.origin.getX());
+            memory.setCounter("home_y", p.origin.getY());
+            memory.setCounter("home_z", p.origin.getZ());
+            dev.leftbehind.story.StoryLog.beat(level.getServer(), null, "steve_home");
+        } else if (p.kind.equals("base")) {
             SteveVoice.steve(steve, steve.getRandom(), "There. A house. Our house. ...your house. I'll stay outside if you want.",
                     "Finished. It has a door. Remember to close it.");
             if (memory.setFlag("steve_built_base")) Journal.unlock(level.getServer(), "note_built");

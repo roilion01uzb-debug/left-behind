@@ -58,6 +58,21 @@ public final class SteveMoves {
         return wantsUp && active();
     }
 
+    /** Blocks he put down himself (steps, pillars, bridges), oldest first. */
+    private final java.util.LinkedHashSet<Long> placed = new java.util.LinkedHashSet<>();
+
+    /** Why he last said no (for the log). */
+    String lastRefusal = "";
+
+    /** What he's doing right now, for the log. */
+    public String describe() {
+        if (!active()) return "idle" + (lastRefusal.isEmpty() ? "" : " (last no: " + lastRefusal + ")");
+        String doing = mining != null ? "digging " + mining.toShortString() + " " + progress + "/" + needed
+                : pillarFrom != null ? "pillaring at " + pillarFrom.toShortString()
+                : stepTo != null ? "stepping to " + stepTo.toShortString() : "deciding";
+        return doing + (lastRefusal.isEmpty() ? "" : " (last no: " + lastRefusal + ")");
+    }
+
     public void reset() {
         if (mining != null && steve.level() instanceof ServerLevel level) level.destroyBlockProgress(steve.getId() + 7, mining, -1);
         mining = null;
@@ -81,6 +96,14 @@ public final class SteveMoves {
         }
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
         return decide(level, memory, goal);
+    }
+
+    /** Starts digging out one particular block (an ore in the wall). False if he won't (lava behind it, somebody's wall). */
+    public boolean mineAt(ServerLevel level, SteveMemory memory, BlockPos p) {
+        lastUsed = steve.tickCount;
+        steve.getNavigation().stop();
+        if (mining != null) return true;
+        return dig(level, memory, p);
     }
 
     private boolean decide(ServerLevel level, SteveMemory memory, BlockPos goal) {
@@ -228,8 +251,16 @@ public final class SteveMoves {
                 return refuse("water", "Water behind that. If I open it, it all comes in.");
             }
         }
-        if (!StoryDirector.griefingAllowed(level) || !SteveWork.diggable(state) || nearHome(level, p)) {
-            return refuse("wall", "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
+        // His own steps and pillars he can always take back.
+        boolean his = placed.contains(p.asLong())
+                // Leaves that grew on a tree (not ones somebody put there) are nobody's wall.
+                || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+        if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p))) {
+            lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
+                    + (nearHome(level, p) ? " near a home" : "");
+            Reactions.remark(steve, "moves_wall", 40, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
+            reset();
+            return false;
         }
         if (state.getDestroySpeed(level, p) > 20f) return refuse("hard", "Too hard. I'd be here all night.");
         return startMine(level, p);
@@ -279,6 +310,8 @@ public final class SteveMoves {
         steve.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
         steve.getLookControl().setLookAt(Vec3.atCenterOf(p));
         level.setBlock(p, state, 3);
+        placed.add(p.asLong());
+        if (placed.size() > 1024) placed.remove(placed.iterator().next());
         level.playSound(null, p, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1f, 0.9f);
         steve.swingArm();
         steve.work().take(s -> s.is(item), 1);
@@ -286,12 +319,14 @@ public final class SteveMoves {
     }
 
     private boolean noBlocks() {
+        lastRefusal = "no blocks";
         Reactions.remark(steve, "moves_noblocks", 40, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
                 "I've got nothing to build with. Give me some dirt?");
         return false;
     }
 
     private boolean refuse(String why, String... lines) {
+        lastRefusal = why;
         Reactions.remark(steve, "moves_" + why, 40, lines);
         reset();
         return false;
