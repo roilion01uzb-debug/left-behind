@@ -572,7 +572,7 @@ public final class SteveWork {
         if (anchor == null) return null;
         boolean griefing = StoryDirector.griefingAllowed(level);
         // In the World That Left Behind he doesn't get on with his life: he does what you ask, and stays close.
-        boolean dreaming = dev.leftbehind.dream.DreamWorld.is(level);
+        boolean dreaming = dev.leftbehind.dream.Crossing.dreaming(level);
 
         // Underground on a trip, he finishes it (or turns back) before anything up here.
         if (goals.trip() != null && request == null && !dreaming) {

@@ -33,6 +33,10 @@ public final class Expedition extends SavedData {
     public static final int FADING = 3;
     /** Night in the dream. He is looking for you now. */
     public static final int CLOSING = 4;
+    /** At the middle, with him: the final confrontation (see Finale). The afternoon waits. */
+    public static final int FINALE = 5;
+    /** Woken up somewhere that only looks like home (see FalseHome). */
+    public static final int FALSE_HOME = 6;
 
     public static final int IN = 0;
     /** Died in there. Out of this expedition. */
@@ -147,6 +151,20 @@ public final class Expedition extends SavedData {
     public @Nullable BlockPos awakePos() {
         DreamWorld.Crossing c = awakeCrossing();
         return c == null ? null : c.pos();
+    }
+
+    /** A new cycle (It's All a Dream): as if nobody had ever crossed. */
+    public void reset() {
+        crossings = 0;
+        failed = 0;
+        active = false;
+        phase = NONE;
+        members.clear();
+        awake = null;
+        found.clear();
+        steveHome = null;
+        steveOut = false;
+        setDirty();
     }
 
     /** Ends the expedition. Members and what was found stay for the record. */

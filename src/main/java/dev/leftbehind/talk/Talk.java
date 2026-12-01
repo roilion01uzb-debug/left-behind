@@ -118,7 +118,7 @@ public final class Talk {
     /** Called for every chat message a player sends. */
     public static void hear(ServerPlayer player, String raw) {
         ServerLevel level = player.level();
-        if (level != level.getServer().overworld() && !dev.leftbehind.dream.DreamWorld.is(level)) return;
+        if (level != level.getServer().overworld() && !dev.leftbehind.dream.Crossing.dreaming(level)) return;
         Session session = session(player);
         long now = level.getGameTime();
         String text = Words.normalize(raw);
@@ -179,7 +179,7 @@ public final class Talk {
 
     /** The built-in talk answers what a player said (when the AI brain couldn't). */
     public static void scripted(ServerPlayer player, String raw) {
-        ServerLevel level = dev.leftbehind.dream.DreamWorld.is(player.level()) ? player.level() : player.level().getServer().overworld();
+        ServerLevel level = dev.leftbehind.dream.Crossing.dreaming(player.level()) ? player.level() : player.level().getServer().overworld();
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve == null || !steve.isAlive()) return;
         Ctx c = new Ctx(player, steve, level, SteveMemory.get(level.getServer()));
