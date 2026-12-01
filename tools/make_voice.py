@@ -105,7 +105,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.8: his own survival goals and mining trips.
               "entity/SteveGoals.java", "entity/SteveMining.java",
               # 0.8.1: the first crossing into the World That Left Behind.
-              "dream/Crossing.java"]
+              "dream/Crossing.java",
+              # 0.8.2: the places of the dream, the Stoneback, and the Quiet Lake.
+              "dream/DreamPlaces.java", "entity/dream/Stoneback.java", "dream/QuietLake.java"]
 NOT_LINES = {
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",

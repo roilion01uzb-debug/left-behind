@@ -523,6 +523,212 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind settings hardcore false");
     }
 
+
+    // ---- 0.8.2: the Forgotten World ----------------------------------------------------------------
+
+    private static final String[] CREATURES = {"mossback", "stoneback", "amberwing", "bramblefox", "cairn", "burrower", "thornboar", "hollow_owl"};
+
+    private static String modes(net.minecraft.server.MinecraftServer s, BlockPos around, int range) {
+        StringBuilder b = new StringBuilder();
+        var dream = dev.leftbehind.dream.DreamWorld.level(s);
+        for (var e : dream.getEntitiesOfClass(net.minecraft.world.entity.Mob.class, new net.minecraft.world.phys.AABB(around).inflate(range))) {
+            if (e instanceof dev.leftbehind.entity.dream.DreamCreature c) {
+                b.append(net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath()).append('=').append(c.mode()).append(' ');
+            }
+        }
+        return b.toString().trim();
+    }
+
+    /**
+     * Into the dream with Steve, a look at every place, the eight creatures (and what they do when Herobrine comes),
+     * the seized locks, the bandage, chests with their loot, and the Quiet Lake memory turning a blank disc into a record.
+     */
+    private static void worldRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 70");
+        server.runCommand("leftbehind sanity 80");
+        server.runCommand("time set 18000");
+        context.waitTicks(40);
+        boolean marker = server.computeOnServer(s -> java.nio.file.Files.exists(net.minecraft.world.level.dimension.DimensionType.getStorageFolder(
+                dev.leftbehind.dream.DreamWorld.LEVEL, s.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).normalize())
+                .resolve("leftbehind_dream_version.txt")));
+        log("dream version marker written: {}", marker);
+        if (!marker) throw new AssertionError("The dream's version marker wasn't written");
+        server.runCommand("leftbehind crossing start");
+        boolean in = waitFor(context, server, 400, s -> dev.leftbehind.dream.Expedition.get(s).active
+                && dev.leftbehind.dream.DreamWorld.is(s.getPlayerList().getPlayers().getFirst().level()));
+        if (!in) throw new AssertionError("Couldn't get into the dream: " + server.computeOnServer(LeftBehindClientTest::crossing));
+        waitFor(context, server, 900, s -> dev.leftbehind.dream.Expedition.get(s).phase == dev.leftbehind.dream.Expedition.EXPLORING);
+        log("exploring ({})", server.computeOnServer(LeftBehindClientTest::crossing));
+
+        // Every place, from the air.
+        server.runCommand("gamemode spectator @a");
+        hud(context, false);
+        int shot = 60;
+        for (var place : dev.leftbehind.dream.DreamPlaces.ALL) {
+            if (place.kind() == dev.leftbehind.dream.DreamPlaces.Kind.DEN && !place.id().equals("den_1")) continue;
+            if (place == dev.leftbehind.dream.DreamPlaces.HOUSE || place == dev.leftbehind.dream.DreamPlaces.PYRAMID) continue;
+            int y = place.y();
+            int d = Math.max(9, place.radius() + 6);
+            view(context, server, shot++ + "_" + place.id(), place.x() + d, y + d - 2, place.z() + d, place.x(), y + 2, place.z());
+        }
+        // Underneath: Rana's room, the mine's tunnel and locked room, the workshop.
+        var garden = dev.leftbehind.dream.DreamPlaces.GARDEN;
+        int cellar = Math.min(garden.y(), dev.leftbehind.dream.DreamPlaces.WELL.y()) - 11;
+        view(context, server, shot++ + "_garden_cellar", garden.x() + 3, cellar + 2, garden.z() + 2, garden.x() - 4, cellar, garden.z() - 2);
+        var mine = dev.leftbehind.dream.DreamPlaces.MINE;
+        view(context, server, shot++ + "_mine_tunnel", mine.x() + 3, 41, mine.z(), mine.x() + 24, 41, mine.z());
+        view(context, server, shot++ + "_mine_vault", mine.x() + 26, 42, mine.z() + 2, mine.x() + 31, 40, mine.z());
+        var ws = dev.leftbehind.dream.DreamPlaces.WORKSHOP;
+        view(context, server, shot++ + "_workshop", ws.x() - 2, ws.top() - 6, ws.z() + 2, ws.x() + 3, ws.top() - 8, ws.z() - 3);
+        var hall = dev.leftbehind.dream.DreamPlaces.HALL;
+        view(context, server, shot++ + "_hall_inside", hall.x(), hall.top() + 3, hall.z() + 3, hall.x(), hall.top() + 3, hall.z() - 4);
+        var lookout = dev.leftbehind.dream.DreamPlaces.LOOKOUT;
+        view(context, server, shot++ + "_lookout_maps", lookout.x(), lookout.y() + 21, lookout.z(), lookout.x() - 2, lookout.y() + 20, lookout.z() - 2);
+        hud(context, true);
+
+        // Chests come with their loot tables.
+        String loot = server.computeOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var be = dream.getBlockEntity(new BlockPos(garden.x() + 3, garden.y() + 1, garden.z() + 3));
+            return be instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity c && c.getLootTable() != null
+                    ? c.getLootTable().identifier().toString() : "none";
+        });
+        log("garden chest loot: {}", loot);
+        if (!loot.contains("ranas_garden")) throw new AssertionError("The garden chest has no loot table: " + loot);
+
+        // The eight creatures in a row on the grass by the house.
+        server.runCommand("gamemode creative @a");
+        int hy = dev.leftbehind.dream.DreamWorld.HOUSE_Y;
+        BlockPos row = new BlockPos(60, hy, 70);
+        server.runCommand("execute in " + DREAM + " run fill 52 " + (hy + 1) + " 64 76 " + (hy + 8) + " 76 minecraft:air");
+        server.runCommand("execute in " + DREAM + " run fill 52 " + hy + " 64 76 " + hy + " 76 minecraft:grass_block");
+        for (int i = 0; i < CREATURES.length; i++) {
+            int x = 54 + i * 3;
+            int y = CREATURES[i].equals("hollow_owl") || CREATURES[i].equals("amberwing") ? hy + 3 : hy + 1;
+            server.runCommand("execute in " + DREAM + " run summon leftbehind:" + CREATURES[i] + " " + x + " " + y + " 70 {NoAI:1b,Rotation:[180f,0f]}");
+        }
+        server.runCommand("execute in " + DREAM + " run tp @p 65 " + (hy + 3) + " 60 facing 65 " + (hy + 2) + " 70");
+        context.waitTicks(60);
+        hud(context, false);
+        context.takeScreenshot(shot++ + "_creatures");
+        server.runCommand("execute in " + DREAM + " run tp @p 58 " + (hy + 2) + " 65 facing 56 " + (hy + 1) + " 70");
+        context.waitTicks(30);
+        context.takeScreenshot(shot++ + "_creatures_close");
+        server.runCommand("execute in " + DREAM + " run tp @p 72 " + (hy + 2) + " 65 facing 73 " + (hy + 1) + " 70");
+        context.waitTicks(30);
+        context.takeScreenshot(shot++ + "_creatures_close_2");
+        hud(context, true);
+        server.runCommand("execute in " + DREAM + " run kill @e[type=!player,x=52,y=" + hy + ",z=64,dx=24,dy=12,dz=12]");
+        log("summoned and cleared the line-up");
+
+        // With AI this time, and then Herobrine comes: the gentle ones hide, the owl and the stones go quiet.
+        String[] calm = {"mossback", "stoneback", "amberwing", "thornboar"};
+        for (int i = 0; i < calm.length; i++) {
+            server.runCommand("execute in " + DREAM + " run summon leftbehind:" + calm[i] + " " + (58 + i * 3) + " " + (hy + (calm[i].equals("amberwing") ? 3 : 1)) + " 72");
+        }
+        context.waitTicks(60);
+        String before = server.computeOnServer(s -> modes(s, row, 16));
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            var p = s.getPlayerList().getPlayers().getFirst();
+            dev.leftbehind.story.StoryDirector.spawnHerobrineWatchingAt(dream, p, new BlockPos(66, hy + 1, 84));
+        });
+        server.runCommand("execute in " + DREAM + " run tp @p 64 " + (hy + 4) + " 58 facing 64 " + (hy + 1) + " 76");
+        context.waitTicks(100);
+        String after = server.computeOnServer(s -> modes(s, row, 40));
+        context.takeScreenshot(shot++ + "_herobrine_near");
+        log("creatures before {} / with Herobrine {}", before, after);
+        if (!after.contains("stoneback=1")) throw new AssertionError("The Stoneback didn't hide from Herobrine: " + after);
+        if (!after.contains("amberwing=1")) throw new AssertionError("The Amberwing didn't land and go dark: " + after);
+        server.runCommand("execute in " + DREAM + " run kill " + HIM);
+        server.runCommand("execute in " + DREAM + " run kill @e[type=!player,type=!leftbehind:original_steve,x=40,y=" + (hy - 10) + ",z=50,dx=50,dy=30,dz=50]");
+
+        // A Cairn: dormant until you break something near it, then it stands up.
+        server.runCommand("execute in " + DREAM + " run summon leftbehind:cairn 64 " + (hy + 1) + " 72");
+        context.waitTicks(20);
+        server.runOnServer(s -> {
+            var dream = dev.leftbehind.dream.DreamWorld.level(s);
+            dev.leftbehind.entity.dream.Cairn.disturb(dream, new BlockPos(64, hy, 70), s.getPlayerList().getPlayers().getFirst());
+        });
+        server.runCommand("gamemode survival @a");
+        server.runCommand("execute in " + DREAM + " run tp @p 64 " + (hy + 1) + " 66 facing 64 " + (hy + 2) + " 72");
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_cairn_awake");
+        String cairn = server.computeOnServer(s -> modes(s, row, 16));
+        log("cairn after disturbing: {}", cairn);
+        if (!cairn.contains("cairn=1") && !cairn.contains("cairn=2") && !cairn.contains("cairn=3"))
+            throw new AssertionError("The Cairn didn't wake: " + cairn);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("execute in " + DREAM + " run kill @e[type=leftbehind:cairn]");
+
+        // The foundation's door opens with an old gear.
+        var foundation = dev.leftbehind.dream.DreamPlaces.FOUNDATION;
+        server.runCommand("execute in " + DREAM + " run tp @p " + foundation.x() + " " + (foundation.y() + 1) + " " + (foundation.z() - 7)
+                + " facing " + foundation.x() + " " + (foundation.y() + 2) + " " + (foundation.z() - 2));
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_sealed_door");
+        int opened = server.computeOnServer(s -> dev.leftbehind.block.SeizedLockBlock.open(dev.leftbehind.dream.DreamWorld.level(s),
+                new BlockPos(foundation.x(), foundation.y() + 1, foundation.z() - 2)));
+        context.waitTicks(30);
+        context.takeScreenshot(shot++ + "_door_open");
+        log("seized lock opened {} blocks", opened);
+        if (opened != 9) throw new AssertionError("The foundation door should open as 9 blocks, opened " + opened);
+
+        // A woven bandage on yourself.
+        float healed = server.computeOnServer(s -> {
+            var p = s.getPlayerList().getPlayers().getFirst();
+            p.setHealth(8.0F);
+            new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.WOVEN_BANDAGE).finishUsingItem(p.level(), p);
+            return p.getHealth();
+        });
+        log("bandage: 8 -> {}", healed);
+        if (healed < 11.9F) throw new AssertionError("The bandage didn't heal: " + healed);
+
+        // The things you can hold.
+        var shelter = dev.leftbehind.dream.DreamPlaces.SHELTER;
+        server.runCommand("execute in " + DREAM + " run tp @p " + shelter.x() + " " + (shelter.y() + 1) + " " + (shelter.z() + 5)
+                + " facing " + shelter.x() + " " + (shelter.y() + 2) + " " + (shelter.z() - 1));
+        server.runCommand("item replace entity @p weapon.mainhand with leftbehind:old_map[minecraft:block_state={variant:\"5\"}]");
+        server.runCommand("item replace entity @p weapon.offhand with leftbehind:amber_lantern");
+        server.runCommand("item replace entity @p hotbar.1 with leftbehind:old_gear");
+        server.runCommand("item replace entity @p hotbar.2 with leftbehind:woven_bandage 4");
+        server.runCommand("item replace entity @p hotbar.3 with leftbehind:surveyors_chalk");
+        server.runCommand("item replace entity @p hotbar.4 with leftbehind:blank_music_disc");
+        server.runCommand("item replace entity @p hotbar.5 with leftbehind:memory_disc_quiet_lake");
+        server.runCommand("item replace entity @p hotbar.6 with leftbehind:old_map");
+        context.waitTicks(60);
+        context.takeScreenshot(shot++ + "_shelter_items");
+
+        // The Quiet Lake: Steve walks out on the dock, remembers, and the blank disc keeps it.
+        var lake = dev.leftbehind.dream.DreamPlaces.LAKE;
+        BlockPos dock = dev.leftbehind.dream.QuietLake.dockEnd();
+        server.runCommand("clear @p");
+        server.runCommand("give @p leftbehind:blank_music_disc");
+        server.runCommand("execute in " + DREAM + " run tp @p " + (dock.getX() - 4) + " " + (dock.getY() + 1) + " " + (dock.getZ() + 1)
+                + " facing " + lake.x() + " " + dock.getY() + " " + lake.z());
+        steveTo(server, dock.getX() - 3, dock.getY() + 1, dock.getZ());
+        server.runOnServer(s -> dev.leftbehind.dream.Expedition.get(s).find(lake.id()));
+        boolean talking = waitFor(context, server, 600, s -> {
+            var st = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            return st != null && dev.leftbehind.story.SteveVoice.isSpeaking(st);
+        });
+        context.waitTicks(80);
+        context.takeScreenshot(shot++ + "_quiet_lake");
+        boolean disc = waitFor(context, server, 2400, s -> s.getPlayerList().getPlayers().getFirst().getInventory()
+                .contains(new net.minecraft.world.item.ItemStack(dev.leftbehind.registry.ModItems.MEMORY_DISC_QUIET_LAKE)));
+        context.waitTicks(40);
+        context.takeScreenshot(shot++ + "_memory_disc");
+        log("quiet lake: talking {} disc {}", talking, disc);
+        if (!disc) throw new AssertionError("The Quiet Lake didn't turn the blank disc into a record");
+        boolean journal = server.computeOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).journal.contains("mem_lake"));
+        if (!journal) throw new AssertionError("The lake memory isn't in the journal");
+        log("world test done");
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         if ("survival".equals(System.getenv("LB_QUICK"))) {
@@ -543,6 +749,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("crossing".equals(System.getenv("LB_QUICK"))) {
                 crossingRun(context, server);
+                return;
+            }
+            if ("world".equals(System.getenv("LB_QUICK"))) {
+                worldRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {
