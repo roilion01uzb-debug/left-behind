@@ -7,7 +7,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.effect.MobEffects;
+import dev.leftbehind.block.BridgeSupportBlock;
 import dev.leftbehind.block.ChalkMarkBlock;
+import dev.leftbehind.block.TornCanvasBlock;
 import dev.leftbehind.block.OldMapBlock;
 import dev.leftbehind.block.SeizedLockBlock;
 import net.minecraft.world.level.block.Block;
@@ -45,6 +47,15 @@ public final class ModBlocks {
     /** An old map pinned to the wall. Each one shows a smaller world. */
     public static final Block OLD_MAP = register("old_map", new OldMapBlock(props("old_map")
             .mapColor(MapColor.WOOL).noCollision().strength(0.3F).sound(SoundType.WOOL).pushReaction(PushReaction.POPPED)));
+
+    /** The painting of the four of them in the House of Four, torn into strips that come back one by one. */
+    public static final Block TORN_CANVAS = register("torn_canvas", new TornCanvasBlock(props("torn_canvas")
+            .mapColor(MapColor.WOOL).noCollision().strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.WOOL)
+            .pushReaction(PushReaction.IMMOVEABLE)));
+    /** One of the supports of Black Steve's bridge. */
+    public static final Block BRIDGE_SUPPORT = register("bridge_support", new BridgeSupportBlock(props("bridge_support")
+            .mapColor(MapColor.WOOD).strength(-1.0F, 3600000.0F).noLootTable().sound(SoundType.WOOD).noOcclusion()
+            .pushReaction(PushReaction.IMMOVEABLE)));
 
     private ModBlocks() {}
 

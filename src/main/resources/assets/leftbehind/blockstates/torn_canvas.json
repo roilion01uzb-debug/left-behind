@@ -1,0 +1,244 @@
+{
+  "variants": {
+    "facing=north,restored=0": {
+      "model": "leftbehind:block/torn_canvas_0"
+    },
+    "facing=north,restored=1": {
+      "model": "leftbehind:block/torn_canvas_1"
+    },
+    "facing=north,restored=2": {
+      "model": "leftbehind:block/torn_canvas_2"
+    },
+    "facing=north,restored=3": {
+      "model": "leftbehind:block/torn_canvas_3"
+    },
+    "facing=north,restored=4": {
+      "model": "leftbehind:block/torn_canvas_4"
+    },
+    "facing=north,restored=5": {
+      "model": "leftbehind:block/torn_canvas_5"
+    },
+    "facing=north,restored=6": {
+      "model": "leftbehind:block/torn_canvas_6"
+    },
+    "facing=north,restored=7": {
+      "model": "leftbehind:block/torn_canvas_7"
+    },
+    "facing=north,restored=8": {
+      "model": "leftbehind:block/torn_canvas_8"
+    },
+    "facing=north,restored=9": {
+      "model": "leftbehind:block/torn_canvas_9"
+    },
+    "facing=north,restored=10": {
+      "model": "leftbehind:block/torn_canvas_10"
+    },
+    "facing=north,restored=11": {
+      "model": "leftbehind:block/torn_canvas_11"
+    },
+    "facing=north,restored=12": {
+      "model": "leftbehind:block/torn_canvas_12"
+    },
+    "facing=north,restored=13": {
+      "model": "leftbehind:block/torn_canvas_13"
+    },
+    "facing=north,restored=14": {
+      "model": "leftbehind:block/torn_canvas_14"
+    },
+    "facing=north,restored=15": {
+      "model": "leftbehind:block/torn_canvas_15"
+    },
+    "facing=east,restored=0": {
+      "model": "leftbehind:block/torn_canvas_0",
+      "y": 90
+    },
+    "facing=east,restored=1": {
+      "model": "leftbehind:block/torn_canvas_1",
+      "y": 90
+    },
+    "facing=east,restored=2": {
+      "model": "leftbehind:block/torn_canvas_2",
+      "y": 90
+    },
+    "facing=east,restored=3": {
+      "model": "leftbehind:block/torn_canvas_3",
+      "y": 90
+    },
+    "facing=east,restored=4": {
+      "model": "leftbehind:block/torn_canvas_4",
+      "y": 90
+    },
+    "facing=east,restored=5": {
+      "model": "leftbehind:block/torn_canvas_5",
+      "y": 90
+    },
+    "facing=east,restored=6": {
+      "model": "leftbehind:block/torn_canvas_6",
+      "y": 90
+    },
+    "facing=east,restored=7": {
+      "model": "leftbehind:block/torn_canvas_7",
+      "y": 90
+    },
+    "facing=east,restored=8": {
+      "model": "leftbehind:block/torn_canvas_8",
+      "y": 90
+    },
+    "facing=east,restored=9": {
+      "model": "leftbehind:block/torn_canvas_9",
+      "y": 90
+    },
+    "facing=east,restored=10": {
+      "model": "leftbehind:block/torn_canvas_10",
+      "y": 90
+    },
+    "facing=east,restored=11": {
+      "model": "leftbehind:block/torn_canvas_11",
+      "y": 90
+    },
+    "facing=east,restored=12": {
+      "model": "leftbehind:block/torn_canvas_12",
+      "y": 90
+    },
+    "facing=east,restored=13": {
+      "model": "leftbehind:block/torn_canvas_13",
+      "y": 90
+    },
+    "facing=east,restored=14": {
+      "model": "leftbehind:block/torn_canvas_14",
+      "y": 90
+    },
+    "facing=east,restored=15": {
+      "model": "leftbehind:block/torn_canvas_15",
+      "y": 90
+    },
+    "facing=south,restored=0": {
+      "model": "leftbehind:block/torn_canvas_0",
+      "y": 180
+    },
+    "facing=south,restored=1": {
+      "model": "leftbehind:block/torn_canvas_1",
+      "y": 180
+    },
+    "facing=south,restored=2": {
+      "model": "leftbehind:block/torn_canvas_2",
+      "y": 180
+    },
+    "facing=south,restored=3": {
+      "model": "leftbehind:block/torn_canvas_3",
+      "y": 180
+    },
+    "facing=south,restored=4": {
+      "model": "leftbehind:block/torn_canvas_4",
+      "y": 180
+    },
+    "facing=south,restored=5": {
+      "model": "leftbehind:block/torn_canvas_5",
+      "y": 180
+    },
+    "facing=south,restored=6": {
+      "model": "leftbehind:block/torn_canvas_6",
+      "y": 180
+    },
+    "facing=south,restored=7": {
+      "model": "leftbehind:block/torn_canvas_7",
+      "y": 180
+    },
+    "facing=south,restored=8": {
+      "model": "leftbehind:block/torn_canvas_8",
+      "y": 180
+    },
+    "facing=south,restored=9": {
+      "model": "leftbehind:block/torn_canvas_9",
+      "y": 180
+    },
+    "facing=south,restored=10": {
+      "model": "leftbehind:block/torn_canvas_10",
+      "y": 180
+    },
+    "facing=south,restored=11": {
+      "model": "leftbehind:block/torn_canvas_11",
+      "y": 180
+    },
+    "facing=south,restored=12": {
+      "model": "leftbehind:block/torn_canvas_12",
+      "y": 180
+    },
+    "facing=south,restored=13": {
+      "model": "leftbehind:block/torn_canvas_13",
+      "y": 180
+    },
+    "facing=south,restored=14": {
+      "model": "leftbehind:block/torn_canvas_14",
+      "y": 180
+    },
+    "facing=south,restored=15": {
+      "model": "leftbehind:block/torn_canvas_15",
+      "y": 180
+    },
+    "facing=west,restored=0": {
+      "model": "leftbehind:block/torn_canvas_0",
+      "y": 270
+    },
+    "facing=west,restored=1": {
+      "model": "leftbehind:block/torn_canvas_1",
+      "y": 270
+    },
+    "facing=west,restored=2": {
+      "model": "leftbehind:block/torn_canvas_2",
+      "y": 270
+    },
+    "facing=west,restored=3": {
+      "model": "leftbehind:block/torn_canvas_3",
+      "y": 270
+    },
+    "facing=west,restored=4": {
+      "model": "leftbehind:block/torn_canvas_4",
+      "y": 270
+    },
+    "facing=west,restored=5": {
+      "model": "leftbehind:block/torn_canvas_5",
+      "y": 270
+    },
+    "facing=west,restored=6": {
+      "model": "leftbehind:block/torn_canvas_6",
+      "y": 270
+    },
+    "facing=west,restored=7": {
+      "model": "leftbehind:block/torn_canvas_7",
+      "y": 270
+    },
+    "facing=west,restored=8": {
+      "model": "leftbehind:block/torn_canvas_8",
+      "y": 270
+    },
+    "facing=west,restored=9": {
+      "model": "leftbehind:block/torn_canvas_9",
+      "y": 270
+    },
+    "facing=west,restored=10": {
+      "model": "leftbehind:block/torn_canvas_10",
+      "y": 270
+    },
+    "facing=west,restored=11": {
+      "model": "leftbehind:block/torn_canvas_11",
+      "y": 270
+    },
+    "facing=west,restored=12": {
+      "model": "leftbehind:block/torn_canvas_12",
+      "y": 270
+    },
+    "facing=west,restored=13": {
+      "model": "leftbehind:block/torn_canvas_13",
+      "y": 270
+    },
+    "facing=west,restored=14": {
+      "model": "leftbehind:block/torn_canvas_14",
+      "y": 270
+    },
+    "facing=west,restored=15": {
+      "model": "leftbehind:block/torn_canvas_15",
+      "y": 270
+    }
+  }
+}

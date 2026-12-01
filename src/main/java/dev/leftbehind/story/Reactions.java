@@ -218,6 +218,17 @@ public final class Reactions {
             memory.setDirty();
             return true;
         }
+        // Rana's locket. He doesn't take it: he opens it, and the roof comes back.
+        if (stack.is(dev.leftbehind.registry.ModItems.KEEPSAKE_LOCKET)) {
+            if (memory.journal.contains("mem_locket")) return say(steve, memory, r, time, "locket_again", "Keep it close. She'd want it with someone who's still here.");
+            SteveVoice.steve(steve, "She kept it. All this time. ...That's the roof of the house. That's the four of us. I'm the one pointing at the wrong star.");
+            Journal.unlock(level.getServer(), "mem_locket");
+            Fx.memoryDust(steve, 20);
+            memory.addSanity(8f);
+            r.addTrust(4f);
+            memory.setDirty();
+            return true;
+        }
         // An old rose, from where she left them. Every one brings back something good, once a day.
         if (stack.is(dev.leftbehind.registry.ModItems.OLD_ROSE) && memory.journal.contains("mem_rose")) {
             if (!memory.cooldown("old_rose_gift", time, 24000)) return say(steve, memory, r, time, "old_rose_again", "Keep that one. She'd want somebody to have it.");

@@ -1,7 +1,10 @@
 package dev.leftbehind.registry;
 
 import dev.leftbehind.LeftBehind;
+import dev.leftbehind.item.BlackStevesHammerItem;
 import dev.leftbehind.item.FadedCompassItem;
+import dev.leftbehind.item.FieldMapItem;
+import dev.leftbehind.item.KeepsakeLocketItem;
 import dev.leftbehind.item.ReturnBellItem;
 import dev.leftbehind.item.SurveyorsChalkItem;
 import dev.leftbehind.item.WovenBandageItem;
@@ -20,6 +23,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.JukeboxSong;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.ToolMaterial;
 
 /** The mod's items: the things you find in the World That Left Behind. */
 public final class ModItems {
@@ -42,6 +46,18 @@ public final class ModItems {
     /** What the blank disc kept from the Quiet Lake. */
     public static final Item MEMORY_DISC_QUIET_LAKE = register("memory_disc_quiet_lake", Item::new, new Item.Properties().stacksTo(1)
             .rarity(Rarity.RARE).jukeboxPlayable(QUIET_LAKE_SONG));
+
+    // ---- what the witnesses give ----
+    /** Rana's locket, kept for when he came back. */
+    public static final Item KEEPSAKE_LOCKET = register("keepsake_locket", KeepsakeLocketItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE));
+    /** Black Steve's hammer: mines like iron, mends his bridge, opens his locks. */
+    public static final Item BLACK_STEVES_HAMMER = register("black_steves_hammer", BlackStevesHammerItem::new,
+            new Item.Properties().pickaxe(ToolMaterial.IRON, 2.0F, -3.0F).durability(512).rarity(Rarity.RARE));
+    /** Beast Boy's map of the dream, with his marks on it. */
+    public static final Item FIELD_MAP = register("field_map", FieldMapItem::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE)
+            .component(ModComponents.FOUND_PLACES, java.util.List.of()));
+    /** Steve's strip of the Torn Canvas, found in a drawer of things that were never filed. */
+    public static final Item CANVAS_STRIP = register("canvas_strip", Item::new, new Item.Properties().stacksTo(1).rarity(Rarity.RARE).fireResistant());
 
     public static final ResourceKey<CreativeModeTab> TAB = ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "left_behind"));
 
@@ -69,6 +85,10 @@ public final class ModItems {
                     output.accept(BLANK_MUSIC_DISC);
                     output.accept(MEMORY_DISC_QUIET_LAKE);
                     for (int v = 0; v < 6; v++) output.accept(OldMapBlock.stack(v));
+                    output.accept(KEEPSAKE_LOCKET);
+                    output.accept(BLACK_STEVES_HAMMER);
+                    output.accept(FIELD_MAP);
+                    output.accept(CANVAS_STRIP);
                 })
                 .build());
     }

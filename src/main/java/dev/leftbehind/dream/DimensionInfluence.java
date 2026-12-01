@@ -88,7 +88,11 @@ public final class DimensionInfluence {
     public static float strength(MinecraftServer server) {
         Expedition ex = Expedition.get(server);
         SteveMemory memory = SteveMemory.get(server);
-        return Mth.clamp(0.25f + 0.1f * ex.crossings + 0.08f * memory.counter("herobrine_strength"), 0f, 1f);
+        LoreLedger ledger = LoreLedger.get(server);
+        int held = 0;
+        for (Witnesses.Who who : Witnesses.Who.values()) if (ledger.stage(who) == LoreLedger.POSSESSED) held++;
+        // Every one of them he still holds makes him stronger in here, and every one he took for good, more.
+        return Mth.clamp(0.25f + 0.1f * ex.crossings + 0.08f * memory.counter("herobrine_strength") + 0.05f * held, 0f, 1f);
     }
 
     public static boolean approaching() {
@@ -120,7 +124,8 @@ public final class DimensionInfluence {
         // When he comes, in the afternoon: once on the first crossing, twice later. At dusk, always.
         if (ex.phase == Expedition.EXPLORING && !inside.isEmpty()) {
             boolean due = ex.crossings <= 1 ? t == 20L * 60 * 4 + 30 * 20 : (t == 20L * 60 * 2 || t == 20L * 60 * 5 + 30 * 20);
-            if (due) {
+            // Not while one of the witnesses is telling, or fighting him: he is already here, in them.
+            if (due && !Witnesses.busy()) {
                 ServerPlayer p = pick(dream, inside);
                 if (p != null) approach(dream, p);
             }

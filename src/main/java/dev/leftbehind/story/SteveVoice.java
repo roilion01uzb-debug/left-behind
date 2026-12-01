@@ -30,7 +30,7 @@ public final class SteveVoice {
     private static final double HEARING = 40.0;
 
     /** voiceText is what the recording says, when that differs from the text (a line with the player's name in it). */
-    private record Queued(Entity speaker, String name, int color, String line, @Nullable String voiceText) {}
+    private record Queued(Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {}
 
     private static final Map<Integer, Deque<Queued>> QUEUES = new HashMap<>();
     private static final Map<Integer, Long> BUSY_UNTIL = new HashMap<>();
@@ -47,15 +47,24 @@ public final class SteveVoice {
     }
 
     public static void say(Entity speaker, String name, int color, String line, @Nullable String voiceText) {
+        say(speaker, name, color, line, voiceText, null);
+    }
+
+    /** Someone else's line, in their own recorded voice: voiceKey is the speaker folder ("rana", "rana_p"). */
+    public static void sayAs(Entity speaker, String name, int color, String line, String voiceKey) {
+        say(speaker, name, color, line, line, voiceKey);
+    }
+
+    private static void say(Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {
         if (!(speaker.level() instanceof ServerLevel level) || line.isBlank()) return;
         int id = speaker.getId();
         Deque<Queued> queue = QUEUES.get(id);
         if (level.getGameTime() < BUSY_UNTIL.getOrDefault(id, 0L) || (queue != null && !queue.isEmpty())) {
             queue = QUEUES.computeIfAbsent(id, k -> new ArrayDeque<>());
-            if (queue.size() < 6) queue.addLast(new Queued(speaker, name, color, line, voiceText));
+            if (queue.size() < 6) queue.addLast(new Queued(speaker, name, color, line, voiceText, voiceKey));
             return;
         }
-        emit(level, speaker, name, color, line, voiceText);
+        emit(level, speaker, name, color, line, voiceText, voiceKey);
     }
 
     private static String voiceOf(String name) {
@@ -73,8 +82,8 @@ public final class SteveVoice {
         return speaker.level().getGameTime() < BUSY_UNTIL.getOrDefault(speaker.getId(), 0L) || (queue != null && !queue.isEmpty());
     }
 
-    private static void emit(ServerLevel level, Entity speaker, String name, int color, String line, @Nullable String voiceText) {
-        String voice = VoiceIndex.sound(voiceOf(name), voiceText);
+    private static void emit(ServerLevel level, Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {
+        String voice = VoiceIndex.sound(voiceKey != null ? voiceKey : voiceOf(name), voiceText);
         if ("Steve".equals(name)) Haunt.steveSaid(line, voice);
         // With a recording, he isn't done until the recording is, plus a breath.
         int speaking = voice.isEmpty() ? speakingTicks(line) : Math.max(VoiceIndex.ticks(voice) + 12, 30);
@@ -108,7 +117,7 @@ public final class SteveVoice {
             }
             if (level.getGameTime() < BUSY_UNTIL.getOrDefault(entry.getKey(), 0L)) continue;
             queue.pollFirst();
-            emit(level, next.speaker(), next.name(), next.color(), next.line(), next.voiceText());
+            emit(level, next.speaker(), next.name(), next.color(), next.line(), next.voiceText(), next.voiceKey());
         }
     }
 
@@ -148,7 +157,15 @@ public final class SteveVoice {
 
     /** As above; with voiced false only the words show, because the sound is being played some other way. */
     public static void whisper(ServerPlayer player, @Nullable Entity from, String name, int color, String line, boolean voiced) {
-        String voice = voiced ? VoiceIndex.sound(voiceOf(name), line) : "";
+        whisper(player, from, name, color, line, voiced ? VoiceIndex.sound(voiceOf(name), line) : "");
+    }
+
+    /** A whisper in someone else's recorded voice. */
+    public static void whisperAs(ServerPlayer player, @Nullable Entity from, String name, int color, String line, String voiceKey) {
+        whisper(player, from, name, color, line, VoiceIndex.sound(voiceKey, line));
+    }
+
+    private static void whisper(ServerPlayer player, @Nullable Entity from, String name, int color, String line, String voice) {
         int ticks = Math.max(speakingTicks(line), VoiceIndex.ticks(voice) + 12) + 50;
         if (ServerPlayNetworking.canSend(player, SpeechPayload.TYPE)) {
             ServerPlayNetworking.send(player, new SpeechPayload(from == null ? -1 : from.getId(), name, color, line, ticks, SpeechPayload.WHISPER, voice));

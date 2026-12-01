@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "broken=false,facing=north": {
+      "model": "leftbehind:block/bridge_support"
+    },
+    "broken=true,facing=north": {
+      "model": "leftbehind:block/bridge_support_broken"
+    },
+    "broken=false,facing=east": {
+      "model": "leftbehind:block/bridge_support",
+      "y": 90
+    },
+    "broken=true,facing=east": {
+      "model": "leftbehind:block/bridge_support_broken",
+      "y": 90
+    },
+    "broken=false,facing=south": {
+      "model": "leftbehind:block/bridge_support",
+      "y": 180
+    },
+    "broken=true,facing=south": {
+      "model": "leftbehind:block/bridge_support_broken",
+      "y": 180
+    },
+    "broken=false,facing=west": {
+      "model": "leftbehind:block/bridge_support",
+      "y": 270
+    },
+    "broken=true,facing=west": {
+      "model": "leftbehind:block/bridge_support_broken",
+      "y": 270
+    }
+  }
+}

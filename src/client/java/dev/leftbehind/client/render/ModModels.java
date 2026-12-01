@@ -18,6 +18,7 @@ public final class ModModels {
     /** Nothing but two small rectangles where Herobrine's eyes are, so only the eyes glow. */
     public static final ModelLayerLocation HEROBRINE_EYES = layer("herobrine_eyes");
     public static final ModelLayerLocation GHOST = layer("ghost");
+    public static final ModelLayerLocation WITNESS = layer("witness");
 
     private ModModels() {}
 
@@ -28,6 +29,7 @@ public final class ModModels {
     public static void register() {
         ModelLayerRegistry.registerModelLayer(HEROBRINE_EYES, ModModels::herobrineEyes);
         ModelLayerRegistry.registerModelLayer(GHOST, ModModels::ghost);
+        ModelLayerRegistry.registerModelLayer(WITNESS, ModModels::witness);
     }
 
     private static LayerDefinition herobrineEyes() {
@@ -52,6 +54,10 @@ public final class ModModels {
      * The model shows only the extra that belongs to the one being drawn.
      */
     private static LayerDefinition ghost() {
+        return LayerDefinition.create(ghostMesh(), 64, 80);
+    }
+
+    private static MeshDefinition ghostMesh() {
         MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, false);
         PartDefinition head = mesh.getRoot().getChild("head");
         head.addOrReplaceChild("frog_eye_right", CubeListBuilder.create().texOffs(0, 64)
@@ -62,6 +68,17 @@ public final class ModModels {
                 .addBox(-5.0F, -10.5F, -5.0F, 10.0F, 4.0F, 10.0F), PartPose.ZERO);
         head.addOrReplaceChild("hair_tuft", CubeListBuilder.create().texOffs(0, 64)
                 .addBox(-4.0F, -10.0F, -4.0F, 8.0F, 2.0F, 8.0F), PartPose.ZERO);
+        return mesh;
+    }
+
+    /** The witnesses, alive: the same shapes as the removed ones, plus the Cartographer's nose and hat brim. */
+    private static LayerDefinition witness() {
+        MeshDefinition mesh = ghostMesh();
+        PartDefinition head = mesh.getRoot().getChild("head");
+        head.addOrReplaceChild("nose", CubeListBuilder.create().texOffs(0, 64)
+                .addBox(-1.0F, -3.5F, -5.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
+        head.addOrReplaceChild("hat_brim", CubeListBuilder.create().texOffs(16, 64)
+                .addBox(-6.0F, -6.5F, -6.0F, 12.0F, 1.0F, 12.0F), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 80);
     }
 }

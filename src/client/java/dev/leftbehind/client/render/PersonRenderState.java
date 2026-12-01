@@ -20,6 +20,13 @@ public class PersonRenderState extends HumanoidRenderState {
     public int variant;
     /** Ghosts only: 0 while present, rising to 1 as it fades out. */
     public float fade;
+    /** Witnesses only: one of the Witness states, what they are doing, and how much he shows in their eyes (0 to 1). */
+    public int witnessState;
+    public int action;
+    public float actionAge;
+    public float eyes;
+    /** Witnesses only: a hallucination, seen by one player. */
+    public boolean phantom;
     /** What they are saying right now, one row per line, or null. */
     public @Nullable List<Component> speech;
     public @Nullable Vec3 speechAttachment;

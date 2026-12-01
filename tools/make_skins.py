@@ -317,6 +317,96 @@ def beast_boy():
     return s
 
 
+# ---------------------------------------------------------------- the Cartographer
+# An old man who never knew Steve: a wide felt hat, a grey beard, a faded brown coat over a cream shirt, and the
+# strap of a map satchel across his chest. Extra boxes: a nose, and the brim of his hat.
+def cartographer():
+    s = Skin(height=80, seed=53)
+    s.extra["nose"] = (0, 64, 2, 2, 1)
+    s.extra["hat_brim"] = (16, 64, 12, 1, 12)
+    skin, skin_d = (214, 170, 136), (182, 138, 108)
+    beard, beard_d, beard_l = (176, 174, 168), (138, 136, 130), (206, 204, 198)
+    felt, felt_d, felt_l = (92, 70, 50), (66, 50, 36), (118, 92, 66)
+    coat, coat_d, coat_l = (128, 92, 60), (98, 70, 46), (152, 116, 80)
+    shirt = (226, 214, 184)
+    strap, strap_d = (70, 46, 30), (52, 34, 22)
+    trousers, trousers_d = (78, 76, 70), (60, 58, 54)
+    boot = (50, 38, 30)
+
+    s.box("head", skin)
+    s.fill("head", "top", felt)
+    s.fill("head", "back", beard)
+    s.rect("head", "back", 0, 0, 7, 2, felt)
+    for side in ("right", "left"):
+        s.rect("head", side, 0, 0, 7, 2, felt)
+        s.rect("head", side, 0, 3, 7, 4, beard_d)
+        front_cols = (4, 7) if side == "right" else (0, 3)
+        s.rect("head", side, front_cols[0], 5, front_cols[1], 7, beard)
+    s.fill("head", "bottom", beard_d)
+    # face: hat band, brows, eyes on row 4 (columns 1-2 and 5-6), beard from row 5 down
+    s.rect("head", "front", 0, 0, 7, 1, felt)
+    s.rect("head", "front", 0, 2, 7, 2, felt_d)
+    s.rect("head", "front", 1, 3, 2, 3, beard_l, 3); s.rect("head", "front", 5, 3, 6, 3, beard_l, 3)   # bushy brows
+    s.px("head", "front", 1, 4, (236, 234, 226)); s.px("head", "front", 2, 4, (46, 60, 70))
+    s.px("head", "front", 5, 4, (46, 60, 70)); s.px("head", "front", 6, 4, (236, 234, 226))
+    s.rect("head", "front", 0, 5, 7, 7, beard)
+    s.rect("head", "front", 2, 5, 5, 5, beard_l, 4)
+    s.rect("head", "front", 3, 6, 4, 6, (120, 84, 70), 2)                     # mouth, under the moustache
+    # hat crown on the overlay, and a fuller beard
+    s.fill("hat", "top", felt_l)
+    for side in ("right", "left", "back", "front"):
+        s.rect("hat", side, 0, 0, 7, 1, felt)
+        s.rect("hat", side, 0, 1, 7, 1, felt_d)
+    s.rect("hat", "front", 1, 6, 6, 7, beard, 8)
+    s.rect("hat", "front", 2, 7, 5, 7, beard_d, 4)
+    s.box("hat_brim", felt, 6)
+    s.fill("hat_brim", "top", felt_l, 6)
+    s.fill("hat_brim", "bottom", felt_d, 4)
+    s.box("nose", skin_d, 3)
+    s.fill("nose", "front", skin, 3)
+
+    s.box("body", coat)
+    s.rect("body", "front", 2, 0, 5, 11, shirt)
+    s.rect("body", "front", 3, 0, 4, 1, beard, 4)                             # beard over the collar
+    s.rect("body", "front", 2, 0, 2, 11, coat_l, 4); s.rect("body", "front", 5, 0, 5, 11, coat_l, 4)   # lapels
+    for y in range(0, 12):                                                    # satchel strap, shoulder to hip
+        x = 7 - (y * 7) // 11
+        s.px("body", "front", x, y, strap, 4)
+        if x > 0:
+            s.px("body", "front", x - 1, y, strap_d, 3)
+    s.band("body", 8, 8, coat_d)
+    s.rect("body", "back", 0, 0, 7, 11, coat, 8)
+    s.fill("body", "bottom", coat_d)
+    s.box("jacket", (0, 0, 0, 0), 0)
+    s.band("jacket", 9, 11, coat_d, 6)                                         # the coat hangs below the belt
+
+    def arm(part):
+        s.box(part, coat)
+        s.band(part, 9, 9, coat_d)
+        s.band(part, 10, 11, skin)
+        s.fill(part, "top", coat)
+        s.fill(part, "bottom", skin_d)
+    arm("rarm"); arm("larm")
+
+    def leg(part):
+        s.box(part, trousers)
+        s.band(part, 0, 2, coat_d)
+        s.band(part, 6, 6, trousers_d)
+        s.band(part, 9, 11, boot)
+        s.fill(part, "bottom", boot)
+    leg("rleg"); leg("lleg")
+    s.save("cartographer")
+    return s
+
+
+def eyes_texture_witness():
+    """The four witnesses' eyes, all on head front row 4, columns 1-2 and 5-6: white where he looks out of them."""
+    img = Image.new("RGBA", (64, 80), (0, 0, 0, 0))
+    for x in (9, 10, 13, 14):
+        img.putpixel((x, 12), (255, 255, 255, 255))
+    img.save(os.path.join(OUT, "witness_eyes.png"))
+
+
 def paper_doll(s, scale=8):
     """Front and back views laid flat, to check a skin without the game."""
     def crop(part, side):
@@ -341,8 +431,9 @@ def eyes_texture():
 
 
 if __name__ == "__main__":
-    skins = [rana(), black_steve(), beast_boy()]
+    skins = [rana(), black_steve(), beast_boy(), cartographer()]
     eyes_texture()
+    eyes_texture_witness()
     sheet = Image.new("RGBA", (36 * 8 * len(skins), 34 * 8), (0, 0, 0, 255))
     for i, s in enumerate(skins):
         sheet.alpha_composite(paper_doll(s), (i * 36 * 8, 0))
