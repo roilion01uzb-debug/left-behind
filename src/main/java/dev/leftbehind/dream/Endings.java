@@ -809,6 +809,22 @@ public final class Endings extends SavedData {
         return was.isEmpty() ? "No ending to undo." : "Undid the ending '" + was + "'. Steve will find you again, and the last crossing is open.";
     }
 
+    /** For the test command: plays an ending now, from the middle if they're there, or straight to what comes after. */
+    public static String play(MinecraftServer server, Kind kind, @Nullable ServerPlayer who) {
+        long now = server.overworld().getGameTime();
+        if (Finale.busy()) {
+            Finale.begin(server, kind, who, now);
+            return "Playing " + kind.title + " at the middle.";
+        }
+        Expedition ex = Expedition.get(server);
+        ServerLevel dream = DreamWorld.level(server);
+        OriginalSteve steve = dream == null ? null : StoryDirector.findSteve(dream);
+        if (steve == null) steve = StoryDirector.findSteve(server.overworld());
+        SteveMemory.get(server).setFlag("middle_done");
+        afterMiddle(server, ex, kind, who == null ? null : who.getUUID(), steve);
+        return "Playing what comes after " + kind.title + ".";
+    }
+
     public static String status(MinecraftServer server) {
         Endings e = get(server);
         return "ending '" + e.ending + "', stage " + e.stage + ", cycle " + e.cycle + ", echo '" + e.echo + "', seen " + e.seen

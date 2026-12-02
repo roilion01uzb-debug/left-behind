@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/middle",
+  "display": {
+    "icon": {
+      "id": "minecraft:white_bed"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.ending_dream.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.ending_dream.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

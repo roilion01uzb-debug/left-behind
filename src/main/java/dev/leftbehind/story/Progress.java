@@ -108,6 +108,12 @@ public final class Progress {
     public static List<String> missing(MinecraftServer server, SteveMemory memory) {
         List<String> out = new ArrayList<>();
         int act = memory.act();
+        // Once the crossings have begun, they carry the story; the journal lists them on their own.
+        if (act >= 2 && memory.flag("crossed")) {
+            dev.leftbehind.dream.Chapters.Chapter next = dev.leftbehind.dream.Chapters.current(server);
+            if (next != dev.leftbehind.dream.Chapters.Chapter.DONE) out.add(check(false, "Next crossing: " + next.title + ". " + next.goal));
+            return out;
+        }
         long inAct = server.overworld().getGameTime() - memory.counter("act_start");
         int memories = memory.count("mem_");
         int talks = 0;
@@ -140,6 +146,11 @@ public final class Progress {
     public static void checkActs(MinecraftServer server, SteveMemory memory) {
         if (memory.steveId == null || memory.mood().inEpisode()) return;
         int act = memory.act();
+        // Once the crossings have begun, they carry the story: Rana's crossing ends Act II, the false awakening Act III.
+        if (act >= 2 && memory.flag("crossed")) {
+            dev.leftbehind.dream.Chapters.checkActs(server, memory);
+            return;
+        }
         long inAct = server.overworld().getGameTime() - memory.counter("act_start");
         int memories = memory.count("mem_");
         int talks = 0;

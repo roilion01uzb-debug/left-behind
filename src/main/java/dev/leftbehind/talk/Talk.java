@@ -138,6 +138,11 @@ public final class Talk {
                 Herobrine.whisper(player, "yes");
             }
         }
+        // At the very end, what you say is an answer, not a conversation.
+        if (dev.leftbehind.dream.Finale.busy() && dev.leftbehind.dream.Crossing.dreaming(level)) {
+            dev.leftbehind.dream.Finale.hear(player, raw);
+            return;
+        }
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve == null || !steve.isAlive()) return;
         double dist = steve.distanceTo(player);
@@ -145,6 +150,19 @@ public final class Talk {
         boolean inConversation = now - session.lastExchange < 600;
         boolean hears = (dist < 10 && steve.hasLineOfSight(player)) || (inConversation && dist < 20) || (named && dist < 40);
         if (!hears) return;
+        // The question at the bottom of everything: he keeps the words, for the day he can ask them.
+        if (text.contains(" before the seed ")) {
+            SteveMemory memory = SteveMemory.get(level.getServer());
+            if (memory.setFlag("word_seed")) {
+                memory.setDirty();
+                steve.startTalking(player);
+                SteveVoice.steve(steve, memory.journal.contains("page_8")
+                        ? "Before the seed. ...I'll keep that one. I don't know why, but I think I'll need to ask it someday."
+                        : "Before the seed? I don't know what that means. But I'll remember that you said it.");
+                session.lastExchange = now;
+                return;
+            }
+        }
         if (Scenes.busy()) {
             Scenes.heard(player, steve);
             return;

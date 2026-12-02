@@ -118,6 +118,7 @@ public final class Crossing {
         ServerPlayerEvents.JOIN.register(player -> {
             if (DreamWorld.is(player.level()) && !Expedition.get(player.level().getServer()).isIn(player.getUUID())) SEND_HOME.add(player.getUUID());
             if (FalseHome.is(player.level()) && FalseHome.stray(player.level().getServer(), player.getUUID())) SEND_HOME.add(player.getUUID());
+            Endings.onJoin(player);
         });
     }
 
@@ -143,6 +144,7 @@ public final class Crossing {
         Aftermath.resetTransient();
         FalseHome.reset();
         Finale.reset();
+        Endings.resetTransient();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
@@ -264,6 +266,7 @@ public final class Crossing {
 
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
+        Endings.tick(server);
         if (!SEND_HOME.isEmpty()) {
             for (UUID id : List.copyOf(SEND_HOME)) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
@@ -947,6 +950,7 @@ public final class Crossing {
         if (dream != null) Possession.dusk(dream);
         Witnesses.reset();
         Hallucinations.reset();
+        if (dream != null) Finale.clearFragments(dream);
         Finale.reset();
         ServerLevel fh = FalseHome.level(server);
         if (fh != null) {

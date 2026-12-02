@@ -202,6 +202,7 @@ public final class Finale {
         }
         cinemaAt = now;
         StoryLog.beat(server, null, "middle");
+        dev.leftbehind.story.Progress.grantAll(server, "middle");
         LeftBehind.LOGGER.info("The middle: the final confrontation begins ({} player(s))", inside.size());
     }
 

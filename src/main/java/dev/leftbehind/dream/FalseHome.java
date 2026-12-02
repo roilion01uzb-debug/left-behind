@@ -11,6 +11,7 @@ import dev.leftbehind.story.Journal;
 import dev.leftbehind.story.Score;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
+import dev.leftbehind.story.Progress;
 import dev.leftbehind.story.StoryLog;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -392,6 +393,7 @@ public final class FalseHome {
         memory.setFlag("false_home_done");
         memory.setCounter("false_home_end", server.overworld().getGameTime());
         Journal.unlock(server, "note_false_home");
+        Progress.grantAll(server, "false_home");
         sitting = false;
         Herobrine h = StoryDirector.activeHerobrine();
         if (h != null && is(h.level())) {
@@ -406,8 +408,10 @@ public final class FalseHome {
             }
             memory.addSanity(-12f);
             memory.setFlag("false_home_let_go");
+            StoryLog.beat(server, null, "false_home_let_go");
         } else {
             memory.setFlag("false_home_escaped");
+            StoryLog.beat(server, null, "false_home_escaped");
         }
         LeftBehind.LOGGER.info("The false home ends: {}", escaped ? "escaped through the hallway" : "he let them go");
         if (steve != null && !ex.steveOut) {

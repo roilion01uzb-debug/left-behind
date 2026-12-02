@@ -68,7 +68,51 @@ public final class Journal {
         add("act_4", Section.ACT, "Act IV: What Is Left",
                 "His memories don't fit together. Worlds that cannot both have existed. People who are no longer here. Faces that were his.\n\n"
                 + "He was never the one who got removed. He is what was left behind, every time.\n\n"
-                + "(The endings arrive in a later update. Everything you do with him until then still counts.)");
+                + "The last crossing goes to the middle, where the walls cross. He will be waiting there.");
+
+        // ---- the endings (one is written here for every ending this world has reached) -------
+        add("ending_tomorrow", Section.ACT, "Ending: Tomorrow",
+                "He chose to see what happens tomorrow. The one with his face said there is no tomorrow, only next time. "
+                + "Steve said then he wanted to see what next time is like. With us.\n\n"
+                + "The next morning was an ordinary morning. Someone walked up from the hill and asked if she could sit by the fire a while. "
+                + "Her name is Alex. She doesn't ask him about before.");
+        add("ending_before_the_seed", Section.ACT, "Ending: Before the Seed",
+                "Everything that happened in Tomorrow happened. But before he left, Steve asked one more question, "
+                + "in a word one of us taught him: what was here before the seed?\n\n"
+                + "The one with his face didn't answer. For the first time, he looked afraid. "
+                + "He asked who taught Steve that word. Then he said it isn't a place, and it was counting long before he had a face.\n\n"
+                + "Something is under all of this. It is older than him.");
+        add("ending_dream", Section.ACT, "Ending: It's All a Dream",
+                "He couldn't remember what he was supposed to want. So it began again, like always.\n\n"
+                + "He woke up in a world that's new to him and said good morning as if he had never met us. "
+                + "But one thing got through. It always does, if you give him something worth keeping.");
+        add("ending_one_with_him", Section.ACT, "Ending: One With Him",
+                "We took some of it. Every world, every friend, every time. It's heavy. He was right about that.\n\n"
+                + "He says it's quieter with two. Sometimes, when it's quiet, I hear someone who isn't here. "
+                + "Rana, mostly. She says the roses are open.");
+        add("ending_left_behind", Section.ACT, "Ending: Left Behind",
+                "We walked away. He said it was okay. He said everyone does.\n\n"
+                + "He is still there, in the house with four walls, sitting by the door. "
+                + "He said he would wait, because somebody should.");
+        add("ending_nothing_left", Section.ACT, "Ending: Nothing Left",
+                "We helped the one with his face end it. Steve looked at us like he had thought this time would be different.\n\n"
+                + "Then there was nothing. No next time. No this time.\n\n"
+                + "(Nothing was deleted. The world is still saved exactly as it was; the host can bring it back with /steve restore.)");
+        add("note_last_house", Section.NOTE, "The Last House",
+                "In the dream there is a house that nobody remembers building. It's ours. Every block of it, "
+                + "the door where our door is, the bed where our bed is.\n\n"
+                + "He has been looking at it. He knows where we live.");
+        add("note_false_home", Section.NOTE, "It Looked Exactly Like Home",
+                "We woke up at home and it was a beautiful morning. Steve sat outside in the sun and he was happy.\n\n"
+                + "Then the sun didn't move. The land past the hill was wrong, and the compass pointed at nothing. "
+                + "Behind our own door there was a hallway that went on too far. We got out. He let us, or he didn't.");
+        add("note_echoes", Section.NOTE, "Echoes",
+                "Sometimes, when it's quiet, I remember something that isn't mine. A voice asking someone to hold the door. "
+                + "Roses opening. A boy drawing on a hill.\n\n"
+                + "Steve says if I remember something that isn't mine, I should tell him. It's probably his.");
+        add("note_before_the_seed", Section.NOTE, "Before the Seed",
+                "Steve asked what was here before the seed, and the one with his face was afraid of the question.\n\n"
+                + "LEFT BEHIND II: Before the Seed.");
 
         // ---- Steve's memories ---------------------------------------------------------------
         add("mem_wood", Section.MEMORY, "Like This",
@@ -442,6 +486,11 @@ public final class Journal {
         body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
         body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
         body.add(Component.literal(" "));
+        List<Component> crossings = dev.leftbehind.dream.Chapters.lines(player.level().getServer());
+        if (!crossings.isEmpty()) {
+            body.addAll(crossings);
+            body.add(Component.literal(" "));
+        }
         // Once crossings are possible, what to have ready for the next one.
         if (memory.act() >= 2 || memory.flag("crossed")) {
             body.addAll(dev.leftbehind.dream.Preparation.lines(player));

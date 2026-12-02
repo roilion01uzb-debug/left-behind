@@ -147,6 +147,7 @@ public final class Chapters {
             Fx.staticFlash(p, 10);
         }
         Journal.unlock(server, "note_last_house");
+        Progress.grantAll(server, "last_house");
         StoryLog.beat(server, finder, "last_house");
         if (steve != null) {
             SteveVoice.steve(steve, "That's yours. That's where you sleep. ...why is it here? Why is it in HERE?");

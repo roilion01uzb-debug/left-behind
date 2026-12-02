@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/middle",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_door"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.ending_left_behind.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.ending_left_behind.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

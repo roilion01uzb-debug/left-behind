@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/middle",
+  "display": {
+    "icon": {
+      "id": "minecraft:sunflower"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.ending_tomorrow.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.ending_tomorrow.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

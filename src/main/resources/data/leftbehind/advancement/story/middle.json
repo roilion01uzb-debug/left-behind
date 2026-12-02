@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/act_4",
+  "display": {
+    "icon": {
+      "id": "minecraft:crying_obsidian"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.middle.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.middle.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}
