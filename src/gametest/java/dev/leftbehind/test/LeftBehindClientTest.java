@@ -1522,7 +1522,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (!asleep) throw new AssertionError("Steve didn't sleep in his own house");
         server.runCommand("time set 1000");
         boolean up = waitFor(context, server, 400, s -> !steve(s).isSleeping() && !steve(s).atHome());
-        log("up in the morning {}", up);
+        log("up in the morning {} (sleeping {}, at home {})", up, server.computeOnServer(s -> steve(s).isSleeping()),
+                server.computeOnServer(s -> steve(s).atHome()));
         if (!up) throw new AssertionError("He didn't get up in the morning");
 
         // Busy (told to stay), you go far: he stays where he is. Not busy: he comes after you.

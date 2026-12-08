@@ -347,6 +347,8 @@ public class OriginalSteve extends PathfinderMob {
             } else if (++wakeTicks > 30) {
                 stopSleeping();
                 wakeTicks = 0;
+                // "Come to my house" was for the night: the morning ends it.
+                goHomeUntil = 0;
                 Reactions.remark(this, "woke", 600, "Morning. I slept. I actually slept.", "I dreamed about a house. It had a red door.");
             }
         } else {
