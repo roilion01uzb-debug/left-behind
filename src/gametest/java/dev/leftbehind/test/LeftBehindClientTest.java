@@ -1593,6 +1593,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         try (TestSingleplayerContext world = context.worldBuilder().create()) {
             TestServerContext server = world.getServer();
             context.waitTicks(40);
+            if ("poster".equals(System.getenv("LB_QUICK"))) {
+                PosterScene.run(context, server);
+                return;
+            }
             if ("ladder".equals(System.getenv("LB_QUICK"))) {
                 ladderDebug(context, server);
                 return;
