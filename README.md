@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.4.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.5.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.4.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.5.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,17 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.5: the journal is a book
+
+- **A real journal.** `/steve journal`, the journal item, or the **J** key (rebind it in Controls) now opens a
+  leather-bound book instead of plain windows. The chapters are down the left page: where things stand, Steve's own
+  progress, and each part of the journal with how much of it you've found. Sections you haven't found anything for yet
+  stay hidden.
+- **Read it like a book.** Whatever you open is written on the right-hand page, one page at a time: turn pages with the
+  arrows under the text, the mouse wheel, or the arrow keys. Backspace goes back to the list.
+- **What's new is marked.** Entries found since you last opened the journal carry a red mark, and each chapter shows how
+  many are new. Reading one clears its mark. A torn page you pick up opens straight to what's written on it.
 
 ### What's new in 0.9.4: places that behave
 

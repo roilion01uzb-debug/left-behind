@@ -1940,6 +1940,78 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         return st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock && st.getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
     }
 
+    /**
+     * The journal book (LB_QUICK=journal): it opens as a book, chapters and entries open on the right-hand page, what
+     * you haven't seen yet is marked, and a torn page opens straight to its entry.
+     */
+    private static void journalRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("gamerule spawn_monsters false");
+        server.runCommand("time set 1000");
+        context.waitTicks(220); // the act card
+        server.runOnServer(s -> {
+            for (String id : new String[]{"note_pillars", "note_hallway", "page_hall", "note_footsteps", "note_box"}) {
+                dev.leftbehind.story.Journal.unlock(s, id);
+            }
+        });
+        context.waitTicks(10);
+        hud(context, false);
+        server.runCommand("execute as @p run steve journal");
+        context.waitTicks(20);
+        String first = context.computeOnClient(c -> c.gui.screen() instanceof dev.leftbehind.client.screen.JournalScreen j
+                ? "book, " + j.freshCount() + " new" : String.valueOf(c.gui.screen()));
+        log("journal: {}", first);
+        if (!first.startsWith("book")) throw new AssertionError("The journal didn't open as a book: " + first);
+        context.takeScreenshot("120_journal_overview");
+        context.runOnClient(c -> ((dev.leftbehind.client.screen.JournalScreen) c.gui.screen())
+                .showChapter(dev.leftbehind.story.Journal.Section.NOTE.ordinal()));
+        context.waitTicks(5);
+        context.takeScreenshot("121_journal_notes");
+        context.runOnClient(c -> ((dev.leftbehind.client.screen.JournalScreen) c.gui.screen()).showEntry("page_hall"));
+        context.waitTicks(5);
+        context.takeScreenshot("122_journal_page");
+        String open = context.computeOnClient(c -> ((dev.leftbehind.client.screen.JournalScreen) c.gui.screen()).openEntry());
+        if (!"page_hall".equals(open)) throw new AssertionError("The entry didn't open: " + open);
+        context.runOnClient(c -> c.gui.setScreen(null));
+        context.waitTicks(5);
+
+        // Two more found while it was shut: those two are the new ones next time.
+        server.runOnServer(s -> {
+            dev.leftbehind.story.Journal.unlock(s, "note_glimpse");
+            dev.leftbehind.story.Journal.unlock(s, "note_reset");
+        });
+        server.runCommand("execute as @p run steve journal");
+        context.waitTicks(20);
+        int fresh = context.computeOnClient(c -> c.gui.screen() instanceof dev.leftbehind.client.screen.JournalScreen j ? j.freshCount() : -1);
+        log("journal again: {} new", fresh);
+        if (fresh != 2) throw new AssertionError("Expected 2 new entries the second time, got " + fresh);
+        context.runOnClient(c -> c.gui.setScreen(null));
+        context.waitTicks(5);
+
+        // A torn page opens straight to what's on it.
+        server.runCommand("execute as @p run steve journal page_hall");
+        context.waitTicks(20);
+        String direct = context.computeOnClient(c -> c.gui.screen() instanceof dev.leftbehind.client.screen.JournalScreen j ? j.openEntry() : "none");
+        log("journal straight to: {}", direct);
+        if (!"page_hall".equals(direct)) throw new AssertionError("Opening an entry by name didn't go to it: " + direct);
+        context.runOnClient(c -> c.gui.setScreen(null));
+        context.waitTicks(5);
+
+        // And the J key.
+        context.runOnClient(c -> net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD
+                .getOrCreate(com.mojang.blaze3d.platform.InputConstants.KEY_J)));
+        context.waitTicks(20);
+        boolean byKey = context.computeOnClient(c -> c.gui.screen() instanceof dev.leftbehind.client.screen.JournalScreen);
+        log("journal by the J key: {}", byKey);
+        if (!byKey) throw new AssertionError("The J key didn't open the journal");
+        context.runOnClient(c -> c.gui.setScreen(null));
+        hud(context, true);
+        log("journal test done");
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -2221,6 +2293,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("presence".equals(System.getenv("LB_QUICK"))) {
                 presenceRun(context, server);
+                return;
+            }
+            if ("journal".equals(System.getenv("LB_QUICK"))) {
+                journalRun(context, server);
                 return;
             }
             if ("audit".equals(System.getenv("LB_QUICK"))) {

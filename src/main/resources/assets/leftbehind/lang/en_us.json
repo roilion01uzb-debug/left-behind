@@ -225,5 +225,7 @@
   "entity.leftbehind.alex": "Alex",
   "subtitles.leftbehind.presence.twig": "A twig snaps",
   "subtitles.leftbehind.presence.rustle": "Leaves thrash",
-  "subtitles.leftbehind.presence.pass": "Something rushes past"
+  "subtitles.leftbehind.presence.pass": "Something rushes past",
+  "key.leftbehind.journal": "Open the journal",
+  "key.category.leftbehind.main": "Left Behind"
 }

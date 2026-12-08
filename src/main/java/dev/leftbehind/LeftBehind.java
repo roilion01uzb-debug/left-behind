@@ -47,6 +47,7 @@ public class LeftBehind implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(FxPayload.TYPE, FxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpeechPayload.TYPE, SpeechPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.fx.HallucinationPayload.TYPE, dev.leftbehind.fx.HallucinationPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.story.JournalPayload.TYPE, dev.leftbehind.story.JournalPayload.CODEC);
         Observation.register();
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             StoryDirector.resetTransient();
