@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.3.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.4.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.3.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.4.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,22 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.4: places that behave
+
+A pass over the places nobody built and the things that happen to you, fixing what was wrong with them:
+
+- **They stay off your things.** The Pillars, the Obsidian Box, the old house and the others no longer appear on top
+  of your base, Steve's house, or each other. The Hallway won't dig its way through your mine or cellar.
+- **Pillars stand on the ground**, not on top of a tree trunk.
+- **The sleepwalk** leaves what Steve was led to on the ground when he can't dig (with mob griefing off), instead of
+  inside the dirt.
+- **The hill** no longer gives up the moment Steve arrives after a long walk, and neither scene starts in the middle of
+  hide and seek, a sunset, or while he's getting over a crossing.
+- **Haunts that don't hurt:** your door still creaks open by itself, but now it swings shut again a little later
+  instead of letting the night in. When the world "forgets" what you built, your floor stays under your feet.
+- **After a crossing** Steve stays where he went to sit. He no longer leaves to come looking for you, or turns up next
+  to you, if you go far away.
 
 ### What's new in 0.9.3: something in the trees
 
