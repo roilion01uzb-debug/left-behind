@@ -37,6 +37,21 @@ public final class Dialogs {
         player.openDialog(Holder.direct(dialog));
     }
 
+    /**
+     * A window that can't be closed without choosing: no exit button, and Escape does nothing. For the one question
+     * at the end, which nobody gets to walk past.
+     */
+    public static void showLocked(ServerPlayer player, String title, List<Component> body, List<Choice> choices, int columns) {
+        List<DialogBody> messages = new ArrayList<>();
+        for (Component line : body) messages.add(new PlainMessage(line, 300));
+        CommonDialogData common = new CommonDialogData(Component.literal(title), Optional.empty(), false, false,
+                DialogAction.CLOSE, messages, List.of());
+        List<ActionButton> actions = new ArrayList<>();
+        for (Choice choice : choices) actions.add(button(choice, columns == 1 ? 280 : 150));
+        Dialog dialog = new MultiActionDialog(common, actions, Optional.empty(), columns);
+        player.openDialog(Holder.direct(dialog));
+    }
+
     private static ActionButton button(Choice choice, int width) {
         return new ActionButton(new CommonButtonData(Component.literal(choice.label()), width),
                 choice.command() == null ? Optional.empty() : Optional.of(new StaticAction(new ClickEvent.RunCommand(choice.command()))));

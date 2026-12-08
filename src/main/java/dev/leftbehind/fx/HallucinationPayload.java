@@ -17,6 +17,10 @@ import net.minecraft.resources.Identifier;
  */
 public record HallucinationPayload(int kind, int state, double x, double y, double z, float yaw, int ticks) implements CustomPacketPayload {
     public static final int HIM = 4;
+    /** As a kind: take every figure away now. */
+    public static final int CLEAR = -1;
+    /** A bit on the state: this one stays while you look at it and walk up to it, until its time is over. */
+    public static final int STEADY = 0x100;
 
     public static final CustomPacketPayload.Type<HallucinationPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "hallucination"));

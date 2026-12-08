@@ -81,9 +81,11 @@ public final class StoryDirector {
         if (level.players().isEmpty()) return;
         long time = level.getGameTime();
         if (time % 5 == 0) Sense.tick(server, time);
-        Haunt.tick(server);
-        if (time % 20 != 0) return;
         SteveMemory memory = SteveMemory.get(server);
+        // After Tomorrow (or One With Him) he is gone from this world: nothing haunts it any more.
+        boolean peace = memory.flag("herobrine_gone");
+        if (!peace) Haunt.tick(server);
+        if (time % 20 != 0) return;
         RandomSource random = level.getRandom();
         // He's asleep in the World That Left Behind. Out here the story waits for him, and nobody else turns up.
         if (dev.leftbehind.dream.Crossing.steveAway(server)) return;
@@ -137,12 +139,12 @@ public final class StoryDirector {
         dayAndWeather(level, memory, steve);
         ambience(level, memory, time);
         Score.tick(level, memory, steve, time);
-        Caves.second(level, memory, time);
-        if (time % 20 == 0) {
+        if (!peace) {
+            Caves.second(level, memory, time);
             Stalker.second(level, memory, time);
             Structures.second(level, memory);
+            Structures.tick(level, memory, time);
         }
-        Structures.tick(level, memory, time);
         Structures.serverTick(level);
 
         if (mood.inEpisode()) return;
@@ -150,10 +152,11 @@ public final class StoryDirector {
             taken(level, memory, steve);
             return;
         }
-        Scenes.consider(level, memory, steve);
+        if (!peace) Scenes.consider(level, memory, steve);
         if (Scenes.busy()) return;
         Reactions.watchPlayers(level, steve, memory);
         StoryLog.second(level, memory, steve);
+        if (peace) return;
         Haunt.second(level, memory, steve);
 
         // Fraying: he starts seeing things.

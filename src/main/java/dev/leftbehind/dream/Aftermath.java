@@ -335,7 +335,7 @@ public final class Aftermath extends SavedData {
         boolean someoneFell = false;
         for (Expedition.Member m : ex.members) if (m.state == Expedition.DROPPED) someoneFell = true;
         boolean close = closestHerobrine < CLOSE_CALL;
-        String why = stage >= LoreLedger.POSSESSED ? "possession" : how.equals("failed") ? "died" : close ? "herobrine"
+        String why = how.equals("false") ? "false" : stage >= LoreLedger.POSSESSED ? "possession" : how.equals("failed") ? "died" : close ? "herobrine"
                 : how.equals("alone") ? "alone" : someoneFell ? "fell" : met != null ? "told" : "safe";
         int severity = close ? CRITICAL : why.equals("told") || why.equals("safe") ? MILD : SEVERE;
         int total = BASE[severity];
@@ -899,6 +899,12 @@ public final class Aftermath extends SavedData {
             else out.add(her ? "I knew it wasn't her anymore. But I still couldn't..." : "I knew it wasn't him anymore. But I still couldn't...");
         } else {
             switch (why) {
+                case "false" -> {
+                    out.add("It looked exactly like home. Every block of it.");
+                    out.add("For a moment, I was happy. I sat outside in the sun and I was happy.");
+                    out.add("Then the sun didn't move.");
+                    out.add("He knows where we live. He's been looking at it. I know we're really back. But I still can't...");
+                }
                 case "died" -> {
                     out.add("I died in there. I felt it.");
                     out.add("For a moment, everything was quiet. Like the house, before.");

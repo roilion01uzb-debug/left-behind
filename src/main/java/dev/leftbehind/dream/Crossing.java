@@ -117,6 +117,8 @@ public final class Crossing {
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> afterRespawn(newPlayer, alive));
         ServerPlayerEvents.JOIN.register(player -> {
             if (DreamWorld.is(player.level()) && !Expedition.get(player.level().getServer()).isIn(player.getUUID())) SEND_HOME.add(player.getUUID());
+            if (FalseHome.is(player.level()) && FalseHome.stray(player.level().getServer(), player.getUUID())) SEND_HOME.add(player.getUUID());
+            Endings.onJoin(player);
         });
     }
 
@@ -140,6 +142,9 @@ public final class Crossing {
         Witnesses.reset();
         Hallucinations.reset();
         Aftermath.resetTransient();
+        FalseHome.reset();
+        Finale.reset();
+        Endings.resetTransient();
     }
 
     // ---- what the rest of the mod asks ----------------------------------------------------------
@@ -261,11 +266,12 @@ public final class Crossing {
 
     public static void tick(MinecraftServer server) {
         long now = server.overworld().getGameTime();
+        Endings.tick(server);
         if (!SEND_HOME.isEmpty()) {
             for (UUID id : List.copyOf(SEND_HOME)) {
                 ServerPlayer p = server.getPlayerList().getPlayer(id);
                 SEND_HOME.remove(id);
-                if (p != null && DreamWorld.is(p.level())) {
+                if (p != null && (DreamWorld.is(p.level()) || FalseHome.is(p.level()))) {
                     sendHome(server, p, null);
                     p.sendSystemMessage(Component.literal("You wake up. Whatever you were dreaming is over.").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
                 }
@@ -286,11 +292,13 @@ public final class Crossing {
             boolean gone = steveDied == 2;
             steveDied = 0;
             if (ex.active && !ex.steveOut) {
-                ServerLevel dream = DreamWorld.level(server);
+                ServerLevel dream = ex.phase == Expedition.FALSE_HOME ? FalseHome.level(server) : DreamWorld.level(server);
+                if (ex.phase == Expedition.FALSE_HOME) SteveMemory.get(server).setFlag("false_home_done");
                 failed(server, ex, dream == null || gone ? null : StoryDirector.findSteve(dream), gone);
             }
         }
-        if (ex.active) dreamTick(server, ex, now);
+        if (ex.active && ex.phase == Expedition.FALSE_HOME) FalseHome.tick(server, ex, now);
+        else if (ex.active) dreamTick(server, ex, now);
         Aftermath.tick(server);
     }
 
@@ -457,6 +465,8 @@ public final class Crossing {
         SteveMemory memory = SteveMemory.get(server);
         long now = server.overworld().getGameTime();
         Aftermath.crossingStarted(server);
+        BlockPos shelter = askerBed != null ? askerBed : sleepers.getFirst().getSleepingPos().orElse(sleepers.getFirst().blockPosition());
+        if (sleepers.getFirst().level() == server.overworld()) LastHouse.takeIfNeeded(server.overworld(), shelter);
         ex.members.clear();
         ex.active = true;
         ex.crossings++;
@@ -536,12 +546,18 @@ public final class Crossing {
         }
 
         long t = now - ex.phaseStart;
+        if (ex.phase == Expedition.FINALE) {
+            Finale.tick(server, ex, dream, steve, inside, now);
+            return;
+        }
         switch (ex.phase) {
             case Expedition.ARRIVING -> arriving(server, ex, dream, steve, inside, memory, now, t);
             case Expedition.EXPLORING -> {
                 // A witness telling their part, or a fight for one of them, holds the afternoon a while.
                 long limit = ex.crossings <= 1 ? FIRST_EXPLORE : EXPLORE;
-                if (t > limit && (!Witnesses.holdsAfternoon(inside) || t > limit + 20 * 60 * 6)) fade(server, ex, dream, steve, inside, now);
+                if (t > limit && !Finale.holdsAfternoon(server) && (!Witnesses.holdsAfternoon(inside) || t > limit + 20 * 60 * 6)) {
+                    fade(server, ex, dream, steve, inside, now);
+                }
             }
             case Expedition.FADING -> {
                 // He comes at dusk: see DimensionInfluence.
@@ -598,7 +614,11 @@ public final class Crossing {
                 }
             }
         }
-        if (now % 20 == 0) second(server, ex, dream, steve, inside, memory, now);
+        if (now % 20 == 0) {
+            second(server, ex, dream, steve, inside, memory, now);
+            Chapters.second(server, ex, dream, steve, inside, now);
+            Finale.second(server, ex, dream, steve, inside, now);
+        }
     }
 
     /** Somewhere to stand near a point in the dream, never on top of the walls. */
@@ -632,7 +652,10 @@ public final class Crossing {
             return;
         }
         if (!first) {
-            if (t == 60) SteveVoice.steve(steve, steve.getRandom(), "Same house. It's always the same house.", "We're here. Stay where I can see you.");
+            if (t == 20) Chapters.arrive(server, ex, steve, inside);
+            if (t == 60 && Chapters.current(server) != Chapters.Chapter.LAST) {
+                SteveVoice.steve(steve, steve.getRandom(), "Same house. It's always the same house.", "We're here. Stay where I can see you.");
+            }
             if (t >= 120) explore(ex, steve, inside, now);
             return;
         }
@@ -732,6 +755,8 @@ public final class Crossing {
         ex.setPhase(Expedition.CLOSING, now);
         setClock(server, NIGHTFALL, false, 1f);
         if (steve != null) SteveVoice.steve(steve, "It's closing. Please. Hurry.");
+        ServerLevel dream = DreamWorld.level(server);
+        if (dream != null) for (ServerPlayer p : dream.players()) if (ex.isIn(p.getUUID())) Score.play(p, Score.STAY);
     }
 
     /** Once a second in the dream: where everyone is, what they've found, Steve keeping up. */
@@ -804,9 +829,12 @@ public final class Crossing {
     // ---- coming back -------------------------------------------------------------------------------
 
     /** Through the breach together: everyone near him wakes up with him. */
-    private static void cameBack(MinecraftServer server, Expedition ex, OriginalSteve steve, List<ServerPlayer> inside, SteveMemory memory, long now) {
+    static void cameBack(MinecraftServer server, Expedition ex, OriginalSteve steve, List<ServerPlayer> inside, SteveMemory memory, long now) {
         List<ServerPlayer> together = new ArrayList<>();
         for (ServerPlayer p : inside) if (p.distanceTo(steve) < 24) together.add(p);
+        boolean fromFalseHome = FalseHome.is(steve.level());
+        // The seventh crossing: you wake up at home. You don't.
+        if (!fromFalseHome && FalseHome.comesNext(server) && FalseHome.begin(server, ex, steve, together)) return;
         Set<UUID> stillIn = new HashSet<>();
         for (Expedition.Member m : ex.members) if (m.state == Expedition.IN) stillIn.add(m.id);
         for (ServerPlayer p : together) {
@@ -823,8 +851,13 @@ public final class Crossing {
         sayAfter(now, memory.flag("came_back_once") ? "We're back. ...we're back." : "...you're here. You stayed. You actually stayed.");
         memory.setFlag("came_back_once");
         LeftBehind.LOGGER.info("Crossing #{}: came back through {} with {} player(s)", ex.crossings, ex.awake, together.size());
-        Aftermath.begin(server, ex, "back", stillIn);
-        if (inside(server, ex).isEmpty()) finish(server, ex);
+        Aftermath.begin(server, ex, fromFalseHome ? "false" : "back", stillIn);
+        if (fromFalseHome) {
+            sayAfter(now, "Is this real? ...tell me this one's real.");
+            finish(server, ex);
+        } else if (inside(server, ex).isEmpty()) {
+            finish(server, ex);
+        }
     }
 
     /** Everyone has gone, and he is still in there. */
@@ -848,7 +881,9 @@ public final class Crossing {
         SteveMemory memory = SteveMemory.get(server);
         Set<UUID> stillIn = new HashSet<>();
         for (Expedition.Member m : ex.members) if (m.state == Expedition.IN) stillIn.add(m.id);
-        for (ServerPlayer p : inside(server, ex)) {
+        List<ServerPlayer> all = new ArrayList<>(inside(server, ex));
+        all.addAll(FalseHome.inside(server, ex));
+        for (ServerPlayer p : all) {
             Fx.title(p, Component.literal(gone ? "STEVE DID NOT WAKE UP" : "THE CROSSING FAILED").withStyle(ChatFormatting.DARK_RED),
                     Component.literal(gone ? "Some places keep what they take." : "Steve woke up without part of himself.").withStyle(ChatFormatting.GRAY), 10, 80, 30);
             Fx.staticFlash(p, 20);
@@ -887,7 +922,7 @@ public final class Crossing {
         finish(server, ex);
     }
 
-    private static void finish(MinecraftServer server, Expedition ex) {
+    static void finish(MinecraftServer server, Expedition ex) {
         ServerLevel dream = DreamWorld.level(server);
         DreamWorld.Crossing awake = ex.awakeCrossing();
         if (dream != null && awake != null) {
@@ -917,10 +952,19 @@ public final class Crossing {
         if (dream != null) Possession.dusk(dream);
         Witnesses.reset();
         Hallucinations.reset();
+        if (dream != null) Finale.clearFragments(dream);
+        Finale.reset();
+        ServerLevel fh = FalseHome.level(server);
+        if (fh != null) {
+            for (Expedition.Member m : ex.members) {
+                ServerPlayer p = server.getPlayerList().getPlayer(m.id);
+                if (p != null && FalseHome.is(p.level())) wake(server, ex, p, "back");
+            }
+        }
     }
 
     /** Sends one player back to the bed they fell asleep in. */
-    private static void wake(MinecraftServer server, Expedition ex, ServerPlayer player, String how) {
+    static void wake(MinecraftServer server, Expedition ex, ServerPlayer player, String how) {
         Expedition.Member m = ex.member(player.getUUID());
         if (m != null) m.state = Expedition.WOKE;
         ex.setDirty();
@@ -929,7 +973,7 @@ public final class Crossing {
         Fx.soundTo(player, ModSounds.WAKE, SoundSource.PLAYERS, 0.8f, 1.0f);
     }
 
-    private static void wakeSteve(MinecraftServer server, Expedition ex, OriginalSteve steve) {
+    static void wakeSteve(MinecraftServer server, Expedition ex, OriginalSteve steve) {
         ex.steveOut = true;
         ex.setDirty();
         ServerLevel overworld = server.overworld();
@@ -946,14 +990,15 @@ public final class Crossing {
         BlockPos pos = null;
         if (home != null) {
             ServerLevel level = server.getLevel(home.dimension());
-            if (level != null && !DreamWorld.is(level)) {
+            if (level != null && !DreamWorld.is(level) && !FalseHome.is(level)) {
                 target = level;
                 pos = home.pos();
             }
         }
         if (pos == null) {
             ServerPlayer.RespawnConfig config = player.getRespawnConfig();
-            if (config != null && !config.respawnData().globalPos().dimension().equals(DreamWorld.LEVEL)) {
+            if (config != null && !config.respawnData().globalPos().dimension().equals(DreamWorld.LEVEL)
+                    && !config.respawnData().globalPos().dimension().equals(FalseHome.LEVEL)) {
                 ServerLevel level = server.getLevel(config.respawnData().globalPos().dimension());
                 if (level != null) {
                     target = level;
@@ -966,7 +1011,7 @@ public final class Crossing {
         player.teleport(new TeleportTransition(target, at, Vec3.ZERO, player.getYRot(), 0f, TeleportTransition.DO_NOTHING));
     }
 
-    private static Vec3 standUp(ServerLevel level, BlockPos bed) {
+    static Vec3 standUp(ServerLevel level, BlockPos bed) {
         level.getChunk(bed);
         BlockState state = level.getBlockState(bed);
         if (state.is(BlockTags.BEDS)) {
@@ -978,14 +1023,14 @@ public final class Crossing {
         return new Vec3(bed.getX() + 0.5, Math.max(y, bed.getY()), bed.getZ() + 0.5);
     }
 
-    private static void morning(MinecraftServer server) {
+    static void morning(MinecraftServer server) {
         ServerLevel overworld = server.overworld();
         if (!overworld.isDarkOutside()) return;
         Optional<Holder<WorldClock>> clock = overworld.dimensionType().defaultClock();
         clock.ifPresent(c -> server.clockManager().moveToTimeMarker(c, ClockTimeMarkers.WAKE_UP_FROM_SLEEP));
     }
 
-    private static void sayAfter(long now, String line) {
+    static void sayAfter(long now, String line) {
         afterLine = line;
         afterAt = now + 70;
     }
@@ -993,7 +1038,7 @@ public final class Crossing {
     // ---- deaths and comings and goings ------------------------------------------------------------
 
     private static boolean allowDeath(LivingEntity entity, DamageSource source, float amount) {
-        if (!(entity instanceof OriginalSteve steve) || !DreamWorld.is(steve.level())) return true;
+        if (!(entity instanceof OriginalSteve steve) || !(DreamWorld.is(steve.level()) || FalseHome.is(steve.level()))) return true;
         MinecraftServer server = steve.level().getServer();
         if (!isHim(server, steve)) return true;
         LeftBehind.LOGGER.info("Steve was killed in the dream by {} at {}", source.getMsgId(), steve.blockPosition());
@@ -1007,7 +1052,7 @@ public final class Crossing {
     }
 
     private static void afterDeath(LivingEntity entity, DamageSource source) {
-        if (!DreamWorld.is(entity.level())) return;
+        if (!DreamWorld.is(entity.level()) && !FalseHome.is(entity.level())) return;
         MinecraftServer server = entity.level().getServer();
         Expedition ex = Expedition.get(server);
         if (!ex.active) return;
@@ -1046,6 +1091,8 @@ public final class Crossing {
         Expedition ex = Expedition.get(server);
         BlockPos awake = ex.active ? ex.awakePos() : null;
         if (awake != null) return GlobalPos.of(DreamWorld.LEVEL, awake);
+        BlockPos goal = Chapters.target(server);
+        if (goal != null) return GlobalPos.of(DreamWorld.LEVEL, goal);
         if (!ex.found.contains("pyramid")) return GlobalPos.of(DreamWorld.LEVEL, DreamBuild.PYRAMID_DOOR);
         if (!ex.found.contains("middle")) return GlobalPos.of(DreamWorld.LEVEL, new BlockPos(2, DreamWorld.SEA + 3, 2));
         return GlobalPos.of(DreamWorld.LEVEL, DreamBuild.DOORSTEP);
@@ -1123,11 +1170,26 @@ public final class Crossing {
     }
 
     /** Wakes everyone up now, as if they had come back together. */
+    /** For the test command: everyone comes back out through the walls with Steve, the way they would through a breach. */
+    public static boolean forceComeBack(MinecraftServer server) {
+        Expedition ex = Expedition.get(server);
+        ServerLevel dream = DreamWorld.level(server);
+        if (!ex.active || dream == null || ex.phase == Expedition.FALSE_HOME) return false;
+        OriginalSteve steve = StoryDirector.findSteve(dream);
+        if (steve == null) return false;
+        List<ServerPlayer> inside = new ArrayList<>();
+        for (ServerPlayer p : dream.players()) if (ex.isIn(p.getUUID())) inside.add(p);
+        cameBack(server, ex, steve, inside, SteveMemory.get(server), server.overworld().getGameTime());
+        return true;
+    }
+
     public static boolean forceEnd(MinecraftServer server) {
         Expedition ex = Expedition.get(server);
         ServerLevel dream = DreamWorld.level(server);
         if (!ex.active || dream == null) return false;
+        ServerLevel fh = FalseHome.level(server);
         OriginalSteve steve = ex.steveOut ? null : StoryDirector.findSteve(dream);
+        if (steve == null && !ex.steveOut && fh != null) steve = StoryDirector.findSteve(fh);
         for (ServerPlayer p : inside(server, ex)) wake(server, ex, p, "back");
         if (steve != null) wakeSteve(server, ex, steve);
         finish(server, ex);
@@ -1136,13 +1198,14 @@ public final class Crossing {
 
     public static String status(MinecraftServer server) {
         Expedition ex = Expedition.get(server);
-        String[] phases = {"none", "arriving", "exploring", "fading", "closing"};
-        return "crossings " + ex.crossings + ", failed " + ex.failed + ", active " + ex.active + ", phase " + phases[Math.max(0, Math.min(4, ex.phase))]
+        String[] phases = {"none", "arriving", "exploring", "fading", "closing", "finale", "false home"};
+        return "crossings " + ex.crossings + ", failed " + ex.failed + ", active " + ex.active + ", phase " + phases[Math.max(0, Math.min(6, ex.phase))]
+                + ", chapter " + Chapters.current(server).title
                 + ", awake " + ex.awake + ", steve out " + ex.steveOut + ", found " + ex.found + ", step " + step;
     }
 
-    /** True while this level is the dream and the given player belongs in it. */
+    /** True in the dream, and in the place he makes to look like home. */
     public static boolean dreaming(Level level) {
-        return DreamWorld.is(level);
+        return DreamWorld.is(level) || FalseHome.is(level);
     }
 }

@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/middle",
+  "display": {
+    "icon": {
+      "id": "minecraft:wheat_seeds"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.ending_before_the_seed.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.ending_before_the_seed.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

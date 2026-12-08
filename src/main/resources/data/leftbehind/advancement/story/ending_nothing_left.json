@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/middle",
+  "display": {
+    "icon": {
+      "id": "minecraft:barrier"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.ending_nothing_left.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.ending_nothing_left.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": true
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

@@ -562,7 +562,7 @@ public final class Witnesses {
                 }
                 memory.addSanity(15f);
                 for (ServerPlayer p : near) memory.relationship(p.getUUID()).addTrust(5f);
-                for (ServerPlayer p : near) Score.play(p, who == Who.RANA ? Score.ROSE : Score.DREAM);
+                for (ServerPlayer p : near) Score.play(p, who == Who.RANA ? Score.ROSE : Score.FOUR);
                 scene = new Scene(who, who.freed(), dream.getGameTime() + 40, done);
             }
             case LoreLedger.RESTRAINED -> {

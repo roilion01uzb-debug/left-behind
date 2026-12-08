@@ -50,6 +50,18 @@ public final class Score {
     public static final int ROSE = 17;
     /** "After the Crossing": Steve by the water, "You came back". */
     public static final int AFTER = 18;
+    /** "When We Were Four": the good memories, all four of them together. */
+    public static final int FOUR = 19;
+    /** "Stay With Me": keeping him alive while something is coming. */
+    public static final int STAY = 20;
+    /** "No Next Time": the middle, and him. */
+    public static final int NEXT = 21;
+    /** "Tomorrow": the theme, finished at last. */
+    public static final int TOMORROW = 22;
+    /** "He Waits": the House of Four, with one of them in it. */
+    public static final int LEFT = 23;
+    /** "Nothing Left": what's left when there isn't anything. */
+    public static final int NOTHING = 24;
 
     /** At least this long between two cues for the same player, so music stays a moment and not wallpaper. */
     private static final long GAP = 6000;
@@ -78,7 +90,8 @@ public final class Score {
 
     /** Cues that belong to a moment, and so may stop a song that is playing. */
     public static boolean interrupts(int cue) {
-        return cue == THEME || cue == FLASHBACK || cue == NEAR || (cue >= ACT_2 && cue <= DREAM) || cue == GARDEN || cue == POSSESSION || cue == ROSE || cue == AFTER;
+        return cue == THEME || cue == FLASHBACK || cue == NEAR || (cue >= ACT_2 && cue <= DREAM) || cue == GARDEN || cue == POSSESSION || cue == ROSE
+                || cue >= AFTER;
     }
 
     /** Start a cue for one player. Players without the mod only ever hear the theme, as a record. */
@@ -89,6 +102,11 @@ public final class Score {
         } else if (cue == THEME || (cue >= ACT_2 && cue <= ACT_4)) {
             Fx.soundTo(player, ModSounds.THEME, SoundSource.RECORDS, 0.8f, 1.0f);
         }
+    }
+
+    /** Stops whatever of ours is playing (the false home is quiet). */
+    public static void stop(ServerPlayer player) {
+        if (ServerPlayNetworking.canSend(player, FxPayload.TYPE)) Fx.screen(player, FxPayload.MUSIC, -1);
     }
 
     /** The piece for an act card. */

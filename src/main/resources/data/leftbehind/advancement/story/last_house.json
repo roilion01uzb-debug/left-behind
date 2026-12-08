@@ -1,0 +1,23 @@
+{
+  "parent": "leftbehind:story/crossing",
+  "display": {
+    "icon": {
+      "id": "minecraft:oak_door"
+    },
+    "title": {
+      "translate": "advancements.leftbehind.last_house.title"
+    },
+    "description": {
+      "translate": "advancements.leftbehind.last_house.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": false,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

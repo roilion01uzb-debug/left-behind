@@ -20,8 +20,12 @@ public final class ScoreClient {
     private ScoreClient() {}
 
     public static void play(int cue) {
-        if (cue < 0 || cue >= ModSounds.MUSIC.size()) return;
         Minecraft client = Minecraft.getInstance();
+        if (cue == -1) {
+            client.getMusicManager().stopPlaying();
+            return;
+        }
+        if (cue < 0 || cue >= ModSounds.MUSIC.size()) return;
         MusicManager music = client.getMusicManager();
         // The quiet cues wait their turn: they never cut off a song that is already playing.
         // The ones that belong to a moment (an act, a memory, him) always play.

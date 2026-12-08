@@ -923,5 +923,53 @@
         "stream": true
       }
     ]
+  },
+  "music.four": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/four",
+        "stream": true
+      }
+    ]
+  },
+  "music.stay": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/stay",
+        "stream": true
+      }
+    ]
+  },
+  "music.next": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/next",
+        "stream": true
+      }
+    ]
+  },
+  "music.tomorrow": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/tomorrow",
+        "stream": true
+      }
+    ]
+  },
+  "music.left": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/left",
+        "stream": true
+      }
+    ]
+  },
+  "music.nothing": {
+    "sounds": [
+      {
+        "name": "leftbehind:music/nothing",
+        "stream": true
+      }
+    ]
   }
 }

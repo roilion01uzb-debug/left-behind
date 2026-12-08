@@ -235,7 +235,8 @@ public class OriginalSteve extends PathfinderMob {
     protected void customServerAiStep(ServerLevel level) {
         super.customServerAiStep(level);
         // After the goals have had their say, before his head turns: what he's looking at wins.
-        if (gaze != null && !dev.leftbehind.dream.Aftermath.withdrawn()) gaze = null;
+        if (gaze != null && !dev.leftbehind.dream.Aftermath.withdrawn() && !dev.leftbehind.dream.FalseHome.steveSitting()
+                && !dev.leftbehind.dream.Endings.steveSitting()) gaze = null;
         if (gaze != null) getLookControl().setLookAt(gaze.x, gaze.y, gaze.z, 10f, 40f);
         // On a ladder with the next step straight overhead, Minecraft's walking picks a random direction and he runs
         // off the side of it. He just goes up: hands, feet.
@@ -345,7 +346,8 @@ public class OriginalSteve extends PathfinderMob {
             body.tick(level, memory);
         }
         if (!episode) {
-            if (getState() != STATE_NORMAL && !Scenes.sleepwalking() && !(getState() == STATE_SIT && dev.leftbehind.dream.Aftermath.sitting())) {
+            if (getState() != STATE_NORMAL && !Scenes.sleepwalking() && !(getState() == STATE_SIT && (dev.leftbehind.dream.Aftermath.sitting() || dev.leftbehind.dream.FalseHome.steveSitting()
+                    || dev.leftbehind.dream.Endings.steveSitting()))) {
                 setState(STATE_NORMAL);
             }
             if (isSprinting()) setSprinting(false);

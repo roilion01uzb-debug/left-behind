@@ -200,6 +200,12 @@ public final class LeftBehindCommand {
                             else ctx.getSource().sendFailure(Component.literal("No crossing in the afternoon right now."));
                             return ok ? 1 : 0;
                         }))
+                        .then(Commands.literal("back").executes(ctx -> {
+                            boolean ok = dev.leftbehind.dream.Crossing.forceComeBack(ctx.getSource().getServer());
+                            if (ok) ctx.getSource().sendSuccess(() -> Component.literal("You came back through the walls together."), true);
+                            else ctx.getSource().sendFailure(Component.literal("Nobody is in the dream with Steve."));
+                            return ok ? 1 : 0;
+                        }))
                         .then(Commands.literal("end").executes(ctx -> {
                             boolean ok = Crossing.forceEnd(ctx.getSource().getServer());
                             if (ok) ctx.getSource().sendSuccess(() -> Component.literal("Everyone woke up."), true);
@@ -274,6 +280,41 @@ public final class LeftBehindCommand {
                                         })
                                         .executes(ctx -> aftermath(ctx.getSource(), "start", StringArgumentType.getString(ctx, "severity"),
                                                 StringArgumentType.getString(ctx, "who")))))))
+                .then(Commands.literal("chapter")
+                        .executes(ctx -> End.chapterStatus(ctx.getSource()))
+                        .then(Commands.literal("status").executes(ctx -> End.chapterStatus(ctx.getSource())))
+                        .then(Commands.literal("set").then(Commands.argument("chapter", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (dev.leftbehind.dream.Chapters.Chapter c : dev.leftbehind.dream.Chapters.Chapter.values()) b.suggest(c.name().toLowerCase(java.util.Locale.ROOT));
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> End.chapterSet(ctx.getSource(), StringArgumentType.getString(ctx, "chapter"))))))
+                .then(Commands.literal("lasthouse")
+                        .then(Commands.literal("snapshot").executes(ctx -> End.lastHouse(ctx.getSource(), "snapshot")))
+                        .then(Commands.literal("build").executes(ctx -> End.lastHouse(ctx.getSource(), "build")))
+                        .then(Commands.literal("visit").executes(ctx -> End.lastHouse(ctx.getSource(), "visit"))))
+                .then(Commands.literal("falsehome").executes(ctx -> End.falseHome(ctx.getSource())))
+                .then(Commands.literal("finale")
+                        .executes(ctx -> End.finale(ctx.getSource(), "status", null))
+                        .then(Commands.literal("status").executes(ctx -> End.finale(ctx.getSource(), "status", null)))
+                        .then(Commands.literal("start").executes(ctx -> End.finale(ctx.getSource(), "start", null)))
+                        .then(Commands.literal("ask").executes(ctx -> End.finale(ctx.getSource(), "ask", null)))
+                        .then(Commands.literal("choose").then(Commands.argument("answer", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (String a : new String[]{"stand", "share", "leave", "end_yes"}) b.suggest(a);
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> End.finale(ctx.getSource(), "choose", StringArgumentType.getString(ctx, "answer"))))))
+                .then(Commands.literal("ending")
+                        .executes(ctx -> End.ending(ctx.getSource(), "status", null))
+                        .then(Commands.literal("status").executes(ctx -> End.ending(ctx.getSource(), "status", null)))
+                        .then(Commands.literal("undo").executes(ctx -> End.ending(ctx.getSource(), "undo", null)))
+                        .then(Commands.literal("play").then(Commands.argument("kind", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (dev.leftbehind.dream.Endings.Kind k : dev.leftbehind.dream.Endings.Kind.values()) b.suggest(k.id);
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> End.ending(ctx.getSource(), "play", StringArgumentType.getString(ctx, "kind"))))))
                 .then(Commands.literal("hallucinate")
                         .then(Commands.literal("see").executes(ctx -> hallucinate(ctx.getSource(), true)))
                         .then(Commands.literal("hear").executes(ctx -> hallucinate(ctx.getSource(), false))))
@@ -302,6 +343,14 @@ public final class LeftBehindCommand {
                 })));
 
         dispatcher.register(Commands.literal("steve")
+                .then(Commands.literal("choose")
+                        .then(Commands.argument("answer", StringArgumentType.word())
+                                .executes(ctx -> {
+                                    ServerPlayer player = ctx.getSource().getPlayer();
+                                    if (player != null) dev.leftbehind.dream.Finale.choose(player, StringArgumentType.getString(ctx, "answer"));
+                                    return 1;
+                                })))
+                .then(Commands.literal("restore").executes(ctx -> End.restore(ctx.getSource())))
                 .then(Commands.literal("say")
                         .then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(ctx -> {

@@ -139,13 +139,15 @@ public final class SpeechClient {
     public static @Nullable List<Component> bubble(int entityId, float partial) {
         Line line = BUBBLES.get(entityId);
         if (line == null) return null;
+        // While the credits roll, words go in the subtitle box under them, not over the names.
+        if (dev.leftbehind.client.fx.EndScreens.creditsOn()) return null;
         List<Component> rows = new ArrayList<>();
         for (String row : typed(Minecraft.getInstance().font, line, BUBBLE_WIDTH, partial)) rows.add(Component.literal(row));
         return rows;
     }
 
     private static boolean bubbleInView(Minecraft client, int entityId) {
-        if (client.level == null || entityId < 0) return false;
+        if (client.level == null || entityId < 0 || dev.leftbehind.client.fx.EndScreens.creditsOn()) return false;
         Entity speaker = client.level.getEntity(entityId);
         if (speaker == null) return false;
         Camera camera = client.gameRenderer.mainCamera();
@@ -168,7 +170,9 @@ public final class SpeechClient {
         float partial = delta.getGameTimeDeltaPartialTick(true);
         int screenW = graphics.guiWidth();
         int width = Math.min(320, screenW - 40);
-        int bottom = graphics.guiHeight() - 72;
+        // Under the credits, down by the hotbar and on a darker box, so the two don't run into each other.
+        boolean credits = dev.leftbehind.client.fx.EndScreens.creditsOn();
+        int bottom = graphics.guiHeight() - (credits ? 28 : 72);
         // Newest at the bottom, older lines above it.
         Iterator<Line> it = SUBTITLES.descendingIterator();
         while (it.hasNext()) {
@@ -187,7 +191,7 @@ public final class SpeechClient {
             int y = bottom - boxH;
             float fade = Mth.clamp((line.end() - age - partial) / 12.0F, 0.0F, 1.0F);
             if (fade <= 0.02F) continue;
-            graphics.fill(x - 4, y - 3, x + boxW + 4, y + boxH + 1, ARGB.color(0.55F * fade, 0x000000));
+            graphics.fill(x - 4, y - 3, x + boxW + 4, y + boxH + 1, ARGB.color((credits ? 0.85F : 0.55F) * fade, 0x000000));
             graphics.text(font, name, x, y, ARGB.white(fade));
             int textColor = line.style() == SpeechPayload.WHISPER ? ARGB.color(fade, 0xB8B8B8) : ARGB.white(fade);
             for (int i = 0; i < rows.size(); i++) {

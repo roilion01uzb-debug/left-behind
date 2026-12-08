@@ -19,6 +19,7 @@ public final class ModModels {
     public static final ModelLayerLocation HEROBRINE_EYES = layer("herobrine_eyes");
     public static final ModelLayerLocation GHOST = layer("ghost");
     public static final ModelLayerLocation WITNESS = layer("witness");
+    public static final ModelLayerLocation ALEX = layer("alex");
 
     private ModModels() {}
 
@@ -30,6 +31,7 @@ public final class ModModels {
         ModelLayerRegistry.registerModelLayer(HEROBRINE_EYES, ModModels::herobrineEyes);
         ModelLayerRegistry.registerModelLayer(GHOST, ModModels::ghost);
         ModelLayerRegistry.registerModelLayer(WITNESS, ModModels::witness);
+        ModelLayerRegistry.registerModelLayer(ALEX, ModModels::alex);
     }
 
     private static LayerDefinition herobrineEyes() {
@@ -79,6 +81,14 @@ public final class ModModels {
                 .addBox(-1.0F, -3.5F, -5.0F, 2.0F, 2.0F, 1.0F), PartPose.ZERO);
         head.addOrReplaceChild("hat_brim", CubeListBuilder.create().texOffs(16, 64)
                 .addBox(-6.0F, -6.5F, -6.0F, 12.0F, 1.0F, 12.0F), PartPose.ZERO);
+        return LayerDefinition.create(mesh, 64, 80);
+    }
+
+    /** Alex: slim arms, and her hair tied back in a tail. Her skin is 64 by 80 to make room for the tail. */
+    private static LayerDefinition alex() {
+        MeshDefinition mesh = PlayerModel.createMesh(CubeDeformation.NONE, true);
+        mesh.getRoot().getChild("head").addOrReplaceChild("tail", CubeListBuilder.create().texOffs(0, 64)
+                .addBox(-1.5F, -6.5F, 4.0F, 3.0F, 6.0F, 2.0F), PartPose.ZERO);
         return LayerDefinition.create(mesh, 64, 80);
     }
 }

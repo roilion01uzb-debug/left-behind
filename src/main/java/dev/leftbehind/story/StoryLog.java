@@ -104,7 +104,19 @@ public final class StoryLog {
             Map.entry("lake_stayed", "Steve asked you to stay with him by the water, and you did."),
             Map.entry("lake_left", "Steve asked you to stay with him by the water, and you left."),
             Map.entry("promise_kept", "You were there when Steve woke up, like you promised."),
-            Map.entry("promise_broken", "You promised to be there when Steve woke up, and you weren't."));
+            Map.entry("promise_broken", "You promised to be there when Steve woke up, and you weren't."),
+            Map.entry("last_house", "You found the Last House in the dream. It is your house."),
+            Map.entry("false_home_woke", "You woke up at home on a beautiful morning. It wasn't home."),
+            Map.entry("false_home_seen", "Steve saw that the morning was false, and looked for the way out."),
+            Map.entry("false_home_escaped", "You got out of the false home together."),
+            Map.entry("false_home_let_go", "He let you go from the false home. This time."),
+            Map.entry("middle", "You reached the middle, where the walls cross. He was waiting."),
+            Map.entry("ending_tomorrow", "Steve chose tomorrow. The next morning, someone walked up from the hill."),
+            Map.entry("ending_before_the_seed", "Steve chose tomorrow, and asked what was here before the seed."),
+            Map.entry("ending_dream", "Steve couldn't remember what he wanted. It all began again."),
+            Map.entry("ending_one_with_him", "You took some of what Steve carries. It's quieter with two."),
+            Map.entry("ending_left_behind", "You walked away. Steve stayed behind to wait."),
+            Map.entry("ending_nothing_left", "You helped him end it. There was nothing left."));
 
     // spoken again
 
@@ -157,7 +169,7 @@ public final class StoryLog {
             "Talk to him, stay near him, let him trust you. The story moves on when he knows you.",
             "Find old places with him. Every memory he gets back brings Herobrine closer to him.",
             "It will keep happening at night. Stay with him when it does, or keep away. Either way it adds up.",
-            "This is the end of the story. More of it is coming."};
+            "Finish the crossings. The last one goes to the middle, where the walls cross, and that is where it ends."};
 
     /** Lines for the top of the journal. */
     public static List<Component> wherethingsStand(MinecraftServer server) {

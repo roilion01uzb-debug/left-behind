@@ -1282,6 +1282,303 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("aftermath test done");
     }
 
+
+    // ---- 0.9: What Is Left ------------------------------------------------------------------------------
+
+    private static String endings(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.dream.Endings.status(s);
+    }
+
+    private static boolean flag(net.minecraft.server.MinecraftServer s, String f) {
+        return dev.leftbehind.memory.SteveMemory.get(s).flag(f);
+    }
+
+    private static net.minecraft.server.level.ServerPlayer me(net.minecraft.server.MinecraftServer s) {
+        return s.getPlayerList().getPlayers().getFirst();
+    }
+
+    /** Steve beside the player in the overworld, the dream started, and everyone through. */
+    private static void crossAgain(ClientGameTestContext context, TestServerContext server, String why) {
+        boolean steve = waitFor(context, server, 900, s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()) != null);
+        if (!steve) throw new AssertionError("No Steve in the overworld for " + why);
+        server.runCommand("leftbehind aftermath end");
+        server.runCommand("execute at @p run tp " + STEVE + " ~1 ~ ~1");
+        context.waitTicks(10);
+        server.runCommand("leftbehind crossing start");
+        boolean in = waitFor(context, server, 200, s -> dev.leftbehind.dream.Expedition.get(s).active
+                && dev.leftbehind.dream.DreamWorld.is(me(s).level()));
+        if (!in) throw new AssertionError("The crossing for " + why + " didn't start: " + server.computeOnServer(LeftBehindClientTest::crossing));
+        context.waitTicks(80);
+        log("{}: {}", why, server.computeOnServer(LeftBehindClientTest::crossing));
+    }
+
+    /** The last crossing, as far as the middle: he is waiting, and the scene starts. */
+    private static void toTheMiddle(ClientGameTestContext context, TestServerContext server, String why) {
+        crossAgain(context, server, why);
+        server.runCommand("leftbehind finale start");
+        boolean waiting = waitFor(context, server, 200, s -> dev.leftbehind.dream.Finale.status().contains("step WAITING"));
+        BlockPos mid = dev.leftbehind.dream.Finale.MIDDLE;
+        server.runOnServer(s -> {
+            var p = me(s);
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            // Clear of the Crossing Walls (x and z of -1 and 0), on the ground.
+            var hm = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+            int y = p.level().getHeight(hm, mid.getX() - 5, mid.getZ() - 5);
+            p.teleportTo(mid.getX() - 4.5, y, mid.getZ() - 4.5);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(mid).add(0, 1, 0));
+            if (steve != null) steve.teleportTo(mid.getX() - 2.5, p.level().getHeight(hm, mid.getX() - 3, mid.getZ() - 6), mid.getZ() - 5.5);
+        });
+        boolean talk = waitFor(context, server, 200, s -> dev.leftbehind.dream.Finale.status().contains("step TALK"));
+        log("{}: waiting {}, talk {} ({})", why, waiting, talk, dev.leftbehind.dream.Finale.status());
+        if (!talk) throw new AssertionError("The middle didn't start for " + why + ": " + dev.leftbehind.dream.Finale.status());
+    }
+
+    private static void undo(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("leftbehind ending undo");
+        context.waitTicks(40);
+        server.runCommand("gamemode creative @a");
+        server.runCommand("time set noon");
+        log("undone: {}", server.computeOnServer(LeftBehindClientTest::endings));
+    }
+
+    /**
+     * The end of the story, by hand: the player's house copied, the Last House found in Hell, the false home and the way out
+     * of it, the middle with the whole scene and the choice window, Before the Seed with the morning and Alex, then Left
+     * Behind, One With Him, Nothing Left (and bringing the world back), and It's All a Dream.
+     */
+    private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 4");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 85");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set noon");
+        context.waitTicks(20);
+        // The player's house: a room with a bed and a door.
+        BlockPos origin = server.computeOnServer(s -> me(s).blockPosition());
+        server.runCommand("execute at @p run fill ~-4 ~-1 ~-4 ~4 ~4 ~4 minecraft:spruce_planks hollow");
+        server.runCommand("execute at @p run setblock ~-2 ~ ~2 minecraft:red_bed[facing=south,part=foot]");
+        server.runCommand("execute at @p run setblock ~-2 ~ ~3 minecraft:red_bed[facing=south,part=head]");
+        server.runCommand("execute at @p run setblock ~ ~ ~-4 minecraft:oak_door[facing=north,half=lower]");
+        server.runCommand("execute at @p run setblock ~ ~1 ~-4 minecraft:oak_door[facing=north,half=upper]");
+        server.runCommand("execute at @p run setblock ~2 ~2 ~-3 minecraft:wall_torch[facing=south]");
+        server.runCommand("execute at @p run setblock ~3 ~ ~3 minecraft:crafting_table");
+        context.waitTicks(10);
+        server.runCommand("leftbehind lasthouse snapshot");
+        boolean taken = server.computeOnServer(s -> dev.leftbehind.dream.LastHouse.get(s).taken());
+        log("house copied: {}", taken);
+        if (!taken) throw new AssertionError("The player's house wasn't copied");
+
+        // Crossing VI: No Morning. The Last House stands in Hell.
+        server.runCommand("leftbehind chapter set no_morning");
+        crossAgain(context, server, "no morning");
+        BlockPos hell = server.computeOnServer(dev.leftbehind.dream.LastHouse::hellCenter);
+        if (hell == null) throw new AssertionError("The Last House wasn't built in Hell");
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.teleportTo(hell.getX() + 0.5, hell.getY() + 1, hell.getZ() + 6.5);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(hell));
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            if (steve != null) steve.teleportTo(hell.getX() + 2.5, hell.getY() + 1, hell.getZ() + 7.5);
+        });
+        boolean found = waitFor(context, server, 200, s -> flag(s, "last_house_found"));
+        context.waitTicks(40);
+        context.takeScreenshot("70_last_house");
+        log("last house found {} at {}", found, hell);
+        if (!found) throw new AssertionError("Finding the Last House didn't count");
+        server.runCommand("leftbehind crossing end");
+        context.waitTicks(60);
+
+        // Crossing VII: you wake up at home. You don't.
+        String chapter = server.computeOnServer(s -> dev.leftbehind.dream.Chapters.current(s).name());
+        if (!chapter.equals("FALSE_HOME")) throw new AssertionError("The next crossing should be the false home, not " + chapter);
+        crossAgain(context, server, "false home");
+        server.runCommand("leftbehind crossing back");
+        boolean fake = waitFor(context, server, 200, s -> dev.leftbehind.dream.FalseHome.is(me(s).level()));
+        context.waitTicks(100);
+        context.takeScreenshot("71_false_home_wake");
+        log("false home {} ({}; {})", fake, dev.leftbehind.dream.FalseHome.status(), server.computeOnServer(LeftBehindClientTest::crossing));
+        if (!fake) throw new AssertionError("Nobody woke up in the false home");
+        if (!dev.leftbehind.dream.FalseHome.steveSitting()) throw new AssertionError("Steve isn't sitting outside in the false home");
+        // Out past the hill, and into the hallway that shouldn't be there: two clues, and he sees it.
+        server.runOnServer(s -> {
+            var p = me(s);
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(p.level());
+            int tx = (int) Math.floor(p.getX()) + 22, tz = (int) Math.floor(p.getZ()) + 22;
+            int ty = p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
+            p.teleportTo(tx + 0.5, ty + 0.1, tz + 0.5);
+            if (steve != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, steve.getEyePosition());
+        });
+        context.waitTicks(80);
+        BlockPos hallStart = dev.leftbehind.dream.FalseHome.hallStart();
+        BlockPos exit = dev.leftbehind.dream.FalseHome.exit();
+        if (hallStart == null || exit == null) throw new AssertionError("The false home has no hallway: " + dev.leftbehind.dream.FalseHome.status());
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.teleportTo(hallStart.getX() + 0.5, hallStart.getY(), hallStart.getZ() + 0.5);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(exit));
+        });
+        boolean realised = waitFor(context, server, 400, s -> dev.leftbehind.dream.FalseHome.status().contains("realised true"));
+        context.waitTicks(40);
+        context.takeScreenshot("72_the_hallway");
+        log("realised {} ({})", realised, dev.leftbehind.dream.FalseHome.status());
+        if (!realised) throw new AssertionError("Steve didn't see through the false home: " + dev.leftbehind.dream.FalseHome.status());
+        server.runOnServer(s -> {
+            var p = me(s);
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(p.level());
+            p.teleportTo(exit.getX() + 0.5, exit.getY(), exit.getZ() + 0.5);
+            if (steve != null) steve.teleportTo(exit.getX() + 0.5, exit.getY(), exit.getZ() + 0.5);
+        });
+        boolean out = waitFor(context, server, 200, s -> flag(s, "false_home_done") && me(s).level() == s.overworld());
+        context.waitTicks(80);
+        context.takeScreenshot("73_really_home");
+        log("out of the false home {} ({})", out, server.computeOnServer(LeftBehindClientTest::crossing));
+        if (!out) throw new AssertionError("Didn't get out of the false home");
+        if (!server.computeOnServer(s -> flag(s, "false_home_escaped"))) throw new AssertionError("The escape didn't count as an escape");
+
+        // Crossing VIII: the middle. The whole scene this time, and the secret: every page, and the word taught to him.
+        server.runCommand("leftbehind journal all");
+        boolean steveBack = waitFor(context, server, 900, s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()) != null);
+        if (!steveBack) throw new AssertionError("Steve isn't back from the false home");
+        lookAtSteve(context, server, 3, 0);
+        say(context, "steve, ask what was here before the seed");
+        boolean word = waitFor(context, server, 200, s -> flag(s, "word_seed"));
+        log("taught the word {}, secret {}", word, server.computeOnServer(dev.leftbehind.dream.Finale::secret));
+        if (!word) throw new AssertionError("Steve didn't keep the word");
+        toTheMiddle(context, server, "the middle");
+        context.waitTicks(200);
+        context.takeScreenshot("74_the_middle");
+        boolean asked = waitFor(context, server, 20 * 60 * 4, s -> dev.leftbehind.dream.Finale.status().contains("step CHOICE"));
+        context.waitTicks(20);
+        context.takeScreenshot("75_the_choice");
+        boolean locked = context.computeOnClient(client -> client.gui.screen() instanceof net.minecraft.client.gui.screens.dialog.DialogScreen<?>);
+        log("asked {} window {} ({})", asked, locked, dev.leftbehind.dream.Finale.status());
+        if (!asked) throw new AssertionError("The middle never asked: " + dev.leftbehind.dream.Finale.status());
+        // Escape doesn't close it.
+        boolean escapes = context.computeOnClient(client -> client.gui.screen() != null && client.gui.screen().shouldCloseOnEsc());
+        if (!locked || escapes) throw new AssertionError("The choice window is missing or Escape would close it");
+        say(context, "I'm staying with you, Steve");
+        boolean ending = waitFor(context, server, 900, s -> dev.leftbehind.dream.Finale.status().contains("ending SECRET"));
+        log("ending {} ({})", ending, dev.leftbehind.dream.Finale.status());
+        if (!ending) throw new AssertionError("Standing with him didn't lead to Before the Seed: " + dev.leftbehind.dream.Finale.status());
+        context.waitTicks(400);
+        context.takeScreenshot("76_before_the_seed");
+        boolean woke = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'before_the_seed'") && me(s).level() == s.overworld());
+        log("woke {} ({})", woke, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!woke) throw new AssertionError("Nobody woke up after Before the Seed: " + server.computeOnServer(LeftBehindClientTest::endings));
+        boolean alex = waitFor(context, server, 20 * 60 * 2, s -> endings(s).contains("alex true"));
+        context.waitTicks(200);
+        server.runOnServer(s -> {
+            var a = s.overworld().getEntitiesOfClass(dev.leftbehind.entity.Alex.class, me(s).getBoundingBox().inflate(80));
+            if (!a.isEmpty()) {
+                var p = me(s);
+                p.teleportTo(a.getFirst().getX() - 4, a.getFirst().getY(), a.getFirst().getZ() - 3);
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, a.getFirst().getEyePosition());
+            }
+        });
+        context.waitTicks(30);
+        context.takeScreenshot("77_alex");
+        log("alex {} ({})", alex, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!alex) throw new AssertionError("Alex never came: " + server.computeOnServer(LeftBehindClientTest::endings));
+        boolean credits = waitFor(context, server, 20 * 60 * 3, s -> endings(s).contains("stage 4"));
+        context.waitTicks(20 * 14);
+        context.takeScreenshot("78_credits");
+        log("credits {} ({})", credits, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!credits) throw new AssertionError("The morning never ended: " + server.computeOnServer(LeftBehindClientTest::endings));
+        boolean quiet = server.computeOnServer(s -> flag(s, "herobrine_gone"));
+        if (!quiet) throw new AssertionError("He isn't gone after Before the Seed");
+        undo(context, server);
+        boolean noAlex = server.computeOnServer(s -> endings(s).contains("alex false") && endings(s).contains("carriers 0"));
+        if (!noAlex) throw new AssertionError("Undo left the ending behind: " + server.computeOnServer(LeftBehindClientTest::endings));
+
+        // Tomorrow, the true ending: stand with him, without the word.
+        server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).clearFlag("word_seed"));
+        server.runCommand("leftbehind trust @p 90");
+        toTheMiddle(context, server, "tomorrow");
+        server.runCommand("leftbehind finale choose stand");
+        boolean tomorrow = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'tomorrow'") && me(s).level() == s.overworld());
+        boolean tomorrowAlex = waitFor(context, server, 20 * 60 * 2, s -> endings(s).contains("alex true"));
+        context.waitTicks(60);
+        context.takeScreenshot("78b_tomorrow");
+        log("tomorrow {} alex {} ({})", tomorrow, tomorrowAlex, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!tomorrow || !tomorrowAlex) throw new AssertionError("Tomorrow didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        undo(context, server);
+
+        // Left Behind: walk away.
+        toTheMiddle(context, server, "left behind");
+        server.runCommand("leftbehind finale choose leave");
+        boolean left = waitFor(context, server, 20 * 60 * 2, s -> endings(s).startsWith("ending 'left_behind'"));
+        boolean camera = waitFor(context, server, 20 * 30, s -> me(s).isSpectator());
+        context.waitTicks(60);
+        context.takeScreenshot("79_left_behind");
+        log("left behind {} camera {} ({})", left, camera, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!left || !camera) throw new AssertionError("Left Behind didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        boolean given = waitFor(context, server, 20 * 40, s -> !me(s).isSpectator() && me(s).level() == s.overworld());
+        if (!given) throw new AssertionError("The last look at him never let go");
+        undo(context, server);
+
+        // One With Him: take some of it.
+        toTheMiddle(context, server, "one with him");
+        server.runCommand("leftbehind finale choose share");
+        context.waitTicks(20 * 12);
+        context.takeScreenshot("80_one_with_him_memories");
+        boolean one = waitFor(context, server, 20 * 60 * 2, s -> endings(s).startsWith("ending 'one_with_him'") && endings(s).contains("carriers 1"));
+        log("one with him {} ({})", one, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!one) throw new AssertionError("One With Him didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        undo(context, server);
+
+        // Nothing Left: help him. The world comes apart on the screen, and comes back with /steve restore.
+        toTheMiddle(context, server, "nothing left");
+        server.runCommand("leftbehind finale choose end");
+        context.waitTicks(10);
+        context.takeScreenshot("81_are_you_sure");
+        server.runCommand("leftbehind finale choose end_yes");
+        boolean apart = waitFor(context, server, 20 * 60 * 2, s -> endings(s).startsWith("ending 'nothing_left', stage 2"));
+        int blocksBefore = context.computeOnClient(client -> countBlocks(client));
+        context.waitTicks(20 * 22);
+        context.takeScreenshot("82_coming_apart");
+        boolean nothing = waitFor(context, server, 20 * 40, s -> endings(s).contains("stage 3"));
+        context.waitTicks(40);
+        int blocksDuring = context.computeOnClient(client -> countBlocks(client));
+        context.takeScreenshot("83_nothing_left");
+        log("nothing left: apart {} void {} blocks {} -> {} ({})", apart, nothing, blocksBefore, blocksDuring, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!apart || !nothing) throw new AssertionError("Nothing Left didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        if (blocksDuring > blocksBefore / 4) throw new AssertionError("The world didn't come apart on the screen: " + blocksBefore + " -> " + blocksDuring);
+        boolean serverWhole = server.computeOnServer(s -> !s.overworld().getBlockState(origin.below()).isAir());
+        if (!serverWhole) throw new AssertionError("Nothing Left changed the world on the server");
+        server.runCommand("steve restore");
+        context.waitTicks(100);
+        int blocksAfter = context.computeOnClient(client -> countBlocks(client));
+        boolean voidGone = context.computeOnClient(client -> !dev.leftbehind.client.fx.EndScreens.voidOn());
+        context.takeScreenshot("84_restored");
+        log("restored: void gone {}, blocks {} ({})", voidGone, blocksAfter, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!voidGone || blocksAfter < blocksBefore / 2) throw new AssertionError("The world didn't come back: " + blocksAfter + " of " + blocksBefore);
+        server.runCommand("gamemode creative @a");
+
+        // It's All a Dream: he can't get there. Not this time.
+        server.runCommand("leftbehind trust @p 20");
+        toTheMiddle(context, server, "dream");
+        server.runCommand("leftbehind finale choose stand");
+        boolean again = waitFor(context, server, 20 * 60 * 2, s -> endings(s).contains("cycle 1"));
+        context.waitTicks(40);
+        context.takeScreenshot("85_its_all_a_dream");
+        log("a new cycle {} ({})", again, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!again) throw new AssertionError("It's All a Dream didn't begin again: " + server.computeOnServer(LeftBehindClientTest::endings));
+        log("finale test done");
+    }
+
+    /** Solid blocks the client can see around the player, roughly. */
+    private static int countBlocks(net.minecraft.client.Minecraft client) {
+        if (client.level == null || client.player == null) return 0;
+        int n = 0;
+        BlockPos at = client.player.blockPosition();
+        for (int x = -24; x <= 24; x += 2) for (int z = -24; z <= 24; z += 2) for (int y = -12; y <= 4; y++) {
+            if (!client.level.getBlockState(at.offset(x, y, z)).isAir()) n++;
+        }
+        return n;
+    }
+
     @Override
     public void runTest(ClientGameTestContext context) {
         if ("survival".equals(System.getenv("LB_QUICK"))) {
@@ -1314,6 +1611,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("aftermath".equals(System.getenv("LB_QUICK"))) {
                 aftermathRun(context, server);
+                return;
+            }
+            if ("finale".equals(System.getenv("LB_QUICK"))) {
+                finaleRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {
