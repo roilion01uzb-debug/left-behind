@@ -252,6 +252,12 @@ public final class SteveWork {
 
     private String lastJob = "";
 
+    /** Drops what he's doing and does this next. */
+    public void now(Job next) {
+        stop();
+        job = next;
+    }
+
     public boolean busy() {
         return job != null;
     }

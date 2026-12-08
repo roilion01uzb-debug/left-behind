@@ -691,7 +691,7 @@ public final class Talk {
         if (steve == null || !steve.isAlive()) return;
         SteveMemory memory = SteveMemory.get(level.getServer());
         boolean busy = steve.inEpisode() || steve.getTarget() != null || SteveVoice.isSpeaking(steve) || Scenes.busy()
-                || dev.leftbehind.dream.Aftermath.withdrawn() || steve.isSleeping();
+                || dev.leftbehind.dream.Aftermath.withdrawn() || steve.isSleeping() || steve.work().chores().together().hiding();
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 9 * 9) continue;
             Session s = session(player);

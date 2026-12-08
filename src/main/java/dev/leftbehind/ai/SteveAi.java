@@ -307,6 +307,16 @@ public final class SteveAi {
                 work.chores().build().start(level, memory, player, kind);
                 return "build " + kind;
             }
+            case "play" -> {
+                return work.chores().together().play(level, memory, player) ? "play" : null;
+            }
+            case "show" -> {
+                return work.chores().together().showNow(level, memory, player) ? "show" : null;
+            }
+            case "sit" -> {
+                work.chores().together().sitNow(level, memory, player);
+                return "sit";
+            }
             case "home" -> {
                 return steve.goHome(20 * 60 * 3) ? "home" : null;
             }

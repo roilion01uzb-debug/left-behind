@@ -356,11 +356,11 @@ public class OriginalSteve extends PathfinderMob {
         }
         if (!episode) {
             if (getState() != STATE_NORMAL && !Scenes.sleepwalking() && !(getState() == STATE_SIT && (dev.leftbehind.dream.Aftermath.sitting() || dev.leftbehind.dream.FalseHome.steveSitting()
-                    || dev.leftbehind.dream.Endings.steveSitting()))) {
+                    || dev.leftbehind.dream.Endings.steveSitting() || work.chores().together().sitting()))) {
                 setState(STATE_NORMAL);
             }
             if (isSprinting()) setSprinting(false);
-            if (idleLineCooldown == 0 && !Scenes.busy() && !dev.leftbehind.dream.Aftermath.withdrawn()) {
+            if (idleLineCooldown == 0 && !Scenes.busy() && !dev.leftbehind.dream.Aftermath.withdrawn() && !work.chores().together().hiding()) {
                 idleLineCooldown = 2400 + random.nextInt(2400);
                 Reactions.idleThought(this, memory, level);
             }

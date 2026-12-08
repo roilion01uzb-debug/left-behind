@@ -73,6 +73,9 @@ final class Mind {
     private static final Pattern HAVE_HOUSE = Pattern.compile(" (do you have a (house|home)|have you got a (house|home)|is (that|this) your (house|home)|did you build (that|this|a) house) ");
     private static final Pattern GO_HOME = Pattern.compile(" (go home|go back home|go to your (house|home|place)|go back to your (house|home|place)|head home) ");
     private static final Pattern NO_TRIP = Pattern.compile(" (do not go|do not|stay|not now|not today|wait|stay here|stay up here|no) ");
+    private static final Pattern PLAY = Pattern.compile(" (hide and seek|hide and go seek|hide n seek|(let us|lets|wanna|want to|do you want to|can we|shall we|we should) play|play (a game|something|with me)) ");
+    private static final Pattern SHOW = Pattern.compile(" (show me (something|anything|around|what you found|what you have found|your (house|home|place))|(did|have) you (find|found) anything|anything (cool|interesting|good) (around|here|nearby)) ");
+    private static final Pattern SIT = Pattern.compile(" (sit (down )?(with me|here|together|for a (bit|while|minute))|watch the (sun|sunset|sky)( with me)?|let us sit|lets sit) ");
     private static final Pattern TOLD = Pattern.compile(" (i|we) (just )?(found|got|have|made|crafted|mined|picked up|dug up|smelted) ");
 
     private static final Map<String, Integer> NUMBER_WORDS = Map.ofEntries(
@@ -113,6 +116,31 @@ final class Mind {
                 speak(c, pick(c, "Come on, then. Stay close. Bring a torch.", "Good. It's better with two. Watch your feet."));
                 return true;
             }
+        }
+        // Things to do together: "want to play?" and its answer, "show me something", "sit with me".
+        dev.leftbehind.entity.SteveTogether together = work.chores().together();
+        if (together.offered(c.player.getUUID(), c.now)) {
+            int yes = Words.yesNo(text);
+            if (yes == 1 || text.contains(" okay ") || text.contains(" sure ") || PLAY.matcher(text).find()) {
+                together.play(level, c.memory, c.player);
+                return true;
+            }
+            if (yes == 0 || text.contains(" not now ") || text.contains(" later ")) {
+                together.decline();
+                return true;
+            }
+        }
+        if (PLAY.matcher(text).find()) {
+            together.play(level, c.memory, c.player);
+            return true;
+        }
+        if (SHOW.matcher(text).find() && !text.contains(" how ")) {
+            if (!together.showNow(level, c.memory, c.player)) speak(c, pick(c, "I haven't found anything worth showing you yet. I'll keep looking.", "Nothing yet. When I find something, I'll come and get you."));
+            return true;
+        }
+        if (SIT.matcher(text).find()) {
+            together.sitNow(level, c.memory, c.player);
+            return true;
         }
         // His house: where it is, why he has one, and "go home".
         if (WHY_HOUSE.matcher(text).find()) {
