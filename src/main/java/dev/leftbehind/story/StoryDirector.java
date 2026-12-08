@@ -112,15 +112,12 @@ public final class StoryDirector {
         if (memory.counter("act") == 0) Progress.setAct(server, memory, 1, true);
 
         Mood mood = memory.mood();
-        // He is always around. If everyone wanders off, he finds them again. Sideways distance only: deep in a mine
-        // under you he is still with you. And if the place he's standing has gone to sleep (a low simulation distance),
-        // he doesn't stand there frozen: he catches up.
+        // He is always around. If everyone wanders off, he finds them again: see catchUp.
         double away = nearestPlayerHorizontalSqr(level, steve);
-        if (mood == Mood.NORMAL && (away > 96 * 96 || away > 40 * 40 && !level.isPositionEntityTicking(steve.blockPosition()))) {
-            steve.work().goals().abort();
-            steve.work().cancel();
-            ServerPlayer player = randomPlayer(level);
-            if (player != null) moveNear(level, steve, player.blockPosition(), 16, 28);
+        if (mood == Mood.NORMAL) catchUp(level, steve, away, time);
+        else {
+            catchFrozenSince = -1;
+            catchSeekSince = -1;
         }
 
         if (mood == Mood.FLEEING || mood == Mood.TRAUMA || mood == Mood.RAMPAGE) {
@@ -430,6 +427,85 @@ public final class StoryDirector {
             if (below.getFluidState().isEmpty() && !below.isAir()) return new BlockPos(x, y, z);
         }
         return null;
+    }
+
+    /** When his spot stopped ticking, when he set off to find you, and where he was a while ago (-1 / null: not now). */
+    private static long catchFrozenSince = -1;
+    private static long catchSeekSince = -1;
+    private static long catchStillSince = -1;
+    private static @Nullable Vec3 catchLastPos;
+
+    /**
+     * Keeping up with you. Sideways distance only: deep in a mine under you he is still with you.
+     * <ul>
+     * <li>When he's busy with something of his own (a mining trip, a build, a night at home, staying where you told him),
+     * he's allowed to be well away from you: up to 200 blocks. Otherwise 96.</li>
+     * <li>Past that he walks after you. Only if he's still nowhere near after a minute and a half does he turn up next
+     * to you.</li>
+     * <li>If the place he's standing has gone to sleep (a low simulation distance) he can't move: busy, he gets five
+     * minutes to "finish" before he comes; otherwise fifteen seconds.</li>
+     * <li>Stuck (not moved for two minutes while you're out of reach and he isn't busy): he finds his way to you.</li>
+     * <li>You're on the other side of the world (a teleport, a portal): he comes straight away.</li>
+     * </ul>
+     */
+    private static void catchUp(ServerLevel level, OriginalSteve steve, double away, long time) {
+        boolean ticking = level.isPositionEntityTicking(steve.blockPosition());
+        var work = steve.work();
+        boolean busy = work.goals().trip() != null || work.chores().build().building() || steve.atHome() || steve.isStaying();
+        if (ticking) catchFrozenSince = -1;
+        else if (catchFrozenSince < 0) catchFrozenSince = time;
+        Vec3 pos = steve.position();
+        if (catchLastPos == null || catchLastPos.distanceToSqr(pos) > 3 * 3) {
+            catchLastPos = pos;
+            catchStillSince = time;
+        }
+        double far = busy ? 200 : 96;
+        String why = null;
+        if (away > 400 * 400) {
+            why = "far away";
+        } else if (!ticking) {
+            if (away > 40 * 40 && time - catchFrozenSince > (busy ? 20 * 60 * 5 : 20 * 15)) why = "asleep out there";
+        } else if (away > far * far) {
+            if (catchSeekSince < 0) {
+                catchSeekSince = time;
+                work.goals().abort();
+                work.cancel();
+                LeftBehind.LOGGER.info("Steve sets off to find {} ({} blocks away)", "the players", Math.round(Math.sqrt(away)));
+            }
+            ServerPlayer nearest = nearestPlayer(level, steve);
+            steve.seek(nearest);
+            if (time - catchSeekSince > 20 * 90) why = "couldn't find the way";
+        } else {
+            if (catchSeekSince >= 0) steve.seek(null);
+            catchSeekSince = -1;
+            if (!busy && away > 24 * 24 && time - catchStillSince > 20 * 120 && steve.tryingToFollow() && steve.getTarget() == null) why = "stuck";
+        }
+        if (why == null) return;
+        LeftBehind.LOGGER.info("Steve catches up with the players ({}, {} blocks away)", why, Math.round(Math.sqrt(away)));
+        catchFrozenSince = -1;
+        catchSeekSince = -1;
+        catchStillSince = time;
+        steve.seek(null);
+        work.goals().abort();
+        work.cancel();
+        ServerPlayer player = nearestPlayer(level, steve);
+        if (player != null) moveNear(level, steve, player.blockPosition(), 16, 28);
+        catchLastPos = steve.position();
+    }
+
+    private static @Nullable ServerPlayer nearestPlayer(ServerLevel level, Entity entity) {
+        ServerPlayer best = null;
+        double bestD = Double.MAX_VALUE;
+        for (ServerPlayer p : level.players()) {
+            if (p.isSpectator()) continue;
+            double dx = p.getX() - entity.getX();
+            double dz = p.getZ() - entity.getZ();
+            if (dx * dx + dz * dz < bestD) {
+                bestD = dx * dx + dz * dz;
+                best = p;
+            }
+        }
+        return best;
     }
 
     private static double nearestPlayerHorizontalSqr(ServerLevel level, Entity entity) {

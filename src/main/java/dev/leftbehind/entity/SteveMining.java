@@ -64,6 +64,8 @@ public final class SteveMining {
     private final Set<Long> skip = new HashSet<>();
     private final int[] before;
     private String ending = "";
+    /** Someone asked him to go (true), or it was his own idea (false: he comes back up when the sun goes down). */
+    boolean asked = true;
     private static final Item[] FOUND = {Items.DIAMOND, Items.RAW_IRON, Items.RAW_GOLD, Items.COAL, Items.REDSTONE, Items.LAPIS_LAZULI,
             Items.EMERALD, Items.RAW_COPPER};
 
@@ -152,6 +154,16 @@ public final class SteveMining {
         if (near == null) return "far";
         if (refusals > 16) return "blocked";
         return null;
+    }
+
+    /** The sun's going down: a trip that was his own idea ends, and he comes back up to you. */
+    void dusk(ServerLevel level) {
+        if (phase == Phase.DOWN || phase == Phase.TUNNEL) {
+            headBack(level, "dusk");
+        } else if (phase == Phase.WALK) {
+            phase = Phase.DONE;
+            steve.getNavigation().stop();
+        }
     }
 
     private void headBack(ServerLevel level, String why) {
@@ -436,6 +448,7 @@ public final class SteveMining {
         else if (found[1] >= 4) line = "I'm back. Iron. Enough for something good.";
         else if (found[2] > 0 || found[6] > 0) line = "I'm back. Gold, and something green. It was worth it.";
         else if (ending.equals("hurt")) line = "I came back up. Something down there didn't want me there.";
+        else if (ending.equals("dusk")) line = "I came back up. It's getting dark. I said I'd be back before dark.";
         else if (ending.equals("blocked")) line = "Water, lava, rock that won't break. I'll try somewhere else.";
         else if (found[1] > 0 || found[3] > 0) line = "I'm back. A little iron, some coal. Better than nothing.";
         else line = "I'm back. Nothing down there. Just stone, and the dark.";

@@ -81,6 +81,10 @@ public class OriginalSteve extends PathfinderMob {
 
     private int imitateCooldown = 600;
     private int wakeTicks;
+    /** Asleep (or about to be) in his own bed for the night: the dark doesn't wake him. Not saved. */
+    private boolean homeNight;
+    /** "Go home": until then (game time) he goes to his house even in the day. Not saved. */
+    private long goHomeUntil;
     private final SteveWork work = new SteveWork(this);
     private final SteveBody body = new SteveBody(this);
     private final SteveMoves moves = new SteveMoves(this);
@@ -90,6 +94,8 @@ public class OriginalSteve extends PathfinderMob {
     private @Nullable UUID talkingTo;
     private int talkTicks;
     private @Nullable UUID followId;
+    /** Walking to find someone who went far away (see StoryDirector). Not saved. */
+    private @Nullable UUID seekId;
     private @Nullable BlockPos stayAt;
     private int stayTicks;
 
@@ -187,6 +193,7 @@ public class OriginalSteve extends PathfinderMob {
                 10.0F, 0.9, 1.1, e -> true));
         this.goalSelector.addGoal(5, new ProvokeGoal());
         this.goalSelector.addGoal(6, new StayGoal());
+        this.goalSelector.addGoal(7, new HomeGoal());
         this.goalSelector.addGoal(7, new WorkGoal());
         this.goalSelector.addGoal(8, new FollowPlayerGoal());
         this.goalSelector.addGoal(9, new OpenDoorGoal(this, true));
@@ -335,7 +342,7 @@ public class OriginalSteve extends PathfinderMob {
             // He gets up when you do.
             boolean anyoneAsleep = false;
             for (ServerPlayer p : level.players()) if (p.isSleeping() && p.distanceToSqr(this) < 32 * 32) anyoneAsleep = true;
-            if (anyoneAsleep || level.isDarkOutside() && tickCount % 20 != 0) {
+            if (anyoneAsleep || level.isDarkOutside() && (homeNight || tickCount % 20 != 0)) {
                 wakeTicks = 0;
             } else if (++wakeTicks > 30) {
                 stopSleeping();
@@ -1031,6 +1038,135 @@ public class OriginalSteve extends PathfinderMob {
         }
     }
 
+    /** "Go home": he goes to his own house for a while, day or night. False if he has none. */
+    public boolean goHome(int ticks) {
+        SteveMemory memory = memory();
+        if (memory == null || !SteveHome.built(memory)) return false;
+        followId = null;
+        stayAt = null;
+        goHomeUntil = level().getGameTime() + ticks;
+        return true;
+    }
+
+    public boolean atHome() {
+        return homeNight;
+    }
+
+    /** You went far off: he walks after you, the whole way, instead of appearing at your side. */
+    public void seek(@Nullable ServerPlayer player) {
+        seekId = player == null ? null : player.getUUID();
+    }
+
+    public boolean seeking() {
+        return seekId != null;
+    }
+
+    /** Game time he last tried to walk after someone. */
+    private long followTriedAt = -1000;
+
+    /** Has he been trying to get to someone just now (and not standing still by choice)? */
+    public boolean tryingToFollow() {
+        return level().getGameTime() - followTriedAt < 60;
+    }
+
+    /**
+     * Nights in his own house. When it gets dark and you're home too (near his house, or asleep), and nobody needs him,
+     * he walks over, goes in, and sleeps in his bed if it's still there. In the morning he comes out again.
+     */
+    class HomeGoal extends Goal {
+        private int ticks;
+        private boolean slept;
+        private @Nullable BlockPos bed;
+
+        HomeGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        private boolean wanted() {
+            SteveMemory memory = memory();
+            if (memory == null || !(level() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return false;
+            if (!SteveHome.built(memory) || inEpisode() || Scenes.busy() || stayAt != null || followId != null || seekId != null || getTarget() != null) return false;
+            if (work.goals().trip() != null || work.chores().build().building() || work.request() != null) return false;
+            if (dev.leftbehind.dream.Aftermath.withdrawn()) return false;
+            BlockPos center = SteveHome.center(memory);
+            if (center == null || center.distSqr(blockPosition()) > 64 * 64) return false;
+            if (level.getGameTime() < goHomeUntil) return true;
+            if (level.isBrightOutside()) return false;
+            // Only with you nearby for the night too: he doesn't leave you alone out there for his bed.
+            for (ServerPlayer p : level.players()) {
+                if (!p.isSpectator() && (p.blockPosition().distSqr(center) < 40 * 40 || p.isSleeping() && p.distanceToSqr(OriginalSteve.this) < 64 * 64)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        @Override
+        public boolean canUse() {
+            return tickCount % 20 == 0 && talkTicks <= 0 && wanted();
+        }
+
+        @Override
+        public boolean canContinueToUse() {
+            return wanted();
+        }
+
+        @Override
+        public void start() {
+            ticks = 0;
+            slept = false;
+            bed = null;
+            homeNight = true;
+            SteveMemory memory = memory();
+            if (memory != null && level() instanceof ServerLevel level && !level.isBrightOutside()) {
+                Reactions.remark(OriginalSteve.this, "home_night", 6000, "I'm going home for the night. I'm just over there.",
+                        "Goodnight. I'll be in my house. Knock if you need me.", "I'll sleep at my place. It's close.");
+            }
+        }
+
+        @Override
+        public void tick() {
+            SteveMemory memory = memory();
+            if (memory == null || !(level() instanceof ServerLevel level)) return;
+            ticks++;
+            if (isSleeping()) {
+                slept = true;
+                return;
+            }
+            if (ticks % 40 == 1) bed = SteveHome.bed(level, memory);
+            BlockPos center = SteveHome.center(memory);
+            if (center == null) return;
+            boolean in = SteveHome.inside(memory, position());
+            BlockPos to = in && bed != null ? bed : center;
+            if (ticks % 20 == 0 && (getNavigation().isDone() || !in)) {
+                getNavigation().moveTo(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.9);
+            }
+            if (in && bed != null && !level.isBrightOutside() && distanceToSqr(Vec3.atCenterOf(bed)) < 2.6 * 2.6) {
+                BlockState st = level.getBlockState(bed);
+                if (st.is(net.minecraft.tags.BlockTags.BEDS) && !st.getValue(net.minecraft.world.level.block.BedBlock.OCCUPIED)) {
+                    getNavigation().stop();
+                    startSleeping(bed);
+                }
+            }
+        }
+
+        @Override
+        public void stop() {
+            homeNight = false;
+            if (isSleeping()) stopSleeping();
+            getNavigation().stop();
+            if (slept && level() instanceof ServerLevel level && level.isBrightOutside()) {
+                Reactions.remark(OriginalSteve.this, "home_morning", 6000, "Morning. I slept in my own bed. ...I have a bed.",
+                        "I slept at home. In my house. It still sounds strange.");
+            }
+        }
+    }
+
     /** Follows whoever asked him to, or else the player he trusts most, from a respectful distance. */
     class FollowPlayerGoal extends Goal {
         private @Nullable Player target;
@@ -1053,6 +1189,15 @@ public class OriginalSteve extends PathfinderMob {
             if (memory == null) return false;
             target = null;
             ordered = false;
+            if (seekId != null) {
+                Player player = level().getPlayerByUUID(seekId);
+                if (player != null && !player.isSpectator() && player.level() == level()) {
+                    target = player;
+                    ordered = true;
+                    if (distanceToSqr(target) > 8 * 8) return true;
+                }
+                seekId = null;
+            }
             if (followId != null) {
                 Player player = level().getPlayerByUUID(followId);
                 if (player != null && !player.isSpectator() && player.distanceToSqr(OriginalSteve.this) < 48 * 48
@@ -1093,8 +1238,21 @@ public class OriginalSteve extends PathfinderMob {
         @Override
         public void tick() {
             if (target == null) return;
+            followTriedAt = level().getGameTime();
             getLookControl().setLookAt(target, 10f, getMaxHeadXRot());
             boolean flying = target instanceof Player p && (p.getAbilities().flying || p.isFallFlying());
+            // Far off (looking for you): too far to plan the whole way, so a stretch at a time, toward you.
+            if (distanceToSqr(target) > 40 * 40) {
+                if (tickCount % 20 == 0 && (getNavigation().isDone() || tickCount % 100 == 0)) {
+                    Vec3 dir = target.position().subtract(position()).multiply(1, 0, 1).normalize();
+                    int x = (int) Math.floor(getX() + dir.x * 24);
+                    int z = (int) Math.floor(getZ() + dir.z * 24);
+                    int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    getNavigation().moveTo(x + 0.5, y, z + 0.5, 1.15);
+                }
+                return;
+            }
+            if (seekId != null && distanceToSqr(target) < 8 * 8) seekId = null;
             if (tickCount % 20 == 0) {
                 net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 1);
                 boolean reachable = path != null && path.canReach();
@@ -1123,7 +1281,7 @@ public class OriginalSteve extends PathfinderMob {
         }
 
         private boolean free() {
-            return !inEpisode() && !Scenes.busy() && stayAt == null && talkTicks <= 0 && getTarget() == null
+            return !inEpisode() && !Scenes.busy() && stayAt == null && seekId == null && talkTicks <= 0 && getTarget() == null
                     && (followId == null || work.request() != null || work.busy() || work.chores().build().building());
         }
 

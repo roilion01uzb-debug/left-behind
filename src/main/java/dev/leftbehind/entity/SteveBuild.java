@@ -109,6 +109,13 @@ public final class SteveBuild {
         if (building() || StoryDirector.homeOf(player, level) != null) return;
         SteveMemory memory = SteveMemory.get(level.getServer());
         if (!memory.cooldown("offer_shelter", level.getGameTime(), 24000 * 2)) return;
+        // He already has a house close by: no new hut, you come to his.
+        BlockPos his = SteveHome.center(memory);
+        if (SteveHome.built(memory) && his != null && his.distSqr(player.blockPosition()) < 64 * 64) {
+            SteveVoice.steve(steve, "It's getting dark. Come to my house. It's just over there. There's room for two.");
+            steve.goHome(20 * 60 * 4);
+            return;
+        }
         offerTo = player.getUUID();
         offerUntil = level.getGameTime() + 1200;
         SteveVoice.steve(steve, "It's getting dark and we have nowhere to go. Want me to build a shelter? Just say yes.");
@@ -130,8 +137,27 @@ public final class SteveBuild {
 
     // ---- starting ----------------------------------------------------------------------------
 
-    /** His own house, near yours. Quiet if there's nowhere flat; he'll try again later. */
+    /**
+     * His own house, near yours. Quiet if there's nowhere flat; he'll try again later. Once he has chosen a spot he
+     * always goes back to it: to finish what he started, or to mend what got broken.
+     */
     public boolean startHome(ServerLevel level, SteveMemory memory, ServerPlayer player, BlockPos near) {
+        BlockPos site = SteveHome.origin(memory);
+        if (site != null) {
+            if (!level.hasChunkAt(site) || !level.hasChunkAt(site.offset(SteveHome.SIZE - 1, 0, SteveHome.SIZE - 1))) return false;
+            Direction front = SteveHome.front(level, memory);
+            plan = new Plan("home", site, front, player.getUUID(), wallAt(level, site, memory));
+            blueprint(level, plan);
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve goes back to his house at {} ({} blocks to do)", site.toShortString(), plan.spots.size());
+            if (SteveHome.built(memory)) {
+                SteveVoice.steve(steve, steve.getRandom(), "Somebody broke my house. ...I'll fix it. It's still mine.",
+                        "My house has holes in it. I'm going to mend it.");
+            } else {
+                SteveVoice.steve(steve, steve.getRandom(), "Back to my house. I'm not finished with it.",
+                        "I'm going to finish my house. I left it half done.");
+            }
+            return true;
+        }
         BlockPos origin = null;
         for (int r = 8; r <= 22 && origin == null; r += 2) {
             for (int k = 0; k < 12 && origin == null; k++) {
@@ -149,6 +175,7 @@ public final class SteveBuild {
         if (!front.getAxis().isHorizontal()) front = Direction.SOUTH;
         plan = new Plan("home", origin, front, player.getUUID(), wallBlock(memory, "home"));
         blueprint(level, plan);
+        SteveHome.remember(memory, origin, front);
         SteveVoice.steve(steve, steve.getRandom(), "I'm going to build a house. My own. Near yours, if that's okay.",
                 "I want a place of my own. Just a small one. Next to yours.");
         return true;
@@ -276,16 +303,14 @@ public final class SteveBuild {
             case SOUTH -> s - 1;
             default -> m;
         };
-        // Ground first: fill the dips, clear what's in the way.
+        // Ground first: fill the dips.
         for (int dx = 0; dx < s; dx++) {
             for (int dz = 0; dz < s; dz++) {
                 BlockPos under = o.offset(dx, -1, dz);
                 if (!level.getBlockState(under).isFaceSturdy(level, under, Direction.UP)) p.spots.add(new Spot(under, foundation));
             }
         }
-        for (BlockPos q : BlockPos.betweenClosed(o, o.offset(s - 1, h, s - 1))) {
-            if (!level.getBlockState(q).isAir()) p.spots.add(new Spot(q.immutable(), Blocks.AIR.defaultBlockState()));
-        }
+        int clearAt = p.spots.size();
         // Walls, a layer at a time, with log corners.
         for (int y = 0; y < h; y++) {
             for (int dx = 0; dx < s; dx++) {
@@ -340,7 +365,67 @@ public final class SteveBuild {
             BlockPos inside = o.offset(m, 1, m).relative(p.front.getOpposite(), m - 1);
             p.spots.add(new Spot(inside, Blocks.WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, p.front)));
         }
+        // Then clear what's in the way, before any of it goes up. A wall that's already there stays (going back to a
+        // half-built or broken house used to mean tearing it down first), and so do doors, beds, chests and torches.
+        // In a house that's already standing, the things inside are somebody's: only plants and the like get cleared.
+        java.util.Map<BlockPos, Block> wanted = new java.util.HashMap<>();
+        int already = 0;
+        for (int i = clearAt; i < p.spots.size(); i++) {
+            Spot spot = p.spots.get(i);
+            wanted.put(spot.pos(), spot.state().getBlock());
+            if (done(level, spot)) already++;
+        }
+        boolean standing = already > 8;
+        List<Spot> clear = new ArrayList<>();
+        for (BlockPos q : BlockPos.betweenClosed(o, o.offset(s - 1, h, s - 1))) {
+            BlockState now = level.getBlockState(q);
+            if (now.isAir()) continue;
+            Block want = wanted.get(q);
+            if (want != null && now.getBlock() == want) continue;
+            if (keep(now)) continue;
+            if (standing && want == null && !now.canBeReplaced()) continue;
+            clear.add(new Spot(q.immutable(), Blocks.AIR.defaultBlockState()));
+        }
+        p.spots.addAll(clearAt, clear);
     }
+
+    /** Things he never knocks out to make room: a door (either half), a bed (either end), a chest, a torch, a table. */
+    private static boolean keep(BlockState st) {
+        Block b = st.getBlock();
+        return b instanceof DoorBlock || b instanceof net.minecraft.world.level.block.BedBlock || b instanceof net.minecraft.world.level.block.ChestBlock
+                || b instanceof net.minecraft.world.level.block.TorchBlock || b == Blocks.CRAFTING_TABLE || b == Blocks.FURNACE;
+    }
+
+    /** What an existing house is made of, so a repair matches. */
+    private Block wallAt(ServerLevel level, BlockPos origin, SteveMemory memory) {
+        int m = SteveHome.SIZE / 2;
+        for (BlockPos q : new BlockPos[]{origin.offset(1, 0, 0), origin.offset(0, 0, 1), origin.offset(m + 1, 0, 0), origin.offset(1, 2, 0),
+                origin.offset(SteveHome.SIZE - 1, 0, 1), origin.offset(1, 0, SteveHome.SIZE - 1)}) {
+            BlockState st = level.getBlockState(q);
+            if (!st.isAir() && !st.is(BlockTags.LOGS) && !keep(st) && st.isSolid() && st.getBlock().asItem() != Items.AIR) return st.getBlock();
+        }
+        return wallBlock(memory, "home");
+    }
+
+    /** How much of his house still stands, 0 to 1 (walls and roof). 1 if he has none or it isn't loaded. */
+    public float homeIntact(ServerLevel level, SteveMemory memory) {
+        BlockPos o = SteveHome.origin(memory);
+        if (o == null || !SteveHome.built(memory) || !level.hasChunkAt(o) || !level.hasChunkAt(o.offset(SteveHome.SIZE - 1, 0, SteveHome.SIZE - 1))) return 1f;
+        Plan check = new Plan("home", o, SteveHome.front(level, memory), steve.getUUID(), wallAt(level, o, memory));
+        blueprint(level, check);
+        int total = 0;
+        int ok = 0;
+        for (Spot spot : check.spots) {
+            if (spot.state().isAir() || spot.pos().getY() < o.getY() || !spot.state().isSolid()) continue;
+            total++;
+            if (!level.getBlockState(spot.pos()).isAir()) ok++;
+        }
+        return total == 0 ? 1f : ok / (float) total;
+    }
+
+    /** When {@link #homeIntact} last ran, for {@link SteveGoals}. -1 to look again now. */
+    long homeChecked = -1;
+    float homeIntactLast = 1f;
 
     /** The bed he carries, as a block. */
     private @Nullable Block bedBlock() {
@@ -530,12 +615,21 @@ public final class SteveBuild {
     private void finish(ServerLevel level, SteveMemory memory, Plan p, @Nullable ServerPlayer owner) {
         plan = null;
         if (p.kind.equals("home")) {
-            SteveVoice.steve(steve, "My house. I built a house. I think I used to have one. It had a red door.");
-            memory.setFlag("steve_home");
-            memory.setCounter("home_x", p.origin.getX());
-            memory.setCounter("home_y", p.origin.getY());
-            memory.setCounter("home_z", p.origin.getZ());
-            dev.leftbehind.story.StoryLog.beat(level.getServer(), null, "steve_home");
+            SteveHome.remember(memory, p.origin, p.front);
+            homeChecked = -1;
+            if (memory.setFlag("steve_home")) {
+                SteveVoice.steve(steve, "My house. I built a house. I think I used to have one. It had a red door.");
+                memory.setCounter("home_day", level.getOverworldClockTime() / 24000L + 1);
+                dev.leftbehind.story.StoryLog.beat(level.getServer(), null, "steve_home");
+            } else {
+                SteveVoice.steve(steve, steve.getRandom(), "There. Mended. It's still mine.", "Fixed. Nobody's taking this one.");
+            }
+            memory.addCounter("builds_done", 1);
+            memory.setCounter("base_x", p.origin.getX());
+            memory.setCounter("base_y", p.origin.getY());
+            memory.setCounter("base_z", p.origin.getZ());
+            if (owner != null) memory.relationship(owner.getUUID()).addTrust(3f);
+            return;
         } else if (p.kind.equals("base")) {
             SteveVoice.steve(steve, steve.getRandom(), "There. A house. Our house. ...your house. I'll stay outside if you want.",
                     "Finished. It has a door. Remember to close it.");

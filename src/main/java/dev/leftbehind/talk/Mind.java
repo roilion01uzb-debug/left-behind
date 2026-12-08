@@ -68,6 +68,11 @@ final class Mind {
     private static final Pattern HELP_WITH = Pattern.compile(" help (me )?(with )?(mine|mining|chop|chopping|gather|gathering|dig|digging|wood|stone|ore|ores) ");
     private static final Pattern LIGHT = Pattern.compile(" (light (it |this |the place |the area )?up|place (some )?torches|put (some )?torches|it is (too |so |really )?dark|make it (bright|lighter)) ");
     private static final Pattern NUMBER = Pattern.compile(" (\\d{1,3}) ");
+    private static final Pattern WHERE_LIVE = Pattern.compile(" (where do you live|where (is|are) your (house|home|place)|where do you sleep|where are you staying|where is it you live|which (house|one) is yours) ");
+    private static final Pattern WHY_HOUSE = Pattern.compile(" (why do you (have|need|want) a (house|home)|why did you (build|make) (a|your|that|this) (house|home)|what is your (house|home) for|why (a|your) house) ");
+    private static final Pattern HAVE_HOUSE = Pattern.compile(" (do you have a (house|home)|have you got a (house|home)|is (that|this) your (house|home)|did you build (that|this|a) house) ");
+    private static final Pattern GO_HOME = Pattern.compile(" (go home|go back home|go to your (house|home|place)|go back to your (house|home|place)|head home) ");
+    private static final Pattern NO_TRIP = Pattern.compile(" (do not go|do not|stay|not now|not today|wait|stay here|stay up here|no) ");
     private static final Pattern TOLD = Pattern.compile(" (i|we) (just )?(found|got|have|made|crafted|mined|picked up|dug up|smelted) ");
 
     private static final Map<String, Integer> NUMBER_WORDS = Map.ofEntries(
@@ -97,6 +102,31 @@ final class Mind {
                 speak(c, pick(c, "Alright. Another time.", "Okay. I'll keep them, then."));
                 return true;
             }
+        }
+        // "Want to come? Or tell me not to." He's about to go down on his own.
+        if (work.goals().tripProposed()) {
+            if (NO_TRIP.matcher(text).find() && Words.yesNo(text) != 1) {
+                work.goals().declineTrip(level, c.player.getUUID());
+                return true;
+            }
+            if (Words.yesNo(text) == 1 || text.contains(" come ") || text.contains(" coming ") || text.contains(" with you ")) {
+                speak(c, pick(c, "Come on, then. Stay close. Bring a torch.", "Good. It's better with two. Watch your feet."));
+                return true;
+            }
+        }
+        // His house: where it is, why he has one, and "go home".
+        if (WHERE_LIVE.matcher(text).find() || HAVE_HOUSE.matcher(text).find()) {
+            house(c, false);
+            return true;
+        }
+        if (WHY_HOUSE.matcher(text).find()) {
+            house(c, true);
+            return true;
+        }
+        if (GO_HOME.matcher(text).find()) {
+            if (c.steve.goHome(20 * 60 * 3)) speak(c, pick(c, "Okay. I'll be at my place. Come and knock if you need me.", "Alright. I'll go home for a bit."));
+            else speak(c, "I don't have a home to go to. Not yet.");
+            return true;
         }
         // A yes or no to "want me to build a shelter?".
         dev.leftbehind.entity.SteveBuild build = work.chores().build();
@@ -598,6 +628,39 @@ final class Mind {
     private static String nameOf(String path) {
         Item item = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(path));
         return item == Items.AIR ? path.replace('_', ' ') : nameOf(item);
+    }
+
+    /** Where his house is (he looks at it), or why he has one at all. */
+    private static void house(Talk.Ctx c, boolean why) {
+        BlockPos center = dev.leftbehind.entity.SteveHome.center(c.memory);
+        boolean built = dev.leftbehind.entity.SteveHome.built(c.memory);
+        if (center == null) {
+            speak(c, why ? "I don't have one yet. I want one. Somewhere that's mine." : "Nowhere yet. Wherever you are, I suppose.");
+            return;
+        }
+        c.steve.getLookControl().setLookAt(center.getX() + 0.5, center.getY() + 1.5, center.getZ() + 0.5);
+        if (why) {
+            if (!built) {
+                speak(c, "I'm building one. I want somewhere that's mine. Everything I had before is gone.");
+                return;
+            }
+            speak(c, "Because I wanted somewhere to come back to. Everything I had before is gone. This one I made myself.");
+            speak(c, "I built it next to yours. So I'd always know where you were.");
+            return;
+        }
+        if (!built) {
+            speak(c, "Over there. It isn't finished yet. I'll finish it.");
+            return;
+        }
+        speak(c, pick(c, "That one. I built it myself. It has a bed and everything.", "My house. Over there. I sleep there when you're home."));
+        String dir = dev.leftbehind.entity.SteveHome.direction(c.player.blockPosition(), center);
+        speak(c, switch (dir) {
+            case "north" -> "It's north of here.";
+            case "south" -> "It's south of here.";
+            case "east" -> "It's east of here.";
+            case "west" -> "It's west of here.";
+            default -> "You're standing right by it.";
+        });
     }
 
     private static String cap(String s) {

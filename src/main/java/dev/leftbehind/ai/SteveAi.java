@@ -307,6 +307,12 @@ public final class SteveAi {
                 work.chores().build().start(level, memory, player, kind);
                 return "build " + kind;
             }
+            case "home" -> {
+                return steve.goHome(20 * 60 * 3) ? "home" : null;
+            }
+            case "no_trip" -> {
+                return work.goals().declineTrip(level, player.getUUID()) ? "no_trip" : null;
+            }
             case "light" -> {
                 work.ask(new SteveWork.Request(player.getUUID(), Items.TORCH, 0, false));
                 return "light";
@@ -412,7 +418,14 @@ public final class SteveAi {
         if (hostile > 0 || animals > 0) out.add("Around you: " + hostile + " monsters, " + animals + " animals.");
         var home = StoryDirector.homeOf(player, level);
         if (home != null) out.add("Their home (bed) is " + Math.round(Math.sqrt(home.distSqr(player.blockPosition()))) + " blocks away.");
-        if (m.flag("steve_home")) out.add("You built your own house near theirs.");
+        if (m.flag("steve_home")) {
+            out.add("You built your own house near theirs, because you wanted somewhere to come back to after losing everything. You sleep there when they're home at night.");
+            var center = dev.leftbehind.entity.SteveHome.center(m);
+            if (center != null) out.add("Your house is " + Math.round(Math.sqrt(center.distSqr(player.blockPosition()))) + " blocks " + dev.leftbehind.entity.SteveHome.direction(player.blockPosition(), center) + " of them.");
+        } else if (m.flag("home_site")) {
+            out.add("You started building your own house near theirs and haven't finished it yet.");
+        }
+        if (steve.work().goals().tripProposed()) out.add("You just told them you're about to go on a mining trip and asked if they want to come or would rather you didn't.");
         String after = dev.leftbehind.dream.Aftermath.aiContext(level.getServer());
         if (after != null) out.add(after);
         String asked = Talk.pendingQuestion(c);
