@@ -8,6 +8,7 @@ import dev.leftbehind.story.StoryDirector;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
@@ -89,6 +90,26 @@ public final class SteveGoals {
     private final java.util.Set<java.util.UUID> missed = new java.util.HashSet<>();
     private long missedUntil;
     private final java.util.EnumMap<Goal, Long> resting = new java.util.EnumMap<>(Goal.class);
+    /** The goal being worked out right now (for the reason he gives for a trip). */
+    private @Nullable Goal pursuing;
+    /** A trip he has told you about and is about to start: you can still tell him not to. */
+    private @Nullable Proposal proposal;
+
+    private record Proposal(String what, int depth, Item item, int want, long at, UUID to) {}
+
+    /** He said he's going down: "no", "don't", "stay" in the next few seconds and he doesn't. True if there was one. */
+    public boolean declineTrip(ServerLevel level, UUID player) {
+        if (proposal == null) return false;
+        proposal = null;
+        tripRest = level.getGameTime() + 12000;
+        SteveMemory.get(level.getServer()).setCounter("trip_declined_until", tripRest);
+        SteveVoice.steve(steve, steve.getRandom(), "Alright. I'll stay up here. Tomorrow, then.", "Okay. Not today. I'll find something to do up here.");
+        return true;
+    }
+
+    public boolean tripProposed() {
+        return proposal != null;
+    }
 
     SteveGoals(OriginalSteve steve, SteveWork work) {
         this.steve = steve;
@@ -116,6 +137,7 @@ public final class SteveGoals {
     @Nullable SteveWork.Job next(ServerLevel level, SteveMemory memory, ServerPlayer anchor) {
         equip(level, memory);
         long now = level.getGameTime();
+        if (trip != null && !trip.asked && !trip.finished() && level.isBrightOutside() == false) trip.dusk(level);
         if (trip != null) {
             if (trip.finished()) {
                 trip = null;
@@ -137,6 +159,7 @@ public final class SteveGoals {
                 continue;
             }
             SteveWork.Job job;
+            pursuing = g;
             try {
                 job = pursue(level, memory, anchor, g);
             } catch (RuntimeException e) {
@@ -180,7 +203,8 @@ public final class SteveGoals {
             case IRON_PICKAXE -> tier("pickaxe") >= 3;
             case IRON_SWORD -> tier("sword") >= 3;
             case BED -> work.count(s -> s.is(ItemTags.BEDS)) > 0 || memory.flag("steve_bed");
-            case HOME -> memory.flag("steve_home") || memory.counter("home_tries") >= 4;
+            case HOME -> SteveHome.built(memory) ? homeStanding(level, memory)
+                    : SteveHome.origin(memory) == null && memory.counter("home_tries") >= 4;
             case SHIELD -> work.count(Items.SHIELD) > 0 || steve.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD);
             case IRON_ARMOR -> armorTier() >= 3;
             case DIAMOND_PICKAXE -> tier("pickaxe") >= 4;
@@ -454,9 +478,28 @@ public final class SteveGoals {
         return sheep;
     }
 
+    /** Is his house still standing? Looked at once a minute, while it's loaded. */
+    private boolean homeStanding(ServerLevel level, SteveMemory memory) {
+        SteveBuild build = work.chores().build();
+        long now = level.getGameTime();
+        if (build.homeChecked < 0 || now - build.homeChecked > 1200) {
+            build.homeChecked = now;
+            build.homeIntactLast = build.homeIntact(level, memory);
+        }
+        return build.homeIntactLast >= 0.8f;
+    }
+
     private @Nullable SteveWork.Job home(ServerLevel level, SteveMemory memory, ServerPlayer anchor) {
         SteveBuild build = work.chores().build();
         if (build.building()) return null;
+        // He already has a spot: back to it, to finish it or mend it. Never a second house somewhere else.
+        BlockPos site = SteveHome.origin(memory);
+        if (site != null) {
+            if (steve.blockPosition().distSqr(site) > 56 * 56) return null;
+            if (!memory.cooldown("home_try", level.getGameTime(), 1200)) return null;
+            if (!build.startHome(level, memory, anchor, site)) return null;
+            return build.next(level, memory, anchor);
+        }
         // Near your home, if you have one and you're there. Otherwise wherever you've settled, after a few days.
         BlockPos yours = StoryDirector.homeOf(anchor, level);
         long day = level.getOverworldClockTime() / 24000L;
@@ -491,20 +534,51 @@ public final class SteveGoals {
         work.cancel();
         steve.orderNothing();
         tripRest = 0;
+        asking = true;
         SteveWork.Job job = switch (what) {
             case "diamonds" -> startTrip(level, memory, player, "diamonds", level.getMinY() + 10, Items.DIAMOND, 3);
             case "coal" -> startTrip(level, memory, player, "coal", Math.max(level.getMinY() + 70, steve.getBlockY() - 14), Items.COAL, 12);
             case "stone" -> startTrip(level, memory, player, "stone", Math.max(level.getSeaLevel() - 12, steve.getBlockY() - 8), Items.COBBLESTONE, 16);
             default -> startTrip(level, memory, player, "iron", 16, Items.RAW_IRON, 8);
         };
+        asking = false;
         if (job == null) return false;
         work.soon();
         return true;
     }
 
+    /** Set while a trip someone asked for is being started. */
+    private boolean asking;
+
     private @Nullable SteveWork.Job startTrip(ServerLevel level, SteveMemory memory, ServerPlayer anchor, String what, int depth, Item item, int want) {
         if (level.getGameTime() < tripRest || !StoryDirector.griefingAllowed(level)) return null;
         if (steve.getHealth() < steve.getMaxHealth() * 0.6f) return null;
+        boolean asked = asking;
+        if (!asked && level.getGameTime() < memory.counter("trip_declined_until")) return null;
+        if (!asked) {
+            // His own idea: only in the morning or early afternoon, so he's back up before dark, and never in the
+            // middle of something happening around you.
+            long tod = level.getOverworldClockTime() % 24000L;
+            if (!level.isBrightOutside() || tod > 8000 || dev.leftbehind.story.Scenes.busy()) return null;
+            // He tells you first, and why, and gives you a moment to say no.
+            Proposal waiting = proposal;
+            long now = level.getGameTime();
+            if (waiting == null || !waiting.what().equals(what) || now - waiting.at() > 20 * 60) {
+                proposal = new Proposal(what, depth, item, want, now, anchor.getUUID());
+                SteveVoice.steve(steve, reason(what));
+                SteveVoice.steve(steve, steve.getRandom(), "I'll dig down right here and be back before dark. Want to come? Or tell me not to.",
+                        "I'll be back up before it gets dark. Come with me if you want. Or say no.");
+                LeftBehind.LOGGER.info("Steve wants to go on a {} trip ({}), and says so first", what, pursuing == null ? "no goal" : pursuing.what);
+                return work.new Task("about to go", null, 260, (l, m, t) -> {
+                    ServerPlayer p = l.getServer().getPlayerList().getPlayer(anchor.getUUID());
+                    if (p != null) steve.getLookControl().setLookAt(p);
+                    steve.getNavigation().stop();
+                    return proposal == null || t.ticks() > 200;
+                });
+            }
+            if (now - waiting.at() < 200) return null;
+            proposal = null;
+        }
         BlockPos start = SteveMining.entrance(level, steve, anchor);
         if (start == null) {
             tripRest = level.getGameTime() + 1200;
@@ -512,9 +586,10 @@ public final class SteveGoals {
         }
         int have = work.countFor(item);
         trip = new SteveMining(steve, work, what, depth, item, have + want, start, level.getGameTime());
-        LeftBehind.LOGGER.info("Steve sets off on a {} trip from {} down to y={} (wants {} {})", what, start.toShortString(), depth,
-                want, BuiltInRegistries.ITEM.getKey(item).getPath());
-        if (level.getGameTime() - lastAnnounced > 1200) {
+        trip.asked = asked;
+        LeftBehind.LOGGER.info("Steve sets off on a {} trip from {} down to y={} (wants {} {}, {})", what, start.toShortString(), depth,
+                want, BuiltInRegistries.ITEM.getKey(item).getPath(), asked ? "asked" : "his own idea");
+        if (asked && level.getGameTime() - lastAnnounced > 1200) {
             lastAnnounced = level.getGameTime();
             SteveVoice.steve(steve, switch (what) {
                 case "iron" -> pick(Lines.GO_IRON);
@@ -523,9 +598,29 @@ public final class SteveGoals {
                 case "coal" -> "We need coal. I'll dig a little. Not far.";
                 default -> "I need stone. It's just under the grass. Always is.";
             });
+        } else if (!asked) {
+            lastAnnounced = level.getGameTime();
+            SteveVoice.steve(steve, steve.getRandom(), "Okay. Going down. See you before dark.", "Here I go. Keep the light on.");
         }
         memory.observe("trip:" + what);
         return trip.job();
+    }
+
+    /** Why he wants to go down, from what he's working toward. */
+    private String reason(String what) {
+        Goal g = pursuing;
+        if (what.equals("stone")) return "I need stone. For tools, and a furnace. There's always stone under the grass.";
+        if (what.equals("coal")) return "We're out of coal. Torches don't make themselves. I want light for the nights.";
+        if (what.equals("treasure")) return "I've got everything I need. Now I want to find something for you. Diamonds. Gold. Something good.";
+        if (what.equals("diamonds")) {
+            if (g == Goal.DIAMOND_SWORD) return "I want a diamond sword. Diamonds are deep, so I have to go deep.";
+            if (g == Goal.DIAMOND_ARMOR) return "Diamond armour. It takes a lot of diamonds. I'm going to look for them.";
+            return "I need diamonds for a diamond pickaxe. They're really deep down.";
+        }
+        if (g == Goal.IRON_SWORD) return "I want an iron sword. The nights are getting worse. I need iron for it.";
+        if (g == Goal.SHIELD) return "I need one piece of iron for a shield. Just one.";
+        if (g == Goal.IRON_ARMOR) return "Iron armour takes a lot of iron. More than is lying around up here.";
+        return "I need iron for a pickaxe. A stone one won't get me to the good things.";
     }
 
     // ---- hunting ----------------------------------------------------------------------------------

@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.1.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,18 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.1: his own house
+
+- **One house, kept.** Steve picks one spot for his house and remembers it. If the build gets cut short he comes back
+  to the same spot and carries on. If the house gets broken he mends it where it stands. He never starts a second one.
+- **He lives in it.** At night, when you're close by, he walks home and sleeps in his own bed, and gets up in the
+  morning. Ask him "where do you live?" or "why do you have a house?". "Go home" sends him there for a while.
+- **Trips he explains.** He no longer vanishes underground out of nowhere. He says what he needs and why, offers to
+  take you, and waits a moment. Say "no" and he stays up top until tomorrow. Trips he chose himself end at dusk.
+- **No more snapping to you.** If you wander off he walks after you, the whole way. If he's busy (building, mining,
+  at home, told to stay) he carries on and comes when he's done. He only appears beside you if you go very far, or
+  his part of the world stops running for a long while.
 
 ### What's new in 0.9: what is left
 
