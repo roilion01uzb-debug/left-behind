@@ -109,7 +109,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.8.2: the places of the dream, the Stoneback, and the Quiet Lake.
               "dream/DreamPlaces.java", "entity/dream/Stoneback.java", "dream/QuietLake.java",
               # 0.8.4: the days after a crossing, and "You came back".
-              "dream/Aftermath.java"]
+              "dream/Aftermath.java",
+              # 0.9: the crossings as chapters, the Last House, the false home, the middle, and the endings.
+              "dream/Chapters.java", "dream/FalseHome.java", "dream/Finale.java", "dream/Endings.java"]
 NOT_LINES = {
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",
@@ -137,27 +139,53 @@ NOT_LINES = {
     "Some places never stopped waiting.", "It won't let you through without him.", "Steve woke up without part of himself.",
     "The World That Left Behind isn't loaded; no crossing.", "Some places keep what they take.",
 }
+# 0.9: titles, chapter names and goals, the choice window's buttons, and memories shown on screen. Read, not said.
+NOT_LINES |= {
+    "An Ending", "His Ending", "The True Ending", "The Secret Ending", "BEFORE THE SEED", "Before the Seed", "HE LET YOU GO",
+    "IT'S ALL A DREAM", "LEFT BEHIND", "LEFT BEHIND II", "NOTHING LEFT", "ONE WITH HIM", "THE LAST HOUSE", "THE MIDDLE",
+    "The Middle", "He waits.", "He wanted you to see it.", "There was no next time.", "Nothing is left.", "Nobody remembers building it.",
+    "No ending to undo.", "Undid the ending '", "Something got through the reset", "The crossings",
+    "The last crossing: he is waiting at the middle",
+    "Home", "The Promise", "The Unfinished Road", "The Watcher", "The Map", "No Morning", "The False Home", "The Last Crossing",
+    "Find the House of Four.", "Find Rana, in her garden.", "Find Black Steve, at his bridge.", "Find Beast Boy, at the lookout.",
+    "Meet the Cartographer, in the Hall of Maps.", "Go into Hell, past where the morning stops, and find what is waiting there.",
+    "Come back out through the walls. Make sure you really came back.", "Go to the middle, where the walls meet.",
+    "Steve's friends existed.", "Steve didn't leave them on purpose.", "Splitting up was part of a way out.",
+    "Herobrine was watching Steve before any of it.", "The World That Left Behind is a real place.",
+    "The two worlds are coming apart, and ours is being copied in.", "He can make our home. He's been watching it.",
+    "The end of it, one way or another.",
+    "Stand with Steve", "Take some of what he carries", "Walk away", "Help him end it", "Help him end it?", "Do it",
+    "He is waiting for an answer.", "So is Steve. He's looking at you.", "There won't be anything after this.",
+    "Not for Steve. Not for this world. Not for you.",
+    "A hill, the first night. A hole dug with bare hands.", "Four of them on a roof, counting the stars wrong on purpose.",
+    "A bridge, half built. Someone shouting to hold the door.", "A boy with a notebook, drawing a man on a hill.",
+    "Roses by a well. Somebody waiting.", "A world, going quiet. Then another one.",
+}
 HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stalker.java", "story/Structures.java", "story/HerobrineMind.java"}
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
 FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "talk/Mind.java": "work",
                 "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work",
                 "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work",
-                "dream/Aftermath.java": "aftermath"}
+                "dream/Aftermath.java": "aftermath", "dream/FalseHome.java": "scene", "dream/Endings.java": "scene"}
 
 
 # 0.8.3: the witnesses. Every line in Testimony.java is line(Voice.X, "..."), said in X's own voice.
-TESTIMONY = "dream/Testimony.java"
-WITNESS_SPEAKERS = ["rana", "rana_p", "black_steve", "black_steve_p", "beast_boy", "beast_boy_p", "cartographer", "cartographer_p"]
+# 0.9: the end of the story (dream/Script.java) is written the same way, with Alex's voice too.
+TESTIMONY = ["dream/Testimony.java", "dream/Script.java"]
+WITNESS_SPEAKERS = ["rana", "rana_p", "black_steve", "black_steve_p", "beast_boy", "beast_boy_p", "cartographer", "cartographer_p",
+                    "alex"]
 SPEAKERS = ["steve", "herobrine"] + WITNESS_SPEAKERS
 
 
 def testimony_lines():
     """(speaker, text) for every line of testimony: Steve's go to Steve, the rest to whoever says them."""
-    src = open(os.path.join(JAVA, TESTIMONY)).read()
     out = []
-    for m in re.finditer(r'line\(\s*Voice\.(\w+)\s*,\s*"((?:[^"\\]|\\.)*)"', src):
-        text = m.group(2).replace('\\"', '"')
-        out.append((m.group(1).lower(), text))
+    for f in TESTIMONY:
+        src = open(os.path.join(JAVA, f)).read()
+        for m in re.finditer(r'line\(\s*Voice\.(\w+)\s*,\s*"((?:[^"\\]|\\.)*)"', src):
+            text = m.group(2).replace('\\"', '"')
+            if re.search(r"[A-Za-z]", text):
+                out.append((m.group(1).lower(), text))
     return out
 
 
@@ -279,6 +307,34 @@ MOOD_OVERRIDE = {
     "...who are you? Where is he? Where did he go?": "scared",
     "Somebody lit the way. ...it was me. I think it was me. A long time ago.": "sad",
     "Those are mine. From before. I don't remember putting them there.": "hushed",
+    # 0.9: the end.
+    "I think... I want to see what happens tomorrow.": "hushed",
+    "Then I want to see what next time is like. With them.": "warm",
+    "I can't bring the others back. I know that now. But I'm not leaving anyone else behind.": "sad",
+    "Then they'll remind me.": "warm",
+    "Wait. One more thing. Someone taught me how to ask it.": "hushed",
+    "What was here before the seed?": "hushed",
+    "It's morning. ...it's actually morning.": "warm",
+    "Did you hear that? Tomorrow's already here.": "warm",
+    "...hi.": "hushed",
+    "Yes. Stay. ...stay as long as you want. I'm Steve.": "warm",
+    "...oh.": "sad",
+    "You're going. It's okay. Everyone does. I'm used to it.": "sad",
+    "...you too?": "sad",
+    "I thought you were different. I thought this time...": "sad",
+    "It's quieter with two.": "warm",
+    "You want to carry some of it? It's heavy. ...are you sure?": "hushed",
+    "Then don't let go. Whatever you see, don't let go.": "hushed",
+    "Let them go.": "angry",
+    "What do you want?": "cold",
+    "I don't remember.": "sad",
+    "He's done waiting. RUN. The hallway. Now!": "panic",
+    "Tomorrow. I like that word. Did you teach me that? I feel like you taught me that.": "warm",
+    "I'll come back for you. All of you. I promise.": "sad",
+    "Wheat first. It's the only seed we have.": "calm",
+    "Morning. ...it's morning. We're home.": "warm",
+    "...please say something.": "hushed",
+    "You don't have to know. Just say something.": "hushed",
 }
 
 
@@ -337,6 +393,8 @@ WITNESS_PRESETS = {
 }
 for _w, (_b, _p, _sp, _g, _gain, _br, _in, _si) in list(WITNESS_PRESETS.items()):
     WITNESS_PRESETS[_w + "_p"] = (_b, {**{k: v * 0.6 for k, v in _p.items()}, "am_onyx": 0.4}, _sp * 0.86, _g * 1.4, _gain - 1, 0.35, 0.0, 0.0)
+# Alex (0.9): someone who walked a long way to get here, friendly and a little tired. Never possessed, so no "_p".
+WITNESS_PRESETS["alex"] = ("af_bella", {"af_bella": 0.6, "af_nova": 0.25, "af_heart": 0.15}, 0.96, 0.34, -20, 0.06, 0.12, 0.05)
 LANG = {"cartographer": "en-gb", "cartographer_p": "en-gb"}
 
 

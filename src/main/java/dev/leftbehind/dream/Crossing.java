@@ -755,6 +755,8 @@ public final class Crossing {
         ex.setPhase(Expedition.CLOSING, now);
         setClock(server, NIGHTFALL, false, 1f);
         if (steve != null) SteveVoice.steve(steve, "It's closing. Please. Hurry.");
+        ServerLevel dream = DreamWorld.level(server);
+        if (dream != null) for (ServerPlayer p : dream.players()) if (ex.isIn(p.getUUID())) Score.play(p, Score.STAY);
     }
 
     /** Once a second in the dream: where everyone is, what they've found, Steve keeping up. */
@@ -1168,6 +1170,19 @@ public final class Crossing {
     }
 
     /** Wakes everyone up now, as if they had come back together. */
+    /** For the test command: everyone comes back out through the walls with Steve, the way they would through a breach. */
+    public static boolean forceComeBack(MinecraftServer server) {
+        Expedition ex = Expedition.get(server);
+        ServerLevel dream = DreamWorld.level(server);
+        if (!ex.active || dream == null || ex.phase == Expedition.FALSE_HOME) return false;
+        OriginalSteve steve = StoryDirector.findSteve(dream);
+        if (steve == null) return false;
+        List<ServerPlayer> inside = new ArrayList<>();
+        for (ServerPlayer p : dream.players()) if (ex.isIn(p.getUUID())) inside.add(p);
+        cameBack(server, ex, steve, inside, SteveMemory.get(server), server.overworld().getGameTime());
+        return true;
+    }
+
     public static boolean forceEnd(MinecraftServer server) {
         Expedition ex = Expedition.get(server);
         ServerLevel dream = DreamWorld.level(server);

@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.8.4.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.8.4.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,35 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9: what is left
+
+The story has an end now. Six of them.
+
+- **Eight crossings, one story.** From the second crossing on, each one has a purpose, shown as you wake up in the
+  House of Four: find Rana, then Black Steve, then Beast Boy, then the Cartographer, then something in Hell, then a
+  crossing that doesn't end where it should, then the last one. The journal lists them under **The crossings**, with
+  what each one taught you. Rana's crossing ends Act II, the false awakening ends Act III.
+- **The Last House.** The first time you fall asleep for a crossing, the dream quietly keeps a copy of the room around
+  your bed. In the sixth crossing you find it standing in Hell. Every block of it.
+- **The False Awakening.** The seventh crossing ends and you wake up at home. Steve sits outside in the sun, happy. Then
+  the sun doesn't move. The land past the hill is new, the compass spins, and behind your own front door there's a
+  hallway that goes on too far. Get out through it together, or wait until he lets you go (that costs).
+- **The Middle.** The last crossing goes to where the walls cross. He is waiting there, and so are the people he kept.
+  Pieces of the old world grow out of the ground while he explains why. Then Steve turns to you, says what is between
+  you (a rose, a kept promise, the lake, your name), and you answer. A window you can't close asks: stand with Steve,
+  take some of what he carries, walk away, or help him end it. You can also just type your answer.
+- **The endings.** **Tomorrow** (the true ending: he chooses to see what happens tomorrow, and the next morning someone
+  walks up from the hill: Alex), **Before the Seed** (the secret one: all eight torn pages, and the last page's
+  question taught to Steve before the end), **It's All a Dream** (he can't get there this time, and everything begins
+  again; one thing gets through), **One With Him** (you carry some of it, and sometimes you remember things that aren't
+  yours), **Left Behind** (you walk away; he waits), and **Nothing Left** (his ending). Whether standing with him
+  reaches Tomorrow depends on everything you did together, not on one answer.
+- **Nothing Left never deletes anything.** The world comes apart on your screen only. The save is untouched, and the
+  host (or an operator) brings it back with `/steve restore`.
+- **After Tomorrow** the world is quiet: no more haunting, no more Herobrine. Alex stays near Steve, and doesn't ask
+  him about before.
+- Six new pieces of music, Alex's own voice, 97 new voiced lines, credits for each ending, and new advancements.
 
 ### What's new in 0.8.4: aftermath
 
@@ -399,10 +428,16 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind hallucinate <see\|hear>` | Shows you a phantom or calls you, now |
 | `/leftbehind aftermath start <mild\|severe\|critical> [who]` | Starts an aftermath now (with `who`, it's about that witness being possessed) |
 | `/leftbehind aftermath <status\|ready\|progress <0-99>\|end>` | What it's doing, skip to "You came back" being ready, skip ahead, or end it |
+| `/leftbehind chapter [status\|set <chapter>]` | Which crossing is next; `set` marks the ones before it as done (`home`, `promise`, `road`, `watcher`, `map`, `no_morning`, `false_home`, `last`) |
+| `/leftbehind lasthouse <snapshot\|build\|visit>` | Copies the house you stand in, builds the Last House in Hell, or takes you there |
+| `/leftbehind crossing back` | Everyone comes back out through the walls with Steve (the false home starts here when it's next) |
+| `/leftbehind falsehome` | What the false home is doing |
+| `/leftbehind finale <status\|start\|ask\|choose <answer>>` | The middle: take you near it, skip to the question, or answer it (`stand`, `share`, `leave`, `end_yes`) |
+| `/leftbehind ending <status\|play <ending>\|undo>` | Play what comes after an ending, or undo one (`tomorrow`, `before_the_seed`, `dream`, `one_with_him`, `left_behind`, `nothing_left`) |
 | `/leftbehind reset` | Makes the world forget everything |
 | `/steveai [status\|reload\|test]` | The optional AI brain: whether it's on, reload its settings, ask it one test question (also works for the singleplayer host without cheats) |
 
-Everyone can use `/steve journal`, and `/steve say <text>` talks to Steve without chat (for servers where chat is off).
+Everyone can use `/steve journal`, and `/steve say <text>` talks to Steve without chat (for servers where chat is off). The host in singleplayer, or an operator, can use `/steve restore` to bring a world back after Nothing Left (or Left Behind).
 
 ## Building
 
@@ -424,5 +459,6 @@ Steve's voice is recorded by `tools/make_voice.py` with the [Kokoro-82M](https:/
 
 ## What comes next
 
-The World That Left Behind grows build by build: 0.9 brings the acts, the eight crossings and all six endings, with Alex. Then 1.0. And the question the
-last torn page asks: what was here before the seed?
+1.0 polish, then the fixes and wishes from playing 0.8.4: a Steve who keeps his home and roams on his own, more of him
+starting things, a presence in the woods you can never quite find, a better chase, and a proper journal screen. And
+the question the last torn page asks: what was here before the seed?

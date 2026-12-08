@@ -414,11 +414,11 @@ public final class Finale {
     /** Typed instead of clicked: the plain words count too. */
     public static boolean hear(ServerPlayer player, String text) {
         if (step != Step.CHOICE) return busy();
-        String t = " " + text.toLowerCase(java.util.Locale.ROOT) + " ";
+        String t = " " + text.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z' ]", " ").replaceAll(" +", " ") + " ";
         if (t.contains(" help him ") || t.contains(" end it ")) choose(player, "end");
         else if (t.contains(" walk away ") || t.contains(" leave ") || t.contains(" goodbye ")) choose(player, "leave");
         else if (t.contains(" share ") || t.contains(" carry ") || t.contains(" take some ")) choose(player, "share");
-        else if (t.contains(" stand ") || t.contains(" with you ") || t.contains(" stay ") || t.contains(" tomorrow ")) choose(player, "stand");
+        else if (t.contains(" stand ") || t.contains(" with you ") || t.contains(" stay ") || t.contains(" staying ") || t.contains(" tomorrow ")) choose(player, "stand");
         return true;
     }
 

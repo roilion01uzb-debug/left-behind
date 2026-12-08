@@ -200,6 +200,12 @@ public final class LeftBehindCommand {
                             else ctx.getSource().sendFailure(Component.literal("No crossing in the afternoon right now."));
                             return ok ? 1 : 0;
                         }))
+                        .then(Commands.literal("back").executes(ctx -> {
+                            boolean ok = dev.leftbehind.dream.Crossing.forceComeBack(ctx.getSource().getServer());
+                            if (ok) ctx.getSource().sendSuccess(() -> Component.literal("You came back through the walls together."), true);
+                            else ctx.getSource().sendFailure(Component.literal("Nobody is in the dream with Steve."));
+                            return ok ? 1 : 0;
+                        }))
                         .then(Commands.literal("end").executes(ctx -> {
                             boolean ok = Crossing.forceEnd(ctx.getSource().getServer());
                             if (ok) ctx.getSource().sendSuccess(() -> Component.literal("Everyone woke up."), true);
