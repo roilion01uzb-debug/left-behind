@@ -1346,6 +1346,199 @@ public class LeftBehindClientTest implements FabricClientGameTest {
      * of it, the middle with the whole scene and the choice window, Before the Seed with the morning and Alex, then Left
      * Behind, One With Him, Nothing Left (and bringing the world back), and It's All a Dream.
      */
+    // ---- 0.9.1: his own house, staying busy, mining trips ---------------------------------------------------
+
+    private static dev.leftbehind.entity.OriginalSteve steve(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+    }
+
+    private static dev.leftbehind.memory.SteveMemory memory(net.minecraft.server.MinecraftServer s) {
+        return dev.leftbehind.memory.SteveMemory.get(s);
+    }
+
+    /** Blocks standing in the box his house takes (the flat test world has nothing there on its own). */
+    private static int countHouse(net.minecraft.server.MinecraftServer s, BlockPos site) {
+        int n = 0;
+        for (BlockPos q : BlockPos.betweenClosed(site, site.offset(6, 3, 6))) if (!s.overworld().getBlockState(q).isAir()) n++;
+        return n;
+    }
+
+    private static boolean said(String what) {
+        for (String line : dev.leftbehind.story.SteveVoice.RECENT) if (line.contains(what)) return true;
+        return false;
+    }
+
+    /**
+     * Steve's own house (LB_QUICK=home): he picks one spot and keeps it (a lost build carries on there without tearing
+     * down what's up, a broken house is mended there, never a second house), sleeps in it at night when you're home,
+     * says why he's going mining and takes no for an answer, talks about his house, and stays put while he's busy
+     * instead of snapping to you, then walks after you when he isn't.
+     */
+    private static void homeRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set 1000");
+        context.waitTicks(40);
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        server.runOnServer(s -> {
+            var w = steve(s).work();
+            for (int i = 0; i < 4; i++) w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 16));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BED.red()));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_DOOR));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 64));
+        });
+        context.waitTicks(20);
+
+        // He starts his house, and remembers the spot.
+        boolean started = server.computeOnServer(s -> steve(s).work().chores().build().startHome(s.overworld(), memory(s), me(s), me(s).blockPosition()));
+        BlockPos site = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.origin(memory(s)));
+        log("house started {} at {}", started, site);
+        if (!started || site == null) throw new AssertionError("Steve didn't start his house");
+
+        // Partway, the build is lost (as if he'd died): he goes back to the same spot, and what's up stays up.
+        boolean some = waitFor(context, server, 20 * 60 * 3, s -> countHouse(s, site) >= 30);
+        int before = server.computeOnServer(s -> countHouse(s, site));
+        server.runOnServer(s -> steve(s).work().chores().build().cancel());
+        server.runCommand("execute at @p run tp @p ~30 ~ ~");
+        context.waitTicks(10);
+        boolean resumed = server.computeOnServer(s -> steve(s).work().chores().build().startHome(s.overworld(), memory(s), me(s), me(s).blockPosition()));
+        BlockPos again = server.computeOnServer(s -> steve(s).work().chores().build().origin());
+        log("half built {} ({} blocks); went back {} to {}", some, before, resumed, again);
+        if (!resumed || !site.equals(again)) throw new AssertionError("He started a second house at " + again + " instead of going back to " + site);
+        int lowest = before;
+        for (int i = 0; i < 15; i++) {
+            context.waitTicks(20);
+            lowest = Math.min(lowest, server.computeOnServer(s -> countHouse(s, site)));
+        }
+        log("while going on with it: {} -> lowest {}", before, lowest);
+        if (lowest < before - 3) throw new AssertionError("Going back to his house, he tore down what was built: " + before + " -> " + lowest);
+        boolean finished = waitFor(context, server, 20 * 60 * 8, s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.getAbilities().flying = true;
+            p.onUpdateAbilities();
+            p.teleportTo(s.overworld(), site.getX() + 14.5, site.getY() + 5, site.getZ() + 14.5, java.util.Set.of(), 135f, 20f, false);
+        });
+        context.waitTicks(30);
+        context.takeScreenshot("90_his_house");
+        log("finished {} ({})", finished, server.computeOnServer(s -> steve(s).work().chores().build().progress()));
+        if (!finished) throw new AssertionError("Steve never finished his house: " + server.computeOnServer(s -> steve(s).work().chores().build().progress()));
+
+        // Somebody breaks it: two walls. He mends it where it stands.
+        server.runOnServer(s -> {
+            for (int dx = 0; dx < 7; dx++) {
+                for (int y = 0; y < 3; y++) {
+                    for (int dz : new int[]{0, 6}) {
+                        BlockPos q = site.offset(dx, y, dz);
+                        if (!(s.overworld().getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) {
+                            s.overworld().setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 3);
+                        }
+                    }
+                }
+            }
+        });
+        float broken = server.computeOnServer(s -> steve(s).work().chores().build().homeIntact(s.overworld(), memory(s)));
+        long doneBefore = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        server.runOnServer(s -> steve(s).work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64)));
+        boolean mending = server.computeOnServer(s -> steve(s).work().chores().build().startHome(s.overworld(), memory(s), me(s), me(s).blockPosition()));
+        BlockPos mendAt = server.computeOnServer(s -> steve(s).work().chores().build().origin());
+        boolean mended = waitFor(context, server, 20 * 60 * 6, s -> memory(s).counter("builds_done") > doneBefore);
+        float after = server.computeOnServer(s -> steve(s).work().chores().build().homeIntact(s.overworld(), memory(s)));
+        context.takeScreenshot("91_mended");
+        log("broken {} -> mending {} at {} -> mended {} ({})", broken, mending, mendAt, mended, after);
+        if (broken >= 0.8f) throw new AssertionError("Breaking two walls didn't count as broken: " + broken);
+        if (!mending || !site.equals(mendAt) || !mended || after < 0.95f) throw new AssertionError("He didn't mend his house where it stands: " + after);
+        int otherDoors = server.computeOnServer(s -> {
+            int n = 0;
+            for (BlockPos q : BlockPos.betweenClosed(site.offset(-48, -2, -48), site.offset(54, 4, 54))) {
+                boolean inBox = q.getX() >= site.getX() && q.getX() < site.getX() + 7 && q.getZ() >= site.getZ() && q.getZ() < site.getZ() + 7;
+                if (!inBox && s.overworld().getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.DoorBlock) n++;
+            }
+            return n;
+        });
+        if (otherDoors > 0) throw new AssertionError("There's another house: " + otherDoors + " doors outside his");
+
+        // A mining trip of his own: he says why first, and "no" means no.
+        server.runCommand("time set 2000");
+        server.runCommand("execute at " + STEVE + " run tp @p ~4 ~ ~");
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.getAbilities().flying = false;
+            p.onUpdateAbilities();
+            var w = steve(s).work();
+            for (var item : new net.minecraft.world.item.Item[]{net.minecraft.world.item.Items.STONE_PICKAXE, net.minecraft.world.item.Items.STONE_SWORD,
+                    net.minecraft.world.item.Items.STONE_AXE, net.minecraft.world.item.Items.FURNACE}) {
+                w.give(new net.minecraft.world.item.ItemStack(item));
+            }
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 8));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
+            dev.leftbehind.story.SteveVoice.RECENT.clear();
+        });
+        boolean proposed = waitFor(context, server, 20 * 60 * 2, s -> steve(s).work().goals().tripProposed());
+        log("trip proposed {}: {}", proposed, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        if (!proposed) throw new AssertionError("Steve never said he wanted to go mining: " + server.computeOnServer(s -> steve(s).work().goals().doingLine()));
+        if (!said("iron") && !said("stone")) throw new AssertionError("He didn't say why he's going: " + String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        lookAtSteve(context, server, 3, 0);
+        context.takeScreenshot("92_about_to_go");
+        say(context, "steve, no, stay up here");
+        boolean declined = waitFor(context, server, 200, s -> !steve(s).work().goals().tripProposed() && (said("Tomorrow, then") || said("Not today")));
+        context.waitTicks(400);
+        boolean went = server.computeOnServer(s -> steve(s).work().goals().trip() != null);
+        log("declined {}, went anyway {}", declined, went);
+        if (!declined || went) throw new AssertionError("He didn't take no for an answer");
+
+        // His house in words.
+        dev.leftbehind.story.SteveVoice.RECENT.clear();
+        say(context, "steve, where do you live?");
+        boolean where = waitFor(context, server, 200, s -> said("I built it myself") || said("My house. Over there"));
+        say(context, "steve, why do you have a house?");
+        boolean why = waitFor(context, server, 300, s -> said("somewhere to come back to"));
+        log("where {} why {}: {}", where, why, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        if (!where || !why) throw new AssertionError("He couldn't talk about his house");
+
+        // Night, with you home: he goes over, goes in, and sleeps in his own bed. In the morning he gets up.
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.teleportTo(site.getX() + 12.5, site.getY(), site.getZ() + 3.5);
+        });
+        server.runCommand("time set 14000");
+        boolean asleep = waitFor(context, server, 20 * 60 * 2, s -> steve(s).isSleeping()
+                && dev.leftbehind.entity.SteveHome.inside(memory(s), steve(s).position()));
+        server.runOnServer(s -> {
+            var p = me(s);
+            BlockPos center = dev.leftbehind.entity.SteveHome.center(memory(s));
+            p.teleportTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, steve(s).position());
+        });
+        context.waitTicks(30);
+        context.takeScreenshot("93_asleep_at_home");
+        log("asleep at home {} ({})", asleep, server.computeOnServer(s -> steve(s).position().toString()));
+        if (!asleep) throw new AssertionError("Steve didn't sleep in his own house");
+        server.runCommand("time set 1000");
+        boolean up = waitFor(context, server, 400, s -> !steve(s).isSleeping() && !steve(s).atHome());
+        log("up in the morning {}", up);
+        if (!up) throw new AssertionError("He didn't get up in the morning");
+
+        // Busy (told to stay), you go far: he stays where he is. Not busy: he comes after you.
+        server.runOnServer(s -> steve(s).orderStay());
+        BlockPos stayed = server.computeOnServer(s -> steve(s).blockPosition());
+        server.runCommand("execute at " + STEVE + " run tp @p ~120 ~ ~");
+        context.waitTicks(20 * 30);
+        double moved = server.computeOnServer(s -> Math.sqrt(steve(s).blockPosition().distSqr(stayed)));
+        log("busy, you 120 away: he moved {}", moved);
+        if (moved > 6) throw new AssertionError("He snapped to you while busy: moved " + moved);
+        server.runOnServer(s -> steve(s).orderNothing());
+        boolean came = waitFor(context, server, 20 * 120, s -> steve(s).distanceTo(me(s)) < 40);
+        log("not busy: came after you {} ({} away)", came, server.computeOnServer(s -> steve(s).distanceTo(me(s))));
+        if (!came) throw new AssertionError("He never came after you");
+        log("home test done");
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -1615,6 +1808,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("finale".equals(System.getenv("LB_QUICK"))) {
                 finaleRun(context, server);
+                return;
+            }
+            if ("home".equals(System.getenv("LB_QUICK"))) {
+                homeRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

@@ -55,8 +55,13 @@ public final class SteveVoice {
         say(speaker, name, color, line, line, voiceKey);
     }
 
+    /** The last few lines anyone said, newest last: for the game tests. */
+    public static final Deque<String> RECENT = new java.util.concurrent.ConcurrentLinkedDeque<>();
+
     private static void say(Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {
         if (!(speaker.level() instanceof ServerLevel level) || line.isBlank()) return;
+        RECENT.addLast(name + ": " + line);
+        while (RECENT.size() > 24) RECENT.pollFirst();
         int id = speaker.getId();
         Deque<Queued> queue = QUEUES.get(id);
         if (level.getGameTime() < BUSY_UNTIL.getOrDefault(id, 0L) || (queue != null && !queue.isEmpty())) {

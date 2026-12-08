@@ -121,6 +121,12 @@ public final class SteveBuild {
         SteveVoice.steve(steve, "It's getting dark and we have nowhere to go. Want me to build a shelter? Just say yes.");
     }
 
+    /** The corner of what he's building now, or null. */
+    public @Nullable BlockPos origin() {
+        Plan p = plan != null ? plan : saved;
+        return p == null ? null : p.origin;
+    }
+
     public @Nullable String kind() {
         return plan == null ? null : plan.kind;
     }
@@ -130,7 +136,7 @@ public final class SteveBuild {
     }
 
     public String progress() {
-        Plan p = plan;
+        Plan p = plan != null ? plan : saved;
         if (p == null) return "nothing";
         return p.kind + " " + (100 * p.index / Math.max(1, p.spots.size())) + "%";
     }
