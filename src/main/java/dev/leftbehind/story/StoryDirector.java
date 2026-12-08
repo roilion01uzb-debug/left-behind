@@ -118,7 +118,24 @@ public final class StoryDirector {
                 memory.clearFlag("came_back_said");
             }
         }
-        if (steve == null) return;
+        if (steve == null) {
+            // He's off finishing something where you can't see him: the world goes on haunting you without him.
+            if (steveWaiting) {
+                if (time % 100 == 0) {
+                    Progress.checkActs(server, memory);
+                    Relics.tick(level, memory, time);
+                }
+                ambience(level, memory, time);
+                if (!peace) {
+                    Caves.second(level, memory, time);
+                    Stalker.second(level, memory, time);
+                    Structures.second(level, memory);
+                    Structures.tick(level, memory, time);
+                }
+                Structures.serverTick(level);
+            }
+            return;
+        }
         if (memory.counter("act") == 0) Progress.setAct(server, memory, 1, true);
 
         Mood mood = memory.mood();
