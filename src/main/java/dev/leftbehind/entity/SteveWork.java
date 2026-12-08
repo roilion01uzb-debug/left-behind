@@ -1463,13 +1463,7 @@ public final class SteveWork {
             steve.getLookControl().setLookAt(to, 30f, 30f);
             List<ItemStack> items = take(what, amount);
             if (items.isEmpty()) return true;
-            Vec3 dir = to.position().subtract(steve.position()).normalize().scale(0.25);
-            for (ItemStack stack : items) {
-                ItemEntity drop = new ItemEntity(level, steve.getX(), steve.getEyeY() - 0.3, steve.getZ(), stack, dir.x, 0.2, dir.z);
-                drop.setPickUpDelay(10);
-                level.addFreshEntity(drop);
-            }
-            steve.swingArm();
+            for (ItemStack stack : items) chores.toss(level, to, stack);
             SteveVoice.steve(steve, steve.getRandom(), lines);
             memory.relationship(to.getUUID()).addTrust(1f);
             return true;

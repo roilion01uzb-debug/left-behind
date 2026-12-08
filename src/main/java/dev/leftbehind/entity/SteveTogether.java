@@ -161,7 +161,8 @@ public final class SteveTogether {
     /** He found something and wants you to see it. Asked for ("show me something"), he looks harder and says so if there's nothing. */
     SteveWork.@Nullable Job comeSee(ServerLevel level, SteveMemory memory, ServerPlayer you, boolean asked) {
         long now = level.getGameTime();
-        if (!asked && (memory.trust(you.getUUID()) < 25f || !memory.cooldown("come_see", now, 20 * 60 * 6))) return null;
+        if (!asked && (memory.trust(you.getUUID()) < 25f || memory.counter("steve_age") < 20 * 60 * 5
+                || !memory.cooldown("come_see", now, 20 * 60 * 6))) return null;
         Sight sight = sight(level, memory, you, asked);
         if (sight == null) {
             if (!asked) memory.setCounter("cd_come_see", now + 1200);
@@ -305,6 +306,7 @@ public final class SteveTogether {
     private SteveWork.@Nullable Job askToPlay(ServerLevel level, SteveMemory memory, ServerPlayer you) {
         long now = level.getGameTime();
         if (!level.isBrightOutside() || memory.trust(you.getUUID()) < 45f || steve.distanceToSqr(you) > 16 * 16
+                || memory.counter("steve_age") < 20 * 60 * 10
                 || !memory.cooldown("play_offer", now, 20 * 60 * 15)) return null;
         return work.new Task("asking to play", null, 20 * 40, (l, m, t) -> {
             if (!you.isAlive()) return true;

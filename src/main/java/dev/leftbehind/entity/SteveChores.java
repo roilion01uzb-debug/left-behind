@@ -322,6 +322,14 @@ public final class SteveChores {
 
     void toss(ServerLevel level, ServerPlayer to, ItemStack stack) {
         steve.getLookControl().setLookAt(to, 30f, 30f);
+        // Close enough to hand it over: it goes straight into your hands (a thrown one could land between you,
+        // and he'd pick it back up).
+        if (steve.distanceToSqr(to) < 4 * 4 && !to.isSpectator()) {
+            steve.swingArm();
+            level.playSound(null, to.getX(), to.getY(), to.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3f, 1.3f);
+            if (!to.getInventory().add(stack) && !stack.isEmpty()) steve.spawnAtLocation(level, stack);
+            return;
+        }
         Vec3 dir = to.position().subtract(steve.position()).normalize().scale(0.25);
         ItemEntity drop = new ItemEntity(level, steve.getX(), steve.getEyeY() - 0.3, steve.getZ(), stack, dir.x, 0.2, dir.z);
         drop.setPickUpDelay(10);
