@@ -1558,6 +1558,134 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("home test done");
     }
 
+    /**
+     * Things Steve starts with you (LB_QUICK=together): food when you're hurt, "come see" (he fetches you and leads you
+     * to a calf), hide and seek (he hides where you can't see him, you find him), sitting at sunset with a memory, and
+     * torches when it's dark and you have none.
+     */
+    private static void togetherRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode survival @a");
+        server.runCommand("difficulty easy");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set 1000");
+        server.runCommand("gamerule spawn_monsters false");
+        context.waitTicks(40);
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        server.runOnServer(s -> {
+            var w = steve(s).work();
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD, 8));
+            w.give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 16));
+        });
+        context.waitTicks(20);
+
+        // You're hurt: he comes over with food.
+        server.runOnServer(s -> me(s).setHealth(6f));
+        boolean fed = waitFor(context, server, 20 * 40, s -> {
+            int bread = 0;
+            for (int i = 0; i < me(s).getInventory().getContainerSize(); i++) {
+                if (me(s).getInventory().getItem(i).is(net.minecraft.world.item.Items.BREAD)) bread++;
+            }
+            return bread > 0;
+        });
+        log("hurt: he brought food {} ({})", fed, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        if (!fed) throw new AssertionError("He didn't bring you food when you were hurt");
+        server.runOnServer(s -> me(s).setHealth(20f));
+
+        // Come see: a calf off to the side. He comes and gets you, leads, waits, and shows you.
+        server.runCommand("execute at @p run summon minecraft:cow ~-16 ~ ~10 {Age:-24000,NoAI:1b}");
+        server.runCommand("execute at @p run summon minecraft:cow ~-17 ~ ~11 {NoAI:1b}");
+        context.waitTicks(10);
+        boolean calf = server.computeOnServer(s -> !s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class,
+                me(s).getBoundingBox().inflate(30), net.minecraft.world.entity.animal.Animal::isBaby).isEmpty());
+        boolean showing = server.computeOnServer(s -> steve(s).work().chores().together().showNow(s.overworld(), memory(s), me(s)));
+        log("calf {}, he wants to show it {}", calf, showing);
+        if (!calf || !showing) throw new AssertionError("Nothing to show: calf " + calf + ", showing " + showing);
+        boolean shown = false;
+        for (int i = 0; i < 60 && !shown; i++) {
+            context.waitTicks(20);
+            // You follow him, a few steps behind.
+            server.runOnServer(s -> {
+                var st = steve(s);
+                if (st.distanceTo(me(s)) > 6) {
+                    net.minecraft.world.phys.Vec3 back = st.position().subtract(st.getLookAngle().multiply(3, 0, 3));
+                    me(s).teleportTo(back.x, st.getY(), back.z);
+                }
+            });
+            shown = said("little one") || said("how small");
+        }
+        server.runOnServer(s -> {
+            var cows = s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.Animal.class, me(s).getBoundingBox().inflate(30),
+                    net.minecraft.world.entity.animal.Animal::isBaby);
+            if (!cows.isEmpty()) me(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, cows.getFirst().position());
+        });
+        context.waitTicks(20);
+        context.takeScreenshot("95_come_see");
+        log("come see: shown {} ({})", shown, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        if (!shown) throw new AssertionError("He never showed you the calf");
+        context.waitTicks(100);
+
+        // Hide and seek, with a few walls around to hide behind.
+        server.runCommand("execute at @p run fill ~14 ~ ~-3 ~14 ~2 ~3 minecraft:oak_planks");
+        server.runCommand("execute at @p run fill ~-14 ~ ~-3 ~-14 ~2 ~3 minecraft:oak_planks");
+        server.runCommand("execute at @p run fill ~-3 ~ ~14 ~3 ~2 ~14 minecraft:oak_planks");
+        server.runCommand("execute at @p run fill ~-3 ~ ~-14 ~3 ~2 ~-14 minecraft:oak_planks");
+        context.waitTicks(10);
+        say(context, "steve, let's play hide and seek");
+        boolean counting = waitFor(context, server, 200, s -> said("Count to twenty") || said("Close your eyes"));
+        boolean hidden = waitFor(context, server, 20 * 45, s -> "hide".equals(steve(s).work().jobName())
+                && steve(s).getPose() == net.minecraft.world.entity.Pose.CROUCHING);
+        double far = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+        boolean outOfSight = server.computeOnServer(s -> !me(s).hasLineOfSight(steve(s)));
+        log("hide and seek: counting {}, hidden {} {} away, out of sight {} ({})", counting, hidden, far, outOfSight,
+                String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        context.takeScreenshot("96_hiding");
+        if (!counting || !hidden || far < 8 || !outOfSight) throw new AssertionError("He didn't hide properly");
+        server.runOnServer(s -> {
+            var st = steve(s);
+            me(s).teleportTo(st.getX() + 1.5, st.getY(), st.getZ());
+            me(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, st.position().add(0, 1, 0));
+        });
+        boolean found = waitFor(context, server, 200, s -> said("ound me"));
+        context.waitTicks(10);
+        context.takeScreenshot("97_found");
+        log("found him {}", found);
+        if (!found) throw new AssertionError("Finding him did nothing");
+        context.waitTicks(20 * 8);
+
+        // Dusk: he asks you to sit with him, sits, looks west and tells you something.
+        server.runCommand("execute at @p run fill ~-20 ~ ~-20 ~20 ~3 ~20 minecraft:air replace minecraft:oak_planks");
+        server.runCommand("execute at @p run tp " + STEVE + " ~2 ~ ~");
+        server.runCommand("time set 11700");
+        boolean asked = waitFor(context, server, 20 * 60, s -> said("sun's going down"));
+        boolean sat = waitFor(context, server, 20 * 20, s -> steve(s).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
+        boolean memory = waitFor(context, server, 20 * 20, s -> said("count the colours") || said("forget a little") || said("doesn't know what it wants")
+                || said("didn't go down") || said("Nobody stops") || said("edges"));
+        server.runOnServer(s -> {
+            var st = steve(s);
+            me(s).teleportTo(st.getX() + 3, st.getY(), st.getZ() + 2);
+            me(s).lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, st.position().add(-6, 1.5, -2));
+        });
+        context.waitTicks(10);
+        context.takeScreenshot("98_sunset");
+        log("sunset: asked {}, sat {}, memory {} ({})", asked, sat, memory, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+        if (!asked || !sat || !memory) throw new AssertionError("He didn't sit with you at sunset");
+
+        // Dark, and you have no torches: he gives you some.
+        server.runCommand("time set 14000");
+        boolean torches = waitFor(context, server, 20 * 60, s -> {
+            for (int i = 0; i < me(s).getInventory().getContainerSize(); i++) {
+                if (me(s).getInventory().getItem(i).is(net.minecraft.world.item.Items.TORCH)) return true;
+            }
+            return false;
+        });
+        log("night: torches {}", torches);
+        if (!torches) throw new AssertionError("He didn't hand you torches in the dark");
+        log("together test done");
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -1831,6 +1959,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("home".equals(System.getenv("LB_QUICK"))) {
                 homeRun(context, server);
+                return;
+            }
+            if ("together".equals(System.getenv("LB_QUICK"))) {
+                togetherRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {
