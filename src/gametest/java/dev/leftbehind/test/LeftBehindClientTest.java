@@ -1789,6 +1789,141 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("presence test done");
     }
 
+    /**
+     * The structure and event fixes (LB_QUICK=audit): the places stay off your builds and his house, the hallway won't
+     * dig through a mine, pillars stand on the ground and not on a tree, the door haunt shuts the door again, the
+     * reset haunt leaves your floor, and a sleepwalk with griefing off leaves the page on the ground, not in it.
+     */
+    private static void auditRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("gamerule spawn_monsters false");
+        server.runCommand("time set 1000");
+        context.waitTicks(220); // the act card
+        server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0");
+        context.waitTicks(5);
+
+        // Builds and his house keep the places away.
+        String places = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var p = me(s).blockPosition();
+            net.minecraft.core.BlockPos hut = p.offset(26, 0, 0);
+            for (int dx = -2; dx <= 2; dx++) for (int dz = -2; dz <= 2; dz++) for (int dy = 0; dy < 3; dy++) {
+                if (Math.abs(dx) == 2 || Math.abs(dz) == 2) level.setBlock(hut.offset(dx, dy, dz), net.minecraft.world.level.block.Blocks.OAK_PLANKS.defaultBlockState(), 3);
+            }
+            boolean byHut = dev.leftbehind.story.Places.builtNear(level, hut.offset(6, 0, 0), 9);
+            boolean clear = dev.leftbehind.story.Places.builtNear(level, p.offset(-26, 0, 0), 9);
+            var memory = memory(s);
+            dev.leftbehind.entity.SteveHome.remember(memory, p.offset(0, 0, 40), net.minecraft.core.Direction.SOUTH);
+            boolean byHome = dev.leftbehind.story.Places.nearOther(memory, p.offset(8, 0, 44), 40);
+            boolean farHome = dev.leftbehind.story.Places.nearOther(memory, p.offset(0, 0, -40), 40);
+            memory.clearFlag("home_site");
+            return byHut + " " + clear + " " + byHome + " " + farHome;
+        });
+        log("places: by the hut, in the clear, by his house, far from it: {}", places);
+        if (!places.equals("true false true false")) throw new AssertionError("Places don't keep away from builds and his house: " + places);
+
+        // The hallway won't dig through somebody's mine.
+        String hall = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var at = me(s).blockPosition().offset(-12, 0, 6);
+            var east = net.minecraft.core.Direction.EAST;
+            boolean before = dev.leftbehind.story.Structures.builtAlong(level, at, east);
+            level.setBlock(at.relative(east, 2).below(3), net.minecraft.world.level.block.Blocks.COBBLESTONE.defaultBlockState(), 3);
+            boolean after = dev.leftbehind.story.Structures.builtAlong(level, at, east);
+            return before + " " + after;
+        });
+        log("hallway path: clear {}, through a mine {}", hall.split(" ")[0], hall.split(" ")[1]);
+        if (!hall.equals("false true")) throw new AssertionError("The hallway check doesn't see a mine: " + hall);
+
+        // Pillars on the ground, even where a tree stands.
+        String pillars = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var p = me(s).blockPosition();
+            var center = p.offset(0, 0, 22);
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI * 2 * i / 8;
+                var spot = center.offset((int) Math.round(Math.cos(a) * 7), 0, (int) Math.round(Math.sin(a) * 7));
+                for (int dy = 0; dy < 6; dy++) level.setBlock(spot.above(dy), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState(), 3);
+                level.setBlock(spot.above(6), net.minecraft.world.level.block.Blocks.OAK_LEAVES.defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), 3);
+            }
+            var tree = center.offset(7, 0, 0);
+            int ground = dev.leftbehind.story.Places.groundY(level, tree.getX(), tree.getZ());
+            dev.leftbehind.story.Structures.build(level, memory(s), dev.leftbehind.story.Structures.Kind.PILLARS, center, net.minecraft.core.Direction.NORTH);
+            int onGround = 0;
+            for (int i = 0; i < 8; i++) {
+                double a = Math.PI * 2 * i / 8;
+                var spot = center.offset((int) Math.round(Math.cos(a) * 7), 0, (int) Math.round(Math.sin(a) * 7));
+                var st = level.getBlockState(spot);
+                if (st.is(net.minecraft.world.level.block.Blocks.COBBLESTONE) || st.is(net.minecraft.world.level.block.Blocks.MOSSY_COBBLESTONE)) onGround++;
+            }
+            return (ground == p.getY()) + " " + onGround;
+        });
+        log("pillars: ground found under a tree {}, pillars standing on the ground {}", pillars.split(" ")[0], pillars.split(" ")[1]);
+        if (!pillars.equals("true 7")) throw new AssertionError("Pillars don't stand on the ground: " + pillars);
+        server.runCommand("execute as @a at @s run tp @s ~ ~6 ~6 0 15");
+        context.waitTicks(30);
+        context.takeScreenshot("110_pillars_in_trees");
+        server.runCommand("execute as @a at @s run tp @s ~ ~-6 ~-6 0 0");
+        context.waitTicks(10);
+
+        // The door haunt shuts the door again.
+        server.runCommand("execute at @p run setblock ~ ~ ~-8 minecraft:oak_door[half=lower,facing=south]");
+        server.runCommand("execute at @p run setblock ~ ~1 ~-8 minecraft:oak_door[half=upper,facing=south]");
+        server.runCommand("time set 18000");
+        context.waitTicks(5);
+        boolean forced = server.computeOnServer(s -> dev.leftbehind.story.Haunt.force(s.overworld(), me(s), "door"));
+        context.waitTicks(5);
+        boolean open = server.computeOnServer(s -> doorOpen(s, me(s).blockPosition().offset(0, 0, -8)));
+        boolean shut = waitFor(context, server, 20 * 20, s -> !doorOpen(s, me(s).blockPosition().offset(0, 0, -8)));
+        log("door haunt: ran {}, opened {}, shut again {}", forced, open, shut);
+        if (!forced || !open || !shut) throw new AssertionError("The door haunt left the door open: " + forced + " " + open + " " + shut);
+
+        // The reset haunt: the walls go for a moment, the floor stays.
+        server.runCommand("execute at @p run fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 minecraft:oak_planks");
+        server.runCommand("execute at @p run fill ~-5 ~ ~-5 ~5 ~1 ~5 minecraft:oak_planks hollow");
+        server.runCommand("execute at @p run fill ~-4 ~ ~-4 ~4 ~1 ~4 minecraft:air");
+        context.waitTicks(10);
+        boolean reset = server.computeOnServer(s -> dev.leftbehind.story.Haunt.force(s.overworld(), me(s), "reset"));
+        context.waitTicks(20);
+        String seen = context.computeOnClient(c -> {
+            var at = c.player.blockPosition();
+            return c.level.getBlockState(at.offset(4, -1, 0)).getBlock().getDescriptionId() + " " + c.level.getBlockState(at.offset(5, 0, 0)).isAir();
+        });
+        log("reset haunt: ran {}, floor and wall on screen: {}", reset, seen);
+        if (!reset || !seen.equals("block.minecraft.oak_planks true")) throw new AssertionError("The reset haunt hid the floor: " + seen);
+        context.waitTicks(60);
+        server.runCommand("execute at @p run fill ~-6 ~-1 ~-6 ~6 ~1 ~6 minecraft:air replace minecraft:oak_planks");
+        server.runCommand("execute at @p run fill ~-6 ~-1 ~-6 ~6 ~-1 ~6 minecraft:grass_block replace minecraft:air");
+
+        // A sleepwalk with griefing off: nothing dug, so the page is left on the ground.
+        server.runCommand("gamerule mob_griefing false");
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        context.waitTicks(10);
+        boolean walk = server.computeOnServer(s -> dev.leftbehind.story.Scenes.start(s.overworld(), steve(s), dev.leftbehind.story.Scenes.Kind.SLEEPWALK));
+        boolean over = waitFor(context, server, 20 * 90, s -> dev.leftbehind.story.Scenes.kind() == dev.leftbehind.story.Scenes.Kind.NONE);
+        String item = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var items = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, steve(s).getBoundingBox().inflate(12));
+            if (items.isEmpty()) return "none";
+            var it = items.getFirst();
+            var pos = it.blockPosition();
+            return it.getItem().getHoverName().getString() + " in the open " + level.getBlockState(pos).getCollisionShape(level, pos).isEmpty();
+        });
+        server.runCommand("gamerule mob_griefing true");
+        log("sleepwalk without griefing: started {}, over {}, found {}", walk, over, item);
+        if (!walk || !over || !item.endsWith("in the open true")) throw new AssertionError("The sleepwalk page is in the ground: " + item);
+        log("audit test done");
+    }
+
+    private static boolean doorOpen(net.minecraft.server.MinecraftServer s, net.minecraft.core.BlockPos pos) {
+        var st = s.overworld().getBlockState(pos);
+        return st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock && st.getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -2070,6 +2205,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("presence".equals(System.getenv("LB_QUICK"))) {
                 presenceRun(context, server);
+                return;
+            }
+            if ("audit".equals(System.getenv("LB_QUICK"))) {
+                auditRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

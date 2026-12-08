@@ -57,6 +57,8 @@ public final class Scenes {
     private static int nextLine;
     private static int lookTicks;
     private static int dug;
+    private static int digTries;
+    private static int arrivedAt;
     private static boolean seen;
     private static boolean answered;
     private static boolean appeared;
@@ -90,6 +92,8 @@ public final class Scenes {
     /** Once a second, from the story director: is it time for a scene? */
     public static void consider(ServerLevel level, SteveMemory memory, OriginalSteve steve) {
         if (busy() || memory.mood() != Mood.NORMAL || StoryDirector.activeHerobrine() != null) return;
+        // Not while he's in the middle of something with you (hide and seek, a sunset, showing you something), or getting over a crossing.
+        if (steve.work().chores().together().busy() || dev.leftbehind.dream.Aftermath.withdrawn()) return;
         int act = memory.act();
         long clock = level.getOverworldClockTime();
         long day = clock / 24000L;
@@ -181,6 +185,8 @@ public final class Scenes {
         nextLine = 0;
         lookTicks = 0;
         dug = 0;
+        digTries = 0;
+        arrivedAt = -1;
         seen = false;
         answered = false;
         appeared = false;
@@ -210,10 +216,11 @@ public final class Scenes {
         switch (phase) {
             case WALK -> {
                 if (walkTo(steve, at, 0.9)) {
+                    if (arrivedAt < 0) arrivedAt = phaseTicks;
                     ServerPlayer near = nearestPlayer(level, steve);
                     if (near != null && near.distanceToSqr(steve) < 18 * 18) {
                         // You came with him. He waits for you to go, and you don't, so nothing happens.
-                        if (phaseTicks > 400) {
+                        if (phaseTicks - arrivedAt > 400) {
                             SteveVoice.steve(steve, "...it's nothing. I just like it up here. Let's go back.");
                             end(steve);
                         }
@@ -305,14 +312,15 @@ public final class Scenes {
                     if (caught(level, h, 2)) partner = null;
                 }
                 if (phaseTicks % 6 == 0) steve.swingArm();
-                if (phaseTicks % 30 == 0 && dug < 2) {
+                if (phaseTicks % 30 == 0 && digTries < 2) {
+                    // Only as deep as he really got: with nothing dug, the page is left on the ground where he knelt.
+                    digTries++;
                     BlockPos dig = at.below(dug + 1);
                     BlockState state = level.getBlockState(dig);
-                    if (StoryDirector.griefingAllowed(level) && soft(state)) level.destroyBlock(dig, true, steve);
-                    dug++;
+                    if (dug == digTries - 1 && StoryDirector.griefingAllowed(level) && soft(state) && level.destroyBlock(dig, true, steve)) dug++;
                 }
                 if (phaseTicks >= 100) {
-                    bury(level, memory, at.below(Math.max(1, dug)));
+                    bury(level, memory, dug == 0 ? at : at.below(dug));
                     if (partner != null) partner.discard();
                     partner = null;
                     next(AFTER);

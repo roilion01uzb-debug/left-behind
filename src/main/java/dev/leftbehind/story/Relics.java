@@ -135,7 +135,7 @@ public final class Relics {
         };
     }
 
-    /** Finds natural, dry, fairly level ground away from players and beds. */
+    /** Finds natural, dry, fairly level ground away from players, beds, his house, builds and the other places. */
     static @Nullable BlockPos flatGround(ServerLevel level, BlockPos center, int min, int max, int radius) {
         for (int attempt = 0; attempt < 8; attempt++) {
             BlockPos pos = StoryDirector.surfaceNear(level, center, min, max);
@@ -155,6 +155,9 @@ public final class Relics {
                 BlockPos home = StoryDirector.homeOf(player, level);
                 if (home != null && home.distSqr(pos) < 40 * 40) ok = false;
             }
+            // Never on top of something somebody built, or on top of another one of these.
+            if (ok && Places.nearOther(SteveMemory.get(level.getServer()), pos, 40)) ok = false;
+            if (ok && Places.builtNear(level, pos, radius + 6)) ok = false;
             if (ok) return pos;
         }
         return null;

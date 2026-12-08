@@ -100,8 +100,10 @@ public final class StoryDirector {
         }
         // Where he was has gone to sleep (you went far off). Busy with something of his own, he gets five minutes to
         // finish before he turns up next to you; otherwise a few seconds. Come back and he's still there.
+        // Getting over a crossing, he stays where he went to sit until you come back to him (up to twenty minutes).
+        boolean withdrawnAway = dev.leftbehind.dream.Aftermath.withdrawn() && !memory.steveDead && !memory.flag("came_back");
         boolean steveWaiting = steve == null && memory.steveId != null && steveMissingSince >= 0
-                && time - steveMissingSince < (steveLastBusy ? 20 * 60 * 5 : 20 * 15);
+                && time - steveMissingSince < (withdrawnAway ? 20 * 60 * 20 : steveLastBusy ? 20 * 60 * 5 : 20 * 15);
         if (steve == null && memory.steveDead && !memory.flag("steve_gone") && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
             memory.steveDead = false;
             memory.sanity = Math.max(memory.sanity, 40f);
@@ -483,6 +485,15 @@ public final class StoryDirector {
      * </ul>
      */
     private static void catchUp(ServerLevel level, OriginalSteve steve, double away, long time) {
+        // Getting over a crossing, he stays where he went to sit. He doesn't come looking for you.
+        if (dev.leftbehind.dream.Aftermath.withdrawn() && away < 400 * 400) {
+            if (catchSeekSince >= 0) steve.seek(null);
+            catchSeekSince = -1;
+            catchFrozenSince = -1;
+            catchStillSince = time;
+            catchLastPos = steve.position();
+            return;
+        }
         boolean ticking = level.isPositionEntityTicking(steve.blockPosition());
         var work = steve.work();
         boolean busy = work.goals().trip() != null || work.chores().build().building() || steve.atHome() || steve.isStaying();
