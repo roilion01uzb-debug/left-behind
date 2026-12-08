@@ -55,6 +55,10 @@ public class Herobrine extends PathfinderMob {
     private int contactTicks;
     private boolean breachDone;
     private int huntTicks;
+    /** The hunt: where he last saw you, how long neither of you has seen the other, and whether he's lost you. */
+    private @Nullable Vec3 lastSeen;
+    private int unseen;
+    private boolean searching;
     private int blinkCooldown;
     private int stuckTicks;
     private boolean whispered;
@@ -373,6 +377,9 @@ public class Herobrine extends PathfinderMob {
         targetId = player.getUUID();
         huntTicks = 0;
         blinkCooldown = 60;
+        lastSeen = player.position();
+        unseen = 0;
+        searching = false;
         this.entityData.set(DATA_HUNTING, true);
         Sense.set(player, 100f);
         Fx.dread(player, 1.0f);
@@ -405,8 +412,42 @@ public class Herobrine extends PathfinderMob {
         Sense.set(target, 100f);
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         if (huntTicks < 50) return; // He lets you understand what is about to happen.
+        double gap = target.distanceTo(this);
+        // Your heart: faster the closer he is. His steps: heavy, quick, always the same distance apart.
+        int beat = gap < 8 ? 9 : gap < 16 ? 13 : gap < 28 ? 18 : 26;
+        if (huntTicks % beat == 0) Fx.soundTo(target, ModSounds.HEARTBEAT, SoundSource.HOSTILE, searching ? 0.5f : 0.9f, 1.0f);
+        if (huntTicks % 7 == 0 && getDeltaMovement().horizontalDistanceSqr() > 0.003 && gap < 40) {
+            Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, searching ? 0.6f : 1.0f, 0.75f + random.nextFloat() * 0.1f);
+        }
+        // Each of you either sees the other or doesn't. Out of sight long enough, far enough, and he loses you.
+        boolean sees = hasLineOfSight(target) || target.hasLineOfSight(this) && gap < 24;
+        if (sees) {
+            lastSeen = target.position();
+            unseen = 0;
+            if (searching) {
+                searching = false;
+                Fx.soundTo(target, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.1f);
+                Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
+                Fx.dread(target, 1.0f);
+                whisper(target, "there you are.");
+                huntTicks = Math.max(huntTicks, 60);
+            }
+        } else {
+            unseen++;
+        }
+        if (!searching && unseen > 20 * 6 && gap > 8) {
+            searching = true;
+            Fx.stopSound(target, ModSounds.CHASE);
+            Fx.dread(target, 0.55f);
+            whisper(target, "where did you go.");
+            getNavigation().stop();
+        }
+        if (searching) {
+            search(level, target);
+            return;
+        }
         if (huntTicks % 250 == 50) Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
-        if (huntTicks % 40 == 0) Fx.shake(target, 20);
+        if (huntTicks % 40 == 0) Fx.shake(target, gap < 10 ? 30 : 15);
         if (huntTicks % 100 == 75) Fx.soundTo(target, Fx.behind(target, 2.5), ModSounds.BREATH, SoundSource.HOSTILE, 0.9f, 1.0f);
 
         // The one thing that can stop it: Steve, if he cares enough about you to take your place.
@@ -442,12 +483,42 @@ public class Herobrine extends PathfinderMob {
         }
         if (blinkCooldown > 0) blinkCooldown--;
         // Walls, water and distance only slow him down for a moment.
-        if (blinkCooldown == 0 && (dist > 22 || stuckTicks >= 40 || late)) {
+        // He only jumps closer while he knows where you are.
+        if (blinkCooldown == 0 && unseen < 40 && (dist > 22 || stuckTicks >= 40 || late)) {
             if (blinkNear(level, target, late ? 1 : 4, late ? 2 : 8)) {
                 blinkCooldown = late ? 30 : 70;
                 stuckTicks = 0;
             }
         }
+    }
+
+    /** He's lost you: he walks to where he last saw you and looks around. Stay hidden and he gives up. */
+    private void search(ServerLevel level, ServerPlayer target) {
+        Vec3 to = lastSeen == null ? target.position() : lastSeen;
+        if (huntTicks % 20 == 0) {
+            if (position().distanceToSqr(to) > 2.5 * 2.5) getNavigation().moveTo(to.x, to.y, to.z, 0.75);
+            else {
+                getNavigation().stop();
+                setYRot(getYRot() + 60f + random.nextInt(120));
+                setYHeadRot(getYRot());
+            }
+        }
+        if (huntTicks % 100 == 40) whisper(target, random.nextBoolean() ? "i can hear you." : "come out.");
+        if (unseen > 20 * 20) lose(level, target);
+    }
+
+    /** You hid well enough. He's gone, for now. */
+    private void lose(ServerLevel level, ServerPlayer target) {
+        Fx.stopSound(target, ModSounds.CHASE);
+        Sense.set(target, 0f);
+        Fx.dread(target, 0f);
+        whisper(target, "next time.");
+        Fx.title(target, Component.empty(), Component.literal("He lost you.").withStyle(ChatFormatting.GRAY), 10, 50, 30);
+        SteveMemory memory = SteveMemory.get(level.getServer());
+        memory.addCounter("hunts_escaped", 1);
+        dev.leftbehind.story.StoryLog.beat(level.getServer(), target, "escaped");
+        dev.leftbehind.LeftBehind.LOGGER.info("Hunt: {} hid until he lost them", target.getName().getString());
+        vanish(level, false);
     }
 
     private boolean blinkNear(ServerLevel level, ServerPlayer target, int min, int max) {

@@ -31,6 +31,10 @@ public record FxPayload(int kind, float value) implements CustomPacketPayload {
     public static final int VOID = 9;
     /** The credits for an ending (the value is the ending's number in {@code Endings.Kind}). */
     public static final int CREDITS = 10;
+    /** How strongly something unseen is near you, 0 to 1 (the edges darken, the drone rises). */
+    public static final int PRESENCE = 11;
+    /** Something passes the edge of the screen: the value is the side (negative left, positive right). */
+    public static final int EDGE = 12;
 
     public static final CustomPacketPayload.Type<FxPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "fx"));

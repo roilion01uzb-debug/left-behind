@@ -971,5 +971,37 @@
         "stream": true
       }
     ]
+  },
+  "presence.drone": {
+    "sounds": [
+      {
+        "name": "leftbehind:presence/drone",
+        "stream": true
+      }
+    ]
+  },
+  "presence.twig": {
+    "subtitle": "subtitles.leftbehind.presence.twig",
+    "sounds": [
+      "leftbehind:presence/twig_1",
+      "leftbehind:presence/twig_2",
+      "leftbehind:presence/twig_3",
+      "leftbehind:presence/twig_4"
+    ]
+  },
+  "presence.rustle": {
+    "subtitle": "subtitles.leftbehind.presence.rustle",
+    "sounds": [
+      "leftbehind:presence/rustle_1",
+      "leftbehind:presence/rustle_2",
+      "leftbehind:presence/rustle_3"
+    ]
+  },
+  "presence.pass": {
+    "subtitle": "subtitles.leftbehind.presence.pass",
+    "sounds": [
+      "leftbehind:presence/pass_1",
+      "leftbehind:presence/pass_2"
+    ]
   }
 }

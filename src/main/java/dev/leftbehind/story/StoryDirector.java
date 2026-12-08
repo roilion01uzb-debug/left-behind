@@ -67,6 +67,7 @@ public final class StoryDirector {
         Scenes.resetTransient();
         Caves.resetTransient();
         Stalker.resetTransient();
+        Presence.resetTransient();
         Structures.resetTransient();
         StoryLog.resetTransient();
         Haunt.resetTransient();
@@ -127,6 +128,7 @@ public final class StoryDirector {
                 }
                 ambience(level, memory, time);
                 if (!peace) {
+                    Presence.second(level, memory, time);
                     Caves.second(level, memory, time);
                     Stalker.second(level, memory, time);
                     Structures.second(level, memory);
@@ -164,6 +166,7 @@ public final class StoryDirector {
         ambience(level, memory, time);
         Score.tick(level, memory, steve, time);
         if (!peace) {
+            Presence.second(level, memory, time);
             Caves.second(level, memory, time);
             Stalker.second(level, memory, time);
             Structures.second(level, memory);

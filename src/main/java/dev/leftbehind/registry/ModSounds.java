@@ -27,6 +27,10 @@ public final class ModSounds {
     public static final Holder<SoundEvent> TORCH_OUT = register("ambient.torch_out");
     public static final Holder<SoundEvent> STONE_GRIND = register("ambient.stone_grind");
     public static final Holder<SoundEvent> FAR_STEPS = register("ambient.far_steps");
+    public static final Holder<SoundEvent> PRESENCE_DRONE = register("presence.drone");
+    public static final Holder<SoundEvent> TWIG = register("presence.twig");
+    public static final Holder<SoundEvent> RUSTLE = register("presence.rustle");
+    public static final Holder<SoundEvent> PASS = register("presence.pass");
     public static final Holder<SoundEvent> FAR_MINING = register("ambient.far_mining");
     public static final Holder<SoundEvent> DRIP = register("ambient.drip");
     public static final Holder<SoundEvent> CREAK = register("ambient.creak");
