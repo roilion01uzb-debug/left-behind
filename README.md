@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.2.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.2.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,20 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.2: doing things together
+
+Steve starts things with you now, not just near you.
+
+- **"Come see."** When he finds something he comes and gets you and leads the way: his house the first time, ore
+  showing in a wall, a baby animal, a high place with a view. If you fall behind he stops and waits. Ask him
+  "show me something" any time.
+- **Hide and seek.** Once you know each other he asks to play. Say yes (or "let's play hide and seek") and he runs off
+  and crouches somewhere you can't see him. Find him. Later in the story, he may not be the only one hiding.
+- **Sunsets.** At dusk he asks you to sit with him, sits facing the sun and tells you something he remembers.
+  "Sit with me" works any time.
+- **He looks out for you.** Low on health or hungry, he brings you food. Out in the dark with no torches, he gives you
+  some. Things he gives you go straight into your hands when you're close.
 
 ### What's new in 0.9.1: his own house
 

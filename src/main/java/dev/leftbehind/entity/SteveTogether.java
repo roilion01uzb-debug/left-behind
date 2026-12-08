@@ -265,10 +265,12 @@ public final class SteveTogether {
         }
         if (ore != null) {
             BlockPos at = ore;
-            String name = level.getBlockState(ore).is(SteveWork.DIAMOND) ? "Diamonds." : level.getBlockState(ore).is(SteveWork.GOLD) ? "Gold."
-                    : level.getBlockState(ore).is(SteveWork.EMERALD) ? "Green. I don't know what it is. It's pretty." : "Iron.";
-            return new Sight("ore", at, () -> Vec3.atCenterOf(at), "Come here. Quick. I found something.",
-                    "Look. There, in the stone. " + name + " I didn't take it. I wanted you to see it first.");
+            BlockState st = level.getBlockState(ore);
+            String line = st.is(SteveWork.DIAMOND) ? "Look. There, in the stone. Diamonds. I didn't take them. I wanted you to see them first."
+                    : st.is(SteveWork.GOLD) ? "Look. There, in the stone. Gold. I didn't take it. I wanted you to see it first."
+                    : st.is(SteveWork.EMERALD) ? "Look. There, in the stone. Green. I don't know what it is. It's pretty. It's yours."
+                    : "Look. There, in the stone. Iron. I didn't take it. I wanted you to see it first.";
+            return new Sight("ore", at, () -> Vec3.atCenterOf(at), "Come here. Quick. I found something.", line);
         }
         // A baby animal.
         Animal baby = null;

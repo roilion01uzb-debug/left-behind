@@ -103,7 +103,7 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               "entity/SteveBody.java", "entity/SteveMoves.java", "entity/SteveChores.java", "entity/SteveBuild.java",
               "story/StoryLog.java",
               # 0.8: his own survival goals and mining trips.
-              "entity/SteveGoals.java", "entity/SteveMining.java",
+              "entity/SteveGoals.java", "entity/SteveMining.java", "entity/SteveTogether.java",
               # 0.8.1: the first crossing into the World That Left Behind.
               "dream/Crossing.java",
               # 0.8.2: the places of the dream, the Stoneback, and the Quiet Lake.
@@ -165,7 +165,7 @@ HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stal
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
 FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "talk/Mind.java": "work",
                 "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work",
-                "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work",
+                "entity/SteveGoals.java": "work", "entity/SteveMining.java": "work", "entity/SteveTogether.java": "work",
                 "dream/Aftermath.java": "aftermath", "dream/FalseHome.java": "scene", "dream/Endings.java": "scene"}
 
 

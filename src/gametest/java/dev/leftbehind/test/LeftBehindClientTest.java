@@ -1582,7 +1582,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(20);
 
         // You're hurt: he comes over with food.
-        server.runOnServer(s -> me(s).setHealth(6f));
+        server.runOnServer(s -> {
+            me(s).setHealth(6f);
+            me(s).getFoodData().setFoodLevel(12);
+        });
         boolean fed = waitFor(context, server, 20 * 40, s -> {
             int bread = 0;
             for (int i = 0; i < me(s).getInventory().getContainerSize(); i++) {
@@ -1592,7 +1595,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         log("hurt: he brought food {} ({})", fed, String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
         if (!fed) throw new AssertionError("He didn't bring you food when you were hurt");
-        server.runOnServer(s -> me(s).setHealth(20f));
+        server.runOnServer(s -> {
+            me(s).setHealth(20f);
+            me(s).getFoodData().setFoodLevel(20);
+        });
 
         // Come see: a calf off to the side. He comes and gets you, leads, waits, and shows you.
         server.runCommand("execute at @p run summon minecraft:cow ~-16 ~ ~10 {Age:-24000,NoAI:1b}");
