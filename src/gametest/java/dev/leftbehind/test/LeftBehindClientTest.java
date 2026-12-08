@@ -1541,6 +1541,20 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         boolean came = waitFor(context, server, 20 * 120, s -> steve(s).distanceTo(me(s)) < 40);
         log("not busy: came after you {} ({} away)", came, server.computeOnServer(s -> steve(s).distanceTo(me(s))));
         if (!came) throw new AssertionError("He never came after you");
+        // Close enough that his ground is awake: he walks the whole way, no jump.
+        server.runCommand("forceload remove all");
+        server.runCommand("execute at " + STEVE + " run tp @p ~56 ~ ~");
+        double[] walk = {Double.NaN, Double.NaN, 0};
+        boolean walked = waitFor(context, server, 20 * 90, s -> {
+            var st = steve(s);
+            if (st == null) return false;
+            if (!Double.isNaN(walk[0])) walk[2] = Math.max(walk[2], Math.hypot(st.getX() - walk[0], st.getZ() - walk[1]));
+            walk[0] = st.getX();
+            walk[1] = st.getZ();
+            return st.distanceTo(me(s)) < 16;
+        });
+        log("56 away, not busy: walked over {}, biggest step {} per half second", walked, walk[2]);
+        if (!walked || walk[2] > 12) throw new AssertionError("He didn't walk over to you: " + walked + ", step " + walk[2]);
         log("home test done");
     }
 
