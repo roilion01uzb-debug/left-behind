@@ -222,5 +222,8 @@
   "advancements.leftbehind.ending_left_behind.description": "Walk away",
   "advancements.leftbehind.ending_nothing_left.title": "Nothing Left",
   "advancements.leftbehind.ending_nothing_left.description": "Help him end it",
-  "entity.leftbehind.alex": "Alex"
+  "entity.leftbehind.alex": "Alex",
+  "subtitles.leftbehind.presence.twig": "A twig snaps",
+  "subtitles.leftbehind.presence.rustle": "Leaves thrash",
+  "subtitles.leftbehind.presence.pass": "Something rushes past"
 }

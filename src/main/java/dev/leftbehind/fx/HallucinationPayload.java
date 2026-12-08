@@ -21,6 +21,8 @@ public record HallucinationPayload(int kind, int state, double x, double y, doub
     public static final int CLEAR = -1;
     /** A bit on the state: this one stays while you look at it and walk up to it, until its time is over. */
     public static final int STEADY = 0x100;
+    /** Gone the moment you look straight at it. */
+    public static final int SHY = 0x200;
 
     public static final CustomPacketPayload.Type<HallucinationPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "hallucination"));

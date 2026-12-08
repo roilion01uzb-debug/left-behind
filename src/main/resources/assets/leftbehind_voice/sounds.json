@@ -743,6 +743,14 @@
    }
   ]
  },
+ "herobrine.218e9c8e": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/218e9c8e"
+   }
+  ]
+ },
  "herobrine.268b329c": {
   "sounds": [
    {
@@ -1031,6 +1039,14 @@
    }
   ]
  },
+ "herobrine.8690b74d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8690b74d"
+   }
+  ]
+ },
  "herobrine.8a398525": {
   "sounds": [
    {
@@ -1124,6 +1140,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/ab936a0e"
+   }
+  ]
+ },
+ "herobrine.b3622156": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/b3622156"
    }
   ]
  },
@@ -1223,6 +1247,14 @@
    }
   ]
  },
+ "herobrine.e1a9fc91": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e1a9fc91"
+   }
+  ]
+ },
  "herobrine.e66beb5f": {
   "sounds": [
    {
@@ -1244,6 +1276,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/e8828d0b"
+   }
+  ]
+ },
+ "herobrine.e9a638d1": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e9a638d1"
    }
   ]
  },
@@ -1644,6 +1684,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/03280dc5"
+   }
+  ]
+ },
+ "steve.0367a864": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/0367a864"
    }
   ]
  },
@@ -3396,6 +3444,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/24bf4927"
+   }
+  ]
+ },
+ "steve.24c4a38e": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/24c4a38e"
    }
   ]
  },
@@ -12975,6 +13031,14 @@
    }
   ]
  },
+ "steve.e3a6f651": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/e3a6f651"
+   }
+  ]
+ },
  "steve.e3ffab4f": {
   "sounds": [
    {
@@ -13959,6 +14023,14 @@
    }
   ]
  },
+ "steve.f4c41022": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/f4c41022"
+   }
+  ]
+ },
  "steve.f4dbd70e": {
   "sounds": [
    {
@@ -14300,6 +14372,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/fab9166c"
+   }
+  ]
+ },
+ "steve.fb6f126f": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/fb6f126f"
    }
   ]
  },

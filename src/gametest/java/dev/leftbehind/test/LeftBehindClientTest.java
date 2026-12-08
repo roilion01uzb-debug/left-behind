@@ -84,6 +84,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 nav.getPath() == null || nav.getPath().isDone() ? "-" : nav.getPath().getNextNodePos(), nav.isStuck(),
                 mc.getWantedX(), mc.getWantedY(), mc.getWantedZ(), mc.hasWanted(), steve.getDeltaMovement(), steve.getSpeed(),
                 steve.isJumping(), steve.onGround(), steve.isSprinting(), steve.getPose());
+        StringBuilder near = new StringBuilder();
+        for (var e : s.overworld().getEntities(steve, steve.getBoundingBox().inflate(3))) {
+            near.append(e.getType().toShortString()).append(String.format("@%.1f,%.1f,%.1f ", e.getX(), e.getY(), e.getZ()));
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("LADDER3 yRot {} head {} body {} zza {} xxa {} near [{}]",
+                steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
     /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
@@ -1692,6 +1698,97 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("together test done");
     }
 
+    /**
+     * Something in the trees (LB_QUICK=presence): at night in a wood, alone, the presence rises (the screen and the
+     * drone follow it), things happen around you, a shape passes the edge of the screen, a figure between the trees is
+     * gone the moment you look at it; and in a chase, hiding where he can't see you until he loses you.
+     */
+    private static void presenceRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind act 3");
+        server.runCommand("leftbehind sanity 70");
+        server.runCommand("gamerule spawn_monsters false");
+        server.runCommand("time set 1000");
+        context.waitTicks(220); // the act card
+        // A wood: trunks every four blocks and a roof of leaves.
+        server.runCommand("execute at @p run fill ~-14 ~4 ~-14 ~14 ~6 ~14 minecraft:oak_leaves[persistent=true]");
+        for (int dx = -12; dx <= 12; dx += 4) {
+            for (int dz = -12; dz <= 12; dz += 4) {
+                if (dx == 0 && dz == 0) continue;
+                server.runCommand("execute at @p run fill ~" + dx + " ~ ~" + dz + " ~" + dx + " ~4 ~" + dz + " minecraft:oak_log");
+            }
+        }
+        // Steve stays home, far off.
+        server.runCommand("execute at @p run tp " + STEVE + " ~70 ~ ~");
+        server.runOnServer(s -> steve(s).orderStay());
+        server.runCommand("time set 18000");
+        boolean risen = waitFor(context, server, 20 * 45, s -> dev.leftbehind.story.Presence.get(me(s)) > 0.6f);
+        float level = server.computeOnServer(s -> dev.leftbehind.story.Presence.get(me(s)));
+        float onScreen = context.computeOnClient(c -> dev.leftbehind.client.fx.ScreenFx.presence());
+        log("presence: risen {} ({}), on screen {}", risen, level, onScreen);
+        if (!risen || onScreen < 0.3f) throw new AssertionError("The presence never rose: " + level + ", screen " + onScreen);
+        long before = server.computeOnServer(s -> memory(s).counter("presence_events"));
+        for (int i = 0; i < 4; i++) {
+            server.runOnServer(s -> dev.leftbehind.story.Presence.soon(me(s)));
+            context.waitTicks(40);
+        }
+        long events = server.computeOnServer(s -> memory(s).counter("presence_events")) - before;
+        log("presence events: {}", events);
+        if (events < 3) throw new AssertionError("Hardly anything happened in the trees: " + events);
+        context.takeScreenshot("99_presence");
+        server.runOnServer(s -> dev.leftbehind.fx.Fx.edge(me(s), true));
+        context.waitTicks(4);
+        context.takeScreenshot("100_edge");
+
+        // A figure between the trees, off to the side: look at it and it's gone.
+        server.runOnServer(s -> {
+            var p = me(s);
+            p.teleportTo(p.getX(), p.getY(), p.getZ());
+            p.setYRot(0f);
+            p.setXRot(0f);
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new dev.leftbehind.fx.HallucinationPayload(
+                    dev.leftbehind.fx.HallucinationPayload.CLEAR, 0, 0, 0, 0, 0f, 0));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new dev.leftbehind.fx.HallucinationPayload(
+                    dev.leftbehind.fx.HallucinationPayload.HIM, dev.leftbehind.fx.HallucinationPayload.SHY, p.getX() + 14, p.getY(), p.getZ() + 14, 135f, 200));
+        });
+        context.waitTicks(10);
+        int seen = context.computeOnClient(c -> dev.leftbehind.client.fx.Phantoms.count());
+        server.runCommand("execute as @a at @s run tp @s ~ ~ ~ -45 0");
+        context.waitTicks(10);
+        int after = context.computeOnClient(c -> dev.leftbehind.client.fx.Phantoms.count());
+        log("figure: there {}, after looking {}", seen, after);
+        if (seen != 1 || after != 0) throw new AssertionError("The figure didn't vanish when looked at: " + seen + " -> " + after);
+
+        // The chase: shut in where he can't see you, he loses you.
+        server.runCommand("execute at @p run fill ~-1 ~-1 ~-1 ~1 ~2 ~1 minecraft:stone hollow");
+        server.runCommand("execute at @p run summon leftbehind:herobrine ~22 ~ ~");
+        context.waitTicks(5);
+        boolean hunting = server.computeOnServer(s -> {
+            var list = s.overworld().getEntitiesOfClass(dev.leftbehind.entity.Herobrine.class, me(s).getBoundingBox().inflate(40));
+            if (list.isEmpty()) return false;
+            list.getFirst().startHunt(s.overworld(), me(s));
+            return list.getFirst().isHunting();
+        });
+        boolean lost = waitFor(context, server, 20 * 50, s -> memory(s).counter("hunts_escaped") > 0);
+        context.waitTicks(10);
+        context.takeScreenshot("101_he_lost_you");
+        log("chase: hunting {}, lost you {}", hunting, lost);
+        if (!hunting || !lost) throw new AssertionError("Hiding didn't work: hunting " + hunting + ", lost " + lost);
+        // To see it: dusk in the wood, out of the box.
+        server.runCommand("execute at @p run fill ~-2 ~-1 ~-2 ~2 ~3 ~2 minecraft:air replace minecraft:stone");
+        server.runCommand("title @a clear");
+        server.runCommand("time set 12600");
+        server.runCommand("execute as @a at @s run tp @s ~2 ~ ~2 30 -5");
+        context.waitTicks(60);
+        context.takeScreenshot("102_presence_dusk");
+        server.runOnServer(s -> dev.leftbehind.fx.Fx.edge(me(s), false));
+        context.waitTicks(6);
+        context.takeScreenshot("103_edge_dusk");
+        log("presence test done");
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -1969,6 +2066,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("together".equals(System.getenv("LB_QUICK"))) {
                 togetherRun(context, server);
+                return;
+            }
+            if ("presence".equals(System.getenv("LB_QUICK"))) {
+                presenceRun(context, server);
                 return;
             }
             if ("ai".equals(System.getenv("LB_QUICK"))) {

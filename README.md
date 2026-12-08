@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.2.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.3.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.2.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.3.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -59,6 +59,19 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.3: something in the trees
+
+- **A presence you never find.** Something keeps pace with you. It is strongest in thick trees, in the dark,
+  underground and when Steve is far away, and each act lets it come a little closer. You hear it as a low drone
+  under everything, and the edges of the screen slowly darken.
+- **The woods aren't empty.** A twig snaps behind you. A tree off to the side shakes and drops its leaves as if
+  something went through it. Footsteps keep time with yours. Something breathes close by. A shape passes the corner
+  of your eye. Late in the story, a figure stands between the trees, and is gone the moment you look straight at it.
+  If Steve is with you, he heard it too.
+- **A chase you can survive.** When Herobrine hunts you, your heartbeat speeds up as he gets closer and you hear his
+  steps. Break his line of sight and he runs to where he last saw you, then searches. Keep still or crouch (he hears
+  you move when he's close), stay out of sight for about twenty seconds, and he loses you.
 
 ### What's new in 0.9.2: doing things together
 

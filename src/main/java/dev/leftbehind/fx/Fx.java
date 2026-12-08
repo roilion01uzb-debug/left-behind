@@ -32,6 +32,14 @@ public final class Fx {
         }
     }
 
+    public static void presence(ServerPlayer player, float level) {
+        screen(player, FxPayload.PRESENCE, level);
+    }
+
+    public static void edge(ServerPlayer player, boolean right) {
+        screen(player, FxPayload.EDGE, right ? 1f : -1f);
+    }
+
     public static void dread(ServerPlayer player, float level) {
         screen(player, FxPayload.DREAD, level);
     }

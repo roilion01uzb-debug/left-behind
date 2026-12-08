@@ -20,7 +20,7 @@ import net.minecraft.world.phys.Vec3;
  * it. It goes if you stare at it, if you walk up to it, or when it has stood there long enough.
  */
 public final class Phantoms {
-    private record Phantom(LivingEntity body, long until, int kind, boolean steady) {}
+    private record Phantom(LivingEntity body, long until, int kind, boolean steady, boolean shy) {}
 
     private static final List<Phantom> ACTIVE = new ArrayList<>();
     private static int nextId = -1_000_000;
@@ -68,7 +68,7 @@ public final class Phantoms {
         body.setYHeadRot(payload.yaw());
         body.setYBodyRot(payload.yaw());
         level.addEntity(body);
-        ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks(), payload.kind(), steady));
+        ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks(), payload.kind(), steady, (payload.state() & HallucinationPayload.SHY) != 0));
     }
 
     public static void tick(Minecraft client) {
@@ -89,7 +89,7 @@ public final class Phantoms {
             double d = to.length();
             boolean looked = d > 0.1 && client.player.getViewVector(1f).dot(to.scale(1 / d)) > Math.cos(Math.toRadians(8));
             int stared = looked ? STARED.merge(body.getId(), 1, Integer::sum) : STARED.getOrDefault(body.getId(), 0);
-            boolean chased = !p.steady() && (d < 9 || stared > 30);
+            boolean chased = !p.steady() && (d < 9 || stared > (p.shy() ? 2 : 30));
             if (level.getGameTime() > p.until() || chased || body.level() != level) {
                 vanish(level, body);
                 STARED.remove(body.getId());
