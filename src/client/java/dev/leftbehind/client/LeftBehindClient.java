@@ -31,6 +31,19 @@ public class LeftBehindClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(SpeechPayload.TYPE, (payload, context) -> context.client().execute(() -> SpeechClient.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.fx.HallucinationPayload.TYPE,
                 (payload, context) -> context.client().execute(() -> dev.leftbehind.client.fx.Phantoms.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.story.JournalPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> context.client().gui
+                        .setScreen(new dev.leftbehind.client.screen.JournalScreen(payload))));
+        // J opens the journal (rebind it in Controls; the command works too: /steve journal).
+        net.minecraft.client.KeyMapping journalKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
+                new net.minecraft.client.KeyMapping("key.leftbehind.journal", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_J, net.minecraft.client.KeyMapping.Category.register(
+                                net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.leftbehind.LeftBehind.MOD_ID, "main"))));
+        ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (journalKey.consumeClick()) {
+                if (client.player != null && client.gui.screen() == null) client.player.connection.sendCommand("steve journal");
+            }
+        });
         dev.leftbehind.ClientHooks.openCanvas = mask -> net.minecraft.client.Minecraft.getInstance().gui
                 .setScreen(new dev.leftbehind.client.screen.CanvasScreen(mask));
         dev.leftbehind.ClientHooks.openFieldMap = stack -> net.minecraft.client.Minecraft.getInstance().gui

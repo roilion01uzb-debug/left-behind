@@ -480,48 +480,17 @@ public final class Journal {
         return true;
     }
 
+    /** Opens the journal: the book screen, or the game's own dialog windows for a client without it. */
     public static void open(ServerPlayer player) {
+        if (sendBook(player, "")) return;
         SteveMemory memory = SteveMemory.get(player.level().getServer());
-        List<Component> body = new ArrayList<>();
-        body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
-        body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
-        body.add(Component.literal(" "));
-        List<Component> crossings = dev.leftbehind.dream.Chapters.lines(player.level().getServer());
-        if (!crossings.isEmpty()) {
-            body.addAll(crossings);
-            body.add(Component.literal(" "));
-        }
-        // Once crossings are possible, what to have ready for the next one.
-        if (memory.act() >= 2 || memory.flag("crossed")) {
-            body.addAll(dev.leftbehind.dream.Preparation.lines(player));
-            body.add(Component.literal(" "));
-        }
-        // His own road through the game, so you can see him getting somewhere.
-        dev.leftbehind.entity.OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
-        if (steve != null) {
-            var goals = steve.work().goals();
-            body.add(Component.literal("Steve's own progress").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
-            body.add(Component.literal("Wearing and carrying: " + goals.gear()).withStyle(ChatFormatting.AQUA));
-            String doing = goals.doingLine();
-            if (doing != null) body.add(Component.literal("Now: " + doing).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            for (String step : goals.ladder(player.level().getServer().overworld(), memory)) {
-                boolean done = step.startsWith("+");
-                boolean now = step.startsWith(">");
-                body.add(Component.literal((done ? "[x] " : now ? "[>] " : "[ ] ") + step.substring(1))
-                        .withStyle(done ? ChatFormatting.GREEN : now ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY));
-            }
-            body.add(Component.literal(" "));
-        }
+        List<Component> body = new ArrayList<>(overview(player));
+        body.addAll(steveLines(player));
         if (memory.journal.isEmpty()) {
             body.add(Component.literal("Nothing written yet. Meet him first.").withStyle(ChatFormatting.GRAY));
         } else {
             for (Section section : Section.values()) {
-                int have = 0;
-                for (String id : memory.journal) {
-                    Entry e = ENTRIES.get(id);
-                    if (e != null && e.section() == section) have++;
-                }
-                body.add(Component.literal(section.title + ": " + have + " of " + total(section)).withStyle(section.color));
+                body.add(Component.literal(section.title + ": " + have(memory, section) + " of " + total(section)).withStyle(section.color));
             }
         }
         List<Dialogs.Choice> choices = new ArrayList<>();
@@ -538,12 +507,81 @@ public final class Journal {
             open(player);
             return;
         }
+        if (sendBook(player, id)) return;
         List<Component> body = new ArrayList<>();
         body.add(Component.literal(entry.section().title).withStyle(entry.section().color, ChatFormatting.ITALIC));
         for (String paragraph : entry.text().split("\n\n")) body.add(Component.literal(paragraph));
         Dialogs.show(player, entry.title(), body, List.of(new Dialogs.Choice("Back to the journal", "/steve journal")),
                 new Dialogs.Choice("Close", null), 1);
         Fx.soundTo(player, ModSounds.PAGE, SoundSource.PLAYERS, 0.5f, 1.0f);
+    }
+
+    /** Sends the journal to the book screen. False if this player's game can't show it. */
+    private static boolean sendBook(ServerPlayer player, String focus) {
+        if (!net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, JournalPayload.TYPE)) return false;
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        String key = seenKey(player);
+        int seen = (int) Math.min(memory.counter(key), memory.journal.size());
+        net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
+                new JournalPayload(focus, List.copyOf(memory.journal), seen, overview(player), steveLines(player)));
+        memory.setCounter(key, memory.journal.size());
+        memory.setDirty();
+        return true;
+    }
+
+    private static String seenKey(ServerPlayer player) {
+        return "journal_seen_" + player.getUUID().toString().substring(0, 8);
+    }
+
+    /** How many entries of a section the world has found. */
+    public static int have(SteveMemory memory, Section section) {
+        int n = 0;
+        for (String id : memory.journal) {
+            Entry e = ENTRIES.get(id);
+            if (e != null && e.section() == section) n++;
+        }
+        return n;
+    }
+
+    /** Where things stand, the crossings so far, and what to have ready for the next one. */
+    private static List<Component> overview(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        List<Component> body = new ArrayList<>();
+        body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
+        body.add(Component.literal(" "));
+        List<Component> crossings = dev.leftbehind.dream.Chapters.lines(player.level().getServer());
+        if (!crossings.isEmpty()) {
+            body.addAll(crossings);
+            body.add(Component.literal(" "));
+        }
+        // Once crossings are possible, what to have ready for the next one.
+        if (memory.act() >= 2 || memory.flag("crossed")) {
+            body.addAll(dev.leftbehind.dream.Preparation.lines(player));
+            body.add(Component.literal(" "));
+        }
+        return body;
+    }
+
+    /** His own road through the game, so you can see him getting somewhere. */
+    private static List<Component> steveLines(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        List<Component> body = new ArrayList<>();
+        dev.leftbehind.entity.OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
+        if (steve == null) return body;
+        var goals = steve.work().goals();
+        body.add(Component.literal("Steve's own progress").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        body.add(Component.literal("Wearing and carrying: " + goals.gear()).withStyle(ChatFormatting.AQUA));
+        String doing = goals.doingLine();
+        if (doing != null) body.add(Component.literal("Now: " + doing).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        for (String step : goals.ladder(player.level().getServer().overworld(), memory)) {
+            boolean done = step.startsWith("+");
+            boolean now = step.startsWith(">");
+            body.add(Component.literal((done ? "[x] " : now ? "[>] " : "[ ] ") + step.substring(1))
+                    .withStyle(done ? ChatFormatting.GREEN : now ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY));
+        }
+        body.add(Component.literal(" "));
+        return body;
     }
 
     // ---- items ------------------------------------------------------------------------------
