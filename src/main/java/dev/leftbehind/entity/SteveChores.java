@@ -52,6 +52,7 @@ public final class SteveChores {
     private final OriginalSteve steve;
     private final SteveWork work;
     private final SteveBuild build;
+    private final SteveTogether together;
     private int next = 200;
 
     /** The first two lines of the tune, as note block notes (C is 6). */
@@ -61,13 +62,21 @@ public final class SteveChores {
         this.steve = steve;
         this.work = work;
         this.build = new SteveBuild(steve, work);
+        this.together = new SteveTogether(steve, work, this);
     }
 
     public SteveBuild build() {
         return build;
     }
 
+    public SteveTogether together() {
+        return together;
+    }
+
     @Nullable SteveWork.Job choose(ServerLevel level, SteveMemory memory, ServerPlayer anchor) {
+        // You first: food if you're hurt, torches in the dark. Then, when he's free, things to do with you.
+        SteveWork.Job with = together.choose(level, memory, anchor, !build.building() && !anchor.isSleeping());
+        if (with != null) return with;
         SteveWork.Job building = build.next(level, memory, anchor);
         if (building != null) return building;
         SteveWork.Job bed = sleep(level, anchor);
@@ -313,6 +322,14 @@ public final class SteveChores {
 
     void toss(ServerLevel level, ServerPlayer to, ItemStack stack) {
         steve.getLookControl().setLookAt(to, 30f, 30f);
+        // Close enough to hand it over: it goes straight into your hands (a thrown one could land between you,
+        // and he'd pick it back up).
+        if (steve.distanceToSqr(to) < 4 * 4 && !to.isSpectator()) {
+            steve.swingArm();
+            level.playSound(null, to.getX(), to.getY(), to.getZ(), SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.3f, 1.3f);
+            if (!to.getInventory().add(stack) && !stack.isEmpty()) steve.spawnAtLocation(level, stack);
+            return;
+        }
         Vec3 dir = to.position().subtract(steve.position()).normalize().scale(0.25);
         ItemEntity drop = new ItemEntity(level, steve.getX(), steve.getEyeY() - 0.3, steve.getZ(), stack, dir.x, 0.2, dir.z);
         drop.setPickUpDelay(10);
