@@ -155,8 +155,8 @@ public class JournalScreen extends Screen {
         y += 11;
         graphics.fill(x0 + 10, y, x1 - 10, y + 1, 0x662B1D10);
         y += 6;
-        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, OVERVIEW, "Where things stand", INK, true, 0);
-        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, STEVE, "Steve's own progress", INK, !data.steve().isEmpty(), 0);
+        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, OVERVIEW, "Where things stand", "", INK, true, 0);
+        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, STEVE, "Steve's own progress", "", INK, !data.steve().isEmpty(), 0);
         y += 5;
         for (Journal.Section section : Journal.Section.values()) {
             int have = 0;
@@ -168,27 +168,43 @@ public class JournalScreen extends Screen {
                     if (this.fresh.contains(id)) fresh++;
                 }
             }
-            String label = section.title + "  " + have + "/" + Journal.total(section);
-            y = indexLine(graphics, mouseX, mouseY, x0, x1, y, section.ordinal(), label, ink(section.color), have > 0, fresh);
+            y = indexLine(graphics, mouseX, mouseY, x0, x1, y, section.ordinal(), section.title, have + "/" + Journal.total(section),
+                    ink(section.color), have > 0, fresh);
         }
-        int bottom = sy(LEFT[3]) - 9;
         String hint = fresh.isEmpty() ? "Nothing new since you last looked." : fresh.size() == 1 ? "1 new entry, marked in red." : fresh.size() + " new entries, marked in red.";
-        graphics.text(font, hint, x0, bottom, FADED, false);
+        List<FormattedCharSequence> lines = font.split(Component.literal(hint), x1 - x0);
+        int bottom = sy(LEFT[3]) - 9 - (lines.size() - 1) * 10;
+        for (FormattedCharSequence line : lines) {
+            graphics.text(font, line, x0, bottom, FADED, false);
+            bottom += 10;
+        }
     }
 
     private int indexLine(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int x0, int x1, int y, int which, String label,
-                          int color, boolean open, int fresh) {
+                          String count, int color, boolean open, int fresh) {
         boolean selected = chapter == which;
         boolean hover = open && mouseX >= x0 && mouseX < x1 && mouseY >= y - 1 && mouseY < y + 10;
         if (selected) graphics.fill(x0 - 3, y - 2, x1, y + 10, 0x302B1D10);
         else if (hover) graphics.fill(x0 - 3, y - 2, x1, y + 10, 0x1A2B1D10);
-        String text = open ? label : "? ? ?";
         int c = open ? color : FADED;
-        graphics.text(font, (selected ? "› " : "  ") + text, x0, y, c, false);
+        // On the right: how many found, and how many of those are new. The name gets what room is left.
+        int right = x1 - 2;
         if (fresh > 0) {
             String mark = "+" + fresh;
-            graphics.text(font, mark, x1 - font.width(mark) - 2, y, MARK, false);
+            right -= font.width(mark);
+            graphics.text(font, mark, right, y, MARK, false);
+            right -= 4;
         }
+        if (open && !count.isEmpty()) {
+            right -= font.width(count);
+            graphics.text(font, count, right, y, c, false);
+            right -= 6;
+        }
+        String prefix = selected ? "› " : "  ";
+        String text = open ? label : "? ? ?";
+        int room = right - x0 - font.width(prefix);
+        if (font.width(text) > room) text = font.plainSubstrByWidth(text, Math.max(0, room - font.width("..."))) + "...";
+        graphics.text(font, prefix + text, x0, y, c, false);
         if (open) hits.add(new Hit(x0 - 3, y - 2, x1, y + 10, () -> showChapter(which)));
         return y + 13;
     }

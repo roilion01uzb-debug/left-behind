@@ -2008,6 +2008,15 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("journal by the J key: {}", byKey);
         if (!byKey) throw new AssertionError("The J key didn't open the journal");
         context.runOnClient(c -> c.gui.setScreen(null));
+        // Everything found: long chapter names and long lists still fit the pages.
+        server.runCommand("leftbehind journal all");
+        server.runCommand("execute as @p run steve journal");
+        context.waitTicks(20);
+        context.runOnClient(c -> ((dev.leftbehind.client.screen.JournalScreen) c.gui.screen())
+                .showChapter(dev.leftbehind.story.Journal.Section.MEMORY.ordinal()));
+        context.waitTicks(5);
+        context.takeScreenshot("123_journal_everything");
+        context.runOnClient(c -> c.gui.setScreen(null));
         hud(context, true);
         log("journal test done");
     }
