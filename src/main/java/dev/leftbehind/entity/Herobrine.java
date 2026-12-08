@@ -420,7 +420,9 @@ public class Herobrine extends PathfinderMob {
             Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, searching ? 0.6f : 1.0f, 0.75f + random.nextFloat() * 0.1f);
         }
         // Each of you either sees the other or doesn't. Out of sight long enough, far enough, and he loses you.
-        boolean sees = hasLineOfSight(target) || target.hasLineOfSight(this) && gap < 24;
+        // Close by, he hears you move. Keep still, or crouch, and he doesn't.
+        boolean heard = gap < 6 && !target.isShiftKeyDown() && target.getDeltaMovement().horizontalDistanceSqr() > 0.0025;
+        boolean sees = hasLineOfSight(target) || target.hasLineOfSight(this) && gap < 24 || heard;
         if (sees) {
             lastSeen = target.position();
             unseen = 0;
@@ -435,7 +437,7 @@ public class Herobrine extends PathfinderMob {
         } else {
             unseen++;
         }
-        if (!searching && unseen > 20 * 6 && gap > 8) {
+        if (!searching && unseen > 20 * 6) {
             searching = true;
             Fx.stopSound(target, ModSounds.CHASE);
             Fx.dread(target, 0.55f);
@@ -475,7 +477,11 @@ public class Herobrine extends PathfinderMob {
             remove(level, target);
             return;
         }
-        if (huntTicks % 6 == 0) getNavigation().moveTo(target, 1.2);
+        // He runs at you while he can see you; out of sight, he runs to where you were.
+        if (huntTicks % 6 == 0) {
+            if (unseen < 40 || lastSeen == null) getNavigation().moveTo(target, 1.2);
+            else getNavigation().moveTo(lastSeen.x, lastSeen.y, lastSeen.z, 1.2);
+        }
         if (huntTicks % 20 == 0) {
             if (lastPos != null && lastPos.distanceToSqr(position()) < 1.5) stuckTicks += 20;
             else stuckTicks = 0;
@@ -495,13 +501,14 @@ public class Herobrine extends PathfinderMob {
     /** He's lost you: he walks to where he last saw you and looks around. Stay hidden and he gives up. */
     private void search(ServerLevel level, ServerPlayer target) {
         Vec3 to = lastSeen == null ? target.position() : lastSeen;
-        if (huntTicks % 20 == 0) {
-            if (position().distanceToSqr(to) > 2.5 * 2.5) getNavigation().moveTo(to.x, to.y, to.z, 0.75);
-            else {
-                getNavigation().stop();
-                setYRot(getYRot() + 60f + random.nextInt(120));
-                setYHeadRot(getYRot());
-            }
+        if (huntTicks % 60 == 0) {
+            // Where you were, then here and there around it, slowly, looking.
+            if (position().distanceToSqr(to) > 3 * 3) getNavigation().moveTo(to.x, to.y, to.z, 0.75);
+            else getNavigation().moveTo(to.x + random.nextInt(17) - 8, to.y, to.z + random.nextInt(17) - 8, 0.6);
+        }
+        if (huntTicks % 30 == 15 && getNavigation().isDone()) {
+            setYRot(getYRot() + 60f + random.nextInt(120));
+            setYHeadRot(getYRot());
         }
         if (huntTicks % 100 == 40) whisper(target, random.nextBoolean() ? "i can hear you." : "come out.");
         if (unseen > 20 * 20) lose(level, target);
