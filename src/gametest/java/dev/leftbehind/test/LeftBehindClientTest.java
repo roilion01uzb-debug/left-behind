@@ -84,6 +84,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 nav.getPath() == null || nav.getPath().isDone() ? "-" : nav.getPath().getNextNodePos(), nav.isStuck(),
                 mc.getWantedX(), mc.getWantedY(), mc.getWantedZ(), mc.hasWanted(), steve.getDeltaMovement(), steve.getSpeed(),
                 steve.isJumping(), steve.onGround(), steve.isSprinting(), steve.getPose());
+        StringBuilder near = new StringBuilder();
+        for (var e : s.overworld().getEntities(steve, steve.getBoundingBox().inflate(3))) {
+            near.append(e.getType().toShortString()).append(String.format("@%.1f,%.1f,%.1f ", e.getX(), e.getY(), e.getZ()));
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("LADDER3 yRot {} head {} body {} zza {} xxa {} near [{}]",
+                steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
     /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
