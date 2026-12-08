@@ -139,13 +139,15 @@ public final class SpeechClient {
     public static @Nullable List<Component> bubble(int entityId, float partial) {
         Line line = BUBBLES.get(entityId);
         if (line == null) return null;
+        // While the credits roll, words go in the subtitle box under them, not over the names.
+        if (dev.leftbehind.client.fx.EndScreens.creditsOn()) return null;
         List<Component> rows = new ArrayList<>();
         for (String row : typed(Minecraft.getInstance().font, line, BUBBLE_WIDTH, partial)) rows.add(Component.literal(row));
         return rows;
     }
 
     private static boolean bubbleInView(Minecraft client, int entityId) {
-        if (client.level == null || entityId < 0) return false;
+        if (client.level == null || entityId < 0 || dev.leftbehind.client.fx.EndScreens.creditsOn()) return false;
         Entity speaker = client.level.getEntity(entityId);
         if (speaker == null) return false;
         Camera camera = client.gameRenderer.mainCamera();
