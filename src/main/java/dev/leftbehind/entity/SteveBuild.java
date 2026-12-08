@@ -138,7 +138,14 @@ public final class SteveBuild {
     public String progress() {
         Plan p = plan != null ? plan : saved;
         if (p == null) return "nothing";
-        return p.kind + " " + (100 * p.index / Math.max(1, p.spots.size())) + "%";
+        String next = "";
+        if (p.index < p.spots.size()) {
+            Spot s = p.spots.get(p.index);
+            Item need = itemFor(s.state());
+            next = ", next " + BuiltInRegistries.BLOCK.getKey(s.state().getBlock()).getPath() + " at " + s.pos().toShortString()
+                    + (need == null ? "" : " (has " + work.count(need) + ")");
+        }
+        return p.kind + " " + (100 * p.index / Math.max(1, p.spots.size())) + "%" + next;
     }
 
     // ---- starting ----------------------------------------------------------------------------
@@ -503,6 +510,11 @@ public final class SteveBuild {
                 return null;
             }
             SteveWork.Job get = work.obtain(level, memory, anchor, need, total);
+            if (get == null && s.state().is(BlockTags.LOGS) && work.count(p.wall.asItem()) > 0) {
+                // No logs to be had for a corner: the wall blocks will do. Better than a hole.
+                p.spots.set(p.index, new Spot(s.pos(), p.wall.defaultBlockState()));
+                return null;
+            }
             if (get == null) {
                 if (level.getGameTime() - noMaterialSaid > 2400) {
                     noMaterialSaid = level.getGameTime();

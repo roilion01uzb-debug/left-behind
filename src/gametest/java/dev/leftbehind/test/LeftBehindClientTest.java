@@ -1450,7 +1450,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         boolean mended = waitFor(context, server, 20 * 60 * 6, s -> memory(s).counter("builds_done") > doneBefore);
         float after = server.computeOnServer(s -> steve(s).work().chores().build().homeIntact(s.overworld(), memory(s)));
         context.takeScreenshot("91_mended");
-        log("broken {} -> mending {} at {} -> mended {} ({})", broken, mending, mendAt, mended, after);
+        log("broken {} -> mending {} at {} -> mended {} ({}; {}; carries {})", broken, mending, mendAt, mended, after,
+                server.computeOnServer(s -> steve(s).work().chores().build().progress()), server.computeOnServer(s -> steve(s).work().describe()));
         if (broken >= 0.8f) throw new AssertionError("Breaking two walls didn't count as broken: " + broken);
         if (!mending || !site.equals(mendAt) || !mended || after < 0.95f) throw new AssertionError("He didn't mend his house where it stands: " + after);
         int otherDoors = server.computeOnServer(s -> {
@@ -1527,11 +1528,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // Busy (told to stay), you go far: he stays where he is. Not busy: he comes after you.
         server.runOnServer(s -> steve(s).orderStay());
         BlockPos stayed = server.computeOnServer(s -> steve(s).blockPosition());
+        java.util.UUID who = server.computeOnServer(s -> memory(s).steveId);
+        server.runCommand("forceload add " + stayed.getX() + " " + stayed.getZ());
         server.runCommand("execute at " + STEVE + " run tp @p ~120 ~ ~");
         context.waitTicks(20 * 30);
-        double moved = server.computeOnServer(s -> Math.sqrt(steve(s).blockPosition().distSqr(stayed)));
-        log("busy, you 120 away: he moved {}", moved);
-        if (moved > 6) throw new AssertionError("He snapped to you while busy: moved " + moved);
+        double moved = server.computeOnServer(s -> steve(s) == null ? -1 : Math.sqrt(steve(s).blockPosition().distSqr(stayed)));
+        boolean same = server.computeOnServer(s -> who.equals(memory(s).steveId));
+        log("busy, you 120 away: he moved {}, same Steve {}", moved, same);
+        if (moved > 6 || moved < 0 || !same) throw new AssertionError("He snapped to you while busy: moved " + moved + ", same " + same);
         server.runOnServer(s -> steve(s).orderNothing());
         boolean came = waitFor(context, server, 20 * 120, s -> steve(s).distanceTo(me(s)) < 40);
         log("not busy: came after you {} ({} away)", came, server.computeOnServer(s -> steve(s).distanceTo(me(s))));

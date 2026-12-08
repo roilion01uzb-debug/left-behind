@@ -91,13 +91,23 @@ public final class StoryDirector {
         if (dev.leftbehind.dream.Crossing.steveAway(server)) return;
 
         OriginalSteve steve = findSteve(level);
+        if (steve != null) {
+            steveMissingSince = -1;
+            steveLastBusy = steve.work().goals().trip() != null || steve.work().chores().build().building() || steve.atHome() || steve.isStaying();
+        } else if (memory.steveId != null && steveMissingSince < 0) {
+            steveMissingSince = time;
+        }
+        // Where he was has gone to sleep (you went far off). Busy with something of his own, he gets five minutes to
+        // finish before he turns up next to you; otherwise a few seconds. Come back and he's still there.
+        boolean steveWaiting = steve == null && memory.steveId != null && steveMissingSince >= 0
+                && time - steveMissingSince < (steveLastBusy ? 20 * 60 * 5 : 20 * 15);
         if (steve == null && memory.steveDead && !memory.flag("steve_gone") && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
             memory.steveDead = false;
             memory.sanity = Math.max(memory.sanity, 40f);
             memory.setFlag("came_back");
             memory.setDirty();
         }
-        if (steve == null && !memory.steveDead && !memory.flag("steve_gone") && time > FIRST_APPEARANCE) {
+        if (steve == null && !steveWaiting && !memory.steveDead && !memory.flag("steve_gone") && time > FIRST_APPEARANCE) {
             // If the chunk he was in has gone to sleep mid-episode, the episode is over.
             if (memory.mood().inEpisode()) memory.setMood(Mood.NORMAL);
             boolean returning = memory.flag("came_back") && memory.setFlag("came_back_said");
@@ -428,6 +438,10 @@ public final class StoryDirector {
         }
         return null;
     }
+
+    /** When he was last nowhere to be found (his chunk unloaded), and whether he was busy with his own things then. */
+    private static long steveMissingSince = -1;
+    private static boolean steveLastBusy;
 
     /** When his spot stopped ticking, when he set off to find you, and where he was a while ago (-1 / null: not now). */
     private static long catchFrozenSince = -1;

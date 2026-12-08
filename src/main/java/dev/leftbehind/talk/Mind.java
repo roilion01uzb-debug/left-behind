@@ -115,12 +115,12 @@ final class Mind {
             }
         }
         // His house: where it is, why he has one, and "go home".
-        if (WHERE_LIVE.matcher(text).find() || HAVE_HOUSE.matcher(text).find()) {
-            house(c, false);
-            return true;
-        }
         if (WHY_HOUSE.matcher(text).find()) {
             house(c, true);
+            return true;
+        }
+        if (WHERE_LIVE.matcher(text).find() || HAVE_HOUSE.matcher(text).find()) {
+            house(c, false);
             return true;
         }
         if (GO_HOME.matcher(text).find()) {

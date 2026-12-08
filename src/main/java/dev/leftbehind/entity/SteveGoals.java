@@ -102,6 +102,7 @@ public final class SteveGoals {
         if (proposal == null) return false;
         proposal = null;
         tripRest = level.getGameTime() + 12000;
+        SteveMemory.get(level.getServer()).setCounter("trip_declined_until", tripRest);
         SteveVoice.steve(steve, steve.getRandom(), "Alright. I'll stay up here. Tomorrow, then.", "Okay. Not today. I'll find something to do up here.");
         return true;
     }
@@ -553,6 +554,7 @@ public final class SteveGoals {
         if (level.getGameTime() < tripRest || !StoryDirector.griefingAllowed(level)) return null;
         if (steve.getHealth() < steve.getMaxHealth() * 0.6f) return null;
         boolean asked = asking;
+        if (!asked && level.getGameTime() < memory.counter("trip_declined_until")) return null;
         if (!asked) {
             // His own idea: only in the morning or early afternoon, so he's back up before dark, and never in the
             // middle of something happening around you.
