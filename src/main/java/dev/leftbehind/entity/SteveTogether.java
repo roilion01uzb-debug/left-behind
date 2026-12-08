@@ -54,6 +54,12 @@ public final class SteveTogether {
         this.chores = chores;
     }
 
+    /** In the middle of something with you: asking to play, hiding, a sunset, showing you something. */
+    public boolean busy() {
+        String job = work.jobName();
+        return job != null && (job.equals("hide") || job.equals("sunset") || job.equals("asking to play") || job.startsWith("show "));
+    }
+
     public boolean hiding() {
         return "hide".equals(work.jobName());
     }

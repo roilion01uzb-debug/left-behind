@@ -298,9 +298,10 @@ public final class Haunt {
             if (gone.size() >= 600) break;
             if (made(level.getBlockState(pos))) gone.add(pos.immutable());
         }
-        // Never what you're standing on or right next to: only the world goes, not the floor under your feet.
+        // Never what you're standing on or could step onto: only the world goes, not the floor. (Hiding a floor on your
+        // screen lets you fall through it there, and the server pulls you back.)
         BlockPos feet = player.blockPosition();
-        gone.removeIf(pos -> pos.closerThan(feet, 2.5) || pos.closerThan(feet.below(), 2.5));
+        gone.removeIf(pos -> pos.getY() < feet.getY() || pos.closerThan(feet, 2.5));
         if (gone.size() < 3) return false;
         return run(new Flicker(player, gone));
     }
@@ -547,6 +548,36 @@ public final class Haunt {
 
     // ---- your door --------------------------------------------------------------------------
 
+    /** Closes the door again after a while, unless you already did or something is standing in it. */
+    private static final class DoorShut extends Running {
+        static final int AFTER = 20 * 12;
+        private final BlockPos door;
+
+        DoorShut(ServerPlayer player, BlockPos door) {
+            super(player);
+            this.door = door;
+        }
+
+        @Override
+        boolean tick(ServerLevel level, int age) {
+            if (age < AFTER) return true;
+            BlockState state = level.getBlockState(door);
+            if (state.getBlock() instanceof DoorBlock block && state.getValue(DoorBlock.OPEN)
+                    && level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(door).inflate(0.6)).isEmpty()) {
+                block.setOpen(null, level, state, door, false);
+                return false;
+            }
+            // Someone is in the doorway: wait for them to move.
+            return state.getBlock() instanceof DoorBlock && state.getValue(DoorBlock.OPEN) && age < AFTER + 20 * 30;
+        }
+    }
+
+    /** For the test: is the door haunt still waiting to shut a door? */
+    public static boolean doorWaiting() {
+        for (Running r : RUNNING) if (r instanceof DoorShut) return true;
+        return false;
+    }
+
     /** A wooden door near you, behind you, opens by itself. Slowly. Nobody comes through. */
     private static boolean door(ServerLevel level, ServerPlayer player) {
         Vec3 view = player.getViewVector(1f);
@@ -563,7 +594,8 @@ public final class Haunt {
             Fx.soundTo(player, Vec3.atCenterOf(at), ModSounds.DOOR_OPEN, SoundSource.BLOCKS, 0.8f, 1.0f);
             door.setOpen(null, level, state, at, true);
             StoryLog.beat(level.getServer(), player, "door");
-            return true;
+            // It doesn't stay open for whatever is out there: a little later it swings shut again on its own.
+            return run(new DoorShut(player, at));
         }
         return false;
     }

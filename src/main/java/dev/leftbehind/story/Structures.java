@@ -193,19 +193,19 @@ public final class Structures {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx * dx + dz * dz > 5) continue;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, center.getX() + dx, center.getZ() + dz);
+                int y = Places.groundY(level, center.getX() + dx, center.getZ() + dz);
                 BlockPos top = new BlockPos(center.getX() + dx, y - 1, center.getZ() + dz);
                 set(level, top, Blocks.GRAVEL.defaultBlockState());
                 for (int up = 1; up < 3; up++) if (!level.getBlockState(top.above(up)).isAir()) set(level, top.above(up), Blocks.AIR.defaultBlockState());
             }
         }
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, center.getX(), center.getZ());
+        int y = Places.groundY(level, center.getX(), center.getZ());
         BlockPos signPos = new BlockPos(center.getX(), y, center.getZ());
         Relics.placeSign(level, signPos, "count them");
     }
 
     private static void buildPillar(ServerLevel level, BlockPos spot, RandomSource random) {
-        int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, spot.getX(), spot.getZ());
+        int y = Places.groundY(level, spot.getX(), spot.getZ());
         BlockPos base = new BlockPos(spot.getX(), y, spot.getZ());
         int height = 5 + random.nextInt(4);
         for (int dy = -3; dy < height; dy++) {
@@ -219,9 +219,12 @@ public final class Structures {
     private static void pillarsSecond(ServerLevel level, SteveMemory memory) {
         if (memory.flag("st_pillars_done")) return;
         BlockPos center = pos(memory, Kind.PILLARS);
+        boolean inRing = false;
         for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) continue;
             double d = horizontalDistSqr(player.blockPosition(), center);
-            if (d > 12 * 12) continue;
+            if (d < 6 * 6 && Math.abs(player.getY() - center.getY()) < 8) inRing = true;
+            if (d > 12 * 12 || Math.abs(player.getY() - center.getY()) > 16) continue;
             if (memory.setFlag("st_pillars_found")) {
                 Journal.unlock(level.getServer(), "note_pillars");
                 StoryLog.beat(level.getServer(), player, "pillars");
@@ -230,7 +233,7 @@ public final class Structures {
                 if (steve != null) Reactions.remark(steve, "pillars", 60, "Don't count them. He likes it when you count them.",
                         "Seven. There's always seven. Until there isn't.");
             }
-            if (d > 6 * 6) continue;
+            if (d > 6 * 6 || Math.abs(player.getY() - center.getY()) > 8) continue;
             // Standing in the ring with his back to the gap: the gap fills in.
             int gap = (int) memory.counter("st_pillars_gap");
             BlockPos gapPos = pillarSpot(center, gap);
@@ -249,14 +252,34 @@ public final class Structures {
             Fx.shake(player, 10);
             return;
         }
+        // Step out of the ring and it starts again: it only happens while you stand there with your back to it.
+        if (!inRing && memory.counter("st_pillars_away") != 0) memory.setCounter("st_pillars_away", 0);
     }
 
     // ---- the hallway -------------------------------------------------------------------
 
     private static boolean hallwayFits(ServerLevel level, BlockPos at, Direction dir) {
         BlockPos end = at.relative(dir, HALL_DEPTH + HALL_LENGTH + 9);
-        return level.hasChunkAt(end) && level.hasChunkAt(at.relative(dir.getClockWise(), 6)) && level.hasChunkAt(at.relative(dir.getCounterClockWise(), 6))
-                && at.getY() - HALL_DEPTH - 2 > level.getMinY() + 4;
+        if (!(level.hasChunkAt(end) && level.hasChunkAt(at.relative(dir.getClockWise(), 6)) && level.hasChunkAt(at.relative(dir.getCounterClockWise(), 6))
+                && at.getY() - HALL_DEPTH - 2 > level.getMinY() + 4)) return false;
+        return !builtAlong(level, at, dir);
+    }
+
+    /** Does the way down and along run through something somebody made (a mine, a cellar, a base)? */
+    public static boolean builtAlong(ServerLevel level, BlockPos at, Direction dir) {
+        Direction right = dir.getClockWise();
+        int length = HALL_DEPTH + HALL_LENGTH + 8;
+        for (int i = 0; i < length; i++) {
+            int down = Math.min(i + 1, HALL_DEPTH);
+            int half = i >= HALL_DEPTH + HALL_LENGTH - 1 ? 4 : 2;
+            BlockPos c = at.relative(dir, i).below(down);
+            for (int l = -half; l <= half; l++) {
+                for (int h = -1; h <= 5; h++) {
+                    if (Places.made(level.getBlockState(c.relative(right, l).above(h)))) return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** One slice of the tunnel, across its width: walls, floor, ceiling, and air inside. */
