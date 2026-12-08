@@ -46,6 +46,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.DoorHingeSide;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -132,7 +133,8 @@ public final class FalseHome {
         LastHouse house = LastHouse.get(server);
         if (fh == null || !house.taken() || house.origin == null) return false;
         reset();
-        BlockPos corner = house.origin;
+        BlockPos corner = onTheGround(fh, house);
+        SteveMemory.get(server).setCounter("false_home_dy", corner.getY() - house.origin.getY());
         house.paste(fh, corner);
         houseCenter = corner.offset(house.sx / 2, 1, house.sz / 2);
         makeHallway(fh, house, corner);
@@ -165,6 +167,30 @@ public final class FalseHome {
         StoryLog.beat(server, null, "false_home_woke");
         LeftBehind.LOGGER.info("Crossing #{}: {} player(s) woke up 'at home' at {} (the false home)", ex.crossings, together.size(), corner);
         return true;
+    }
+
+    /**
+     * Where the copy goes. On the same land as home it stands exactly where home stands; where the land there is different
+     * (a flat world, or the copy was taken underground) it's set down on the ground instead of buried in it.
+     */
+    private static BlockPos onTheGround(ServerLevel fh, LastHouse house) {
+        BlockPos corner = house.origin;
+        int standY = corner.getY() + (house.bed == null ? 1 : house.bed.getY());
+        int[] heights = new int[5];
+        int[][] at = {{house.sx / 2, house.sz / 2}, {0, 0}, {house.sx - 1, 0}, {0, house.sz - 1}, {house.sx - 1, house.sz - 1}};
+        for (int i = 0; i < at.length; i++) {
+            int x = corner.getX() + at[i][0];
+            int z = corner.getZ() + at[i][1];
+            fh.getChunk(x >> 4, z >> 4);
+            heights[i] = fh.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        }
+        java.util.Arrays.sort(heights);
+        int ground = heights[2];
+        if (Math.abs(ground - standY) <= 4) return corner;
+        int dy = ground - standY;
+        int top = corner.getY() + dy + house.sy;
+        if (top > fh.getMaxY() - 2) dy -= top - (fh.getMaxY() - 2);
+        return corner.above(dy);
     }
 
     /** The door that goes somewhere new: a long straight hallway out of the front of the house. */
@@ -428,12 +454,13 @@ public final class FalseHome {
     private static void restore(MinecraftServer server, ServerLevel fh) {
         LastHouse house = LastHouse.get(server);
         if (!house.taken() || house.origin == null) return;
-        houseCenter = house.origin.offset(house.sx / 2, 1, house.sz / 2);
+        BlockPos corner = house.origin.above((int) SteveMemory.get(server).counter("false_home_dy"));
+        houseCenter = corner.offset(house.sx / 2, 1, house.sz / 2);
         out = house.out();
-        door = house.door == null ? null : house.origin.offset(house.door);
+        door = house.door == null ? null : corner.offset(house.door);
         if (door == null || out == null) {
             out = Direction.SOUTH;
-            door = house.origin.offset(house.sx / 2, house.bed == null ? 1 : house.bed.getY(), house.sz - 1);
+            door = corner.offset(house.sx / 2, house.bed == null ? 1 : house.bed.getY(), house.sz - 1);
         }
         realised = true;
     }

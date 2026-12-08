@@ -1403,7 +1403,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runOnServer(s -> {
             var p = me(s);
             var steve = dev.leftbehind.story.StoryDirector.findSteve(p.level());
-            p.teleportTo(p.getX() + 22, p.getY() + 2, p.getZ() + 22);
+            int tx = (int) Math.floor(p.getX()) + 22, tz = (int) Math.floor(p.getZ()) + 22;
+            int ty = p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, tx, tz);
+            p.teleportTo(tx + 0.5, ty + 0.1, tz + 0.5);
             if (steve != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, steve.getEyePosition());
         });
         context.waitTicks(80);

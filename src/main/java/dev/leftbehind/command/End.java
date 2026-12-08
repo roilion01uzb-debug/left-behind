@@ -23,6 +23,14 @@ import net.minecraft.world.phys.Vec3;
 final class End {
     private End() {}
 
+    /** Who a command is about: whoever ran it, or (from the console or a test) the first player in the game. */
+    private static ServerPlayer player(CommandSourceStack src) {
+        ServerPlayer p = src.getPlayer();
+        if (p != null) return p;
+        var all = src.getServer().getPlayerList().getPlayers();
+        return all.isEmpty() ? null : all.getFirst();
+    }
+
     static int chapterStatus(CommandSourceStack src) {
         MinecraftServer server = src.getServer();
         Chapters.Chapter c = Chapters.current(server);
@@ -53,7 +61,7 @@ final class End {
         ServerLevel dream = DreamWorld.level(server);
         switch (what) {
             case "snapshot" -> {
-                ServerPlayer p = src.getPlayer();
+                ServerPlayer p = player(src);
                 if (p == null || p.level() != server.overworld()) {
                     src.sendFailure(Component.literal("Stand inside your house in the overworld."));
                     return 0;
@@ -73,7 +81,7 @@ final class End {
                 return ok ? 1 : 0;
             }
             default -> {
-                ServerPlayer p = src.getPlayer();
+                ServerPlayer p = player(src);
                 BlockPos at = LastHouse.hellCenter(server);
                 if (p == null || dream == null || at == null) {
                     src.sendFailure(Component.literal("It isn't built yet."));
@@ -96,7 +104,7 @@ final class End {
         MinecraftServer server = src.getServer();
         switch (what) {
             case "start" -> {
-                ServerPlayer p = src.getPlayer();
+                ServerPlayer p = player(src);
                 ServerLevel dream = DreamWorld.level(server);
                 if (p == null || dream == null || !Expedition.get(server).active || !DreamWorld.is(p.level())) {
                     src.sendFailure(Component.literal("Be in the last crossing first (/leftbehind chapter set last, then /leftbehind crossing start)."));
@@ -122,7 +130,7 @@ final class End {
                 return ok ? 1 : 0;
             }
             case "choose" -> {
-                ServerPlayer p = src.getPlayer();
+                ServerPlayer p = player(src);
                 if (p == null) return 0;
                 if (!Finale.choosing(p)) Finale.forceChoice(server);
                 Finale.choose(p, answer);
@@ -150,7 +158,7 @@ final class End {
                     src.sendFailure(Component.literal("No ending called " + id + "."));
                     return 0;
                 }
-                String result = Endings.play(server, kind, src.getPlayer());
+                String result = Endings.play(server, kind, player(src));
                 src.sendSuccess(() -> Component.literal(result), true);
                 return 1;
             }
