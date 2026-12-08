@@ -1864,10 +1864,19 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         log("pillars: ground found under a tree {}, pillars standing on the ground {}", pillars.split(" ")[0], pillars.split(" ")[1]);
         if (!pillars.equals("true 7")) throw new AssertionError("Pillars don't stand on the ground: " + pillars);
+        double[] home = server.computeOnServer(s -> new double[]{me(s).getX(), me(s).getY(), me(s).getZ()});
+        server.runOnServer(s -> {
+            me(s).getAbilities().flying = true;
+            me(s).onUpdateAbilities();
+        });
         server.runCommand("execute as @a at @s run tp @s ~ ~6 ~6 0 15");
         context.waitTicks(30);
         context.takeScreenshot("110_pillars_in_trees");
-        server.runCommand("execute as @a at @s run tp @s ~ ~-6 ~-6 0 0");
+        server.runCommand(String.format(java.util.Locale.ROOT, "tp @a %.2f %.2f %.2f 0 0", home[0], home[1], home[2]));
+        server.runOnServer(s -> {
+            me(s).getAbilities().flying = false;
+            me(s).onUpdateAbilities();
+        });
         context.waitTicks(10);
 
         // The door haunt shuts the door again.
@@ -1875,6 +1884,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("execute at @p run setblock ~ ~1 ~-8 minecraft:oak_door[half=upper,facing=south]");
         server.runCommand("time set 18000");
         context.waitTicks(5);
+        String doorBefore = server.computeOnServer(s -> {
+            var p = me(s);
+            var pos = p.blockPosition().offset(0, 0, -8);
+            return s.overworld().getBlockState(pos) + " player " + p.position() + " yaw " + p.getYRot() + " near "
+                    + s.overworld().getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new net.minecraft.world.phys.AABB(pos).inflate(1.5)).size();
+        });
+        log("door before: {}", doorBefore);
         boolean forced = server.computeOnServer(s -> dev.leftbehind.story.Haunt.force(s.overworld(), me(s), "door"));
         context.waitTicks(5);
         boolean open = server.computeOnServer(s -> doorOpen(s, me(s).blockPosition().offset(0, 0, -8)));

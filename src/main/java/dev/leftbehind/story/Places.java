@@ -31,11 +31,11 @@ public final class Places {
                 || s.is(BlockTags.SIGNS) || s.is(Blocks.SMOOTH_STONE) || s.is(Blocks.POLISHED_ANDESITE);
     }
 
-    /** Built things on the ground anywhere in a square around a spot (every other column, the top few blocks). */
+    /** Built things on the ground anywhere in a square around a spot (every column, the top few blocks: a wall is one block wide). */
     public static boolean builtNear(ServerLevel level, BlockPos center, int radius) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int dx = -radius; dx <= radius; dx += 2) {
-            for (int dz = -radius; dz <= radius; dz += 2) {
+        for (int dx = -radius; dx <= radius; dx++) {
+            for (int dz = -radius; dz <= radius; dz++) {
                 int x = center.getX() + dx;
                 int z = center.getZ() + dz;
                 if (!level.hasChunkAt(p.set(x, 0, z))) continue;
