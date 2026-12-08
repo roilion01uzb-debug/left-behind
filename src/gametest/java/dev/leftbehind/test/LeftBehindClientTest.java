@@ -2541,7 +2541,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             server.runCommand("execute at @p run spreadplayers ~ ~-40 0 1 false @p");
             server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0");
             context.waitTicks(220); // the act card fades
-            if (!haunt(server, "other_steve")) throw new AssertionError("The other Steve didn't appear");
+            // He needs open ground 40-odd blocks ahead of you, in sight: turn until there is some (a shelter can be in the way).
+            boolean other = haunt(server, "other_steve");
+            for (int yaw = 90; yaw < 360 && !other; yaw += 90) {
+                server.runCommand("execute as @a at @s run tp @s ~ ~ ~ " + yaw + " 0");
+                context.waitTicks(5);
+                other = haunt(server, "other_steve");
+            }
+            if (!other) throw new AssertionError("The other Steve didn't appear");
             context.waitTicks(4);
             hud(context, false);
             server.runCommand("execute as @a at @s anchored eyes run tp @s ~ ~ ~ facing entity " + HIM + " eyes");

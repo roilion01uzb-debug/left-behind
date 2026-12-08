@@ -291,7 +291,7 @@ public final class SteveTogether {
             int z = feet.getZ() + random.nextInt(41) - 20;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockPos p = new BlockPos(x, y, z);
-            if (y >= you.getBlockY() + 7 && (top == null || y > top.getY()) && standable(level, p)) top = p;
+            if (y >= you.getBlockY() + 7 && (top == null || y > top.getY()) && standable(level, p) && natural(level.getBlockState(p.below()))) top = p;
         }
         if (top != null) {
             BlockPos at = top;
@@ -470,6 +470,12 @@ public final class SteveTogether {
 
     private static boolean visible(ServerLevel level, Vec3 from, Vec3 to, ServerPlayer you) {
         return level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, you)).getType() == HitResult.Type.MISS;
+    }
+
+    /** A hill, not something somebody built. */
+    private static boolean natural(BlockState st) {
+        return st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.TERRACOTTA)
+                || st.is(Blocks.SNOW_BLOCK) || st.is(Blocks.GRAVEL);
     }
 
     private static boolean standable(ServerLevel level, BlockPos feet) {
