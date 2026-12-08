@@ -57,6 +57,10 @@ public final class EndScreens {
         return whiteTicks > 0 || voidOn || creditsKind >= 0 || Unmaking.active();
     }
 
+    public static boolean creditsOn() {
+        return creditsKind >= 0;
+    }
+
     public static boolean voidOn() {
         return voidOn;
     }

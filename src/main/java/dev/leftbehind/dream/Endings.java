@@ -780,6 +780,7 @@ public final class Endings extends SavedData {
         String was = e.ending;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Fx.screen(p, FxPayload.VOID, 0);
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundClearTitlesPacket(true));
             // The world was only ever taken apart on their screens: send it to them again, whole.
             ServerLevel here = p.level();
             p.getChunkTrackingView().forEach(c -> {
@@ -802,6 +803,12 @@ public final class Endings extends SavedData {
         OriginalSteve left = dream == null ? null : StoryDirector.findSteve(dream);
         if (left != null) left.discard();
         leftSitting = false;
+        e.carriers.clear();
+        NEXT_ECHO.clear();
+        // Undone means before it happened: she hasn't come walking up the hill yet either.
+        Alex alex = findAlex(server, e);
+        if (alex != null) alex.discard();
+        e.alex = null;
         e.ending = "";
         e.stage = 0;
         e.setDirty();

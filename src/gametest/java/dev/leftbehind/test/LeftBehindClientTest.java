@@ -1321,10 +1321,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runOnServer(s -> {
             var p = me(s);
             var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
-            int y = p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, mid.getX() - 6, mid.getZ() - 6);
-            p.teleportTo(mid.getX() - 5.5, y, mid.getZ() - 5.5);
+            // Clear of the Crossing Walls (x and z of -1 and 0), on the ground.
+            var hm = net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+            int y = p.level().getHeight(hm, mid.getX() - 5, mid.getZ() - 5);
+            p.teleportTo(mid.getX() - 4.5, y, mid.getZ() - 4.5);
             p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, net.minecraft.world.phys.Vec3.atCenterOf(mid).add(0, 1, 0));
-            if (steve != null) steve.teleportTo(mid.getX() - 7.5, y, mid.getZ() - 4.5);
+            if (steve != null) steve.teleportTo(mid.getX() - 2.5, p.level().getHeight(hm, mid.getX() - 3, mid.getZ() - 6), mid.getZ() - 5.5);
         });
         boolean talk = waitFor(context, server, 200, s -> dev.leftbehind.dream.Finale.status().contains("step TALK"));
         log("{}: waiting {}, talk {} ({})", why, waiting, talk, dev.leftbehind.dream.Finale.status());
@@ -1487,6 +1489,21 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         boolean quiet = server.computeOnServer(s -> flag(s, "herobrine_gone"));
         if (!quiet) throw new AssertionError("He isn't gone after Before the Seed");
         undo(context, server);
+        boolean noAlex = server.computeOnServer(s -> endings(s).contains("alex false") && endings(s).contains("carriers 0"));
+        if (!noAlex) throw new AssertionError("Undo left the ending behind: " + server.computeOnServer(LeftBehindClientTest::endings));
+
+        // Tomorrow, the true ending: stand with him, without the word.
+        server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).clearFlag("word_seed"));
+        server.runCommand("leftbehind trust @p 90");
+        toTheMiddle(context, server, "tomorrow");
+        server.runCommand("leftbehind finale choose stand");
+        boolean tomorrow = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'tomorrow'") && me(s).level() == s.overworld());
+        boolean tomorrowAlex = waitFor(context, server, 20 * 60 * 2, s -> endings(s).contains("alex true"));
+        context.waitTicks(60);
+        context.takeScreenshot("78b_tomorrow");
+        log("tomorrow {} alex {} ({})", tomorrow, tomorrowAlex, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!tomorrow || !tomorrowAlex) throw new AssertionError("Tomorrow didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        undo(context, server);
 
         // Left Behind: walk away.
         toTheMiddle(context, server, "left behind");
@@ -1512,21 +1529,22 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         undo(context, server);
 
         // Nothing Left: help him. The world comes apart on the screen, and comes back with /steve restore.
-        int blocksBefore = context.computeOnClient(client -> countBlocks(client));
         toTheMiddle(context, server, "nothing left");
         server.runCommand("leftbehind finale choose end");
         context.waitTicks(10);
         context.takeScreenshot("81_are_you_sure");
         server.runCommand("leftbehind finale choose end_yes");
         boolean apart = waitFor(context, server, 20 * 60 * 2, s -> endings(s).startsWith("ending 'nothing_left', stage 2"));
+        int blocksBefore = context.computeOnClient(client -> countBlocks(client));
         context.waitTicks(20 * 22);
         context.takeScreenshot("82_coming_apart");
-        int blocksDuring = context.computeOnClient(client -> countBlocks(client));
         boolean nothing = waitFor(context, server, 20 * 40, s -> endings(s).contains("stage 3"));
         context.waitTicks(40);
+        int blocksDuring = context.computeOnClient(client -> countBlocks(client));
         context.takeScreenshot("83_nothing_left");
         log("nothing left: apart {} void {} blocks {} -> {} ({})", apart, nothing, blocksBefore, blocksDuring, server.computeOnServer(LeftBehindClientTest::endings));
         if (!apart || !nothing) throw new AssertionError("Nothing Left didn't play: " + server.computeOnServer(LeftBehindClientTest::endings));
+        if (blocksDuring > blocksBefore / 4) throw new AssertionError("The world didn't come apart on the screen: " + blocksBefore + " -> " + blocksDuring);
         boolean serverWhole = server.computeOnServer(s -> !s.overworld().getBlockState(origin.below()).isAir());
         if (!serverWhole) throw new AssertionError("Nothing Left changed the world on the server");
         server.runCommand("steve restore");
@@ -1555,7 +1573,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (client.level == null || client.player == null) return 0;
         int n = 0;
         BlockPos at = client.player.blockPosition();
-        for (int x = -24; x <= 24; x += 2) for (int z = -24; z <= 24; z += 2) for (int y = -6; y <= 2; y++) {
+        for (int x = -24; x <= 24; x += 2) for (int z = -24; z <= 24; z += 2) for (int y = -12; y <= 4; y++) {
             if (!client.level.getBlockState(at.offset(x, y, z)).isAir()) n++;
         }
         return n;
