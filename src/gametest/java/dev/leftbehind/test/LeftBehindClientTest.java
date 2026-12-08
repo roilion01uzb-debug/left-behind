@@ -1743,6 +1743,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             p.setYRot(0f);
             p.setXRot(0f);
             net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new dev.leftbehind.fx.HallucinationPayload(
+                    dev.leftbehind.fx.HallucinationPayload.CLEAR, 0, 0, 0, 0, 0f, 0));
+            net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new dev.leftbehind.fx.HallucinationPayload(
                     dev.leftbehind.fx.HallucinationPayload.HIM, dev.leftbehind.fx.HallucinationPayload.SHY, p.getX() + 14, p.getY(), p.getZ() + 14, 135f, 200));
         });
         context.waitTicks(10);
@@ -1768,6 +1770,16 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.takeScreenshot("101_he_lost_you");
         log("chase: hunting {}, lost you {}", hunting, lost);
         if (!hunting || !lost) throw new AssertionError("Hiding didn't work: hunting " + hunting + ", lost " + lost);
+        // To see it: dusk in the wood, out of the box.
+        server.runCommand("execute at @p run fill ~-2 ~-1 ~-2 ~2 ~3 ~2 minecraft:air replace minecraft:stone");
+        server.runCommand("title @a clear");
+        server.runCommand("time set 12600");
+        server.runCommand("execute as @a at @s run tp @s ~2 ~ ~2 30 -5");
+        context.waitTicks(60);
+        context.takeScreenshot("102_presence_dusk");
+        server.runOnServer(s -> dev.leftbehind.fx.Fx.edge(me(s), false));
+        context.waitTicks(6);
+        context.takeScreenshot("103_edge_dusk");
         log("presence test done");
     }
 

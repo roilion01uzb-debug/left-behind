@@ -41,7 +41,7 @@ public final class ScreenFx {
     private static float presence;
     private static int edgeTicks;
     private static boolean edgeRight;
-    private static final int EDGE_TICKS = 9;
+    private static final int EDGE_TICKS = 12;
 
     private ScreenFx() {}
 
@@ -140,12 +140,12 @@ public final class ScreenFx {
         }
         if (edgeTicks > 0) {
             // Something passes the corner of your eye: a dark shape slides in at the edge and is gone.
-            float k = 1.0F - (edgeTicks - delta.getGameTimeDeltaPartialTick(true)) / EDGE_TICKS;
+            float k = Mth.clamp(1.0F - (edgeTicks - delta.getGameTimeDeltaPartialTick(true)) / EDGE_TICKS, 0.0F, 1.0F);
             int sw = h * 2 / 5;
             int sh = h;
-            int travel = sw;
-            int x = edgeRight ? w - Math.round(k * travel * 1.2F) + sw / 3 : Math.round(k * travel * 1.2F) - sw - sw / 3;
-            float a = (float) Math.sin(Math.PI * Mth.clamp(k, 0.0F, 1.0F)) * 0.85F;
+            int in = Math.round((float) Math.sin(Math.PI * k) * sw * 0.7F);
+            int x = edgeRight ? w - in : in - sw;
+            float a = (float) Math.sqrt(Math.sin(Math.PI * k)) * 0.9F;
             graphics.blit(RenderPipelines.GUI_TEXTURED, EDGE_SHAPE, x, h - sh + h / 10, 0.0F, 0.0F, sw, sh, sw, sh, ARGB.white(a));
         }
         float bars = Mth.lerp(delta.getGameTimeDeltaPartialTick(true), cinemaBefore, cinema);
