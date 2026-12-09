@@ -18,7 +18,7 @@ final class PosterScene {
     private PosterScene() {}
 
     static int X0, Y0, Z0; // Y0 = feet height on the ground
-    static final int W = Integer.getInteger("poster.w", 1600), H = Integer.getInteger("poster.h", 2400);
+    static final int W = Integer.parseInt(System.getenv().getOrDefault("POSTER_W", "1600")), H = Integer.parseInt(System.getenv().getOrDefault("POSTER_H", "2400"));
 
     static String at(double f, double y, double s) {
         return (X0 + f) + " " + (Y0 + y) + " " + (Z0 + s);
@@ -55,10 +55,12 @@ final class PosterScene {
         if (context.computeOnClient(c -> !c.gui.hud.isHidden())) context.runOnClient(c -> c.gui.hud.toggle());
 
         if ("1".equals(System.getenv("POSTER_ONLYDREAM"))) {
+            shaders(context);
             dream(context, server);
             return;
         }
         build(server);
+        shaders(context);
         context.waitTicks(60);
         place(context, server);
         context.waitTicks(100);
@@ -91,6 +93,30 @@ final class PosterScene {
         }
 
         if (!"0".equals(System.getenv("POSTER_DREAM"))) dream(context, server);
+    }
+
+    /** With LB_IRIS set (Iris and Sodium on the classpath), switch on the shader pack named by POSTER_SHADER. */
+    static void shaders(ClientGameTestContext context) {
+        String pack = System.getenv("POSTER_SHADER");
+        if (pack == null) return;
+        context.runOnClient(c -> {
+            try {
+                var dir = c.gameDirectory.toPath().resolve("shaderpacks");
+                java.nio.file.Files.createDirectories(dir);
+                var src = java.nio.file.Path.of(pack);
+                java.nio.file.Files.copy(src, dir.resolve(src.getFileName()), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                Class<?> iris = Class.forName("net.irisshaders.iris.Iris");
+                Object cfg = iris.getMethod("getIrisConfig").invoke(null);
+                cfg.getClass().getMethod("setShaderPackName", String.class).invoke(cfg, src.getFileName().toString());
+                cfg.getClass().getMethod("setShadersEnabled", boolean.class).invoke(cfg, true);
+                cfg.getClass().getMethod("save").invoke(cfg);
+                iris.getMethod("reload").invoke(null);
+                dev.leftbehind.LeftBehind.LOGGER.info("POSTER shaders on: {}", src.getFileName());
+            } catch (Exception ex) {
+                dev.leftbehind.LeftBehind.LOGGER.error("POSTER shaders failed", ex);
+            }
+        });
+        context.waitTicks(100);
     }
 
     static final List<int[]> PUDDLE = List.of(

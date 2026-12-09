@@ -49,4 +49,5 @@ java {
 // The optional Claude add-on goes into the in-game test too, so its path gets tested against a pretend server.
 dependencies {
     gametestRuntimeOnly project(':claude-addon')
+    if (System.getenv('LB_IRIS')) gametestRuntimeOnly files(System.getenv('LB_IRIS').split(','))
 }
