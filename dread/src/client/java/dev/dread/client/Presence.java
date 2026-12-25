@@ -117,14 +117,14 @@ public final class Presence {
             return;
         }
         eyesAge++;
-        eyesOpen = Math.min(1.0F, eyesOpen + 0.06F);
+        eyesOpen = Math.min(1.0F, eyesOpen + 0.1F);
         Vec3 look = mc.player.getLookAngle();
         Vec3 to = eyes.subtract(mc.player.getEyePosition()).normalize();
         boolean looking = look.dot(to) > Math.cos(Math.toRadians(7));
         lookedAt = looking ? lookedAt + 1 : Math.max(0, lookedAt - 1);
-        // Look straight at them for a moment, or let a minute pass, and they close.
-        if (lookedAt > 16 || eyesAge > 1200 || level < 0.4F) {
-            if (lookedAt > 16) {
+        // Hold their gaze for a second and a half, or let a minute pass, and they close.
+        if (lookedAt > 30 || eyesAge > 1200 || level < 0.4F) {
+            if (lookedAt > 30) {
                 DreadSoundPlayer.at(DreadSounds.VANISH, eyes, 1.0F, 0.4F);
                 Frames.kick(3, false);
             }

@@ -25,6 +25,11 @@ public final class DreadHud {
 
     private DreadHud() {}
 
+    private static float smooth(float a, float b, float x) {
+        float t = Mth.clamp((x - a) / (b - a), 0.0F, 1.0F);
+        return t * t * (3.0F - 2.0F * t);
+    }
+
     public static void tick() {
         age++;
     }
@@ -52,7 +57,8 @@ public final class DreadHud {
             // The world dims under him; at the end, black.
             float vignette = Mth.clamp(dark * 1.4F, 0.0F, 1.0F);
             graphics.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, -8, -8, 0.0F, 0.0F, w + 16, h + 16, w + 16, h + 16, ARGB.white(vignette));
-            graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(dark * 0.85F, 0.0F, 1.0F), 0x050003));
+            float k = Stare.active() ? smooth(0.84F, 0.88F, Stare.progress(partial)) : 0.0F;
+            graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(dark * (0.85F + 0.15F * k), 0.0F, 1.0F), 0x050003));
         }
         if (white > 0.0F) {
             graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(white, 0.0F, 1.0F), 0xF4F6FF));
