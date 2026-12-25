@@ -208,6 +208,66 @@
       ]
     },
     {
+      "id": "beat_him",
+      "match": [
+        "how do we|i|you beat|kill|stop|defeat|fight him|herobrine",
+        "how can we|i|you beat|kill|stop|defeat|fight him|herobrine",
+        "can we|i|you beat|kill|stop|defeat him|herobrine",
+        "let us beat|kill|stop|defeat|fight him|herobrine",
+        "beat|kill|defeat herobrine",
+        "is he * weak|strong|stronger"
+      ],
+      "topic": "him",
+      "replies": [
+        {
+          "if": {
+            "flag": "herobrine_free"
+          },
+          "say": [
+            "Not while he can write the rules. He writes a word and it happens. If somebody took that away from him, he'd be a man with a sword, like us. A very good one.",
+            "I could write things too, once. I think that's why he follows me and not you. He's scared I'll remember how.",
+            "Don't let him look at you, that's first. The rest I have to remember. I'm close. I can feel it in my hands."
+          ]
+        },
+        {
+          "say": [
+            "You can't hit what's out here. That's only his ghost. The rest of him is shut in somewhere, and that's a good thing.",
+            "The one you see is half of him. It can hurt you. It can't finish you. The whole one could.",
+            "I had something, once. Something he was afraid of. I don't remember what it was. I only remember that he was afraid."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "what_is_he",
+      "match": [
+        "what is he",
+        "what is herobrine",
+        "is he|herobrine a|an * ghost|zombie|monster|human|person|player",
+        "is he|herobrine real|alive|dead",
+        "can i|we touch|hit|hurt him|herobrine"
+      ],
+      "topic": "him",
+      "replies": [
+        {
+          "if": {
+            "flag": "herobrine_free"
+          },
+          "say": [
+            "He was a ghost. He isn't now. You can hear the grass when he walks.",
+            "He's what I'd be, if I'd kept everything and cared about nothing."
+          ]
+        },
+        {
+          "say": [
+            "He isn't a zombie. Zombies are hungry. He doesn't want anything from you, he just looks.",
+            "A ghost, I think. I threw a stone at him once and it landed behind him.",
+            "Half of somebody. I don't know where the other half is. I don't want to."
+          ]
+        }
+      ]
+    },
+    {
       "id": "him",
       "match": [
         "herobrine",

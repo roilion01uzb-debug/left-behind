@@ -7,20 +7,44 @@ bundles it inside its own jar, so players install one file.
 Hard dependencies: Fabric API only. No GeckoLib: the animations use the game's own keyframe system (the one the
 Warden and the Breeze use), so models stay vanilla models.
 
-Works with Iris and shader packs: the overlays are drawn after the shader pack, the lightning goes through the
-game's lightning render type, and the screen distortion is a vanilla post effect that runs after the pack's final
-pass (checked with Iris 1.12.3, Sodium 0.9.4 and Hollowlight v0.16).
+Works with Iris and shader packs: the ghost, the command block and the lightning go through the game's own entity and
+lightning render types, and the screen effect is a vanilla post effect that runs after the pack's final pass.
+
+## Three forms
+
+| `Form` | What he is |
+|---|---|
+| `GHOST` | Only a ghost of himself, for as long as the rest of him is locked away. See-through, nothing below the knees, hanging a little above the ground and drifting, with echoes of where he was a moment ago. No steps, no shadow, no command block. His stare hurts but can't kill. |
+| `REAL` | All of him. Solid, unhurried, arms almost still, a command block beside his hand. Anything he does to you, he writes in the air first. |
+| `MORTAL` | Brought down to a thing with a body. Solid, no command block, no commands. `Dread.shatter(who)` breaks the block in front of everybody. |
 
 ## What it does
 
 | Effect | What the player sees and hears |
 |---|---|
-| **Stare** | A daunting drone swells; the view is pulled to his face and narrows; he darkens into his shadow form. His screech cuts in with the first of six lightning strikes. Each strike blinds the whole screen white except his black, smoking shape and his eyes; between strikes the picture tears and skips. Then everything goes dark except his eyes, which grow as the view closes in, and it cuts to black with a deep thump. |
-| **Presence** | The edges darken toward where it is (heavier when it is behind you), a low hum and slow breathing come from there, the picture leans and stutters now and then. Strong enough, in a dark place, two eyes open in the darkness where it stands, and close when you hold their gaze. |
-| **Lightning** | Jagged, branching bolts drawn as glowing ribbons (white-hot core, two softer glows) that re-strike along a slightly different path for their first ticks, then fade to a violet afterimage. Sparks and smoke at the ground, the sky flashes, close crack plus the game's thunder. Nothing burns. |
-| **Effect frames** | The picture skips like a damaged tape: bands torn sideways, colours split, scanlines, dropped black frames, a digital stutter. |
-| **Shadow form** | The entity's body sinks to near black, smeared echoes of it jitter around the outline, smoke peels off the edges, the eyes keep burning. |
-| **Animations** | Keyframe clips that add to the model's own walk: `idle`, `walk`, `stalk`, `stare`, `peek`, `recede`, `lunge`, `vanish`, `twitch`, `head_snap`, `reach`. |
+| **Commands** | The block opens around a light and chalk scratches: a real command appears above him letter by letter, always big enough to read. Now and then he writes something else first, stops, wipes it away with his palm and writes another. The one that runs has always stood there finished for at least a second. If you aren't looking at him, it types itself into your own chat line instead. When it runs: two frames of pure black and white, and it happens. If it needed to find you and you are behind something solid, it turns red: *No entity was found*. |
+| **Death stare** | Cellos swell; your eyes are drawn to his face; the world drains and narrows. His scream comes with the first of six lightning strikes. Each strike blinds the whole screen white except his black, smoking shape, his eyes, and one more piece of a command: `/kill`, and then your name. Look away or get behind something before it runs, and it finds nobody. |
+| **Coming and going** | His skin lets go of him piece by piece from the feet up, and the eyes go last. When he steps from one place to another, what he was comes apart there while he is put together here. |
+| **Presence** | The edges darken toward where it is. What you hear is an empty house: wind, and at long uneven intervals a door, a chair, a step right behind you, people whispering in another room; and sometimes the world goes quiet for a moment and he says something next to your ear. Strong enough, in a dark place, two eyes open in the darkness where it stands, and close when you hold their gaze. |
+| **Lightning** | Jagged, branching bolts drawn as glowing ribbons that re-strike along a slightly different path for their first ticks, then fade to a violet afterimage. Nothing burns. |
+| **Effect frames** | Seeing double for a moment, as if somebody looked through your eyes with you; and impact frames when a command runs. |
+| **Shadow form** | The body sinks to near black, his shadow leans slowly out of him and settles back, smoke comes off the edges, the eyes keep burning. |
+| **Eyes** | A faint glow, and two thin lines of light in the dark when he moves or turns his head. |
+
+### The commands
+
+| `Command` | Written | Does | Your answer |
+|---|---|---|---|
+| `STRIKE` | `/summon lightning_bolt` | Three strikes, each where you stood a moment before | The ground glows first: keep moving |
+| `BEHIND` | `/tp @s behind you` | He is five blocks behind you | Turn and run |
+| `COME` | `/tp you @s` | You are in front of him | Get behind something |
+| `LIFT` | `/effect give you levitation` | Up you go, for two and a half seconds | Get behind something |
+| `DARK` | `/effect give you blindness` | Five seconds | Get behind something |
+| `COPIES` | `/summon herobrine` | Four of him around you | Only one has the command block; look at a copy and it falls apart |
+| `SILENCE` | `/stopsound @a` | Seven seconds without any sound but his | Watch, don't listen |
+| `LIGHTS` | `/fill … air replace torch` | The torches near you go out, for you, for eleven seconds | Know the way out |
+| `NIGHT` | `/time set midnight` | Your sky turns to midnight for 45 seconds | It is only your sky |
+| `KILL` | `/kill you` | The stare's own; in a normal command it does nothing by itself | |
 
 ## Server API (`dev.dread.api.Dread`)
 
@@ -28,46 +52,72 @@ Every call is safe for players without Dread on their client: it simply does not
 
 ```java
 Dread.hasClient(player)                       // fall back to your own effects when false
+
+// Commands. Returns the ticks until it runs, or -1 if he is going to change his mind.
+Dread.command(target, him, Command.STRIKE)
+Dread.command(target, him, Command.COME, seed, 0.35F /* feints */, 0.1F /* mercy */, how -> { /* RAN, MISSED, CHANGED_HIS_MIND, INTERRUPTED */ })
+Dread.casting(him); Dread.interrupt(him); Dread.shatter(him)
+
+// The stare. Dread tells you who was caught; what it costs them is up to you.
+int t = Dread.stare(player, him, Form.REAL, 0, caught -> { if (caught) ... })   // 0 = 120 ticks; clamped 60..400
+
 Dread.presence(player, 0.8F, where)           // resend about once a second; fades ~2 s after you stop
-int t = Dread.stare(player, herobrine, 0);    // 0 = 100 ticks; clamped 60..400; returns the real length
-Dread.stop(player)                            // ends every effect on this player now
-Dread.animate(entity, Dread.LUNGE)            // for everyone who can see it
-Dread.animate(entity, "auto")                 // hand a forced loop back to the renderer
+Dread.whisper(player, "presence_3")           // one phrase, close to one ear ("whisper." sounds in sounds.json)
+Dread.vanish(entity)                          // comes apart, then removes the entity (24 ticks)
+Dread.stepOut(entity)                         // call it right before you move him somewhere else
+Dread.animate(entity, Dread.TILT)             // for everyone who can see it; "auto" hands a loop back to the renderer
 Dread.shadow(entity, 200)                     // shadow form for 200 ticks (0 ends it)
 Dread.bolt(player, pos, true)                 // a bolt only this player sees; true also blinds
-Dread.frames(player, 14)                      // effect frames for 14 ticks
-Dread.vanish(entity)                          // plays the vanish, then removes the entity (18 ticks)
+Dread.mark(player, pos, 14)                   // the ground glows there: something is about to hit it
+Dread.frames(player, 14)                      // seeing double
+Dread.stop(player)                            // ends every effect on this player now
 ```
 
-Looping clips (`idle`, `walk`, `stalk`, `stare`, `peek`, `recede`) stay until another loop or `"auto"` arrives.
-One-shots (`lunge`, `vanish`, `twitch`, `head_snap`, `reach`) play once and blend back.
+Loops: `idle`, `walk`, `stalk`, `stare`, `peek`, `recede`, `drift` (a ghost), `cast` (writing).
+Once: `lunge`, `reach`, `point`, `tilt`, `notice`, `wipe`, `run_command`, `vanish`, `arrive`.
+(`twitch` and `head_snap` from 0.1 still work, and play `tilt` and `notice`. He doesn't twitch.)
 
 ## Client API (for renderers)
 
 ```java
-// In your model's setupAnim, after super:
-DreadAnimations.apply(this, state.entityId, state.ageInTicks, moving ? "stalk" : "stare");
-
-// In your renderer's extractRenderState:
+// extractRenderState
+DreadLook.form(id, form);                     // every frame: REAL gets a command block
 state.shadow = DreadLook.shadow(id);          // 0..1: tint the body toward black
 state.silhouette = DreadLook.silhouette();    // true: draw the body pure black (Dread is drawing it over white)
-state.corruption = DreadLook.corruption(id);  // 0..1: jitter echoes around the outline
+state.unravel = DreadLook.unravel(id, age);   // 0..1: above 0, draw him with DreadBody instead of the model
+state.behind = DreadLook.behind(id, pos, 5);  // where he was 5 ticks ago, for echoes
+state.copy = DreadLook.copying();             // one of his copies: no name, no words
+
+// your model's setupAnim, after super
+DreadAnimations.apply(this, id, state.ageInTicks, moving ? "walk" : "stare");
+
+// a render layer
+new DreadBody().color(r, g, b, a).fade(0.95F, 0.12F).waver(0.09F, age).unravel(u).light(light).submit(model, state, poseStack, collector, type);
+DreadEyes.submit(eyesModel, state, poseStack, collector, id, 2.0F, 3.5F, 1.0F);
 ```
 
 Add your own clips with `DreadClips.register(name, AnimationDefinition)`; Blockbench exports this format.
 See `HerobrineRenderer` in Left Behind for a full example.
 
+## Sounds
+
+Nothing you hear is calculated. `tools/make_sounds.py` cuts and layers public-domain recordings (a piano with dry ice on
+its strings, gongs, cellos, a double bass, real thunder, doors, chalk, wind in a house) and plays them through the echo of
+a real stairwell. The people who recorded them are in [CREDITS.md](CREDITS.md). His whispers are in `tools/whispers/`: a
+voice designed for him, nobody's real one.
+
 ## Settings (`config/dread.properties`)
 
-- `reduceFlashing=false`: every flash becomes a slow fade, nothing strobes, no dropped frames.
+- `reduceFlashing=false`: every flash becomes a slow fade, and there are no impact frames.
 - `cameraPull=true`: the stare turns your view toward him.
-- `distortion=true`: the post effect (tears, colour split, grade). Off leaves only the overlays.
+- `distortion=true`: the post effect (seeing double, impact frames, drained colours). Off leaves only the overlays.
 - `shake=1.0` (0 to 2), `volume=1.0` (0 to 2).
 
 ## Trying it
 
-`/dread stare [who] [ticks]`, `/dread presence <0..1>`, `/dread bolt`, `/dread frames`, `/dread stop`,
-`/dread animate <who> <clip>`, `/dread shadow <who> <ticks>`, `/dread vanish <who>` (operators).
+`/dread command <strike|behind|come|lift|dark|copies|silence|lights|night> [who]`, `/dread stare [who] [ticks]`,
+`/dread presence <0..1>`, `/dread whisper <phrase>`, `/dread bolt`, `/dread frames`, `/dread stop`,
+`/dread animate <who> <clip>`, `/dread shadow <who> <ticks>`, `/dread vanish <who>`, `/dread shatter <who>` (operators).
 
-Game test: `LB_QUICK=dread ./gradlew runClientGameTest` (with `LB_IRIS=iris.jar,sodium.jar` and
-`DREAD_SHADER=/path/pack.zip` for a shader pack). Sounds are made by `tools/make_assets.py`.
+Game test: `LB_QUICK=dread ./gradlew runClientGameTest` (`DREAD_PART=c` for only the commands; with
+`LB_IRIS=iris.jar,sodium.jar` and `DREAD_SHADER=/path/pack.zip` for a shader pack).

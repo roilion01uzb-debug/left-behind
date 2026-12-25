@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.8.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.9.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.8.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.9.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,18 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.9: real voices, and what he is
+
+**Everybody has a new voice, except him.** Steve, Rana, Black Steve, Beast Boy, the Cartographer and Alex were all
+recorded again, about 1,860 lines, and they talk like people do: short sentences run together, nobody announces
+anything, nobody acts. Herobrine keeps his voice and gets new lines. The voices were designed from written
+descriptions, so nobody's real voice was copied.
+
+**Herobrine is a ghost, until he isn't.**
+- As long as he's in the obsidian prison, what you meet in your world is only a ghost of him, half as strong as he is.
+- Once he's out, or in the World That Left Behind, he is himself: he has his commands, and he can kill with a look.
+- Steve and the journal say what he is as you find it out. Ask Steve "what is he?" or "how do we beat him?".
 
 ### What's new in 0.9.8: things happen for a reason
 

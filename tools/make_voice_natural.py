@@ -13,15 +13,17 @@ It is slow (two to three times the length of the speech on a few CPU cores), so 
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
 tools/voices/done.json; a line is only recorded again if its text, its mood or its speaker's reference changed.
 
-  python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--only-new]
+  python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--lines 3]
 """
 import argparse
 import difflib
+import fcntl
 import hashlib
 import json
 import os
 import re
 import sys
+import tempfile
 import time
 
 import numpy as np
@@ -32,6 +34,7 @@ import make_voice as mv  # noqa: E402
 VOICES = os.path.join(os.path.dirname(__file__), "voices")
 DONE = os.path.join(VOICES, "done.json")
 SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex")
+POSSESSED = "_p"  # the same person with him behind the voice: the same reference, and a second, lower voice under it
 
 # How each mood is spoken: how freely the voice moves (temperature), how loud it ends up, and what it does before the
 # words. Turbo reads [sigh], [gasp] and [chuckle] as sounds, not words. Used sparingly: one line in a few.
@@ -48,10 +51,45 @@ MOODS = {
     "cold":     (0.60, -21, None, 0.0),
 }
 
+# Steve and Rana talk like people, not like actors ("why is she forcing or pretending to talk?"): how little and how much
+# their voices may move whatever the mood, no sighs or gasps before the words, and a trace of the room they're in.
+# These are the numbers of the samples Temur picked.
+PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
+
+
+# Said the way people say it, whatever the subtitle spells out.
+SHORT = [
+    (r"\b(I) am\b(?=\s\w)", r"\1'm"), (r"\b(you|we|they) are\b(?=\s\w)", r"\1're"),
+    (r"\b(do|does|did|is|are|was|were|have|has|had|would|could|should) not\b", r"\1n't"),
+    (r"\bcan ?not\b", "can't"), (r"\bwill not\b", "won't"), (r"\b(I|you|he|she|it|we|they) will\b(?=\s\w)", r"\1'll"),
+]
+NAMES = {"I", "Steve", "Herobrine", "Rana", "Alex", "Black", "Beast"}
+
+
+def flowing(s):
+    """Written lines are full of full stops, and stopping at every one of them is what sounds read out. People run a
+    short sentence into the one next to it: "Hey. You're back." is said "Hey, you're back." One at a time, though."""
+    for a, b in SHORT:
+        s = re.sub(a, b, s)
+    parts = re.split(r"(?<=[.])\s+", s)
+    out, joined = parts[0], False
+    for part in parts[1:]:
+        last = re.split(r"[.!?]\s+", out)[-1]
+        short = len(part.split()) <= 4 or len(last.split()) <= 2
+        if short and not joined and out.endswith(".") and not out.endswith("..") and part[0] != "." and len(last.split()) < 14:
+            first = re.split(r"[ ,.!?']", part)[0]
+            out = out[:-1] + ", " + (part if first in NAMES else part[0].lower() + part[1:])
+            joined = True
+        else:
+            out += " " + part
+            joined = False
+    return out
+
 
 def spoken(text):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
-    s = mv.spoken_text(text)
+    s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
+    s = flowing(s)
     s = re.sub(r"^\.\.\.\s*", "", s)
     s = s.replace("...", ", ").replace(" ,", ",").replace(",,", ",")
     s = re.sub(r"\s+", " ", s).strip(" ,")
@@ -68,7 +106,7 @@ def match(want, got):
 
 
 class Booth:
-    def __init__(self, folder, threads):
+    def __init__(self, folder, threads, half=False):
         import librosa
         import torch
         from chatterbox.tts_turbo import ChatterboxTurboTTS
@@ -83,6 +121,32 @@ class Booth:
         self.librosa = librosa
         self.ears = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
         self.speaker = None
+        if half:
+            # Half precision for the part that decides what to say and how: a third faster on a CPU made for it, and the
+            # chances it picks from move by less than a hundredth.
+            brain = self.model.t3.tfmr.to(torch.bfloat16)
+            think = brain.forward
+
+            def in_half(*a, inputs_embeds=None, **k):
+                out = think(*a, inputs_embeds=inputs_embeds.to(torch.bfloat16), **k)
+                out.last_hidden_state = out.last_hidden_state.float()
+                return out
+            brain.forward = in_half
+        # What the first half of the model wrote ahead for the next take (see ahead()), or nothing.
+        self.ready = None
+        alone = self.model.t3.inference_turbo
+
+        def words_to_sound(*a, **k):
+            tokens, self.ready = self.ready, None
+            return tokens if tokens is not None else alone(*a, **k)
+        self.model.t3.inference_turbo = words_to_sound
+        # A small room: a fifth of a second of soft echo, always the same one.
+        sr = self.model.sr
+        n = int(sr * 0.18)
+        room = np.random.default_rng(3).standard_normal(n) * np.exp(-np.arange(n) / (sr * 0.035))
+        room[:int(sr * 0.004)] = 0
+        room = np.convolve(room, np.ones(6) / 6, "same")
+        self.room = (room / np.sqrt((room ** 2).sum())).astype(np.float32)
 
     def sit(self, speaker):
         """The voice only has to be learned once per speaker."""
@@ -90,31 +154,96 @@ class Booth:
             self.model.prepare_conditionals(os.path.join(VOICES, speaker + ".wav"))
             self.speaker = speaker
 
+    def plan(self, speaker, text, mood):
+        """What is really said, how freely, and the dice for it."""
+        taken = speaker.endswith(POSSESSED)
+        temperature, _, before, chance = MOODS["cold" if taken else mood]
+        if speaker in PLAIN:
+            low, high = PLAIN[speaker]
+            temperature, before = min(max(temperature, low), high), None
+        want = spoken(text)
+        seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
+        rng = np.random.default_rng(seed)
+        line = f"{before} {want}" if before and rng.random() < chance else want
+        return want, line, temperature, seed, rng
+
+    def tokens(self, line):
+        from chatterbox.tts_turbo import punc_norm
+        return self.model.tokenizer(punc_norm(line), return_tensors="pt").input_ids
+
+    def ahead(self, speaker, lines, temperature, seed):
+        """
+        The first half of the model for several lines of the same length at once. On a CPU almost all of its time goes into
+        fetching its weights from memory, and eight lines need them only once. The numbers are the same as one by one.
+        """
+        from transformers.generation.logits_process import (LogitsProcessorList, RepetitionPenaltyLogitsProcessor, TemperatureLogitsWarper,
+                                                            TopKLogitsWarper, TopPLogitsWarper)
+        torch, t3 = self.torch, self.model.t3
+        self.sit(speaker.removesuffix(POSSESSED))
+        with torch.inference_mode():
+            torch.manual_seed(seed)
+            text = torch.cat([self.tokens(line) for line in lines])
+            rules = LogitsProcessorList([TemperatureLogitsWarper(temperature), TopKLogitsWarper(1000), TopPLogitsWarper(0.95),
+                                         RepetitionPenaltyLogitsProcessor(1.2)])
+            start = t3.hp.start_speech_token * torch.ones_like(text[:, :1])
+            embeds, _ = t3.prepare_input_embeds(t3_cond=self.model.conds.t3, text_tokens=text, speech_tokens=start, cfg_weight=0.0)
+            said, past, over = [], None, torch.zeros(len(lines), dtype=torch.bool)
+            for _ in range(90 + 16 * max(len(words(line)) for line in lines)):
+                out = t3.tfmr(inputs_embeds=embeds, past_key_values=past, use_cache=True)
+                past = out.past_key_values
+                logits = rules(torch.cat(said, dim=1) if said else start, t3.speech_head(out[0][:, -1:])[:, -1, :])
+                new = torch.multinomial(torch.softmax(logits, dim=-1), num_samples=1)
+                said.append(new)
+                over |= new[:, 0] == t3.hp.stop_speech_token
+                if over.all():
+                    break
+                embeds = t3.speech_emb(new)
+            said = torch.cat(said, dim=1)
+            ends = [(row == t3.hp.stop_speech_token).nonzero() for row in said]
+            return [row[:int(end[0])].unsqueeze(0) if len(end) else row.unsqueeze(0) for row, end in zip(said, ends)]
+
     def hear(self, x):
         y = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=16000)
         segments, _ = self.ears.transcribe(y, language="en", beam_size=1)
         return " ".join(s.text.strip() for s in segments)
 
-    def record(self, speaker, text, mood):
-        self.sit(speaker)
-        temperature, gain, before, chance = MOODS[mood]
-        want = spoken(text)
-        seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
-        rng = np.random.default_rng(seed)
-        line = f"{before} {want}" if before and rng.random() < chance else want
+    def record(self, speaker, text, mood, ready=None):
+        taken = speaker.endswith(POSSESSED)
+        self.sit(speaker.removesuffix(POSSESSED))
+        gain = MOODS["cold" if taken else mood][1]
+        want, line, temperature, seed, rng = self.plan(speaker, text, mood)
         best = None
         for attempt in range(4):
             self.torch.manual_seed(seed + attempt)
+            self.ready = ready if attempt == 0 else None
             wav = self.model.generate(line if attempt < 2 else want, temperature=max(0.5, temperature - 0.1 * attempt))
             x = wav.squeeze().numpy().astype(np.float32)
             score = match(want, self.hear(x))
+            # A take that goes on long after the words are over has something in it that isn't a word.
+            if len(x) / self.model.sr > 2.5 + len(words(want)) / 1.6:
+                score *= 0.7
             if best is None or score > best[0]:
                 best = (score, x)
             if score > (0.86 if len(words(want)) > 3 else 0.7):
                 break
         score, x = best
         x, _ = self.librosa.effects.trim(x, top_db=42)
+        if taken:
+            x = self.taken(x)
+        if speaker in PLAIN:
+            x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
+
+    def taken(self, x):
+        """Slower, and a second voice underneath that is lower and comes a moment late."""
+        sr = self.model.sr
+        x = self.librosa.effects.time_stretch(x, rate=0.9)
+        under = self.librosa.effects.pitch_shift(x, sr=sr, n_steps=-7)
+        late = int(sr * 0.035)
+        out = np.zeros(len(x) + late, dtype=np.float32)
+        out[:len(x)] += x * 0.75
+        out[late:] += under[:len(x)] * 0.8
+        return out
 
     def finish(self, x, gain, text, rng):
         """The same loudness for every line of a mood, a beat of silence where the line starts with one, soft ends."""
@@ -136,7 +265,11 @@ def main():
     ap.add_argument("--model", required=True, help="the chatterbox-turbo folder")
     ap.add_argument("--speaker", choices=SPEAKERS, help="only this one")
     ap.add_argument("--minutes", type=float, default=1e9, help="stop after this long (it carries on next time)")
+    ap.add_argument("--lines", type=int, help="only this many lines of each speaker, to listen to")
+    ap.add_argument("--part", default="1/1", help="which share of the work, such as 1/2 and 2/2 to record with two at once")
     ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--half", action="store_true", help="half precision where it doesn't matter, for a CPU with bfloat16")
+    ap.add_argument("--batch", type=int, default=16, help="how many lines of the same length to start at once")
     args = ap.parse_args()
 
     done = json.load(open(DONE)) if os.path.exists(DONE) else {}
@@ -147,38 +280,74 @@ def main():
             refs[sp] = hashlib.sha1(open(path, "rb").read()).hexdigest()[:8]
     todo, kept = [], 0
     for (speaker, text), mood in mv.collect().items():
-        if speaker not in refs or args.speaker and speaker != args.speaker:
+        person = speaker.removesuffix(POSSESSED)
+        if person not in refs or args.speaker and person != args.speaker:
             continue
         mood = mood if mood in MOODS else "calm"
-        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[speaker]} {mood}"
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}"
         path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
         if done.get(key, {}).get("made") == made and os.path.exists(path):
             kept += 1
         else:
             todo.append((speaker, text, mood, key, made, path))
-    print(f"{len(todo)} lines to record, {kept} done", flush=True)
+    # One speaker after another, so each voice is only learned once.
+    todo.sort(key=lambda i: SPEAKERS.index(i[0].removesuffix(POSSESSED)))
+    if args.lines:
+        count = {}
+        for i in todo:
+            count.setdefault(i[0], []).append(i)
+        todo = [i for some in count.values() for i in some[:args.lines]]
+    print(f"{len(todo)} lines to record in all, {kept} done", flush=True)
     if not todo:
         return
-    index = json.load(open(mv.INDEX))
-    sounds = json.load(open(os.path.join(mv.ASSETS, "sounds.json")))
-    booth = Booth(args.model, args.threads)
+    booth = Booth(args.model, args.threads, args.half)
     started = time.time()
     seconds = 0.0
 
-    def save():
-        json.dump(index, open(mv.INDEX, "w"), indent=1, sort_keys=True)
-        json.dump(sounds, open(os.path.join(mv.ASSETS, "sounds.json"), "w"), indent=1, sort_keys=True)
-        json.dump(done, open(DONE, "w"), indent=0, sort_keys=True)
+    index, sounds, news = {}, {}, {}
 
-    # One speaker after another, so each voice is only learned once.
-    for n, (speaker, text, mood, key, made, path) in enumerate(sorted(todo, key=lambda i: SPEAKERS.index(i[0]))):
-        x, score = booth.record(speaker, text, mood)
+    def save():
+        """Adds what this one recorded to what's on disk, so two can work side by side."""
+        with open(os.path.join(tempfile.gettempdir(), "leftbehind-voices.lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for path, mine, indent in ((mv.INDEX, index, 1), (os.path.join(mv.ASSETS, "sounds.json"), sounds, 1), (DONE, news, 0)):
+                whole = json.load(open(path)) if os.path.exists(path) else {}
+                for k, v in mine.items():
+                    if mine is index:
+                        whole.setdefault(k, {}).update(v)
+                    else:
+                        whole[k] = v
+                with open(path + ".new", "w") as f:
+                    json.dump(whole, f, indent=indent, sort_keys=True)
+                os.replace(path + ".new", path)
+
+    # Lines of the same length, said as freely as each other, go together.
+    alike = {}
+    for item in todo:
+        _, line, temperature, _, _ = booth.plan(*item[:3])
+        alike.setdefault((SPEAKERS.index(item[0].removesuffix(POSSESSED)), temperature, booth.tokens(line).shape[1]), []).append(item)
+    groups = [some[i:i + args.batch] for _, some in sorted(alike.items(), key=lambda g: g[0]) for i in range(0, len(some), args.batch)]
+    part, parts = (int(i) for i in args.part.split("/"))
+    groups = groups[part - 1::parts]
+    todo = [item for some in groups for item in some]
+    print(f"{len(todo)} of them here, in {len(groups)} groups", flush=True)
+
+    def takes():
+        for some in groups:
+            ready = [None] * len(some)
+            if len(some) > 1:
+                plans = [booth.plan(*item[:3]) for item in some]
+                ready = booth.ahead(some[0][0], [p[1] for p in plans], plans[0][2], plans[0][3])
+            yield from zip(some, ready)
+
+    for n, ((speaker, text, mood, key, made, path), ready) in enumerate(takes()):
+        x, score = booth.record(speaker, text, mood, ready)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         mv.encode(x, path)
         h = mv.fnv(text)
         index.setdefault(speaker, {})[h] = int(np.ceil(len(x) / mv.SR * 20))
         sounds[f"{speaker}.{h}"] = {"sounds": [{"name": f"leftbehind_voice:{speaker}/{h}", "attenuation_distance": 40}]}
-        done[key] = {"made": made, "heard": round(score, 2)}
+        news[key] = {"made": made, "heard": round(score, 2)}
         seconds += len(x) / mv.SR
         if score < 0.75:
             print(f"  check by ear ({score:.2f}) {speaker}: {text}", flush=True)

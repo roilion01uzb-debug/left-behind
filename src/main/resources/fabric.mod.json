@@ -22,7 +22,7 @@
     "minecraft": "~26.3",
     "java": ">=25",
     "fabric-api": "*",
-    "dread": ">=0.1.0"
+    "dread": ">=0.2.0"
   },
   "mixins": [
     "leftbehind.mixins.json"

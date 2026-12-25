@@ -286,6 +286,14 @@ public final class Journal {
         add("note_hallway", Section.NOTE, "The Stairs",
                 "Stone stairs going straight down out of the grass, with a frame around them, like a door with no door in it. "
                 + "Nobody built it. It was just there one morning.");
+        add("note_ghost_form", Section.NOTE, "Half of Him",
+                "You can see the trees through him. The grass doesn't move when he does, and he makes no sound at all.\n\n"
+                + "This isn't him. It's what's left of him out here while the rest is shut away somewhere. "
+                + "Steve says that one can hurt me, but it can't finish it.");
+        add("note_free", Section.NOTE, "He Got Out",
+                "He's not see-through any more. He has weight. When he holds up his hand there's a block in it I've never been able to craft, "
+                + "and what he writes with it happens.\n\n"
+                + "Steve says he could do that once too, and that it's the only thing the other one is afraid of. He doesn't remember how.");
         add("note_box", Section.NOTE, "The Box",
                 "A cube of obsidian, no door, no gaps. Too neat to be anything natural.\n\n"
                 + "When I get close, something inside knocks. When I get right up to it, it stops, as if it's listening.");

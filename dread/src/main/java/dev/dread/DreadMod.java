@@ -4,10 +4,13 @@ import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.FloatArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
+import dev.dread.api.Command;
 import dev.dread.api.Dread;
 import dev.dread.net.DreadPayload;
 import java.util.Comparator;
+import java.util.Locale;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -31,6 +34,7 @@ public final class DreadMod implements ModInitializer {
     public void onInitialize() {
         DreadSounds.init();
         Removals.init();
+        Casting.init();
         PayloadTypeRegistry.clientboundPlay().register(DreadPayload.TYPE, DreadPayload.CODEC);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
     }
@@ -73,6 +77,19 @@ public final class DreadMod implements ModInitializer {
                                             Dread.animate(EntityArgument.getEntity(c, "who"), StringArgumentType.getString(c, "name"));
                                             return ok(c, "animate");
                                         }))))
+                .then(commands())
+                .then(Commands.literal("whisper")
+                        .then(Commands.argument("phrase", StringArgumentType.word())
+                                .executes(c -> {
+                                    Dread.whisper(c.getSource().getPlayerOrException(), StringArgumentType.getString(c, "phrase"));
+                                    return ok(c, "whisper");
+                                })))
+                .then(Commands.literal("shatter")
+                        .then(Commands.argument("who", EntityArgument.entity())
+                                .executes(c -> {
+                                    Dread.shatter(EntityArgument.getEntity(c, "who"));
+                                    return ok(c, "shatter");
+                                })))
                 .then(Commands.literal("vanish")
                         .then(Commands.argument("who", EntityArgument.entity())
                                 .executes(c -> {
@@ -88,16 +105,34 @@ public final class DreadMod implements ModInitializer {
                                         })))));
     }
 
+    /** /dread command strike [who]: he writes it and runs it, on you. */
+    private static LiteralArgumentBuilder<CommandSourceStack> commands() {
+        LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal("command");
+        for (Command command : Command.values()) {
+            root.then(Commands.literal(command.name().toLowerCase(Locale.ROOT))
+                    .executes(c -> command(c, nearest(c), command))
+                    .then(Commands.argument("who", EntityArgument.entity()).executes(c -> command(c, EntityArgument.getEntity(c, "who"), command))));
+        }
+        return root;
+    }
+
+    private static int command(CommandContext<CommandSourceStack> c, Entity who, Command command) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        if (who == null) return 0;
+        return Math.max(1, Dread.command(c.getSource().getPlayerOrException(), who, command));
+    }
+
+    private static Entity nearest(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        Entity who = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48), e -> e != p).stream()
+                .min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
+        if (who == null) c.getSource().sendFailure(Component.literal("There is nobody near you."));
+        return who;
+    }
+
     private static int stare(CommandContext<CommandSourceStack> c, Entity who, int ticks) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = c.getSource().getPlayerOrException();
-        if (who == null) {
-            who = p.level().getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(48), e -> e != p).stream()
-                    .min(Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null);
-            if (who == null) {
-                c.getSource().sendFailure(Component.literal("Nothing nearby to stare at you."));
-                return 0;
-            }
-        }
+        if (who == null) who = nearest(c);
+        if (who == null) return 0;
         int length = Dread.stare(p, who, ticks);
         c.getSource().sendSuccess(() -> Component.literal("Stare: " + length + " ticks"), false);
         return length;

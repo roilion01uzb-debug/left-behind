@@ -1,21 +1,28 @@
 package dev.leftbehind.test;
 
+import dev.dread.Script;
+import dev.dread.api.Command;
 import dev.dread.api.Dread;
+import dev.dread.api.Form;
 import dev.leftbehind.entity.Herobrine;
 import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * LB_QUICK=dread: Dread's effects on Herobrine, shot by shot. Animations, the shadow form, the whole stare (lock,
- * strikes with the white-out silhouette, eyes only, the cut), a bolt, the presence in a tunnel with the eyes, and
- * effect frames. With LB_IRIS and DREAD_SHADER set, the same with a shader pack on.
+ * LB_QUICK=dread: Dread's effects on Herobrine, shot by shot. The ghost and how it comes apart, all of him with his
+ * command block, a command from the first letter to what it does (and every other command's effect checked), a command
+ * that finds nobody, the death stare looked at and looked away from, the block breaking, and the presence in a tunnel.
+ * DREAD_PART picks parts (letters: g ghost, r real, c commands, s stare, t tunnel and the rest).
+ * With LB_IRIS and DREAD_SHADER set, the same with a shader pack on.
  */
 final class DreadScenes {
     private static final Logger LOG = LoggerFactory.getLogger("DreadTest");
@@ -44,83 +51,267 @@ final class DreadScenes {
         context.waitTicks(60);
 
         // A backdrop: a stone floor and a few pillars, so the effects have something to land on.
-        server.runCommand("execute at @p run fill ~-20 ~-1 ~-4 ~20 ~-1 ~30 minecraft:stone");
+        server.runCommand("execute at @p run fill ~-20 ~-1 ~-8 ~20 ~-1 ~30 minecraft:stone");
         server.runCommand("execute at @p run fill ~-6 ~ ~14 ~-6 ~4 ~14 minecraft:oak_log");
         server.runCommand("execute at @p run fill ~6 ~ ~18 ~6 ~5 ~18 minecraft:oak_log");
-        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
+        look(server, "0.5 ~ 0.5 0 0");
 
-        // Animations, close and a little from the side.
-        summon(context, server, 4);
-        server.runCommand("execute as @p at @s run tp @s ~-1.5 ~ ~ facing ~0.3 ~0.6 ~4");
+        String parts = System.getenv("DREAD_PART") == null ? "grcst" : System.getenv("DREAD_PART");
+        context.runOnClient(c -> c.getWindow().setWindowed(1280, 720));
         context.waitTicks(5);
-        String[] clips = {"stare", "stalk", "peek", "reach", "lunge", "twitch", "head_snap"};
-        int[] at = {30, 30, 30, 44, 7, 3, 10};
+        context.runOnClient(c -> c.gui.hud.toggle());
+        if (parts.contains("g")) ghost(context, server, tag);
+        if (parts.contains("r")) real(context, server, tag);
+        context.runOnClient(c -> c.gui.hud.toggle());
+        if (parts.contains("c")) commands(context, server, tag);
+        if (parts.contains("s")) stare(context, server, tag);
+        if (parts.contains("t")) rest(context, server, tag);
+        LOG.info("DREAD done");
+    }
+
+    private static void ghost(ClientGameTestContext context, TestServerContext server, String tag) {
+        summon(context, server, 4, Form.GHOST);
+        face(server);
+        context.waitTicks(20);
+        shot(context, tag + "g1_ghost_near");
+        server.runCommand("time set 18000");
+        context.waitTicks(20);
+        shot(context, tag + "g2_ghost_night");
+        // Drifting sideways, so the echoes and the light his eyes leave have something to follow.
+        for (int i = 0; i < 14; i++) {
+            server.runOnServer(s -> him(s).setPos(him(s).position().add(0.12, 0, 0)));
+            context.waitTicks(1);
+        }
+        shot(context, tag + "g3_ghost_drifting");
+        server.runOnServer(s -> Dread.vanish(him(s)));
+        context.waitTicks(9);
+        shot(context, tag + "g4_ghost_going_a");
+        context.waitTicks(4);
+        shot(context, tag + "g5_ghost_going_b");
+        context.waitTicks(30);
+        if (server.computeOnServer(s -> him(s) != null)) throw new AssertionError("He never left");
+        server.runCommand("time set 12600");
+        look(server, "0.5 ~ 0.5 0 0");
+    }
+
+    private static void real(ClientGameTestContext context, TestServerContext server, String tag) {
+        summon(context, server, 4, Form.REAL);
+        face(server);
+        context.waitTicks(30);
+        shot(context, tag + "r1_real_near");
+        String[] clips = {Dread.CAST, Dread.WIPE, Dread.RUN_COMMAND, Dread.POINT, Dread.TILT, Dread.REACH, Dread.STALK, Dread.PEEK};
+        int[] at = {12, 6, 4, 20, 30, 22, 20, 20};
         for (int i = 0; i < clips.length; i++) {
             String clip = clips[i];
             server.runOnServer(s -> Dread.animate(him(s), clip));
             context.waitTicks(at[i]);
-            shot(context, tag + "dread_anim_" + clip);
-            context.waitTicks(40);
+            shot(context, tag + "r2_anim_" + clip);
+            context.waitTicks(30);
         }
         server.runOnServer(s -> Dread.animate(him(s), "auto"));
-
-        // The shadow form.
-        server.runOnServer(s -> Dread.shadow(him(s), 400));
+        server.runOnServer(s -> Dread.shadow(him(s), 60));
         context.waitTicks(30);
-        shot(context, tag + "dread_shadow_form");
-        server.runOnServer(s -> Dread.shadow(him(s), 0));
+        shot(context, tag + "r3_shadow_form");
+        context.waitTicks(50);
+        // He steps to another place: what he was comes apart, and he is put together there.
+        server.runOnServer(s -> {
+            Dread.stepOut(him(s));
+            him(s).setPos(him(s).position().add(-2.2, 0, 0.6));
+        });
+        context.waitTicks(8);
+        shot(context, tag + "r4_step_out");
         context.waitTicks(30);
-
-        // The stare, from twelve blocks.
+        server.runOnServer(s -> Dread.shatter(him(s)));
+        context.waitTicks(7);
+        shot(context, tag + "r5_shatter");
+        server.runOnServer(s -> him(s).setForm(Form.MORTAL));
+        context.waitTicks(50);
+        shot(context, tag + "r6_mortal");
         server.runOnServer(s -> him(s).discard());
-        server.runCommand("execute as @p at @s run tp @s 0.5 ~ 0.5 0 0");
-        context.waitTicks(5);
-        summon(context, server, 12);
-        // Look away a little first, so the pull has somewhere to go.
-        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 35 10");
-        context.waitTicks(5);
-        int length = server.computeOnServer(s -> Dread.stare(me(s), him(s), 0));
-        context.waitTicks(2);
-        boolean active = context.computeOnClient(c -> dev.dread.client.Stare.active());
-        int done = 2;
-        int[] marks = {12, 20, 22, 24, 30, 36, 60, 86, 91, 97};
-        String[] names = {"lock", "strike_white", "strike_flicker", "strike_white2", "after_strike", "strike_2", "between", "eyes_only", "eyes_close", "cut"};
-        for (int m = 0; m < marks.length; m++) {
-            // Screenshots take game time too, so wait by the stare's own clock, not by counting ticks.
-            float want = marks[m] / 100.0F;
-            for (int guard = 0; guard < 200 && context.computeOnClient(c -> dev.dread.client.Stare.active() ? dev.dread.client.Stare.progress(0) : 2.0F) < want; guard++) {
-                context.waitTicks(1);
-            }
-            done = marks[m];
-            shot(context, tag + "dread_stare_" + done + "_" + names[m]);
-            String info = context.computeOnClient(c -> "p=" + dev.dread.client.Stare.progress(0) + " white=" + dev.dread.client.Stare.white(0)
-                    + " dark=" + dev.dread.client.Stare.dark(0) + " sil=" + dev.dread.client.Stare.silhouette(0) + " fov=" + dev.dread.client.Stare.fov(0));
-            LOG.info("DREAD mark {} {}", done, info);
+        look(server, "0.5 ~ 0.5 0 0");
+    }
+
+    private static int casting(ClientGameTestContext context, int id) {
+        return context.computeOnClient(c -> dev.dread.client.Casts.age(id));
+    }
+
+    private static void until(ClientGameTestContext context, int id, int age) {
+        for (int guard = 0; guard < 300; guard++) {
+            int a = casting(context, id);
+            if (a >= age || a < 0 && guard > 5) return;
+            context.waitTicks(1);
         }
-        context.waitTicks(Math.max(1, length - done + 15));
-        context.waitTicks(20);
-        boolean over = !context.computeOnClient(c -> dev.dread.client.Stare.active());
-        float yaw = context.computeOnClient(c -> c.player.getYRot());
-        LOG.info("DREAD stare: length {}, active mid-way {}, over after {}, yaw after pull {}", length, active, over, yaw);
-        if (!active || !over) throw new AssertionError("The stare didn't run its course");
-        if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw)) > 8) throw new AssertionError("The view wasn't pulled to him: yaw " + yaw);
-        shot(context, tag + "dread_stare_after");
+    }
 
-        // A bolt on its own, seen from the side.
+    private static void commands(ClientGameTestContext context, TestServerContext server, String tag) {
+        summon(context, server, 9, Form.REAL);
+        look(server, "0.5 ~ 0.5 0 -4");
+        context.waitTicks(20);
+        int id = server.computeOnServer(s -> him(s).getId());
+        String name = server.computeOnServer(s -> me(s).getGameProfile().name());
+        // One written with a change of mind in it, start to finish.
+        long seed = 1;
+        while (new Script(Command.STRIKE, name, seed, 1.0F, 0.0F).lines.getFirst().text().length() < 14) seed++;
+        Script script = new Script(Command.STRIKE, name, seed, 1.0F, 0.0F);
+        long with = seed;
+        int[] ended = {-1};
+        server.runOnServer(s -> Dread.command(me(s), him(s), Command.STRIKE, with, 1.0F, 0.0F, how -> ended[0] = how.ordinal()));
+        LOG.info("DREAD script: {} runs at {}", script.lines, script.runs);
+        context.waitTicks(2);
+        until(context, id, script.lines.get(0).typed() - 5);
+        shot(context, tag + "c1_writing_something_else");
+        until(context, id, script.lines.get(0).wiped() + 2);
+        shot(context, tag + "c2_wiping_it");
+        until(context, id, script.lines.get(1).typed() - 6);
+        shot(context, tag + "c3_writing");
+        until(context, id, script.lines.get(1).typed() + 6);
+        shot(context, tag + "c4_written");
+        until(context, id, script.runs);
+        for (int i = 0; i < 12 && !context.computeOnClient(c -> dev.dread.client.Frames.impact() > 0.0F); i++) context.waitTicks(1);
+        shot(context, tag + "c5_impact_frame");
+        context.waitTicks(4);
+        shot(context, tag + "c6_mark");
+        for (int i = 0; i < 20 && context.computeOnClient(c -> dev.dread.client.Bolts.kick() < 0.5F); i++) context.waitTicks(1);
+        shot(context, tag + "c7_bolt");
+        context.waitTicks(60);
+        if (ended[0] != 0) throw new AssertionError("The strike didn't run: " + ended[0]);
+
+        // Every other one: written plainly, and then what it does.
+        server.runCommand("execute at @p run setblock ~2 ~ ~3 minecraft:torch");
+        server.runCommand("time set 6000");
+        BlockPos torch = server.computeOnServer(s -> me(s).blockPosition().offset(2, 0, 3));
+        for (Command command : new Command[] {Command.LIGHTS, Command.LIFT, Command.DARK, Command.COPIES, Command.SILENCE, Command.NIGHT, Command.COME, Command.BEHIND}) {
+            server.runCommand("effect clear @p");
+            server.runCommand("execute as @e[type=leftbehind:herobrine] at @s run tp @s 0.5 ~ 9.5 180 0");
+            look(server, "0.5 ~ 0.5 0 -4");
+            context.waitTicks(12);
+            ended[0] = -1;
+            Vec3 before = server.computeOnServer(s -> me(s).position());
+            int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), command, 5L, 0.0F, 0.0F, how -> ended[0] = how.ordinal()));
+            if (command == Command.LIFT) {
+                // With your back to him it turns up in your own chat line.
+                until(context, id, 6);
+                look(server, "~ ~ ~ 150 0");
+                until(context, id, runs - 8);
+                shot(context, tag + "c8_chat_line");
+                look(server, "~ ~ ~ 0 -4");
+            }
+            until(context, id, runs);
+            context.waitTicks(command == Command.COPIES ? 26 : 12);
+            String seen = context.computeOnClient(c -> switch (command) {
+                case LIGHTS -> c.level.getBlockState(torch).isAir() ? "" : "the torch still burns";
+                case LIFT -> c.player.hasEffect(MobEffects.LEVITATION) ? "" : "no levitation";
+                case DARK -> c.player.hasEffect(MobEffects.BLINDNESS) ? "" : "no blindness";
+                case COPIES -> dev.dread.client.Copies.count() == 3 ? "" : dev.dread.client.Copies.count() + " copies";
+                case SILENCE -> dev.dread.client.Hush.silent() && dev.dread.client.Hush.gain() == 0.0F ? "" : "not silent: " + dev.dread.client.Hush.gain();
+                case NIGHT -> dev.dread.client.Midnight.active() ? "" : "no midnight";
+                default -> "";
+            });
+            if (command == Command.COME && server.computeOnServer(s -> me(s).position().distanceTo(him(s).position())) > 6.5) seen = "you weren't brought to him";
+            if (command == Command.BEHIND) {
+                double at = server.computeOnServer(s -> him(s).position().subtract(me(s).position()).dot(me(s).getViewVector(1)));
+                if (at > -2) seen = "he isn't behind you: " + at;
+            }
+            LOG.info("DREAD {} ran {} from {}: {}", command, ended[0], before, seen.isEmpty() ? "ok" : seen);
+            if (command == Command.NIGHT) context.waitTicks(30);
+            shot(context, tag + "c9_" + command.name().toLowerCase(java.util.Locale.ROOT));
+            if (ended[0] != 0 || !seen.isEmpty()) throw new AssertionError(command + ": ended " + ended[0] + ", " + seen);
+            context.waitTicks(20);
+            if (command == Command.COPIES) context.waitTicks(200);
+            if (command == Command.SILENCE) context.waitTicks(120);
+        }
+        context.runOnClient(c -> dev.dread.client.Midnight.reset());
+
+        // Something solid between you when it runs: it finds nobody.
+        server.runCommand("effect clear @p");
+        server.runCommand("time set 12600");
+        server.runCommand("execute as @e[type=leftbehind:herobrine] at @s run tp @s 0.5 ~ 9.5 180 0");
+        look(server, "0.5 ~ 0.5 0 -14");
+        context.waitTicks(12);
+        ended[0] = -1;
+        int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.LIFT, 9L, 0.0F, 0.0F, how -> ended[0] = how.ordinal()));
+        until(context, id, runs - 12);
+        server.runCommand("execute at @p run fill ~-3 ~ ~4 ~3 ~1 ~4 minecraft:stone_bricks");
+        until(context, id, runs + 6);
+        shot(context, tag + "c10_nobody");
+        server.runCommand("execute at @p run fill ~-3 ~ ~4 ~3 ~1 ~4 minecraft:air");
+        LOG.info("DREAD behind a wall: ended {}", ended[0]);
+        if (ended[0] != 1) throw new AssertionError("It found you behind a wall: " + ended[0]);
         server.runOnServer(s -> him(s).discard());
-        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 -8");
+        context.waitTicks(40);
+    }
+
+    private static float stareAt(ClientGameTestContext context) {
+        return context.computeOnClient(c -> dev.dread.client.Stare.active() ? dev.dread.client.Stare.progress(0) : 2.0F);
+    }
+
+    private static void stare(ClientGameTestContext context, TestServerContext server, String tag) {
+        look(server, "0.5 ~ 0.5 0 0");
+        context.waitTicks(5);
+        summon(context, server, 12, Form.REAL);
+        // Look away a little first, so the pull has somewhere to go.
+        look(server, "~ ~ ~ 30 10");
+        context.waitTicks(5);
+        int[] ended = {-1};
+        int length = server.computeOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
+        context.waitTicks(2);
+        int[] marks = {13, 21, 26, 35, 48, 58, 68, 74, 81, 88, 93};
+        for (int mark : marks) {
+            // Screenshots take game time too, so wait by the stare's own clock, not by counting ticks.
+            for (int guard = 0; guard < 200 && stareAt(context) < mark / 100.0F; guard++) context.waitTicks(1);
+            shot(context, tag + "s1_stare_" + mark);
+        }
+        for (int guard = 0; guard < 60 && stareAt(context) < 2.0F; guard++) context.waitTicks(1);
+        context.waitTicks(2);
+        shot(context, tag + "s2_caught");
+        float yaw = context.computeOnClient(c -> c.player.getYRot());
+        LOG.info("DREAD stare: length {}, ended {}, yaw after pull {}", length, ended[0], yaw);
+        if (ended[0] != 1) throw new AssertionError("Looked straight at him and wasn't caught: " + ended[0]);
+        if (Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw)) > 8) throw new AssertionError("The view wasn't pulled to him: yaw " + yaw);
+        context.waitTicks(30);
+
+        // Again, and this time you turn away before it runs.
+        ended[0] = -1;
+        server.runOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
+        context.waitTicks(2);
+        for (int guard = 0; guard < 200 && stareAt(context) < 0.6F; guard++) context.waitTicks(1);
+        look(server, "~ ~ ~ 85 5");
+        for (int guard = 0; guard < 200 && stareAt(context) < 0.8F; guard++) context.waitTicks(1);
+        shot(context, tag + "s3_turned_away");
+        for (int guard = 0; guard < 60 && stareAt(context) < 2.0F; guard++) context.waitTicks(1);
+        context.waitTicks(4);
+        shot(context, tag + "s4_no_entity");
+        yaw = context.computeOnClient(c -> c.player.getYRot());
+        LOG.info("DREAD stare turned away from: ended {}, yaw {}", ended[0], yaw);
+        if (ended[0] != 0) throw new AssertionError("Turned away and was still caught: " + ended[0]);
+        context.waitTicks(50);
+
+        // And the ghost's.
+        server.runOnServer(s -> him(s).setForm(Form.GHOST));
+        look(server, "0.5 ~ 0.5 0 0");
+        context.waitTicks(10);
+        server.runOnServer(s -> Dread.stare(me(s), him(s), Form.GHOST, 0, null));
+        context.waitTicks(2);
+        for (int mark : new int[] {26, 52, 90}) {
+            for (int guard = 0; guard < 200 && stareAt(context) < mark / 100.0F; guard++) context.waitTicks(1);
+            shot(context, tag + "s5_ghost_stare_" + mark);
+        }
+        context.waitTicks(40);
+        server.runOnServer(s -> him(s).discard());
+    }
+
+    private static void rest(ClientGameTestContext context, TestServerContext server, String tag) {
+        // A bolt on its own, seen from the side.
+        look(server, "0.5 ~ 0.5 0 -8");
         server.runOnServer(s -> Dread.bolt(me(s), me(s).position().add(5, 0, 16), false));
         context.waitTicks(1);
-        shot(context, tag + "dread_bolt");
-        context.waitTicks(8);
-        shot(context, tag + "dread_bolt_afterimage");
+        shot(context, tag + "t1_bolt");
+        context.waitTicks(20);
 
-        // Effect frames.
+        // Seeing double.
         server.runOnServer(s -> Dread.frames(me(s), 30));
-        context.waitTicks(3);
-        shot(context, tag + "dread_frames_a");
-        context.waitTicks(4);
-        shot(context, tag + "dread_frames_b");
+        context.waitTicks(8);
+        shot(context, tag + "t2_double");
         context.waitTicks(40);
 
         // A tunnel: stone all round, a torch behind you, the presence at the far end in the dark, and its eyes.
@@ -142,27 +333,39 @@ final class DreadScenes {
         String eyes = context.computeOnClient(c -> dev.dread.client.Presence.eyes() + " open " + dev.dread.client.Presence.eyesOpen());
         LOG.info("DREAD presence level on screen {}, eyes {}", level, eyes);
         if (level < 0.5F) throw new AssertionError("The presence never showed: " + level);
-        shot(context, tag + "dread_tunnel_presence");
+        shot(context, tag + "t3_tunnel_presence");
         server.runOnServer(s -> Dread.stop(me(s)));
         context.waitTicks(20);
-        LOG.info("DREAD done");
+    }
+
+    /** A step to the side, and look him in the chest. */
+    private static void face(TestServerContext server) {
+        server.runCommand("execute as @p at @s anchored eyes run tp @s ~-1 ~ ~0.8 facing entity @e[type=leftbehind:herobrine,limit=1,sort=nearest] eyes");
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ ~9");
+    }
+
+    private static void look(TestServerContext server, String how) {
+        server.runCommand("execute as @p at @s run tp @s " + how);
     }
 
     private static void shot(ClientGameTestContext context, String name) {
         context.takeScreenshot(TestScreenshotOptions.of(name));
     }
 
-    private static void summon(ClientGameTestContext context, TestServerContext server, int distance) {
+    private static void summon(ClientGameTestContext context, TestServerContext server, int distance, Form form) {
         server.runCommand("execute at @p run summon leftbehind:herobrine ~ ~ ~" + distance + " {Rotation:[180f,0f],NoAI:1b}");
         // Guide mode: he just stands there for the scene instead of reacting to being looked at.
-        server.runOnServer(s -> him(s).guide(20 * 60 * 5));
+        server.runOnServer(s -> {
+            him(s).guide(20 * 60 * 5);
+            him(s).setForm(form);
+        });
         context.waitTicks(10);
         server.runCommand("execute as @e[type=leftbehind:herobrine] at @s run tp @s ~ ~ ~ 180 0");
         context.waitTicks(10);
     }
 
     /** With LB_IRIS set (Iris and Sodium on the classpath), switch the given shader pack on. */
-    private static void shaders(ClientGameTestContext context, String pack) {
+    static void shaders(ClientGameTestContext context, String pack) {
         context.runOnClient(c -> {
             try {
                 var dir = c.gameDirectory.toPath().resolve("shaderpacks");
