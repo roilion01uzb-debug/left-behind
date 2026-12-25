@@ -1629,14 +1629,18 @@ public final class SteveWork {
     /** The player he works for: whoever he trusts most nearby, or anyone close. */
     @Nullable ServerPlayer anchor(ServerLevel level, SteveMemory memory) {
         ServerPlayer best = null;
-        double bestScore = -1;
+        // Trust only decides between players. It used to start at -1 here, so with 20 trust he put everything down as soon
+        // as you were 21 blocks away.
+        double bestScore = Double.NEGATIVE_INFINITY;
+        // In the middle of building he doesn't stop because you went for a walk.
+        int reach = chores.build().site() != null ? 128 : 48;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
             double dx = player.getX() - steve.getX();
             double dz = player.getZ() - steve.getZ();
             double d = dx * dx + dz * dz;
             // Sideways distance: on a mining trip he is far below you, and still with you.
-            if (d > 48 * 48) continue;
+            if (d > reach * reach) continue;
             if (memory.anger(player.getUUID()).atLeast(dev.leftbehind.memory.AngerStage.RESENTMENT)) continue;
             double score = memory.trust(player.getUUID()) - Math.sqrt(d);
             if (score > bestScore) {
@@ -1660,13 +1664,16 @@ public final class SteveWork {
             BlockPos home = StoryDirector.homeOf(p, level);
             if (home != null) homes.add(home);
         }
+        // While he's building, what he needs comes from around the site, wherever you are.
+        BlockPos site = chores.build().site();
+        BlockPos middle = site != null ? site : anchor.blockPosition();
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -6, -radius), origin.offset(radius, 8, radius))) {
             double d = pos.distSqr(origin);
             if (d >= bestDist || unreachable.contains(pos.asLong())) continue;
-            int ax = pos.getX() - anchor.getBlockX();
-            int az = pos.getZ() - anchor.getBlockZ();
+            int ax = pos.getX() - middle.getX();
+            int az = pos.getZ() - middle.getZ();
             if (ax * ax + az * az > 36 * 36) continue;
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !match.test(level, pos, state)) continue;

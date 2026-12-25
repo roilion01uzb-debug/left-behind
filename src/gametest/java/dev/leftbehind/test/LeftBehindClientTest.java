@@ -129,8 +129,27 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("gamerule spawn_monsters false");
         server.runCommand("time set 9000");
+        // LB_BIOME: straight to the nearest forest (or whatever) instead of wherever the world starts.
+        String biome = System.getenv("LB_BIOME");
+        if (biome != null) {
+            log("the nearest {}: {}", biome, server.computeOnServer(s -> {
+                var level = s.overworld();
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.Identifier.withDefaultNamespace(biome));
+                var found = level.findClosestBiome3d(b -> b.is(key), me(s).blockPosition(), 6400, 32, 64);
+                if (found == null) return "none";
+                var at = found.getFirst();
+                // A way in from the edge.
+                int x = at.getX() + Integer.signum(at.getX() - me(s).getBlockX()) * 40;
+                int z = at.getZ() + Integer.signum(at.getZ() - me(s).getBlockZ()) * 40;
+                level.getChunk(x >> 4, z >> 4);
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + y + " " + z);
+                return x + " " + y + " " + z;
+            }));
+            context.waitTicks(300);
+        }
+        // Trust stays where it starts (20): he works for you all the same.
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 50");
         server.runCommand("execute as @a at @s run spawnpoint @s ~ ~ ~");
         context.waitTicks(100);
         String sites = server.computeOnServer(s -> {

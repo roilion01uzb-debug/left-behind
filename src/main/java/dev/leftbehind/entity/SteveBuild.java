@@ -148,7 +148,13 @@ public final class SteveBuild {
     /** He's at a building site: he stays there between two blocks, and doesn't walk over to you and back. */
     public boolean onSite() {
         BlockPos o = origin();
-        return plan != null && o != null && o.distSqr(steve.blockPosition()) < 24 * 24;
+        return plan != null && o != null && o.distSqr(steve.blockPosition()) < 40 * 40;
+    }
+
+    /** Where he's building, if he is and hasn't been taken away from it. */
+    @Nullable BlockPos site() {
+        BlockPos o = origin();
+        return plan != null && o != null && o.distSqr(steve.blockPosition()) < 64 * 64 ? o : null;
     }
 
     public String progress() {
