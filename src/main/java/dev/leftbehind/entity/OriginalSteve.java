@@ -681,7 +681,7 @@ public class OriginalSteve extends PathfinderMob {
         swing(InteractionHand.MAIN_HAND, net.minecraft.world.item.component.SwingAnimation.DEFAULT, true);
     }
 
-    private @Nullable ServerPlayer nearestPlayer(ServerLevel level) {
+    @Nullable ServerPlayer nearestPlayer(ServerLevel level) {
         ServerPlayer best = null;
         double bestDist = Double.MAX_VALUE;
         for (ServerPlayer p : level.players()) {
