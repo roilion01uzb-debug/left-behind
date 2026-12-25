@@ -185,18 +185,29 @@ public final class SteveBuild {
                 origin = fits(level, cx - 3, cz - 3, 7, 3);
             }
         }
+        // Nothing flat: he does what you'd do on a hill, and makes it flat.
+        Site slope = origin == null ? slope(level, near, 7, 3, 9, 34) : null;
+        if (slope != null) origin = slope.origin();
         dev.leftbehind.LeftBehind.LOGGER.info("Steve looks for a place for his own house near {}: {}", near.toShortString(),
-                origin == null ? "nowhere flat" : origin.toShortString());
+                origin == null ? "nowhere he can level" : origin.toShortString() + (slope == null ? "" : ", on a slope, " + slope.work() + " blocks to level"));
         if (origin == null) return false;
-        BlockPos center = origin.offset(3, 0, 3);
-        Direction front = Direction.getApproximateNearest(near.getX() - center.getX(), 0, near.getZ() - center.getZ());
-        if (!front.getAxis().isHorizontal()) front = Direction.SOUTH;
+        Direction front = slope != null ? slope.front() : facing(origin.offset(3, 0, 3), near);
         plan = new Plan("home", origin, front, player.getUUID(), wallBlock(memory, "home"));
         blueprint(level, plan);
         SteveHome.remember(memory, origin, front);
-        SteveVoice.steve(steve, steve.getRandom(), "I'm going to build a house. My own. Near yours, if that's okay.",
-                "I want a place of my own. Just a small one. Next to yours.");
+        if (slope != null) {
+            SteveVoice.steve(steve, "I want a house of my own. There's no flat ground here, so I'll make some.");
+        } else {
+            SteveVoice.steve(steve, steve.getRandom(), "I'm going to build a house. My own. Near yours, if that's okay.",
+                    "I want a place of my own. Just a small one. Next to yours.");
+        }
         return true;
+    }
+
+    /** The side of a house that looks at a spot. */
+    private static Direction facing(BlockPos center, BlockPos at) {
+        Direction front = Direction.getApproximateNearest(at.getX() - center.getX(), 0, at.getZ() - center.getZ());
+        return front.getAxis().isHorizontal() ? front : Direction.SOUTH;
     }
 
     /** Someone asked him to build. Returns false if there's nowhere to build here (he says so). */
@@ -204,19 +215,22 @@ public final class SteveBuild {
         int size = kind.equals("base") ? 7 : 5;
         int height = kind.equals("base") ? 3 : 2;
         BlockPos origin = site(level, player, size, height);
+        Site slope = origin == null ? slope(level, player.blockPosition(), size, height, size / 2 + 2, 18) : null;
+        if (slope != null) origin = slope.origin();
         dev.leftbehind.LeftBehind.LOGGER.info("Steve, asked to build a {}: {}", kind, origin == null ? "no flat ground near " + player.blockPosition().toShortString() : "at " + origin.toShortString());
         if (origin == null) {
             SteveVoice.steve(steve, "There's no flat ground here. Show me somewhere flatter?");
             return false;
         }
         BlockPos center = origin.offset(size / 2, 0, size / 2);
-        Direction front = Direction.getApproximateNearest(player.getX() - center.getX() - 0.5, 0, player.getZ() - center.getZ() - 0.5);
-        if (!front.getAxis().isHorizontal()) front = Direction.SOUTH;
+        Direction front = slope != null ? slope.front() : facing(center, player.blockPosition());
         Block wall = wallBlock(memory, kind);
         plan = new Plan(kind, origin, front, player.getUUID(), wall);
         blueprint(level, plan);
         work.cancel();
-        if (kind.equals("base")) {
+        if (slope != null) {
+            SteveVoice.steve(steve, "It's not flat here. Give me a minute. I'll make it flat.");
+        } else if (kind.equals("base")) {
             SteveVoice.steve(steve, steve.getRandom(), "A real base. Yes. Here's good, it's flat. I'll need a lot of wood.",
                     "A proper house. Alright. Walls first, then the roof. Let's start.");
         } else {
@@ -300,6 +314,99 @@ public final class SteveBuild {
         return origin;
     }
 
+    /** A spot on a slope: the corner at floor height, the side the door goes on, and how much there is to dig and fill. */
+    private record Site(BlockPos origin, Direction front, int work) {}
+
+    /** The most a slope may rise or drop across the house: higher than that and he'd be building a cellar. */
+    private static final int STEEP = 3;
+
+    /**
+     * Where he can level the ground with the least work: he digs into the high side and puts a foundation under the low
+     * side. The door always goes where you can walk up to it. Null if it's all cliffs, water, trees or somebody's place.
+     */
+    private @Nullable Site slope(ServerLevel level, BlockPos near, int size, int height, int from, int to) {
+        Site best = null;
+        double bestCost = Double.MAX_VALUE;
+        int[][] top = new int[size + 4][size + 4];
+        for (int r = from; r <= to; r += 2) {
+            for (int k = 0; k < 16; k++) {
+                double angle = k * Math.PI / 8 + r;
+                int x0 = (int) Math.floor(near.getX() + Math.cos(angle) * r) - size / 2;
+                int z0 = (int) Math.floor(near.getZ() + Math.sin(angle) * r) - size / 2;
+                if (!ground(level, x0, z0, size, top)) continue;
+                int min = Integer.MAX_VALUE;
+                int max = Integer.MIN_VALUE;
+                for (int dx = 0; dx < size; dx++) for (int dz = 0; dz < size; dz++) {
+                    min = Math.min(min, top[dx + 2][dz + 2]);
+                    max = Math.max(max, top[dx + 2][dz + 2]);
+                }
+                // Up or down from yours by more than a staircase: too far out of the way.
+                if (max - min > 2 * STEEP || Math.abs((min + max) / 2 - near.getY()) > 12) continue;
+                for (int y = Math.max(min, max - STEEP); y <= Math.min(max, min + STEEP); y++) {
+                    int dig = 0;
+                    int fill = 0;
+                    for (int dx = 0; dx < size; dx++) for (int dz = 0; dz < size; dz++) {
+                        int h = top[dx + 2][dz + 2];
+                        boolean edge = dx == 0 || dx == size - 1 || dz == 0 || dz == size - 1;
+                        if (h > y) dig += h - y;
+                        else if (h < y) fill += edge ? y - h : 1;
+                    }
+                    // Stone he has to fetch; dirt he only has to dig. And a long walk is work too.
+                    double cost = dig + 2 * fill + r * 0.7;
+                    if (cost >= bestCost || dig + fill > 80) continue;
+                    BlockPos origin = new BlockPos(x0, y, z0);
+                    Direction front = doorSide(top, size, y, facing(origin.offset(size / 2, 0, size / 2), near));
+                    if (front == null || !free(level, origin, size, height)) continue;
+                    best = new Site(origin, front, dig + fill);
+                    bestCost = cost;
+                }
+            }
+        }
+        return best;
+    }
+
+    /** The height of the ground under a house and two blocks around it. False if there's water, a tree or nothing loaded. */
+    private static boolean ground(ServerLevel level, int x0, int z0, int size, int[][] top) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dx = -2; dx < size + 2; dx++) {
+            for (int dz = -2; dz < size + 2; dz++) {
+                if (!level.hasChunkAt(p.set(x0 + dx, 0, z0 + dz))) return false;
+                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz);
+                top[dx + 2][dz + 2] = y;
+                if (dx < 0 || dz < 0 || dx >= size || dz >= size) continue;
+                BlockState st = level.getBlockState(p.set(x0 + dx, y - 1, z0 + dz));
+                if (!st.getFluidState().isEmpty() || st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || !SteveWork.diggable(st)) return false;
+            }
+        }
+        return true;
+    }
+
+    /** A side with level ground in front of the door and a way on from there; the one that looks at you if it can be. */
+    private static @Nullable Direction doorSide(int[][] top, int size, int y, Direction wanted) {
+        for (Direction d : new Direction[]{wanted, wanted.getClockWise(), wanted.getCounterClockWise(), wanted.getOpposite()}) {
+            int m = size / 2 + 2;
+            int out = size / 2 + 1;
+            int step = top[m + d.getStepX() * out][m + d.getStepZ() * out];
+            int next = top[m + d.getStepX() * (out + 1)][m + d.getStepZ() * (out + 1)];
+            if (step <= y && step >= y - 1 && Math.abs(next - step) <= 1) return d;
+        }
+        return null;
+    }
+
+    /** Nothing in the way that he shouldn't dig out, nothing built around it, and not on top of anyone's home. */
+    private static boolean free(ServerLevel level, BlockPos origin, int size, int height) {
+        for (BlockPos p : BlockPos.betweenClosed(origin, origin.offset(size - 1, height + 1, size - 1))) {
+            BlockState st = level.getBlockState(p);
+            if (st.isAir() || st.canBeReplaced()) continue;
+            if (!SteveWork.diggable(st) || st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES)) return false;
+        }
+        for (ServerPlayer p : level.players()) {
+            BlockPos home = StoryDirector.homeOf(p, level);
+            if (home != null && home.distSqr(origin) < 9 * 9) return false;
+        }
+        return !dev.leftbehind.story.Places.builtNear(level, origin.offset(size / 2, 0, size / 2), size / 2 + 2);
+    }
+
     private void blueprint(ServerLevel level, Plan p) {
         int s = p.size();
         int h = p.height();
@@ -321,13 +428,23 @@ public final class SteveBuild {
             case SOUTH -> s - 1;
             default -> m;
         };
-        // Ground first: fill the dips.
+        // Ground first: fill the dips. On a slope the outside goes all the way down to the ground, or it would hang in the air.
+        List<Spot> floor = new ArrayList<>();
         for (int dx = 0; dx < s; dx++) {
             for (int dz = 0; dz < s; dz++) {
                 BlockPos under = o.offset(dx, -1, dz);
-                if (!level.getBlockState(under).isFaceSturdy(level, under, Direction.UP)) p.spots.add(new Spot(under, foundation));
+                if (level.getBlockState(under).isFaceSturdy(level, under, Direction.UP)) continue;
+                boolean edge = dx == 0 || dx == s - 1 || dz == 0 || dz == s - 1;
+                if (!edge) {
+                    floor.add(new Spot(under, foundation));
+                    continue;
+                }
+                int deep = 1;
+                while (deep < STEEP && !level.getBlockState(under.below(deep)).isFaceSturdy(level, under.below(deep), Direction.UP)) deep++;
+                for (int d = deep - 1; d >= 0; d--) p.spots.add(new Spot(under.below(d), foundation));
             }
         }
+        p.spots.addAll(floor);
         int clearAt = p.spots.size();
         // Walls, a layer at a time, with log corners.
         for (int y = 0; y < h; y++) {
@@ -404,6 +521,8 @@ public final class SteveBuild {
             if (standing && want == null && !now.canBeReplaced()) continue;
             clear.add(new Spot(q.immutable(), Blocks.AIR.defaultBlockState()));
         }
+        // From the top down, like anyone digs into a hill.
+        clear.sort(java.util.Comparator.comparingInt((Spot c) -> -c.pos().getY()));
         p.spots.addAll(clearAt, clear);
     }
 
@@ -518,6 +637,11 @@ public final class SteveBuild {
             if (get == null && s.state().is(BlockTags.LOGS) && work.count(p.wall.asItem()) > 0) {
                 // No logs to be had for a corner: the wall blocks will do. Better than a hole.
                 p.spots.set(p.index, new Spot(s.pos(), p.wall.defaultBlockState()));
+                return null;
+            }
+            if (get == null && s.pos().getY() < p.origin.getY() && need != Items.DIRT) {
+                // No stone to be had: a house stands on dirt just as well.
+                p.spots.set(p.index, new Spot(s.pos(), Blocks.DIRT.defaultBlockState()));
                 return null;
             }
             if (get == null) {

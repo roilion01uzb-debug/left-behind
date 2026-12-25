@@ -4,6 +4,7 @@ import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.AngerStage;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModSounds;
+import dev.leftbehind.story.StoryDirector;
 import dev.leftbehind.story.StoryLog;
 import dev.leftbehind.story.SteveVoice;
 import java.util.UUID;
@@ -11,14 +12,17 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
@@ -57,7 +61,7 @@ public final class SteveTogether {
     /** In the middle of something with you: asking to play, hiding, a sunset, showing you something. */
     public boolean busy() {
         String job = work.jobName();
-        return job != null && (job.equals("hide") || job.equals("sunset") || job.equals("asking to play") || job.startsWith("show "));
+        return job != null && (job.equals("hide") || job.equals("sunset") || job.equals("fire") || job.equals("asking to play") || job.startsWith("show "));
     }
 
     public boolean hiding() {
@@ -65,7 +69,7 @@ public final class SteveTogether {
     }
 
     public boolean sitting() {
-        return sat && "sunset".equals(work.jobName());
+        return sat && ("sunset".equals(work.jobName()) || "fire".equals(work.jobName()));
     }
 
     public boolean offered(UUID player, long now) {
@@ -81,6 +85,7 @@ public final class SteveTogether {
         if (!idle || steve.tickCount < nextIdle) return null;
         nextIdle = steve.tickCount + 400 + steve.getRandom().nextInt(400);
         SteveWork.Job job = sunset(level, memory, you, false);
+        if (job == null) job = fire(level, memory, you);
         if (job == null) job = askToPlay(level, memory, you);
         if (job == null) job = comeSee(level, memory, you, false);
         return job;
@@ -553,6 +558,151 @@ public final class SteveTogether {
         "There was a time the sun didn't go down at all. I think. Or I just never looked.",
         "Thank you for stopping. Nobody stops. Everybody's always going somewhere.",
         "He doesn't like this part. Herobrine. Too much light at the edges. That's why I like it.",
+    };
+
+    // ---- a night without a house -------------------------------------------------------------------
+
+    /**
+     * Dark, you're staying put, and he has no house to go to: he makes a fire near you and sits by it. He gets the wood and
+     * the coal for it himself. The same fire all night, and the next one if it's still there.
+     */
+    private SteveWork.@Nullable Job fire(ServerLevel level, SteveMemory memory, ServerPlayer you) {
+        long clock = level.getOverworldClockTime() % 24000;
+        long now = level.getGameTime();
+        if (clock < 12800 || clock > 22800 || level.isRaining() || you.isSleeping() || memory.trust(you.getUUID()) < 10f) return null;
+        BlockPos house = SteveHome.built(memory) ? SteveHome.center(memory) : null;
+        if (house != null && house.distSqr(steve.blockPosition()) < 64 * 64) return null;
+        if (Company.settledFor(you) < 20 * 20 || !level.canSeeSky(you.blockPosition().above()) || steve.distanceToSqr(you) > 24 * 24) return null;
+        if (now < fireRest) return null;
+        BlockPos lit = hisFire(level, you);
+        if (lit == null) {
+            if (!StoryDirector.griefingAllowed(level)) return null;
+            if (work.count(Items.CAMPFIRE) == 0) {
+                SteveWork.Job make = work.prepareFor(level, memory, Items.CAMPFIRE, you);
+                if (make == null) fireRest = now + 1200; // no wood, or no coal: not tonight, or not yet
+                else nextIdle = steve.tickCount + 20; // and then the next step of it, not in half a minute
+                return make;
+            }
+            lit = fireSpot(level, you);
+            if (lit == null) {
+                fireRest = now + 1200;
+                return null;
+            }
+        }
+        final BlockPos at = lit;
+        fireRest = now + 20 * 150;
+        return work.new Task("fire", at, 20 * 120, (l, m, t) -> {
+            if (!you.isAlive() || you.level() != l) return doneSitting(l);
+            if (t.stage == 0) {
+                if (!t.walk(at, 2.6, 1.0)) return t.ticks() > 20 * 20;
+                BlockState there = l.getBlockState(at);
+                if (!there.is(Blocks.CAMPFIRE)) {
+                    if (work.count(Items.CAMPFIRE) == 0 || !there.canBeReplaced()
+                            || !l.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, new AABB(at)).isEmpty()) return true;
+                    BlockState camp = Blocks.CAMPFIRE.defaultBlockState();
+                    steve.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.CAMPFIRE));
+                    l.setBlock(at, camp, 3);
+                    l.playSound(null, at, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1f, 0.9f);
+                    steve.swingArm();
+                    work.take(x -> x.is(Items.CAMPFIRE), 1);
+                    m.setFlag("steve_fire");
+                    m.setCounter("fire_x", at.getX());
+                    m.setCounter("fire_y", at.getY());
+                    m.setCounter("fire_z", at.getZ());
+                    SteveVoice.steve(steve, steve.getRandom(), "There. A fire. Come and sit, it's warm.",
+                            "It's too dark to do anything else. So, a fire.");
+                    m.addCounter("fires", 1);
+                    m.relationship(you.getUUID()).addTrust(1f);
+                    StoryLog.beat(l.getServer(), you, "night_fire");
+                } else if (!there.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) {
+                    l.setBlock(at, there.setValue(net.minecraft.world.level.block.CampfireBlock.LIT, true), 3);
+                    l.playSound(null, at, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1f, 0.9f);
+                    steve.swingArm();
+                }
+                steve.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+                sat = true;
+                t.stage = 1;
+                t.counter = 0;
+                return false;
+            }
+            steve.getNavigation().stop();
+            steve.setState(OriginalSteve.STATE_SIT);
+            t.counter++;
+            // Mostly the fire. Now and then you.
+            if (t.counter % 240 < 200) steve.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5);
+            else steve.getLookControl().setLookAt(you);
+            if (!l.getBlockState(at).is(Blocks.CAMPFIRE)) return doneSitting(l);
+            if (steve.distanceToSqr(you) > 16 * 16) {
+                SteveVoice.steve(steve, steve.getRandom(), "Wait. I'm coming with you.", "You're leaving? Hold on. Not without me.");
+                return doneSitting(l);
+            }
+            if (l.isBrightOutside()) {
+                SteveVoice.steve(steve, steve.getRandom(), "It's getting light. We made it.", "Morning. That was a good fire.");
+                return doneSitting(l);
+            }
+            if (t.counter == 20 * 12 && m.cooldown("fire_talk", l.getGameTime(), 20 * 100)) {
+                long n = m.counter("fire_lines");
+                m.addCounter("fire_lines", 1);
+                SteveVoice.steve(steve, n % 3 == 1 && !SteveHome.built(m) ? NO_HOUSE[(int) (n / 3 % NO_HOUSE.length)] : FIRE[(int) (n % FIRE.length)]);
+            }
+            if (t.counter > 20 * 90) return doneSitting(l);
+            return false;
+        });
+    }
+
+    /** Not before this (game time): he sits a while, gets up to look around, and sits down again. */
+    private long fireRest;
+
+    private boolean doneSitting(ServerLevel level) {
+        sat = false;
+        if (!level.isDarkOutside()) fireRest = level.getGameTime() + 2400;
+        else fireRest = level.getGameTime() + 300;
+        return true;
+    }
+
+    /** The fire he made, if it's still there and near you both. */
+    private @Nullable BlockPos hisFire(ServerLevel level, ServerPlayer you) {
+        SteveMemory memory = SteveMemory.get(level.getServer());
+        if (!memory.flag("steve_fire")) return null;
+        BlockPos at = new BlockPos((int) memory.counter("fire_x"), (int) memory.counter("fire_y"), (int) memory.counter("fire_z"));
+        return at.distSqr(you.blockPosition()) < 14 * 14 && level.isLoaded(at) && level.getBlockState(at).is(Blocks.CAMPFIRE) ? at : null;
+    }
+
+    /** Open ground a few steps from you: flat enough to sit around, and nothing of yours in the way. */
+    private @Nullable BlockPos fireSpot(ServerLevel level, ServerPlayer you) {
+        for (int r = 3; r <= 7; r++) {
+            for (int k = 0; k < 12; k++) {
+                double a = k * Math.PI / 6 + you.getYRot() * Math.PI / 180 + Math.PI / 2;
+                int x = you.getBlockX() + (int) Math.round(Math.cos(a) * r);
+                int z = you.getBlockZ() + (int) Math.round(Math.sin(a) * r);
+                BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
+                if (Math.abs(at.getY() - you.getBlockY()) > 3 || !level.canSeeSky(at) || !natural(level.getBlockState(at.below()))) continue;
+                BlockState in = level.getBlockState(at);
+                if (!in.isAir() && !in.canBeReplaced() || !in.getFluidState().isEmpty()) continue;
+                int sides = 0;
+                boolean near = false;
+                for (Direction d : Direction.Plane.HORIZONTAL) {
+                    if (standable(level, at.relative(d, 2)) || standable(level, at.relative(d))) sides++;
+                }
+                for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, 0, -2), at.offset(2, 3, 2))) near |= dev.leftbehind.story.Places.made(level.getBlockState(p));
+                if (sides >= 2 && !near) return at;
+            }
+        }
+        return null;
+    }
+
+    private static final String[] FIRE = {
+        "I used to sit like this with somebody. I remember the fire. I don't remember who.",
+        "You can sleep, if you want. I'll keep it going.",
+        "He doesn't come close when there's a fire. Not usually.",
+        "Did you hear that? ...it's just the wood. I think it's just the wood.",
+        "Rana could get one going in the rain. I never saw how she did it.",
+        "It's funny. I'm not even cold. I just like looking at it.",
+    };
+
+    private static final String[] NO_HOUSE = {
+        "I need a house. Four walls and a door you can close. I'll look again tomorrow.",
+        "One day I'll have a proper house, and we won't have to sit out here.",
     };
 
     private static String pick(RandomSource random, String... lines) {
