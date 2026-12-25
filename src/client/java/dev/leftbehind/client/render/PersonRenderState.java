@@ -52,4 +52,6 @@ public class PersonRenderState extends HumanoidRenderState {
     public int dreadMoon;
     public Vec3 dreadBehind = Vec3.ZERO;
     public Vec3 dreadFurtherBehind = Vec3.ZERO;
+    /** Herobrine only: beaten, and on his knees. */
+    public boolean kneeling;
 }

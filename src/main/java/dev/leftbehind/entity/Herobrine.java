@@ -80,6 +80,38 @@ public class Herobrine extends PathfinderMob {
     private int lookedTicks;
     private int stalkSteps;
 
+    /** The last fight: his commands are gone, and he fights like a player (see {@link Duel}). */
+    private @Nullable Duel duel;
+
+    public @Nullable Duel duel() {
+        return duel;
+    }
+
+    public Duel startDuel(float health, Duel.Watcher watcher) {
+        mode = Mode.GUIDE;
+        lifetime = Integer.MAX_VALUE;
+        this.entityData.set(DATA_HUNTING, false);
+        setForm(Form.MORTAL);
+        duel = new Duel(this, health, watcher);
+        return duel;
+    }
+
+    /** The stare before a hunt: he stands there, and it's your eyes that matter, not your legs. */
+    public boolean staring() {
+        return mode == Mode.HUNT && huntTicks < stareTicks;
+    }
+
+    /** Somebody stronger than you got between you and him. */
+    public void thrown(Vec3 away) {
+        getNavigation().stop();
+        taking = 0;
+        blinkCooldown = 60;
+        Dread.interrupt(this);
+        setDeltaMovement(away.x * 1.5, 0.45, away.z * 1.5);
+        markHurt();
+        Fx.vanishPuff(this);
+    }
+
     public Herobrine(EntityType<? extends Herobrine> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
@@ -91,6 +123,8 @@ public class Herobrine extends PathfinderMob {
                 .add(Attributes.MAX_HEALTH, 1024.0)
                 .add(Attributes.MOVEMENT_SPEED, 0.32)
                 .add(Attributes.STEP_HEIGHT, 1.1)
+                .add(Attributes.ATTACK_DAMAGE, 1.0)
+                .add(Attributes.ATTACK_KNOCKBACK, 0.0)
                 .add(Attributes.FOLLOW_RANGE, 96.0);
     }
 
@@ -173,6 +207,12 @@ public class Herobrine extends PathfinderMob {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, damage);
+        if (duel != null) {
+            if (duel.beaten()) return false;
+            boolean hurt = super.hurtServer(level, source, damage);
+            if (hurt) duel.wasHurt(level, source);
+            return hurt;
+        }
         // You can't hurt him. You can only make him look at you.
         if (source.getEntity() instanceof ServerPlayer && mode == Mode.GUIDE) {
             vanish(level, false);
@@ -220,6 +260,10 @@ public class Herobrine extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel level) || !isAlive() || leaving) return;
+        if (duel != null) {
+            duel.tick(level);
+            return;
+        }
         if (tickCount % 10 == 1) updateForm(level);
         switch (mode) {
             case HUNT -> huntTick(level);
@@ -596,7 +640,8 @@ public class Herobrine extends PathfinderMob {
         if (huntTicks % 100 == 75) Fx.soundTo(target, Fx.behind(target, 2.5), ModSounds.BREATH, SoundSource.HOSTILE, 0.9f, 1.0f);
 
         // The one thing that can stop it: Steve, if he cares enough about you to take your place.
-        if (huntTicks % 10 == 0) {
+        // (Not in the last fight: there he needs all of himself for something else.)
+        if (huntTicks % 10 == 0 && !dev.leftbehind.dream.LastFight.active()) {
             OriginalSteve steve = StoryDirector.findSteve(level);
             SteveMemory memory = SteveMemory.get(level.getServer());
             if (steve != null && !steve.inEpisode() && memory.trust(target.getUUID()) >= 60f

@@ -24,7 +24,9 @@ public enum Command {
     /** It is midnight, for you, for a while. */
     NIGHT("/time set midnight", "whisper.command_1", false),
     /** Only the death stare runs this one, but he likes to start writing it. */
-    KILL("/kill %s", "whisper.command_9", true);
+    KILL("/kill %s", "whisper.command_9", true),
+    /** Not his: somebody else writes this one, about him. It has to stay last, he never picks it himself. */
+    DEOP("/deop Herobrine", "", false);
 
     private final String text;
     /** What he whispers as it runs (a sound name in assets/dread/sounds.json). */
@@ -41,6 +43,11 @@ public enum Command {
     /** What stands in the air, for this player. */
     public String text(String playerName) {
         return text.formatted(playerName);
+    }
+
+    /** One of his own, for when he writes something else first. */
+    public static Command his(int n) {
+        return values()[Math.floorMod(n, values().length - 1)];
     }
 
     public static Command of(int ordinal) {

@@ -92,7 +92,7 @@ public final class Casts {
                     DreadShake.jolt(1.0F);
                 }
                 if (me) {
-                    Whispers.say(c.script.command.whisper.substring("whisper.".length()), 1.0F);
+                    if (!c.script.command.whisper.isEmpty()) Whispers.say(c.script.command.whisper.substring("whisper.".length()), 1.0F);
                     switch (c.script.command) {
                         case COPIES -> Copies.begin(who, 180);
                         case SILENCE -> Hush.silence(150);

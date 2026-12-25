@@ -56,8 +56,8 @@ public final class Script {
         // Quick and sure, or slow enough to be cruel.
         float pace = 0.75F + r.nextFloat() * 0.75F;
         if (r.nextFloat() < feints) {
-            Command other = r.nextFloat() < 0.3F ? Command.KILL : Command.of(r.nextInt(Command.values().length));
-            if (other == command) other = Command.of(command.ordinal() + 1);
+            Command other = r.nextFloat() < 0.3F ? Command.KILL : Command.his(r.nextInt(Command.values().length - 1));
+            if (other == command) other = Command.his(command.ordinal() + 1);
             String text = other.text(playerName);
             // Sometimes he stops halfway through, sometimes he lets you read all of it.
             int until = r.nextBoolean() ? text.length() : Math.min(text.length(), Math.max(6, text.length() * 2 / 3));

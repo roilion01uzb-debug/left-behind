@@ -41,7 +41,8 @@ public final class Stare {
     /** Ticks since the last blinding flash (a large number when none). */
     private static int sinceFlash = 999;
     private static int afterTicks;
-    private static long lastPullNanos;
+    /** Where the stare was, in ticks, when the view was last pulled: the pull keeps the stare's own time, however fast frames come. */
+    private static float lastPull = -1.0F;
     /** How much he has you: 1 while you look at him, falling as you turn away. */
     private static float held = 1.0F;
     private static float heldO = 1.0F;
@@ -62,7 +63,7 @@ public final class Stare {
         sinceFlash = 999;
         afterTicks = 0;
         sinceEnd = 999;
-        lastPullNanos = 0;
+        lastPull = -1.0F;
         held = 1.0F;
         heldO = 1.0F;
         DreadSoundPlayer.head(DreadSounds.STARE_DRONE, form == Form.GHOST ? 0.92F : 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
@@ -263,9 +264,9 @@ public final class Stare {
      * can turn away, and once you have your back half turned it lets go of you.
      */
     public static void pull(LocalPlayer player, float partial) {
-        long now = System.nanoTime();
-        float dt = lastPullNanos == 0 ? 0.0F : Math.min(0.1F, (now - lastPullNanos) / 1.0E9F);
-        lastPullNanos = now;
+        float now = age + partial;
+        float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.2F);
+        lastPull = now;
         if (age < 0 || !DreadConfig.cameraPull || player.level() == null) return;
         Entity who = player.level().getEntity(entityId);
         if (who == null) return;

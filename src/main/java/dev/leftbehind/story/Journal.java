@@ -294,6 +294,11 @@ public final class Journal {
                 "He's not see-through any more. He has weight. When he holds up his hand there's a block in it I've never been able to craft, "
                 + "and what he writes with it happens.\n\n"
                 + "Steve says he could do that once too, and that it's the only thing the other one is afraid of. He doesn't remember how.");
+        add("note_last_fight", Section.NOTE, "One Word",
+                "He wrote, and it happened: lightning, walls, the ground gone from under me. I couldn't touch him.\n\n"
+                + "There was a piece of the old Steve in the house, the tree, the bridge and the roses. When I'd been to all four he put up his hand "
+                + "and wrote one word, and it was only a man with a sword standing there.\n\n"
+                + "He was still better than me. But he bled.");
         add("note_box", Section.NOTE, "The Box",
                 "A cube of obsidian, no door, no gaps. Too neat to be anything natural.\n\n"
                 + "When I get close, something inside knocks. When I get right up to it, it stops, as if it's listening.");

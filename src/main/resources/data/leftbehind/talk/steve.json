@@ -221,6 +221,15 @@
       "replies": [
         {
           "if": {
+            "flag": "herobrine_gone"
+          },
+          "say": [
+            "We did. You were there. I still check behind me, but only out of habit.",
+            "One word, and then the two of us hitting him with swords for a while. It wasn't very mysterious in the end."
+          ]
+        },
+        {
+          "if": {
             "flag": "herobrine_free"
           },
           "say": [
@@ -249,6 +258,15 @@
       ],
       "topic": "him",
       "replies": [
+        {
+          "if": {
+            "flag": "herobrine_gone"
+          },
+          "say": [
+            "Just a player. That's all he ever was, once you took the rest away.",
+            "Gone, mostly. I think he's somewhere with no commands and no one to look at. I don't feel sorry for him. A little."
+          ]
+        },
         {
           "if": {
             "flag": "herobrine_free"

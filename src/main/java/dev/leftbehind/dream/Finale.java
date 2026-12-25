@@ -58,7 +58,7 @@ public final class Finale {
     private static final double[][] FIGURES = {{1.6, 6.5}, {6.5, 1.6}, {1.6, 1.6}};
     private static final BlockPos STEVE_AT = new BlockPos(7, GROUND + 1, 8);
 
-    private enum Step { NONE, WAITING, TALK, CHOICE, ENDING }
+    private enum Step { NONE, WAITING, TALK, CHOICE, FIGHT, ENDING }
 
     public enum Answer {
         STAND("Stand with Steve"), SHARE("Take some of what he carries"), LEAVE("Walk away"), END("Help him end it");
@@ -103,11 +103,12 @@ public final class Finale {
         looking = false;
         GROWING.clear();
         crumbling = false;
+        LastFight.reset();
     }
 
     /** True from when Steve and the players arrive at the middle until the ending takes over. Steve doesn't chat. */
     public static boolean busy() {
-        return step == Step.TALK || step == Step.CHOICE || step == Step.ENDING;
+        return step == Step.TALK || step == Step.CHOICE || step == Step.FIGHT || step == Step.ENDING;
     }
 
     public static boolean choosing(ServerPlayer player) {
@@ -216,13 +217,15 @@ public final class Finale {
             // Once the dream has started to come apart, whoever left is gone for good.
             if (!crumbling) summon(dream, inside, now);
         }
-        if (now - cinemaAt > 20 * 50) {
+        // In the fight nobody stands still and nobody watches a film.
+        boolean fighting = LastFight.active() && step == Step.FIGHT;
+        if (now - cinemaAt > 20 * 50 && !fighting) {
             cinemaAt = now;
             for (ServerPlayer p : inside) Fx.screen(p, FxPayload.CINEMA, 20 * 60);
         }
         if (now - phantomsAt > 20 * 50 && !crumbling) figures(inside, now);
         growFragments(dream);
-        if (steve != null) {
+        if (steve != null && !fighting) {
             ServerPlayer d = decider == null ? null : server.getPlayerList().getPlayer(decider);
             Entity faceOf = looking && d != null ? d : him;
             if (faceOf != null) steve.getLookControl().setLookAt(faceOf, 30f, 30f);
@@ -230,7 +233,7 @@ public final class Finale {
                 steve.getNavigation().moveTo(STEVE_AT.getX() + 0.5, STEVE_AT.getY(), STEVE_AT.getZ() + 0.5, 0.5);
             }
         }
-        if (him != null && !him.isRemoved()) {
+        if (him != null && !him.isRemoved() && !fighting) {
             ServerPlayer d = decider == null ? null : server.getPlayerList().getPlayer(decider);
             Entity at = looking && d != null && d.level() == dream ? d : steve;
             if (at != null) him.lookAt(EntityAnchorArgument.Anchor.EYES, at.getEyePosition());
@@ -242,6 +245,16 @@ public final class Finale {
                 if (runner != null && runner.tick(now, cast)) openChoice(server, inside, now);
             }
             case CHOICE -> choiceTick(server, ex, dream, steve, inside, now);
+            case FIGHT -> {
+                if (!LastFight.active()) {
+                    if (runner != null) runner.tick(now, cast);
+                } else if (LastFight.tick(server, dream, him != null && !him.gone() ? him : null, steve, inside, now, cast)) {
+                    LastFight.reset();
+                    cinemaAt = now;
+                    for (ServerPlayer p : inside) Fx.screen(p, FxPayload.CINEMA, 20 * 60);
+                    begin(server, ending == null ? Endings.Kind.TRUE : ending, decider == null ? null : server.getPlayerList().getPlayer(decider), now);
+                }
+            }
             case ENDING -> {
                 if (runner != null && ending != null && runner.tick(now, cast)) {
                     Endings.afterMiddle(server, ex, ending, decider, steve);
@@ -278,6 +291,13 @@ public final class Finale {
 
     private static void cue(MinecraftServer server, String what, @Nullable OriginalSteve steve, List<ServerPlayer> inside) {
         ServerLevel dream = DreamWorld.level(server);
+        if (LastFight.cue(server, what, him, steve, inside, server.overworld().getGameTime())) {
+            if (what.equals("fight")) {
+                for (ServerPlayer p : inside) Fx.screen(p, FxPayload.CINEMA, 0);
+                LastFight.begin(server, inside, server.overworld().getGameTime());
+            }
+            return;
+        }
         switch (what) {
             case "arrive" -> {
                 if (steve != null) steve.getNavigation().stop();
@@ -458,7 +478,33 @@ public final class Finale {
             case LEAVE -> Endings.Kind.LEFT_BEHIND;
             case END -> Endings.Kind.NOTHING_LEFT;
         };
-        begin(server, kind, who, now);
+        if (answer == Answer.STAND && kind != Endings.Kind.DREAM) stand(kind, who);
+        else begin(server, kind, who, now);
+    }
+
+    /** You stand with Steve, and he wants tomorrow. Herobrine won't have it: first there's a fight (see {@link LastFight}). */
+    public static void stand(Endings.Kind kind, ServerPlayer who) {
+        decider = who.getUUID();
+        ending = kind;
+        step = Step.FIGHT;
+        looking = false;
+        runner = new Script.Runner(Script.STANDS, who.level().getServer().overworld().getGameTime());
+        LeftBehind.LOGGER.info("The middle: {} stands with Steve, and he won't let go without a fight", who.getName().getString());
+    }
+
+    /** For the test command: moves the fight along. */
+    public static boolean skipFight(MinecraftServer server, String what) {
+        ServerLevel dream = DreamWorld.level(server);
+        if (step != Step.FIGHT || dream == null) return false;
+        List<ServerPlayer> inside = new ArrayList<>();
+        for (ServerPlayer p : dream.players()) if (Expedition.get(server).isIn(p.getUUID())) inside.add(p);
+        long now = server.overworld().getGameTime();
+        if (!LastFight.active()) {
+            runner = null;
+            LastFight.begin(server, inside, now);
+            if (what.equals("begin")) return true;
+        }
+        return LastFight.skipTo(server, what, him, inside, now);
     }
 
     /** Plays one ending from here (also the test command's way in). */
@@ -491,7 +537,7 @@ public final class Finale {
     }
 
     public static String status() {
-        return "step " + step + ", answers " + ANSWERS.values() + ", ending " + ending + ", him " + (him != null && !him.isRemoved())
+        return (LastFight.active() ? LastFight.status() + ", " : "") + "step " + step + ", answers " + ANSWERS.values() + ", ending " + ending + ", him " + (him != null && !him.isRemoved())
                 + ", fragments " + PLACED.size() + (GROWING.isEmpty() ? "" : " (+" + GROWING.size() + ")");
     }
 
