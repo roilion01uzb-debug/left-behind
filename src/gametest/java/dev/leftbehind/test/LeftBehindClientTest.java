@@ -194,22 +194,25 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("time set 500");
         server.runOnServer(s -> memory(s).setCounter("home_tries", 0));
         boolean built = false;
+        boolean away = false;
         for (int i = 0; i < 480 && !built; i++) {
             context.waitTicks(20);
             built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
             final int at = i + 1;
             // You find something to do a little way off. He finishes his house all the same.
-            if (i == 25) server.runOnServer(s -> {
+            if (!away) away = server.computeOnServer(s -> {
                 var o = dev.leftbehind.entity.SteveHome.origin(memory(s));
-                if (o == null) return;
+                if (o == null) return false;
                 for (int k = 0; k < 16; k++) {
                     int x = o.getX() + (int) Math.round(Math.cos(k * Math.PI / 8) * 30);
                     int z = o.getZ() + (int) Math.round(Math.sin(k * Math.PI / 8) * 30);
                     int y = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
                     if (!s.overworld().getFluidState(new net.minecraft.core.BlockPos(x, y - 1, z)).isEmpty()) continue;
                     s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + y + " " + z);
-                    return;
+                    log("you go to {}, {}, {}, 30 blocks from his house", x, y, z);
+                    return true;
                 }
+                return true;
             });
             if (i % 15 == 14) server.runOnServer(s -> {
                 logSteve(s, "NIGHT s=" + at);

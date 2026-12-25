@@ -644,7 +644,7 @@ public final class SteveBuild {
         if (!p.felled) {
             // Trees on the spot come down first, whole: he needs the wood anyway.
             BlockPos log = tree(level, p);
-            if (log != null) return work.fell(log, anchor, (l, q, st) -> over(p, q) && SteveWork.naturalLog(l, q, st));
+            if (log != null) return work.fell(log, anchor, (l, q, st) -> over(p, q) && !ownLog(p, q) && SteveWork.naturalLog(l, q, st));
             p.felled = true;
         }
         if (p.index >= p.spots.size() && !p.tidied) {
@@ -715,9 +715,15 @@ public final class SteveBuild {
         for (int y = -STEEP; y < 12; y++) for (int x = 0; x < p.size(); x++) for (int z = 0; z < p.size(); z++) {
             BlockPos q = p.origin.offset(x, y, z);
             BlockState st = level.getBlockState(q);
-            if (st.is(BlockTags.LOGS) && SteveWork.naturalLog(level, q, st) && p.missed.add(q)) return q;
+            if (st.is(BlockTags.LOGS) && !ownLog(p, q) && SteveWork.naturalLog(level, q, st) && p.missed.add(q)) return q;
         }
         return null;
+    }
+
+    /** A log that's part of the house itself. With leaves close by, a corner of it looks just like a tree. */
+    private static boolean ownLog(Plan p, BlockPos q) {
+        for (Spot spot : p.spots) if (spot.state().is(BlockTags.LOGS) && spot.pos().equals(q)) return true;
+        return false;
     }
 
     /** Torches and the door only get made from what he already carries; nobody walks off to find coal mid-build. */
