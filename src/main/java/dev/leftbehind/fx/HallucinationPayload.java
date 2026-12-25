@@ -23,6 +23,8 @@ public record HallucinationPayload(int kind, int state, double x, double y, doub
     public static final int STEADY = 0x100;
     /** Gone the moment you look straight at it. */
     public static final int SHY = 0x200;
+    /** Him at the end of the light: a dark shape and his eyes, staring. Look back for a second and a half and he goes. */
+    public static final int DARK = 0x400;
 
     public static final CustomPacketPayload.Type<HallucinationPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "hallucination"));

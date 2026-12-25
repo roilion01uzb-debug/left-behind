@@ -196,7 +196,7 @@ public final class Presence {
             if (Math.abs(y - player.getBlockY()) > 6) continue;
             BlockPos feet = new BlockPos(x, y, z);
             if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) continue;
-            float face = (float) Math.toDegrees(Math.atan2(player.getX() - (x + 0.5), -(player.getZ() - (z + 0.5))));
+            float face = (float) Math.toDegrees(Math.atan2(x + 0.5 - player.getX(), player.getZ() - (z + 0.5)));
             ServerPlayNetworking.send(player, new HallucinationPayload(HallucinationPayload.HIM, HallucinationPayload.SHY, x + 0.5, y, z + 0.5,
                     face, 20 * 10));
             return true;

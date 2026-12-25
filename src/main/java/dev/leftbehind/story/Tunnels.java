@@ -61,8 +61,8 @@ public final class Tunnels {
         int steps;
         /** Steps he still takes after they've stopped, and when. */
         final ArrayDeque<Long> late = new ArrayDeque<>();
-        /** How long they've been walking back at him. */
-        int facing;
+        /** How far they've walked back at him, in blocks. */
+        double facing;
         boolean spoke;
         List<BlockPos> toGo = new ArrayList<>();
         final List<BlockPos> out = new ArrayList<>();
@@ -169,9 +169,7 @@ public final class Tunnels {
             w.last = at;
             if (moved > 8) w.trail.clear(); // teleported
             if (w.trail.isEmpty() || w.trail.peekLast().distanceToSqr(at) > 1.0) {
-                // Walking back along it takes it up again.
-                while (w.trail.size() > 1 && nearSecondLast(w.trail, at)) w.trail.pollLast();
-                w.trail.addLast(at);
+                if (!retrace(w.trail, at)) w.trail.addLast(at);
                 while (w.trail.size() > 48) w.trail.pollFirst();
             }
             if (w.stage == Stage.IDLE) continue;
@@ -214,7 +212,7 @@ public final class Tunnels {
                     boolean looking = w.figure != null && sees(level, player, w.figure);
                     w.looked = looking ? w.looked + 1 : 0;
                     if (t % 50 == 20 && w.figure != null) Fx.soundTo(player, w.figure, ModSounds.BREATH, SoundSource.HOSTILE, 0.8f, 0.8f);
-                    // The figure goes by itself once it's been looked at (HallucinationPayload.SHY); this is what comes with it.
+                    // The figure goes by itself once it's been looked at (HallucinationPayload.DARK); this is what comes with it.
                     if (w.looked >= 30 || t > 20 * 14) {
                         Fx.soundTo(player, w.figure == null ? Fx.behind(player, 3) : w.figure, ModSounds.VANISH, SoundSource.HOSTILE, 0.7f, 0.8f);
                         end(level, player, w, w.looked >= 30 ? "seen" : "gone");
@@ -278,23 +276,25 @@ public final class Tunnels {
             Fx.soundTo(player, Fx.behind(player, 1.6), ModSounds.BREATH, SoundSource.HOSTILE, 1.0f, 0.8f);
             return;
         }
-        float face = (float) Math.toDegrees(Math.atan2(player.getX() - w.figure.x, -(player.getZ() - w.figure.z)));
+        float face = (float) Math.toDegrees(Math.atan2(w.figure.x - player.getX(), player.getZ() - w.figure.z));
         if (ServerPlayNetworking.canSend(player, HallucinationPayload.TYPE)) {
-            ServerPlayNetworking.send(player, new HallucinationPayload(HallucinationPayload.HIM, HallucinationPayload.SHY,
+            ServerPlayNetworking.send(player, new HallucinationPayload(HallucinationPayload.HIM, HallucinationPayload.DARK,
                     w.figure.x, w.figure.y, w.figure.z, face, 20 * 14));
         }
         Fx.soundTo(player, w.figure, ModSounds.PRESENCE, SoundSource.HOSTILE, 0.8f, 0.7f);
     }
 
-    /** They turned round and are walking at him: a couple of seconds of that and he's not there any more. */
+    /** They turned round and are walking at him: a few steps of that and he's not there any more. */
     private static boolean facedDown(ServerLevel level, ServerPlayer player, Walk w, double moved) {
         if (w.stage == Stage.FAR || w.trail.size() < 4) return false;
         Vec3 to = back(w, 6).subtract(player.position()).multiply(1, 0, 1);
         if (to.lengthSqr() < 1) return false;
         Vec3 look = player.getViewVector(1f).multiply(1, 0, 1).normalize();
-        boolean at = look.dot(to.normalize()) > 0.6 && moved > 0.03;
-        w.facing = at ? w.facing + 1 : Math.max(0, w.facing - 1);
-        return w.facing > 26;
+        // Turning away again starts it over. Standing still, looking, doesn't count either way.
+        double dot = look.dot(to.normalize());
+        if (dot < 0.2) w.facing = 0;
+        else if (dot > 0.6) w.facing += moved;
+        return w.facing > 4.5;
     }
 
     private static void end(ServerLevel level, ServerPlayer player, Walk w, String how) {
@@ -367,10 +367,15 @@ public final class Tunnels {
         return d;
     }
 
-    private static boolean nearSecondLast(ArrayDeque<Vec3> trail, Vec3 at) {
-        var it = trail.descendingIterator();
-        it.next();
-        return it.next().distanceToSqr(at) < 1.0;
+    /** Walking back along it takes it up again, so "the way they came" is always still behind them. */
+    private static boolean retrace(ArrayDeque<Vec3> trail, Vec3 at) {
+        Vec3[] all = trail.toArray(new Vec3[0]);
+        for (int i = Math.max(0, all.length - 10); i < all.length - 1; i++) {
+            if (all[i].distanceToSqr(at) > 1.3 * 1.3) continue;
+            for (int gone = all.length - 1; gone > i; gone--) trail.pollLast();
+            return true;
+        }
+        return false;
     }
 
     private static boolean light(BlockState state) {
