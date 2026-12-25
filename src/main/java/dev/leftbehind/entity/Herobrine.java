@@ -849,6 +849,12 @@ public class Herobrine extends PathfinderMob {
         return leaving || isRemoved();
     }
 
+    /** Left half gone in a chunk that unloads, he would be standing there again when it loads. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !leaving && super.shouldBeSaved();
+    }
+
     /** He comes apart, from the feet up, and he isn't there (players without the mod just see him go). */
     private void leave() {
         leaving = true;

@@ -1,6 +1,7 @@
 package dev.dread.client.api;
 
 import dev.dread.api.Form;
+import dev.dread.client.ShaderPacks;
 import dev.dread.client.Stare;
 import java.util.HashMap;
 import java.util.Map;
@@ -27,6 +28,7 @@ public final class DreadLook {
     private static final Map<Integer, Float> SHADOW = new HashMap<>();
     private static final Map<Integer, Form> FORMS = new HashMap<>();
     private static final Map<Integer, Vec3[]> WAS = new HashMap<>();
+    private static final Map<Integer, Float> LIFT = new HashMap<>();
     private static boolean silhouettePass;
     private static boolean copyPass;
     private static float copyUnravel;
@@ -37,6 +39,20 @@ public final class DreadLook {
     /** From his renderer, every frame: what he is. {@link Form#REAL} gets a command block. */
     public static void form(int entityId, Form form) {
         FORMS.put(entityId, form);
+    }
+
+    /** True while a shader pack is drawing the shadows and not the picture: a ghost should leave itself out. */
+    public static boolean shadows() {
+        return ShaderPacks.drawingShadows();
+    }
+
+    /** Tell Dread how far above his feet's real place you draw him (a ghost hangs in the air), so his eyes burn where they are. */
+    public static void lift(int entityId, float blocks) {
+        LIFT.put(entityId, blocks);
+    }
+
+    public static float lift(int entityId) {
+        return LIFT.getOrDefault(entityId, 0.0F);
     }
 
     public static Map<Integer, Form> forms() {
@@ -99,9 +115,11 @@ public final class DreadLook {
             SHADOW.clear();
             FORMS.clear();
             WAS.clear();
+            LIFT.clear();
             return;
         }
         FORMS.keySet().removeIf(id -> mc.level.getEntity(id) == null);
+        LIFT.keySet().removeIf(id -> !FORMS.containsKey(id));
         WAS.keySet().removeIf(id -> !FORMS.containsKey(id));
         for (Integer id : FORMS.keySet()) {
             Vec3[] was = WAS.computeIfAbsent(id, k -> new Vec3[13]);

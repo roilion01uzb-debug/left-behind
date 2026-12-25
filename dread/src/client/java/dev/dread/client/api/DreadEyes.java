@@ -59,10 +59,7 @@ public final class DreadEyes {
             Vector3f up = head.transformDirection(new Vector3f(0, -1, 0)).normalize();
             for (int i = 0; i < 2; i++) {
                 Vector3f at = head.transformPosition(new Vector3f((i == 0 ? -x : x) / 16.0F, -y / 16.0F, -4.35F / 16.0F));
-                for (int k = 4; k >= 1; k--) {
-                    float g = k / 4.0F;
-                    glow(buffer, at, right, up, 0.05F + 0.13F * g, 0.025F + 0.085F * g, 0.05F * strength);
-                }
+                glow(buffer, at, right, up, 0.21F, 0.125F, 0.17F * strength);
                 if (entityId < 0) continue;
                 Deque<Point> line = TRACKS.computeIfAbsent(entityId, e -> new Track()).eyes[i];
                 Vec3 world = cam.add(at.x, at.y, at.z);
@@ -73,14 +70,27 @@ public final class DreadEyes {
         });
     }
 
+    /** A soft oval of light, brightest in the middle and nothing at its edge. */
     private static void glow(VertexConsumer b, Vector3f c, Vector3f right, Vector3f up, float w, float h, float a) {
-        for (int face = 0; face < 2; face++) {
-            for (int i = 0; i < 4; i++) {
-                int k = face == 0 ? i : 3 - i;
-                float sx = k == 0 || k == 3 ? -w : w, sy = k < 2 ? -h : h;
-                b.addVertex(c.x + right.x * sx + up.x * sy, c.y + right.y * sx + up.y * sy, c.z + right.z * sx + up.z * sy).setColor(0.9F, 0.94F, 1.0F, a);
+        int around = 16;
+        for (int i = 0; i < around; i++) {
+            float a0 = Mth.TWO_PI * i / around, a1 = Mth.TWO_PI * (i + 1) / around;
+            for (int face = 0; face < 2; face++) {
+                float from = face == 0 ? a0 : a1, to = face == 0 ? a1 : a0;
+                point(b, c, right, up, 0, 0, a);
+                point(b, c, right, up, 0, 0, a);
+                point(b, c, right, up, Mth.cos(from) * w * 0.45F, Mth.sin(from) * h * 0.45F, a * 0.42F);
+                point(b, c, right, up, Mth.cos(to) * w * 0.45F, Mth.sin(to) * h * 0.45F, a * 0.42F);
+                point(b, c, right, up, Mth.cos(to) * w * 0.45F, Mth.sin(to) * h * 0.45F, a * 0.42F);
+                point(b, c, right, up, Mth.cos(from) * w * 0.45F, Mth.sin(from) * h * 0.45F, a * 0.42F);
+                point(b, c, right, up, Mth.cos(from) * w, Mth.sin(from) * h, 0.0F);
+                point(b, c, right, up, Mth.cos(to) * w, Mth.sin(to) * h, 0.0F);
             }
         }
+    }
+
+    private static void point(VertexConsumer b, Vector3f c, Vector3f right, Vector3f up, float x, float y, float a) {
+        b.addVertex(c.x + right.x * x + up.x * y, c.y + right.y * x + up.y * y, c.z + right.z * x + up.z * y).setColor(0.9F, 0.94F, 1.0F, a);
     }
 
     /** Dread's own: draws the lines, once a frame. */

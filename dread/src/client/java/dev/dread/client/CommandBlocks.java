@@ -146,7 +146,7 @@ public final class CommandBlocks {
             if (his) {
                 if (b.hum == null || b.hum.isStopped()) {
                     b.hum = new DreadSoundPlayer.Loop(DreadSounds.COMMAND_HUM, b.pos);
-                    mc.getSoundManager().play(b.hum);
+                    DreadSoundPlayer.play(b.hum);
                 }
                 b.hum.set(0.35F + 0.65F * b.open, b.pos);
             } else if (b.hum != null) {

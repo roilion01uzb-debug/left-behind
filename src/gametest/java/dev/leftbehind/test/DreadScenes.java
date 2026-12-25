@@ -365,7 +365,7 @@ final class DreadScenes {
     }
 
     /** With LB_IRIS set (Iris and Sodium on the classpath), switch the given shader pack on. */
-    private static void shaders(ClientGameTestContext context, String pack) {
+    static void shaders(ClientGameTestContext context, String pack) {
         context.runOnClient(c -> {
             try {
                 var dir = c.gameDirectory.toPath().resolve("shaderpacks");

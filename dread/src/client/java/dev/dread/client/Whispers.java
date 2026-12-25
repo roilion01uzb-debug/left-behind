@@ -66,7 +66,7 @@ public final class Whispers {
             WAITING.remove(w);
             Identifier id = Identifier.fromNamespaceAndPath(DreadMod.MOD_ID, "whisper." + w.name);
             // Held to the head, so turning round doesn't move it: there is never anybody there.
-            Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(id, SoundSource.HOSTILE, w.volume * DreadConfig.volume,
+            DreadSoundPlayer.play(new SimpleSoundInstance(id, SoundSource.HOSTILE, w.volume * DreadConfig.volume,
                     0.97F + RANDOM.nextFloat() * 0.05F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, w.side * 0.9, 0.05, 0.45, true));
         }
     }

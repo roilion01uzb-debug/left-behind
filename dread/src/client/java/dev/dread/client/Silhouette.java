@@ -50,7 +50,7 @@ public final class Silhouette {
         double focal = (h / 2.0) / Math.tan(Math.toRadians(camera.getFov()) / 2.0);
         double sx = w / 2.0 + x / z * focal;
         double sy = h / 2.0 - y / z * focal;
-        Vec3 e = entity.getEyePosition(partial).add(0, height * 0.06, 0).subtract(cam);
+        Vec3 e = entity.getEyePosition(partial).add(0, height * 0.042 + DreadLook.lift(entityId), 0).subtract(cam);
         double ez = e.x * fwd.x() + e.y * fwd.y() + e.z * fwd.z();
         if (ez < 0.3) return;
         double gx = w / 2.0 - (e.x * left.x() + e.y * left.y() + e.z * left.z()) / ez * focal;

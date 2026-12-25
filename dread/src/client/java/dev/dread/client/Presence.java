@@ -89,7 +89,7 @@ public final class Presence {
         if (level > 0.05F) {
             if (hum == null || hum.isStopped()) {
                 hum = new DreadSoundPlayer.Loop(DreadSounds.PRESENCE_BED, src);
-                mc.getSoundManager().play(hum);
+                DreadSoundPlayer.play(hum);
             }
             hum.set(level * 0.9F, src);
         } else if (hum != null) {

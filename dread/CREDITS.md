@@ -1,0 +1,85 @@
+# Recordings
+
+Dread's sounds, and Herobrine's in Left Behind, are mixed from these recordings. All of them are in the public domain (CC0), shared on
+Freesound and collected in the FSD50K dataset. Thank you.
+
+| Recorded by | Recording | Freesound |
+|---|---|---|
+| 13FPanska_Machacova_Petra | Rubbing.wav | [377536](https://freesound.org/s/377536/) |
+| Adam_N | Crack of branch 3.wav | [164472](https://freesound.org/s/164472/) |
+| Adam_N | Creak_floorboard 01.wav | [164494](https://freesound.org/s/164494/) |
+| Drkvixn91 | Sigh_5_Male_Deep | [318090](https://freesound.org/s/318090/) |
+| EagleStealthTeam | Creaking Metal - With Metallic Reverb | [172407](https://freesound.org/s/172407/) |
+| FairhavenCollection | Reverberant Door Slamming | [372901](https://freesound.org/s/372901/) |
+| Glitchedtones | Twig Snap 06.wav | [322415](https://freesound.org/s/322415/) |
+| Hjkloom11 | Crumpling Leaves | [411070](https://freesound.org/s/411070/) |
+| Housed1J | Moaning Chair.aif | [175410](https://freesound.org/s/175410/) |
+| IPaddeh | Footsteps_Cave_01.wav | [422856](https://freesound.org/s/422856/) |
+| KieranKeegan | Footsteps_Stone_2.wav | [422756](https://freesound.org/s/422756/) |
+| KieranKeegan | Footsteps_Stone_4.wav | [422762](https://freesound.org/s/422762/) |
+| Lunardrive | Metal Door Slam_SoundSmith.wav | [48980](https://freesound.org/s/48980/) |
+| Pingel | th_loud.wav | [2689](https://freesound.org/s/2689/) |
+| Rowy101 | Lightning_direct_hit-Rowy101.wav | [186907](https://freesound.org/s/186907/) |
+| RutgerMuller | Scream3_Hissy.aif | [104030](https://freesound.org/s/104030/) |
+| RutgerMuller | Scream4_High.aif | [104031](https://freesound.org/s/104031/) |
+| RutgerMuller | Squeaking Metal Closet Door in Basement 1.aif | [104367](https://freesound.org/s/104367/) |
+| Samulis | Cello Section - tremolo - C4 (trem_C3_v2_1.wav) | [372857](https://freesound.org/s/372857/) |
+| Samulis | Cello Section - tremolo - D3 (trem_D2_v2_1.wav) | [372858](https://freesound.org/s/372858/) |
+| Samulis | Cello Section - tremolo - E#3 (trem_F2_v2_1.wav) | [372862](https://freesound.org/s/372862/) |
+| Samulis | Cello Section - tremolo - E#5 (trem_F4_v2_1.wav) | [372863](https://freesound.org/s/372863/) |
+| Samulis | Cello Section - tremolo - E2 (trem_E1_v2_1.wav) | [372860](https://freesound.org/s/372860/) |
+| Samulis | Gong (gong_hit_fff.wav) | [375532](https://freesound.org/s/375532/) |
+| Samulis | Gong (gong_roll_long_f.wav) | [375546](https://freesound.org/s/375546/) |
+| Samulis | Gong (gong_scrape_1.wav) | [375550](https://freesound.org/s/375550/) |
+| Samulis | Gong (gong_scrape_2.wav) | [375551](https://freesound.org/s/375551/) |
+| Samulis | Gong (gong_scrape_3.wav) | [375552](https://freesound.org/s/375552/) |
+| Samulis | Gong (gong_smack_low_1.wav) | [375557](https://freesound.org/s/375557/) |
+| Samulis | Timpani - A#2 (Timpani2_Hit_v4_rr1_Sum.wav) | [373919](https://freesound.org/s/373919/) |
+| SoundEffEcks | ClothingEquip.mp3 | [396429](https://freesound.org/s/396429/) |
+| SoundsAreGr8 | Exhale | [340984](https://freesound.org/s/340984/) |
+| Voices_Of_Marz | TiffanyMarzVO_Shrieker_Screeching_Screaming_Nazgul_Demon_Voice.wav | [433735](https://freesound.org/s/433735/) |
+| Yoyodaman234 | Thunder 1 | [253953](https://freesound.org/s/253953/) |
+| Yoyodaman234 | concrete footstep 1 | [166509](https://freesound.org/s/166509/) |
+| adcbicycle | 38.wav | [14186](https://freesound.org/s/14186/) |
+| animationIsaac | Bone slowly being broken.wav | [160828](https://freesound.org/s/160828/) |
+| bastipictures | peal of thunder close | [243778](https://freesound.org/s/243778/) |
+| batchku | 4th dimension banshee death.aif | [10347](https://freesound.org/s/10347/) |
+| batchku | baby sqeak.aif | [10349](https://freesound.org/s/10349/) |
+| batchku | bird 1.aif | [10357](https://freesound.org/s/10357/) |
+| batchku | fingernails won't save you 2.aif | [10360](https://freesound.org/s/10360/) |
+| batchku | fingernails won't save you.aif | [10362](https://freesound.org/s/10362/) |
+| batchku | ice door 2.aif | [10344](https://freesound.org/s/10344/) |
+| batchku | no escape.aif | [10338](https://freesound.org/s/10338/) |
+| batchku | piano bat flys away.aif | [10339](https://freesound.org/s/10339/) |
+| batchku | ripping air racing team.aif | [10340](https://freesound.org/s/10340/) |
+| benjaminharveydesign | gong.aiff | [316642](https://freesound.org/s/316642/) |
+| chewiesmissus | LargeWoodDoorCloseScrape.wav | [213392](https://freesound.org/s/213392/) |
+| ciaranm758 | WindWhistleReverb2.wav | [422863](https://freesound.org/s/422863/) |
+| dimbark1 | Ghostly Whispers | [316797](https://freesound.org/s/316797/) |
+| elliottmoo | Heavy_wooden_door_close_mansion.wav | [367221](https://freesound.org/s/367221/) |
+| geoneo0 | Four_Voices_Whispering.wav | [143902](https://freesound.org/s/143902/) |
+| geoneo0 | Four_Voices_Whispering_2.wav | [193811](https://freesound.org/s/193811/) |
+| geoneo0 | Four_Voices_Whispering_3.wav | [193810](https://freesound.org/s/193810/) |
+| geoneo0 | Four_Voices_Whispering_4.wav | [193809](https://freesound.org/s/193809/) |
+| geoneo0 | Four_Voices_Whispering_5.wav | [193808](https://freesound.org/s/193808/) |
+| geoneo0 | Four_Voices_Whispering_6.wav | [193812](https://freesound.org/s/193812/) |
+| iamslenderman | Door Bang 1.wav | [315935](https://freesound.org/s/315935/) |
+| inseedee | inhale | [394732](https://freesound.org/s/394732/) |
+| joshs | small-shot-glass-breaking.wav | [320167](https://freesound.org/s/320167/) |
+| kyles | door metal big heavy close kinda slam thud echo offmic.wav | [406197](https://freesound.org/s/406197/) |
+| ldezem | Chain pulley 750kg - Pulled down 1 short | [386173](https://freesound.org/s/386173/) |
+| nickyg11p | RockScrape03.wav | [390858](https://freesound.org/s/390858/) |
+| payattention | stick snap.wav | [82802](https://freesound.org/s/82802/) |
+| pjcohen | Standup_Bass_Stop_Bartok_E1.wav | [383664](https://freesound.org/s/383664/) |
+| qubodup | Sharp Swosh 18 | [60005](https://freesound.org/s/60005/) |
+| qubodup | Swoosh 15 Windy | [60002](https://freesound.org/s/60002/) |
+| qubodup | swosh windy 36.flac | [60023](https://freesound.org/s/60023/) |
+| rui_aires | writing_charcoal_board.wav | [365892](https://freesound.org/s/365892/) |
+| sketchygio | CrowdWhisper.aiff | [144904](https://freesound.org/s/144904/) |
+| stomachache | stringharmonics.wav | [47429](https://freesound.org/s/47429/) |
+| stomachache | whislingwind.WAV | [45642](https://freesound.org/s/45642/) |
+| stondi | Thunder at close range | [354023](https://freesound.org/s/354023/) |
+| superEGsonic | inhale/exhale.wav | [273979](https://freesound.org/s/273979/) |
+| toiletrolltube | kitchen window 10 - 3.2.11.wav | [182899](https://freesound.org/s/182899/) |
+| toiletrolltube | living room window 11 - 3.2.11.wav | [182923](https://freesound.org/s/182923/) |
+| worthahep88 | Stick Snap 1.wav | [319231](https://freesound.org/s/319231/) |
