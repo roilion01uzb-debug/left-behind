@@ -66,7 +66,10 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **He builds on hills.** Steve only ever built his house on flat ground, and where there was none he gave up on it for
   good. Now he levels a slope: he digs into the high side, puts a stone foundation under the low side and puts the door
   where you can walk up to it. The same when you ask him for a shelter or a base.
-- **He makes a fire.** When it gets dark and he has no house to go to, he makes a campfire near you and sits by it.
+- **He makes a fire.** When it gets dark and he has no house to go to, he makes a campfire near you and sits by it,
+  or by yours.
+- **He finishes what he builds.** He stays at the site instead of walking over to you between two blocks, skips a block he
+  can't reach instead of getting stuck on it, and takes his scaffolding down at the end.
 - **Fixed:** he didn't count grass as ground. So he never showed you the view from a grassy hill, and if you dug up grass
   near him in the days after a crossing, he thought you broke something of his.
 
