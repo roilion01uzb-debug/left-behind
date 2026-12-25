@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.0.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.0.1.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.0.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.0.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,15 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 1.0.1: Steve's nights
+
+- **He builds on hills.** Steve only ever built his house on flat ground, and where there was none he gave up on it for
+  good. Now he levels a slope: he digs into the high side, puts a stone foundation under the low side and puts the door
+  where you can walk up to it. The same when you ask him for a shelter or a base.
+- **He makes a fire.** When it gets dark and he has no house to go to, he makes a campfire near you and sits by it.
+- **Fixed:** he didn't count grass as ground. So he never showed you the view from a grassy hill, and if you dug up grass
+  near him in the days after a crossing, he thought you broke something of his.
 
 ### What's new in 1.0: the last fight
 
