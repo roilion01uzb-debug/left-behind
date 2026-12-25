@@ -1,6 +1,8 @@
 package dev.dread.client;
 
 import dev.dread.DreadSounds;
+import dev.dread.api.Form;
+import dev.dread.client.api.DreadLook;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -10,8 +12,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Something unseen is near. The edges darken toward where it is, a low hum and slow breathing come from there, and
- * the picture skips now and then. Strong enough, in a dark place, the darkness looks back: two eyes open where it
+ * Something unseen is near. The edges darken toward where it is, and from there comes what an empty house sounds like
+ * when it isn't: wind finding its way in, and at long, uneven intervals a door, a chair, a string, one step right behind
+ * you, somebody whispering in another room, and then something said close to your ear. Mostly it is quiet. The picture
+ * slips now and then. Strong enough, in a dark place, the darkness looks back: two eyes open where it
  * stands, and close the moment you look straight at them.
  */
 public final class Presence {
@@ -20,7 +24,9 @@ public final class Presence {
     private static float level;
     private static @Nullable Vec3 from;
     private static int sinceHeard = 999;
-    private static int breathIn = 120;
+    /** Until the next small thing happens, and until the next thing is said. */
+    private static int soundIn = 160;
+    private static int whisperIn = 500;
     private static DreadSoundPlayer.@Nullable Loop hum;
 
     /** The eyes in the dark. */
@@ -79,24 +85,48 @@ public final class Presence {
         if (level < 0.004F && target == 0.0F) level = 0.0F;
         Vec3 src = from != null ? from : mc.player.getEyePosition().add(mc.player.getLookAngle().scale(-6));
 
-        // The hum: starts when it's near, follows where it is, fades out when it's gone.
+        // The bed: starts when it's near, follows where it is, fades out when it's gone.
         if (level > 0.05F) {
             if (hum == null || hum.isStopped()) {
-                hum = new DreadSoundPlayer.Loop(DreadSounds.PRESENCE_HUM, src);
-                mc.getSoundManager().play(hum);
+                hum = new DreadSoundPlayer.Loop(DreadSounds.PRESENCE_BED, src);
+                DreadSoundPlayer.play(hum);
             }
             hum.set(level * 0.9F, src);
         } else if (hum != null) {
             hum.end();
             hum = null;
         }
-        if (level > 0.35F && --breathIn <= 0) {
-            DreadSoundPlayer.at(DreadSounds.PRESENCE_BREATH, src, 0.92F + RANDOM.nextFloat() * 0.12F, 0.5F + level * 0.6F);
-            breathIn = 110 + RANDOM.nextInt(170);
+        if (level > 0.2F && !Stare.active() && --soundIn <= 0) {
+            float r = RANDOM.nextFloat();
+            Vec3 me = mc.player.getEyePosition();
+            if (r < 0.5F) DreadSoundPlayer.at(DreadSounds.PRESENCE_FAR, away(me, src, 9 + RANDOM.nextInt(6)), 0.9F + RANDOM.nextFloat() * 0.15F, 0.9F + level);
+            else if (r < 0.72F) DreadSoundPlayer.at(DreadSounds.PRESENCE_NEAR, behind(mc, 1.6), 0.92F + RANDOM.nextFloat() * 0.12F, 0.5F + level * 0.4F);
+            else if (r < 0.88F || level < 0.5F) DreadSoundPlayer.at(DreadSounds.MURMUR, away(me, src, 7), 0.92F + RANDOM.nextFloat() * 0.1F, 0.6F + level * 0.6F);
+            else DreadSoundPlayer.at(DreadSounds.PRESENCE_BREATH, behind(mc, 1.1), 0.9F + RANDOM.nextFloat() * 0.1F, 0.55F);
+            // The nearer it is, the sooner; but never like a clock.
+            soundIn = Math.round((170 + RANDOM.nextInt(420)) * (1.35F - level * 0.75F));
         }
-        if (level > 0.25F && RANDOM.nextFloat() < level * 0.004F) Frames.kick(3 + RANDOM.nextInt(4), true);
+        if (level > 0.3F && !Stare.active() && --whisperIn <= 0) {
+            boolean ghost = !DreadLook.forms().containsValue(Form.REAL);
+            if (ghost && RANDOM.nextFloat() < 0.3F) Whispers.any("ghost", Whispers.GHOST, 0.55F + level * 0.35F);
+            else Whispers.any("presence", Whispers.PRESENCE, 0.55F + level * 0.35F);
+            whisperIn = Math.round((620 + RANDOM.nextInt(1000)) * (1.3F - level * 0.6F));
+        }
+        if (level > 0.25F && RANDOM.nextFloat() < level * 0.0022F) Frames.kick(8 + RANDOM.nextInt(8), true);
 
         tickEyes(mc);
+    }
+
+    /** Toward where it is, but no further than you can hear. */
+    private static Vec3 away(Vec3 me, Vec3 src, double far) {
+        Vec3 d = src.subtract(me);
+        double len = d.length();
+        return len <= far ? src : me.add(d.scale(far / len));
+    }
+
+    private static Vec3 behind(Minecraft mc, double far) {
+        double yaw = Math.toRadians(mc.player.getYRot() + (RANDOM.nextFloat() - 0.5F) * 90.0F);
+        return mc.player.getEyePosition().add(Math.sin(yaw) * far, -0.4, -Math.cos(yaw) * far);
     }
 
     private static void tickEyes(Minecraft mc) {
@@ -126,7 +156,7 @@ public final class Presence {
         if (lookedAt > 30 || eyesAge > 1200 || level < 0.4F) {
             if (lookedAt > 30) {
                 DreadSoundPlayer.at(DreadSounds.VANISH, eyes, 1.0F, 0.4F);
-                Frames.kick(3, false);
+                Frames.kick(8, false);
             }
             eyes = null;
             eyesCooldown = 600;

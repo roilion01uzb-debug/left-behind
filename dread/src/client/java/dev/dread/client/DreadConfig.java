@@ -19,7 +19,7 @@ public final class DreadConfig {
     public static boolean cameraPull = true;
     /** How hard the screen shakes, 0 (never) to 2. */
     public static float shake = 1.0F;
-    /** The picture itself tears, splits and warps (a post effect). Off leaves only the overlays. */
+    /** The picture itself changes: seeing double, impact frames, colours draining (a post effect). Off leaves only the overlays. */
     public static boolean distortion = true;
     /** Loudness of Dread's own sounds, 0 to 2. */
     public static float volume = 1.0F;

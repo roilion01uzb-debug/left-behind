@@ -1,6 +1,9 @@
 package dev.dread.api;
 
+import dev.dread.Casting;
+import dev.dread.Removals;
 import dev.dread.net.DreadPayload;
+import java.util.function.Consumer;
 import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.server.level.ServerLevel;
@@ -14,8 +17,8 @@ import org.jspecify.annotations.Nullable;
  * doesn't have Dread: it simply does nothing for them (check {@link #hasClient} to fall back to your own effects).
  */
 public final class Dread {
-    /** How long the stare lasts when you don't say: 5 seconds. */
-    public static final int STARE_TICKS = 100;
+    /** How long the stare lasts when you don't say: 6 seconds. */
+    public static final int STARE_TICKS = 120;
     /** The shortest and longest stare that still plays every beat. */
     public static final int STARE_MIN = 60;
     public static final int STARE_MAX = 400;
@@ -27,11 +30,25 @@ public final class Dread {
     public static final String STARE = "stare";
     public static final String LUNGE = "lunge";
     public static final String VANISH = "vanish";
-    public static final String TWITCH = "twitch";
     public static final String PEEK = "peek";
     public static final String REACH = "reach";
-    public static final String HEAD_SNAP = "head_snap";
     public static final String RECEDE = "recede";
+    /** A ghost standing in the air: legs trailing, everything slow. */
+    public static final String DRIFT = "drift";
+    /** The right hand up, writing. */
+    public static final String CAST = "cast";
+    /** The hand closes, and it happens. */
+    public static final String RUN_COMMAND = "run_command";
+    /** Never mind: he wipes it away. */
+    public static final String WIPE = "wipe";
+    /** One arm, straight at you. */
+    public static final String POINT = "point";
+    /** The head goes a little to one side. He is thinking about you. */
+    public static final String TILT = "tilt";
+    /** The head turns to you, unhurried, before the rest of him does. */
+    public static final String NOTICE = "notice";
+    /** Somewhere else a moment ago, here now. */
+    public static final String ARRIVE = "arrive";
 
     private Dread() {}
 
@@ -42,42 +59,115 @@ public final class Dread {
 
     /**
      * Something unseen is near this player. Send it about once a second while it lasts; it fades by itself
-     * about two seconds after you stop. The edges darken toward {@code from}, a drone and breathing come from
-     * there, and the picture stutters now and then; above 0.6 the darkness at the end of a tunnel looks back.
+     * about two seconds after you stop. The edges darken toward {@code from}, a house's empty wind comes from there with
+     * now and then a door, a chair or a step in it, and sometimes he says something close to one ear. Above 0.6 the
+     * darkness at the end of a tunnel looks back.
      *
      * @param level 0 (nothing) to 1 (right behind you)
      * @param from  where it is, or null if it is everywhere
      */
     public static void presence(ServerPlayer player, float level, @Nullable Vec3 from) {
         float l = Math.max(0.0F, Math.min(1.0F, level));
-        send(player, new DreadPayload(DreadPayload.PRESENCE, -1, l, 0.0F,
+        sendTo(player, new DreadPayload(DreadPayload.PRESENCE, -1, l, 0.0F,
                 from == null ? Double.NaN : from.x, from == null ? Double.NaN : from.y, from == null ? Double.NaN : from.z, ""));
     }
 
+    /** The stare of the real one, without asking whether it caught anybody. */
+    public static int stare(ServerPlayer player, Entity who, int ticks) {
+        return stare(player, who, Form.REAL, ticks, null);
+    }
+
     /**
-     * The kill-anger stare. A daunting drone swells and his screech cuts in; the player's view is pulled to him and
-     * the world narrows; lightning strikes around him, and each strike blinds everything white except his dark,
-     * corrupted shape and his eyes; it ends on a cut to black. Attack when it returns.
+     * The death stare. The world drains and your eyes are drawn to him; lightning comes down around him, and each strike
+     * blinds everything white except his black shape and his eyes. If it is all of him, every strike leaves one more piece
+     * of a command standing in the white: /kill, and then your name. Whoever is still looking when it runs is caught.
+     * Turning away, or getting something solid between you, is the whole answer, and it says so in red.
+     *
+     * <p>Dread only tells you who was caught. What it costs them is up to you: the real one kills, a ghost of him takes
+     * half of what you have.
      *
      * @param who   who stares (his model takes the shadow form and the stare animation for everyone watching)
+     * @param form  a {@link Form#GHOST} writes nothing
      * @param ticks how long, or 0 for {@link #STARE_TICKS}; kept between {@link #STARE_MIN} and {@link #STARE_MAX}
+     * @param end   called at the end with true if they were still looking at him (never called if they left the game)
      * @return the real length in ticks
      */
-    public static int stare(ServerPlayer player, Entity who, int ticks) {
+    public static int stare(ServerPlayer player, Entity who, Form form, int ticks, @Nullable Consumer<Boolean> end) {
         int length = ticks <= 0 ? STARE_TICKS : Math.max(STARE_MIN, Math.min(STARE_MAX, ticks));
-        send(player, DreadPayload.of(DreadPayload.STARE, who.getId(), length));
+        sendTo(player, new DreadPayload(DreadPayload.STARE, who.getId(), length, form.ordinal(), Double.NaN, Double.NaN, Double.NaN, player.getGameProfile().name()));
         animate(who, STARE);
+        Casting.gaze(player, who, Math.round(length * 0.95F), end == null ? caught -> { } : end);
         return length;
+    }
+
+    /** Is this player looking at them, within this many degrees, with nothing solid in the way? */
+    public static boolean looksAt(ServerPlayer player, Entity who, float degrees) {
+        Vec3 to = who.getEyePosition().subtract(player.getEyePosition());
+        if (to.lengthSqr() < 1.0E-4) return true;
+        return player.getViewVector(1.0F).dot(to.normalize()) > Math.cos(Math.toRadians(degrees)) && player.hasLineOfSight(who);
+    }
+
+    /**
+     * He writes a command in the air and runs it. Everybody near him sees it being written; {@code target} is the one it
+     * happens to. Now and then he writes something else first and wipes it away.
+     *
+     * @return ticks until it runs
+     */
+    public static int command(ServerPlayer target, Entity who, Command command) {
+        return command(target, who, command, target.getRandom().nextLong(), 0.35F, 0.0F, null);
+    }
+
+    /**
+     * @param seed   the same seed is written the same way
+     * @param feints how likely he is to write something else first, 0 to 1
+     * @param mercy  how likely he is to wipe it and do nothing, 0 to 1
+     * @param end    called once with how it ended
+     * @return ticks until it runs, or -1 if he is going to change his mind
+     */
+    public static int command(ServerPlayer target, Entity who, Command command, long seed, float feints, float mercy, @Nullable Consumer<Casting.End> end) {
+        return Casting.start(target, who, command, seed, feints, mercy, end);
+    }
+
+    /** Is he writing right now? */
+    public static boolean casting(Entity who) {
+        return Casting.casting(who);
+    }
+
+    /** Whatever he was writing, he doesn't finish it. */
+    public static void interrupt(Entity who) {
+        Casting.interrupt(who);
+    }
+
+    /** His command block breaks, in front of everybody. Use {@link Form#MORTAL} for him from then on. */
+    public static void shatter(Entity who) {
+        interrupt(who);
+        if (who.level() instanceof ServerLevel) sendTracking(who, null, DreadPayload.of(DreadPayload.SHATTER, who.getId(), 0.0F));
+    }
+
+    /** One whispered phrase, close to one ear. The names are the "whisper." sounds in assets/dread/sounds.json, without the prefix. */
+    public static void whisper(ServerPlayer player, String phrase) {
+        sendTo(player, new DreadPayload(DreadPayload.WHISPER, -1, 0.0F, 0.0F, Double.NaN, Double.NaN, Double.NaN, phrase));
+    }
+
+    /** The ground glows here for this many ticks: something is about to hit it. */
+    public static void mark(ServerPlayer player, Vec3 at, int ticks) {
+        sendTo(player, new DreadPayload(DreadPayload.MARK, -1, ticks, 0.0F, at.x, at.y, at.z, ""));
+    }
+
+    /** He comes apart where he stands and is put together somewhere else. Call it before you move him. */
+    public static void stepOut(Entity who) {
+        if (who.level() instanceof ServerLevel) sendTracking(who, null, DreadPayload.of(DreadPayload.STEP_OUT, who.getId(), 0.0F));
     }
 
     /** Stops every effect on this player at once (the stare, presence, frames). */
     public static void stop(ServerPlayer player) {
-        send(player, DreadPayload.of(DreadPayload.STOP, -1, 0.0F));
+        Casting.forget(player);
+        sendTo(player, DreadPayload.of(DreadPayload.STOP, -1, 0.0F));
     }
 
     /**
      * Plays a named animation on an entity, for everyone who can see it. Looping clips (idle, walk, stalk, stare,
-     * peek) keep going until another one starts; the rest play once and return to what the model was doing.
+     * peek, recede, drift, cast) keep going until another one starts; the rest play once and return to what the model was doing.
      */
     public static void animate(Entity entity, String name) {
         animate(entity, name, 1.0F);
@@ -86,40 +176,46 @@ public final class Dread {
     public static void animate(Entity entity, String name, float speed) {
         if (!(entity.level() instanceof ServerLevel)) return;
         DreadPayload payload = new DreadPayload(DreadPayload.ANIMATE, entity.getId(), speed, 0.0F, Double.NaN, Double.NaN, Double.NaN, name);
-        for (ServerPlayer p : PlayerLookup.tracking(entity)) send(p, payload);
-        if (entity instanceof ServerPlayer self) send(self, payload);
+        sendTracking(entity, entity instanceof ServerPlayer self ? self : null, payload);
     }
 
     /** The entity takes its dark shadow form for this many ticks, for everyone who can see it (0 ends it). */
     public static void shadow(Entity entity, int ticks) {
         if (!(entity.level() instanceof ServerLevel)) return;
         DreadPayload payload = DreadPayload.of(DreadPayload.SHADOW, entity.getId(), ticks);
-        for (ServerPlayer p : PlayerLookup.tracking(entity)) send(p, payload);
+        sendTracking(entity, null, payload);
     }
 
     /** A lightning bolt only this player sees and hears, at a place. Nothing burns. */
     public static void bolt(ServerPlayer player, Vec3 at, boolean blinding) {
-        send(player, new DreadPayload(DreadPayload.BOLT, -1, blinding ? 1.0F : 0.0F, 0.0F, at.x, at.y, at.z, ""));
+        sendTo(player, new DreadPayload(DreadPayload.BOLT, -1, blinding ? 1.0F : 0.0F, 0.0F, at.x, at.y, at.z, ""));
     }
 
-    /** The picture stutters, tears and drops frames for a moment, as if the world skipped. */
+    /** The picture slips for a moment: you see double, as if somebody else was looking through your eyes. */
     public static void frames(ServerPlayer player, int ticks) {
-        send(player, DreadPayload.of(DreadPayload.FRAMES, -1, ticks));
+        sendTo(player, DreadPayload.of(DreadPayload.FRAMES, -1, ticks));
     }
 
-    /** How long the vanish clip needs before the entity can go: 18 ticks. */
-    public static final int VANISH_TICKS = 18;
+    /** How long the vanish needs before the entity can go: 24 ticks. */
+    public static final int VANISH_TICKS = 24;
 
     /**
-     * Plays the vanish (the neck snaps, the body smears and fades) and removes the entity when it has finished.
+     * He comes apart, slowly and quietly, from the feet up, and this removes the entity when it has finished.
      * Use this instead of {@code discard()} so players see him go. The entity stops moving and stays where it is.
      */
     public static void vanish(Entity entity) {
         animate(entity, VANISH);
-        dev.dread.Removals.schedule(entity, VANISH_TICKS);
+        Removals.schedule(entity, VANISH_TICKS);
     }
 
-    private static void send(ServerPlayer player, DreadPayload payload) {
+    /** Dread's own: one packet to one player, if their game knows what to do with it. */
+    public static void sendTo(ServerPlayer player, DreadPayload payload) {
         if (hasClient(player)) ServerPlayNetworking.send(player, payload);
+    }
+
+    /** Dread's own: to everybody who can see the entity, and this player whether they can or not. */
+    public static void sendTracking(Entity entity, @Nullable ServerPlayer also, DreadPayload payload) {
+        for (ServerPlayer p : PlayerLookup.tracking(entity)) if (p != also) sendTo(p, payload);
+        if (also != null) sendTo(also, payload);
     }
 }

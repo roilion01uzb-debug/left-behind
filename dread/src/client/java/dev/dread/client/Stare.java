@@ -1,6 +1,8 @@
 package dev.dread.client;
 
 import dev.dread.DreadSounds;
+import dev.dread.api.Command;
+import dev.dread.api.Form;
 import dev.dread.client.api.DreadAnimations;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,43 +12,82 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The kill-anger stare, as one timeline over its length (p goes 0 to 1):
+ * The death stare, as one timeline over its length (p goes 0 to 1):
  * <ol>
- *   <li>0 to 0.2, the lock: a daunting drone swells, your view is drawn to his face, the world dims and narrows,
- *       and he darkens into his shadow form;</li>
- *   <li>0.2: his screech, and the first strike. Lightning hits around him six times, each strike blinding the whole
- *       screen white except his black, smoking shape and his eyes; between strikes the picture tears and skips;</li>
- *   <li>0.85: everything goes dark except his eyes, which grow as the view closes in;</li>
- *   <li>0.96: a cut to black with a deep thump. The mod attacks when it returns.</li>
+ *   <li>0 to 0.2, the lock: cellos swell, your eyes are drawn to his face, the world drains and narrows, and he sinks
+ *       into his shadow form;</li>
+ *   <li>0.2: his screech, and the first strike. Lightning hits around him, each strike blinding the whole screen white
+ *       except his black, smoking shape and his eyes; and each one leaves him standing closer. If it is all of him, each strike also leaves one more piece of the
+ *       command standing there: /kill, and your name;</li>
+ *   <li>0.84: everything goes dark except the words, and his eyes, which grow as the view closes in;</li>
+ *   <li>0.95: it runs. The server looks at where you are looking (see Casting): caught, and it cuts to black; turned
+ *       away, or something solid between you, and it finds nobody.</li>
  * </ol>
+ * Turning away works while it lasts, too: the further you get your eyes off him, the more the world comes back.
  */
 public final class Stare {
-    private static final float[] STRIKES = {0.2F, 0.36F, 0.5F, 0.62F, 0.73F, 0.82F};
+    private static final float[] STRIKES = {0.2F, 0.34F, 0.46F, 0.57F, 0.67F, 0.8F};
+    private static final float[] GHOST_STRIKES = {0.25F, 0.5F, 0.75F};
+    /** The strike that writes the last letter: from then on it stands there whole. */
+    private static final int WRITTEN_BY = 5;
     private static final RandomSource RANDOM = RandomSource.create();
 
     private static int entityId = -1;
     private static int length;
     private static int age = -1;
     private static int nextStrike;
+    private static Form form = Form.REAL;
+    private static String text = "";
     /** Ticks since the last blinding flash (a large number when none). */
     private static int sinceFlash = 999;
     private static int afterTicks;
     private static long lastPullNanos;
+    /** How much he has you: 1 while you look at him, falling as you turn away. */
+    private static float held = 1.0F;
+    private static float heldO = 1.0F;
+    /** It ran, and this is how: ticks since, and whether you were still looking. */
+    private static int sinceEnd = 999;
+    private static boolean caught;
 
     private Stare() {}
 
-    public static void start(int entity, int ticks) {
+    public static void start(int entity, int ticks, Form who, String playerName) {
         Minecraft mc = Minecraft.getInstance();
         entityId = entity;
         length = Math.max(20, ticks);
+        form = who;
+        text = Command.KILL.text(playerName);
         age = 0;
         nextStrike = 0;
         sinceFlash = 999;
         afterTicks = 0;
+        sinceEnd = 999;
         lastPullNanos = 0;
-        DreadSoundPlayer.head(DreadSounds.STARE_DRONE, 1.0F, 1.0F);
+        held = 1.0F;
+        heldO = 1.0F;
+        DreadSoundPlayer.head(DreadSounds.STARE_DRONE, form == Form.GHOST ? 0.92F : 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
         DreadSoundPlayer.head(DreadSounds.HEARTBEAT, 1.0F, 0.8F);
         if (mc.level != null) DreadAnimations.play(entity, "stare", 1.0F);
+    }
+
+    /** From the server: it ran. */
+    public static void end(boolean gotYou) {
+        if (age < 0) return;
+        caught = gotYou;
+        sinceEnd = 0;
+        int id = entityId;
+        Minecraft.getInstance().getSoundManager().stop(DreadSounds.STARE_DRONE.location(), null);
+        if (gotYou) {
+            DreadSoundPlayer.head(DreadSounds.STARE_CUT, 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
+            if (form != Form.GHOST) Whispers.say("command_9", 1.0F);
+            afterTicks = 12;
+        } else {
+            DreadSoundPlayer.head(DreadSounds.STARE_FAIL, 1.0F, 0.9F);
+        }
+        age = -1;
+        sinceFlash = 999;
+        DreadAnimations.release(id, "stare");
+        entityId = -1;
     }
 
     public static void stop() {
@@ -55,6 +96,7 @@ public final class Stare {
         age = -1;
         afterTicks = 0;
         sinceFlash = 999;
+        sinceEnd = 999;
     }
 
     public static boolean active() {
@@ -68,11 +110,11 @@ public final class Stare {
     /** A blinding flash, from a strike (also usable outside a stare). */
     public static void flash() {
         sinceFlash = 0;
-        Frames.kick(6, false);
     }
 
     public static void tick(Minecraft mc) {
         sinceFlash++;
+        if (sinceEnd < 999) sinceEnd++;
         if (afterTicks > 0) afterTicks--;
         if (age < 0) return;
         if (mc.level == null || mc.player == null) {
@@ -81,9 +123,13 @@ public final class Stare {
         }
         age++;
         Entity who = mc.level.getEntity(entityId);
+        heldO = held;
+        boolean looking = who != null && angle(mc.player, who, 1.0F) < 40.0F && mc.player.hasLineOfSight(who);
+        held = Mth.clamp(held + (looking ? 0.12F : -0.1F), 0.15F, 1.0F);
         float p = progress(0.0F);
-        if (nextStrike == 0 && p >= STRIKES[0]) DreadSoundPlayer.head(DreadSounds.STARE_SCREECH, 1.0F, 1.0F);
-        while (nextStrike < STRIKES.length && p >= STRIKES[nextStrike]) {
+        float[] strikes = form == Form.GHOST ? GHOST_STRIKES : STRIKES;
+        if (nextStrike == 0 && p >= strikes[0]) DreadSoundPlayer.head(DreadSounds.STARE_SCREECH, form == Form.GHOST ? 0.85F : 1.0F, form == Form.GHOST ? 0.6F : 0.9F);
+        while (nextStrike < strikes.length && p >= strikes[nextStrike]) {
             Vec3 center = who != null ? who.position() : mc.player.position().add(mc.player.getLookAngle().scale(8));
             double radius = nextStrike >= 4 ? 1.5 + RANDOM.nextDouble() * 1.5 : 3.0 + RANDOM.nextDouble() * 6.0;
             double angle = RANDOM.nextDouble() * Math.PI * 2;
@@ -93,17 +139,38 @@ public final class Stare {
             if (nextStrike % 2 == 1) DreadSoundPlayer.head(DreadSounds.HEARTBEAT, 1.1F, 0.9F);
             nextStrike++;
         }
-        // Between strikes the picture skips now and then.
-        if (p > 0.2F && p < 0.85F && RANDOM.nextFloat() < 0.06F) Frames.kick(4 + RANDOM.nextInt(5), true);
-        if (age == (int) (length * 0.96F)) {
-            DreadSoundPlayer.head(DreadSounds.STARE_CUT, 1.0F, 1.0F);
-        }
-        if (age >= length) {
-            int id = entityId;
-            stop();
-            afterTicks = 12;
-            DreadAnimations.release(id, "stare");
-        }
+        // Now and then you see him twice.
+        if (p > 0.2F && p < 0.84F && RANDOM.nextFloat() < 0.03F) Frames.kick(8 + RANDOM.nextInt(8), true);
+        // The server never said how it ended: he is gone.
+        if (age >= length + 20) stop();
+    }
+
+    private static float angle(LocalPlayer player, Entity who, float partial) {
+        Vec3 to = who.getEyePosition(partial).subtract(player.getEyePosition(partial)).normalize();
+        return (float) Math.toDegrees(Math.acos(Mth.clamp(player.getViewVector(partial).dot(to), -1.0, 1.0)));
+    }
+
+    /** How much he has you, 0.15 to 1. */
+    public static float held(float partial) {
+        return Mth.lerp(partial, heldO, held);
+    }
+
+    /** The words in the white, as far as they are written, or "" (a ghost writes nothing). */
+    public static String words() {
+        if (form == Form.GHOST) return "";
+        if (sinceEnd < 50 && !caught) return text;
+        if (age < 0 || nextStrike == 0) return "";
+        return text.substring(0, Math.min(text.length(), Mth.ceil(text.length() * nextStrike / (float) WRITTEN_BY)));
+    }
+
+    /** Ticks since it found nobody, or -1. */
+    public static float missed(float partial) {
+        return sinceEnd < 50 && !caught ? sinceEnd + partial : -1.0F;
+    }
+
+    /** Ticks since the last strike, for the words it wrote. */
+    public static float sinceStrike(float partial) {
+        return sinceFlash + partial;
     }
 
     private static double ground(Minecraft mc, Vec3 at) {
@@ -128,8 +195,8 @@ public final class Stare {
     /** How white the screen is, 0 to 1. */
     public static float white(float partial) {
         // In the last part only his eyes are left: no more white.
-        float fadeOut = age < 0 ? 1.0F : 1.0F - smooth(0.85F, 0.88F, progress(partial));
-        return rawWhite(partial) * fadeOut;
+        float fadeOut = age < 0 ? 1.0F : 1.0F - smooth(0.84F, 0.87F, progress(partial));
+        return rawWhite(partial) * fadeOut * (form == Form.GHOST ? 0.8F : 1.0F) * (0.3F + 0.7F * held(partial));
     }
 
     private static float rawWhite(float partial) {
@@ -150,22 +217,27 @@ public final class Stare {
     public static float dark(float partial) {
         if (age < 0) return afterTicks > 0 ? afterTicks / 12.0F : 0.0F;
         float p = progress(partial);
-        if (p >= 0.96F) return 1.0F;
-        return 0.5F * smooth(0.0F, 0.2F, p) + 0.5F * smooth(0.82F, 0.87F, p);
+        return (0.5F * smooth(0.0F, 0.2F, p) + 0.5F * smooth(0.82F, 0.86F, p)) * (0.35F + 0.65F * held(partial)) * (form == Form.GHOST ? 0.85F : 1.0F);
     }
 
-    /** True while only his eyes should show through the dark (the last part, and the strikes' silhouettes). */
+    /** True while he is drawn alone on top of everything: from the first strike on, for as long as you look. */
     public static boolean silhouette(float partial) {
-        if (age < 0) return false;
-        float p = progress(partial);
-        return (white(partial) > 0.04F || (p >= 0.84F && p < 0.96F));
+        return age >= 0 && nextStrike > 0 && held(partial) > 0.5F;
+    }
+
+    /** How much nearer than he is he seems to stand, 0 (where he is) to 1 (right in front of you). It only grows with a strike. */
+    public static float nearness(float partial) {
+        if (age < 0) return 0.0F;
+        int all = form == Form.GHOST ? GHOST_STRIKES.length : STRIKES.length;
+        float near = 0.8F * (nextStrike - 1) / (all - 1) + 0.2F * smooth(0.84F, 0.95F, progress(partial));
+        return Mth.clamp(near, 0.0F, 1.0F) * (form == Form.GHOST ? 0.6F : 1.0F) * held(partial);
     }
 
     /** Field of view multiplier: the view closes in on him. */
     public static float fov(float partial) {
         if (age < 0) return 1.0F;
         float p = progress(partial);
-        return 1.0F - 0.2F * smooth(0.0F, 0.84F, p) - 0.45F * smooth(0.84F, 0.96F, p);
+        return 1.0F - (0.2F * smooth(0.0F, 0.84F, p) + 0.35F * smooth(0.84F, 0.96F, p)) * held(partial);
     }
 
     /** How hard the screen trembles, in degrees. */
@@ -178,7 +250,7 @@ public final class Stare {
     /** For the screen effect: how washed out and red-shadowed the colours are. */
     public static float grade(float partial) {
         if (age < 0) return afterTicks / 12.0F;
-        return smooth(0.0F, 0.25F, progress(partial));
+        return smooth(0.0F, 0.25F, progress(partial)) * held(partial);
     }
 
     public static float shadowFor(int id) {
@@ -186,14 +258,9 @@ public final class Stare {
         return smooth(0.0F, 0.15F, progress(0.0F));
     }
 
-    public static float corruptionFor(int id) {
-        if (age < 0 || id != entityId) return 0.0F;
-        return 0.4F + 0.6F * smooth(0.2F, 0.8F, progress(0.0F));
-    }
-
     /**
-     * Each frame, before the camera follows the player: turn the player's view toward his eyes, gently at first
-     * and firmly by the end. The player can fight it a little.
+     * Each frame, before the camera follows the player: draw the player's eyes to his. It pulls no faster than a player
+     * can turn away, and once you have your back half turned it lets go of you.
      */
     public static void pull(LocalPlayer player, float partial) {
         long now = System.nanoTime();
@@ -207,8 +274,11 @@ public final class Stare {
         Vec3 d = target.subtract(eye);
         float wantYaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
         float wantPitch = (float) -(Mth.atan2(d.y, Math.sqrt(d.x * d.x + d.z * d.z)) * Mth.RAD_TO_DEG);
-        float strength = smooth(0.0F, 0.25F, progress(partial)) * 5.0F;
-        float k = 1.0F - (float) Math.exp(-dt * strength);
+        float off = angle(player, who, partial);
+        float strength = smooth(0.0F, 0.25F, progress(partial)) * (1.0F - smooth(48.0F, 72.0F, off)) * (form == Form.GHOST ? 0.6F : 1.0F);
+        // The nearer to his face, the gentler, so it settles instead of snapping; never more than 50 degrees a second.
+        float step = Math.min(off * 3.0F, 50.0F) * strength * dt;
+        float k = off < 0.01F ? 0.0F : Math.min(1.0F, step / off);
         float yaw = player.getYRot() + Mth.wrapDegrees(wantYaw - player.getYRot()) * k;
         float pitch = player.getXRot() + (wantPitch - player.getXRot()) * k;
         player.setYRot(yaw);

@@ -1,5 +1,6 @@
 package dev.dread.client;
 
+import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
@@ -7,20 +8,29 @@ import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 
 /** Plays Dread's sounds, scaled by the volume setting. */
 public final class DreadSoundPlayer {
+    /** For tests, on a machine with no sound card: is told about everything that starts to play. */
+    public static @Nullable Consumer<SoundInstance> listener;
+
     private DreadSoundPlayer() {}
+
+    static void play(SoundInstance sound) {
+        if (listener != null) listener.accept(sound);
+        Minecraft.getInstance().getSoundManager().play(sound);
+    }
 
     /** Inside your head: no direction, no distance. */
     public static void head(SoundEvent sound, float pitch, float volume) {
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(sound.location(), SoundSource.HOSTILE,
+        play(new SimpleSoundInstance(sound.location(), SoundSource.HOSTILE,
                 volume * DreadConfig.volume, pitch, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true));
     }
 
     /** From a place in the world. */
     public static void at(SoundEvent sound, Vec3 pos, float pitch, float volume) {
-        Minecraft.getInstance().getSoundManager().play(new SimpleSoundInstance(sound, SoundSource.HOSTILE,
+        play(new SimpleSoundInstance(sound, SoundSource.HOSTILE,
                 volume * DreadConfig.volume, pitch, SoundInstance.createUnseededRandom(), pos.x, pos.y, pos.z));
     }
 
