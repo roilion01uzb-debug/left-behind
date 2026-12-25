@@ -7,6 +7,7 @@ import dev.leftbehind.client.talk.SpeechBubble;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.entity.Herobrine;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -20,6 +21,11 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 /**
  * The original Herobrine: Steve's own skin, with nothing behind the eyes.
@@ -64,6 +70,9 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
         state.dreadId = id;
         boolean moving = state.walkAnimationSpeed > 0.08F;
         state.dreadBase = entity.isHunting() ? (moving ? "stalk" : "stare") : (moving ? "walk" : "stare");
+        // In the last fight he's a player: his arms belong to what he's holding, not to the clips.
+        state.kneeling = entity.hasPose(Pose.SITTING);
+        if (state.kneeling || entity.getOffhandItem().is(Items.SHIELD)) state.dreadBase = null;
         state.dreadShadow = DreadLook.shadow(id);
         state.dreadSilhouette = DreadLook.silhouette();
         state.dreadCorruption = DreadLook.corruption(id);
@@ -73,6 +82,19 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
             state.dreadPresent = Mth.clamp(1.0F - k * k, 0.0F, 1.0F);
             state.dreadCorruption = Math.max(state.dreadCorruption, k);
         }
+    }
+
+    /** Sword, shield and bow the way a player holds them. */
+    @Override
+    protected HumanoidModel.ArmPose getArmPose(Herobrine entity, HumanoidArm arm) {
+        InteractionHand hand = arm == entity.getMainArm() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        ItemStack held = entity.getItemInHand(hand);
+        if (held.isEmpty()) return HumanoidModel.ArmPose.EMPTY;
+        if (entity.isUsingItem() && entity.getUsedItemHand() == hand) {
+            if (held.is(Items.SHIELD)) return HumanoidModel.ArmPose.BLOCK;
+            if (held.is(Items.BOW)) return HumanoidModel.ArmPose.BOW_AND_ARROW;
+        }
+        return HumanoidModel.ArmPose.ITEM;
     }
 
     @Override

@@ -152,6 +152,7 @@ public final class Script {
             cue("deop", 70),
             line(Voice.HEROBRINE, "What did you do?", 20),
             line(Voice.STEVE, "You're just a player now. Like us."),
+            cue("arm", 10),
             line(Voice.HEROBRINE, "I was better than both of you before I ever had it.", 10),
             cue("duel", 10));
 
@@ -169,6 +170,11 @@ public final class Script {
             line(Voice.STEVE, "I've got him, go!"), line(Voice.STEVE, "He's getting tired. I can see it!"));
     public static final Line HE_EATS = line(Voice.STEVE, "He's eating! Don't let him!");
     public static final Line HE_BLOCKS = line(Voice.STEVE, "He's hiding behind the shield. Use an axe!");
+    /** You came without a sword, and he can still write one more thing. */
+    public static final Line TAKE_THESE = line(Voice.STEVE, "Here. I wrote you something to hit him with.");
+    /** While Herobrine still has his commands: Steve gets in his way. */
+    public static final List<Line> STEVE_SHOVES = List.of(line(Voice.STEVE, "Not them. Look at me!"), line(Voice.STEVE, "Get away from them!"),
+            line(Voice.STEVE, "I'm the one you want. I'm right here!"));
     public static final Line YOU_FELL = line(Voice.STEVE, "Get up. Get up! I'm not doing this without you.");
 
     /** It's All a Dream: he can't get there. Not this time. */

@@ -41,4 +41,6 @@ public class PersonRenderState extends HumanoidRenderState {
     public float dreadCorruption;
     /** Dread: 1 while fully there, falling to 0 as he vanishes. */
     public float dreadPresent = 1.0F;
+    /** Herobrine only: beaten, and on his knees. */
+    public boolean kneeling;
 }

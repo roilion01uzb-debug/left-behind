@@ -336,7 +336,8 @@ public class OriginalSteve extends PathfinderMob {
      * and the rules of the World That Left Behind are its own (see Crossing).
      */
     private boolean spared(DamageSource source) {
-        return level() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && !(source.getEntity() instanceof Player)
+        return level() instanceof ServerLevel level && (level.dimension() == Level.OVERWORLD || dev.leftbehind.dream.LastFight.active())
+                && (!(source.getEntity() instanceof Player) || dev.leftbehind.dream.LastFight.active())
                 && !source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);
     }
 

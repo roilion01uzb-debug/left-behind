@@ -25,12 +25,17 @@ import net.minecraft.server.level.ServerBossEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
@@ -92,6 +97,10 @@ public final class LastFight {
     private static @Nullable Duel duel;
     private static long since;
     private static long saidAt;
+    /** Until then he leaves you alone: he was thrown off, or you only just got up. */
+    private static long quietUntil;
+    private static long shovedAt;
+    private static int shoves;
     private static int steveSwing;
     private static float heardAt = 1f;
 
@@ -106,6 +115,15 @@ public final class LastFight {
 
     public static boolean active() {
         return stage != Stage.NONE;
+    }
+
+    public static boolean found(Piece piece) {
+        return FOUND.contains(piece) || stage == Stage.POWER || stage == Stage.DUEL;
+    }
+
+    /** How often Steve threw him off somebody. */
+    public static int shoves() {
+        return shoves;
     }
 
     /** He still has his commands, and he's after you with all of them. */
@@ -130,7 +148,12 @@ public final class LastFight {
         duel = null;
         since = 0;
         saidAt = 0;
+        quietUntil = 0;
+        shovedAt = 0;
+        shoves = 0;
         heardAt = 1f;
+        heardShield = 0;
+        want = null;
     }
 
     static void begin(MinecraftServer server, List<ServerPlayer> inside, long now) {
@@ -158,7 +181,7 @@ public final class LastFight {
         boolean said = runner == null || runner.tick(now, cast);
         if (said) runner = null;
         switch (stage) {
-            case REMEMBER -> remember(server, dream, him, inside, now, cast);
+            case REMEMBER -> remember(server, dream, him, steve, inside, now, cast);
             case POWER -> {
                 if (steve != null && now % 4 == 0) {
                     dream.sendParticles(ParticleTypes.ENCHANT, steve.getX(), steve.getY() + 2.2, steve.getZ(), 6, 0.6, 0.4, 0.6, 0.4);
@@ -175,12 +198,18 @@ public final class LastFight {
 
     // ---- he has his commands -------------------------------------------------------------------------------
 
-    private static void remember(MinecraftServer server, ServerLevel dream, @Nullable Herobrine him, List<ServerPlayer> inside, long now, Script.Cast cast) {
+    private static void remember(MinecraftServer server, ServerLevel dream, @Nullable Herobrine him, @Nullable OriginalSteve steve, List<ServerPlayer> inside,
+                                 long now, Script.Cast cast) {
         LoreLedger ledger = LoreLedger.get(server);
         // He comes once they've stopped talking. If he loses you, he doesn't stay lost for long.
-        if (him != null && now - since > 100 && him.mode() != Herobrine.Mode.HUNT) {
+        if (him != null && now - since > 100 && now >= quietUntil && him.mode() != Herobrine.Mode.HUNT) {
             ServerPlayer p = nearest(him, inside);
             if (p != null) him.startHunt(dream, p);
+        }
+        if (steve != null) shove(dream, him, steve, inside, now);
+        if (want != null && runner == null) {
+            Script.say(want, cast);
+            want = null;
         }
         for (Piece piece : Piece.values()) {
             if (FOUND.contains(piece)) continue;
@@ -199,7 +228,7 @@ public final class LastFight {
                 PROGRESS.put(piece, ++have);
                 if (now % 3 == 0) dream.sendParticles(ParticleTypes.ENCHANT, at.x, at.y + 1.5, at.z, 5, 0.5, 0.5, 0.5, 0.5);
                 if (have % 20 == 1) Fx.soundTo(here, at, ModSounds.CROSSING_HUM, SoundSource.AMBIENT, 0.6f, 0.8f + have / (float) need * 0.6f);
-                if (have >= need) found(piece, inside, now, cast);
+                if (have >= need) found(piece, dream, him, inside, now);
             } else if (have > 0 && now % 3 == 0) {
                 PROGRESS.put(piece, have - 1);
             }
@@ -220,6 +249,7 @@ public final class LastFight {
                 Fx.stopSound(p, ModSounds.CHASE);
                 Fx.dread(p, 0f);
             }
+            StoryLog.beat(server, null, "deop");
             LeftBehind.LOGGER.info("The last fight: Steve remembers");
         }
     }
@@ -233,8 +263,46 @@ public final class LastFight {
         };
     }
 
-    private static void found(Piece piece, List<ServerPlayer> inside, long now, Script.Cast cast) {
+    /**
+     * He said he'd keep him looking at him, and he does: when Herobrine has nearly got somebody, Steve throws him off them.
+     * The more he remembers, the sooner he can do it again.
+     */
+    private static void shove(ServerLevel dream, @Nullable Herobrine him, OriginalSteve steve, List<ServerPlayer> inside, long now) {
+        if (him == null || him.mode() != Herobrine.Mode.HUNT) {
+            if (now % 20 == 0 && steve.getNavigation().isDone() && !inside.isEmpty() && steve.distanceTo(inside.getFirst()) > 7) steve.getNavigation().moveTo(inside.getFirst(), 1.1);
+            return;
+        }
+        ServerPlayer near = nearest(him, inside);
+        if (near == null) return;
+        steve.getLookControl().setLookAt(him, 30f, 30f);
+        if (now % 10 == 0 && steve.distanceTo(near) > 4) steve.getNavigation().moveTo(near, 1.2);
+        if (him.distanceTo(near) > 4.5 || steve.distanceTo(him) > 20 || now - shovedAt < 20L * (20 - 4 * FOUND.size())) return;
+        shovedAt = now;
+        shoves++;
+        steve.swingForAttack(InteractionHand.MAIN_HAND);
+        Vec3 from = steve.getEyePosition();
+        Vec3 to = him.position().add(0, 1.2, 0);
+        for (int i = 1; i <= 16; i++) {
+            Vec3 at = from.lerp(to, i / 16.0);
+            dream.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 2, 0.05, 0.05, 0.05, 0.02);
+        }
+        him.thrown(him.position().subtract(near.position()).multiply(1, 0, 1).normalize());
+        Fx.sound(steve, ModSounds.CROSSING_HUM, SoundSource.NEUTRAL, 1.2f, 1.7f);
+        if (want == null) want = Script.STEVE_SHOVES.get(dream.getRandom().nextInt(Script.STEVE_SHOVES.size()));
+        LeftBehind.LOGGER.info("The last fight: Steve throws him off {}", near.getName().getString());
+    }
+
+    private static void found(Piece piece, ServerLevel dream, @Nullable Herobrine him, List<ServerPlayer> inside, long now) {
         FOUND.add(piece);
+        // What was his goes back to Steve, and for a moment there's less of him to go after you.
+        quietUntil = now + 20 * 6;
+        if (him != null && him.mode() == Herobrine.Mode.HUNT) him.vanish(dream, false);
+        Vec3 at = piece.at();
+        dream.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 60, 0.3, 0.8, 0.3, 0.2);
+        for (ServerPlayer p : inside) {
+            Fx.stopSound(p, ModSounds.CHASE);
+            Fx.dread(p, 0f);
+        }
         List<Script.Line> lines = new ArrayList<>(List.of(piece.word));
         if (FOUND.size() < 4) lines.add(FOUND.size() == 1 ? Script.GOT_ONE : FOUND.size() == 2 ? Script.GOT_TWO : Script.GOT_THREE);
         runner = new Script.Runner(lines, now);
@@ -264,12 +332,39 @@ public final class LastFight {
                 }
                 if (him != null) Fx.vanishPuff(him);
             }
+            case "arm" -> arm(inside);
             case "duel" -> startDuel(him, inside, now);
             default -> {
                 return false;
             }
         }
         return true;
+    }
+
+    /** He can still write a few things himself: whoever came with empty hands doesn't have to fight him with them. */
+    private static void arm(List<ServerPlayer> inside) {
+        boolean gave = false;
+        for (ServerPlayer p : inside) {
+            boolean sword = false;
+            boolean shield = false;
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) {
+                ItemStack s = p.getInventory().getItem(i);
+                sword |= s.is(ItemTags.SWORDS) || s.is(ItemTags.AXES) || s.is(Items.TRIDENT) || s.is(Items.MACE);
+                shield |= s.is(Items.SHIELD);
+            }
+            if (!sword) give(p, new ItemStack(Items.DIAMOND_SWORD));
+            if (!shield) give(p, new ItemStack(Items.SHIELD));
+            gave |= !sword;
+            if (p.getItemBySlot(EquipmentSlot.CHEST).isEmpty()) p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 20 * 60 * 10, 0, true, false, true));
+        }
+        if (gave) want = Script.TAKE_THESE;
+    }
+
+    private static void give(ServerPlayer p, ItemStack stack) {
+        p.sendSystemMessage(Component.literal("[Steve: Gave 1 ").append(stack.getDisplayName()).append(" to ").append(p.getDisplayName()).append("]")
+                .withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+        if (stack.is(Items.SHIELD) && p.getOffhandItem().isEmpty()) p.setItemSlot(EquipmentSlot.OFFHAND, stack);
+        else if (!p.getInventory().add(stack)) p.spawnAtLocation(p.level(), stack);
     }
 
     private static void startDuel(@Nullable Herobrine him, List<ServerPlayer> inside, long now) {
@@ -310,13 +405,13 @@ public final class LastFight {
             @Override
             public void beaten() {
                 stage = Stage.BEATEN;
-                runner = new Script.Runner(Script.BEATEN, him.level().getGameTime() + 20);
+                runner = new Script.Runner(Script.BEATEN, him.level().getServer().overworld().getGameTime() + 20);
                 if (bar != null) bar.removeAllPlayers();
-                LeftBehind.LOGGER.info("The last fight: he's beaten, after {} s and {} fall(s)", (him.level().getGameTime() - since) / 20,
+                StoryLog.beat(him.level().getServer(), null, "beaten");
+                LeftBehind.LOGGER.info("The last fight: he's beaten, after {} s and {} fall(s)", (him.level().getServer().overworld().getGameTime() - since) / 20,
                         FALLS.values().stream().mapToInt(i -> i).sum());
             }
         });
-        heardShield = 0;
         if (bar != null) {
             bar.setName(Component.literal("Herobrine"));
             bar.setColor(BossEvent.BossBarColor.WHITE);
@@ -379,7 +474,7 @@ public final class LastFight {
             return false;
         }
         if (!(entity instanceof ServerPlayer p) || !DreamWorld.is(p.level()) || !Expedition.get(p.level().getServer()).isIn(p.getUUID())) return true;
-        if (source.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY) && !(source.getEntity() instanceof Herobrine)) return true; // the void, /kill
+        if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) && !(source.getEntity() instanceof Herobrine)) return true; // the void, /kill
         p.setHealth(1f);
         if (down(p)) return false;
         DOWN.put(p.getUUID(), 70);
@@ -389,6 +484,7 @@ public final class LastFight {
         p.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 9, true, false, false));
         Fx.blackout(p, 60);
         want = Script.YOU_FELL;
+        quietUntil = Math.max(quietUntil, dreamTime(p) + 20 * 9);
         // It costs something.
         if (stage == Stage.REMEMBER && !FOUND.isEmpty() && FOUND.size() < 4) {
             Piece lost = FOUND.removeLast();
@@ -398,6 +494,10 @@ public final class LastFight {
             duel.heal(25f);
         }
         return false;
+    }
+
+    private static long dreamTime(ServerPlayer p) {
+        return p.level().getServer().overworld().getGameTime();
     }
 
     private static void getUp(ServerLevel dream, @Nullable OriginalSteve steve, List<ServerPlayer> inside) {
@@ -410,9 +510,6 @@ public final class LastFight {
                     // On your feet next to Steve, not next to him.
                     Vec3 to = steve != null ? steve.position() : Vec3.atBottomCenterOf(Finale.MIDDLE);
                     p.teleportTo(to.x, to.y, to.z);
-                    if (stage != Stage.DUEL && want == Script.YOU_FELL) {
-                        want = null;
-                    }
                 }
                 continue;
             }

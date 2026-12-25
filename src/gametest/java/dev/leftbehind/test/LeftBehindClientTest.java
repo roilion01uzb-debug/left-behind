@@ -2494,6 +2494,131 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("events test done");
     }
 
+    /**
+     * 1.0, LB_QUICK=fight: the last fight. You stand with Steve; he has his commands and hunts you while you reach the
+     * four pieces; Steve takes the commands away; Herobrine fights like a player and is beaten; and the ending comes.
+     */
+    private static void fightRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind act 4");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 90");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set noon");
+        context.waitTicks(20);
+        server.runCommand("leftbehind chapter set last");
+        toTheMiddle(context, server, "the fight");
+        server.runCommand("gamemode survival @a");
+        // He comes with nothing: Steve has to write him a sword.
+        server.runCommand("clear @a");
+        server.runCommand("leftbehind finale choose stand");
+        boolean begun = waitFor(context, server, 20 * 90, s -> dev.leftbehind.dream.LastFight.active());
+        log("fight begun {} ({})", begun, dev.leftbehind.dream.Finale.status());
+        if (!begun) throw new AssertionError("Standing with him didn't lead to the fight: " + dev.leftbehind.dream.Finale.status());
+        context.waitTicks(40);
+        context.takeScreenshot("80_the_fight_begins");
+        boolean hunted = waitFor(context, server, 20 * 25, s -> hunting(s) != null);
+        context.waitTicks(30);
+        context.takeScreenshot("81_he_has_his_commands");
+        log("hunted {} ({})", hunted, dev.leftbehind.dream.Finale.status());
+        if (!hunted) throw new AssertionError("He never came: " + dev.leftbehind.dream.Finale.status());
+
+        // Let him get close once: Steve throws him off. (If he's too quick for that, you go down and get up again.)
+        boolean close = waitFor(context, server, 20 * 40, s -> !dev.leftbehind.dream.LastFight.status().endsWith("falls []") || dev.leftbehind.dream.LastFight.shoves() > 0);
+        log("steve got in the way {} times, {}", dev.leftbehind.dream.LastFight.shoves(), dev.leftbehind.dream.LastFight.status());
+        if (!close) throw new AssertionError("He never got to you, and Steve never threw him off");
+        context.waitTicks(10);
+        context.takeScreenshot("82_steve_throws_him_off");
+        for (dev.leftbehind.dream.LastFight.Piece piece : dev.leftbehind.dream.LastFight.Piece.values()) {
+            for (int tries = 0; tries < 12; tries++) {
+                server.runOnServer(s -> {
+                    var p = me(s);
+                    var at = piece.at();
+                    if (!dev.leftbehind.dream.LastFight.down(p)) p.teleportTo(at.x, p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                            net.minecraft.util.Mth.floor(at.x), net.minecraft.util.Mth.floor(at.z)), at.z);
+                });
+                if (waitFor(context, server, 20 * 7, s -> dev.leftbehind.dream.LastFight.found(piece))) break;
+            }
+            if (piece == dev.leftbehind.dream.LastFight.Piece.HOUSE) context.takeScreenshot("83_a_piece");
+            log("{}: {}", piece, dev.leftbehind.dream.LastFight.status());
+            if (!server.computeOnServer(s -> dev.leftbehind.dream.LastFight.found(piece))) throw new AssertionError("Never got " + piece + ": " + dev.leftbehind.dream.LastFight.status());
+        }
+        boolean duel = waitFor(context, server, 20 * 90, s -> dev.leftbehind.dream.LastFight.status().contains("fight DUEL"));
+        boolean armed = server.computeOnServer(s -> me(s).getInventory().contains(st -> st.is(net.minecraft.world.item.Items.DIAMOND_SWORD)));
+        log("duel {} armed {} ({})", duel, armed, dev.leftbehind.dream.LastFight.status());
+        if (!duel || !armed) throw new AssertionError("Steve never took his commands away: " + dev.leftbehind.dream.LastFight.status());
+
+        // The duel: the player fights back badly (turns to him, swings when ready) and wears something decent.
+        server.runCommand("item replace entity @p armor.chest with minecraft:diamond_chestplate");
+        server.runCommand("item replace entity @p armor.legs with minecraft:diamond_leggings");
+        var seen = new java.util.TreeMap<String, Integer>();
+        float lowest = 1f;
+        int shots = 0;
+        for (int t = 0; t < 20 * 100; t += 5) {
+            String now = server.computeOnServer(s -> {
+                var p = me(s);
+                var him = dev.leftbehind.story.StoryDirector.activeHerobrine();
+                if (him == null || him.duel() == null) return "gone 0";
+                if (!dev.leftbehind.dream.LastFight.down(p)) {
+                    p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, him.getEyePosition());
+                    if (p.distanceTo(him) < 3 && p.getAttackStrengthScale(0f) > 0.95f && p.hasLineOfSight(him)) p.attack(him);
+                }
+                return him.duel().doing() + " " + Math.round(him.duel().left() * 100) + " " + String.format(java.util.Locale.ROOT, "%.1f %.1f", p.distanceTo(him), p.getHealth());
+            });
+            String[] w = now.split(" (?=\\d)", 2);
+            boolean fresh = !seen.containsKey(w[0]);
+            seen.merge(w[0], 1, Integer::sum);
+            if (fresh && shots < 8) {
+                context.waitTicks(3);
+                context.takeScreenshot("84_duel_" + w[0].replace(' ', '_'));
+                shots++;
+            }
+            if (t % 100 == 0) log("duel {}: {} ({})", t / 20, now, dev.leftbehind.dream.LastFight.status());
+            lowest = Math.min(lowest, Integer.parseInt(w[1].split(" ")[0]) / 100f);
+            if (now.startsWith("beaten")) break;
+            context.waitTicks(5);
+        }
+        log("he did {}, lowest {}", seen, lowest);
+        if (seen.containsKey("gone")) throw new AssertionError("He left the duel");
+        if (!seen.containsKey("fighting") || !seen.containsKey("blocking") && !seen.containsKey("backing off")) throw new AssertionError("He doesn't fight like a player: " + seen);
+        if (lowest > 0.95f) throw new AssertionError("Nothing hurts him");
+        server.runCommand("leftbehind finale fight win");
+        context.waitTicks(30);
+        server.runOnServer(s -> {
+            var him = dev.leftbehind.story.StoryDirector.activeHerobrine();
+            var p = me(s);
+            if (him != null) {
+                var look = him.getViewVector(1f).multiply(1, 0, 1).normalize().scale(3);
+                p.teleportTo(him.getX() + look.x, him.getY(), him.getZ() + look.z);
+                p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, him.position().add(0, 0.9, 0));
+            }
+        });
+        context.waitTicks(10);
+        context.takeScreenshot("85_beaten");
+        boolean ending = waitFor(context, server, 20 * 40, s -> dev.leftbehind.dream.Finale.status().contains("step ENDING"));
+        log("ending {} ({})", ending, dev.leftbehind.dream.Finale.status());
+        if (!ending) throw new AssertionError("Beating him didn't lead to the ending: " + dev.leftbehind.dream.Finale.status());
+        boolean woke = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'tomorrow'") && me(s).level() == s.overworld());
+        log("woke {} ({})", woke, server.computeOnServer(LeftBehindClientTest::endings));
+        if (!woke) throw new AssertionError("Nobody woke up after the fight: " + server.computeOnServer(LeftBehindClientTest::endings));
+    }
+
+    /** The endings test isn't about the fight (LB_QUICK=fight is): straight to the end of it. */
+    private static void throughTheFight(ClientGameTestContext context, TestServerContext server) {
+        boolean begun = waitFor(context, server, 20 * 90, s -> dev.leftbehind.dream.LastFight.active());
+        if (!begun) throw new AssertionError("Standing with him didn't lead to the fight: " + dev.leftbehind.dream.Finale.status());
+        server.runCommand("leftbehind finale fight duel");
+        context.waitTicks(40);
+        server.runCommand("leftbehind finale fight win");
+        log("through the fight ({})", dev.leftbehind.dream.Finale.status());
+    }
+
+    private static dev.leftbehind.entity.Herobrine hunting(net.minecraft.server.MinecraftServer s) {
+        var him = dev.leftbehind.story.StoryDirector.activeHerobrine();
+        return him != null && him.mode() == dev.leftbehind.entity.Herobrine.Mode.HUNT ? him : null;
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -2607,7 +2732,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         boolean escapes = context.computeOnClient(client -> client.gui.screen() != null && client.gui.screen().shouldCloseOnEsc());
         if (!locked || escapes) throw new AssertionError("The choice window is missing or Escape would close it");
         say(context, "I'm staying with you, Steve");
-        boolean ending = waitFor(context, server, 900, s -> dev.leftbehind.dream.Finale.status().contains("ending SECRET"));
+        throughTheFight(context, server);
+        boolean ending = waitFor(context, server, 900, s -> dev.leftbehind.dream.Finale.status().contains("ending SECRET") && dev.leftbehind.dream.Finale.status().contains("step ENDING"));
         log("ending {} ({})", ending, dev.leftbehind.dream.Finale.status());
         if (!ending) throw new AssertionError("Standing with him didn't lead to Before the Seed: " + dev.leftbehind.dream.Finale.status());
         context.waitTicks(400);
@@ -2645,6 +2771,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind trust @p 90");
         toTheMiddle(context, server, "tomorrow");
         server.runCommand("leftbehind finale choose stand");
+        throughTheFight(context, server);
         boolean tomorrow = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'tomorrow'") && me(s).level() == s.overworld());
         boolean tomorrowAlex = waitFor(context, server, 20 * 60 * 2, s -> endings(s).contains("alex true"));
         context.waitTicks(60);
@@ -2763,6 +2890,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("finale".equals(System.getenv("LB_QUICK"))) {
                 finaleRun(context, server);
+                return;
+            }
+            if ("fight".equals(System.getenv("LB_QUICK"))) {
+                fightRun(context, server);
                 return;
             }
             if ("home".equals(System.getenv("LB_QUICK"))) {

@@ -14,6 +14,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -490,6 +491,7 @@ public final class Duel {
         him.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
         him.setItemSlot(EquipmentSlot.OFFHAND, ItemStack.EMPTY);
         him.getNavigation().stop();
+        him.setPose(Pose.SITTING); // on his knees, see PersonModel
         watcher.beaten();
     }
 }

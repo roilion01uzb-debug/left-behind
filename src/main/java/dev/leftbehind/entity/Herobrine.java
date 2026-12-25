@@ -89,6 +89,16 @@ public class Herobrine extends PathfinderMob {
         return duel;
     }
 
+    /** Somebody stronger than you got between you and him. */
+    public void thrown(Vec3 away) {
+        getNavigation().stop();
+        taking = 0;
+        blinkCooldown = 60;
+        setDeltaMovement(away.x * 1.5, 0.45, away.z * 1.5);
+        markHurt();
+        Fx.vanishPuff(this);
+    }
+
     public Herobrine(EntityType<? extends Herobrine> type, Level level) {
         super(type, level);
         this.setPersistenceRequired();
