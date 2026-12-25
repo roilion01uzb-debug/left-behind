@@ -121,7 +121,7 @@ public final class Presence {
         String what;
         if (forest > 0.3f && roll < 30) what = twig(level, player, random) ? "twig" : null;
         else if (forest > 0.3f && roll < 55) what = shake(level, player, random) ? "shake" : null;
-        else if (act >= 2 && roll < 70) what = Haunt.force(level, player, "footsteps") ? "steps" : null;
+        else if (act >= 2 && roll < 70 && Notice.get(player) >= Notice.Level.FOLLOWING.from) what = Haunt.force(level, player, "footsteps") ? "steps" : null;
         else if (now > 0.55f && roll < 80) what = breath(player) ? "breath" : null;
         else if (act >= 2 && now > 0.45f && roll < 92) what = edge(player, random) ? "edge" : null;
         else if (act >= 3 && now > 0.65f && forest > 0.3f && memory.cooldown("presence_figure", level.getGameTime(), 20 * 60 * 8)) {

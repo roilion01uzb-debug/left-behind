@@ -72,6 +72,8 @@ public final class Notice {
     private static final Map<UUID, Float> PART = new HashMap<>();
     /** Players he is on his way to: the world goes quiet first. */
     private static final Map<UUID, Long> COMING_AT = new HashMap<>();
+    /** The step each player was on last, so Steve can tell them when it changes. */
+    private static final Map<UUID, Level> LAST = new HashMap<>();
     /** Things that only count once a day. */
     private static final Set<String> TODAY = new HashSet<>();
     private static long today = -1;
@@ -81,6 +83,7 @@ public final class Notice {
     static void resetTransient() {
         PART.clear();
         COMING_AT.clear();
+        LAST.clear();
         TODAY.clear();
         today = -1;
     }
@@ -192,6 +195,7 @@ public final class Notice {
             float least = Math.min(floor(player), cap(player));
             if (get(player) < least) raise(player, 0.05f, null);
             drift(level, memory, player, steve);
+            told(player, steve);
             consider(level, memory, player);
         }
     }
@@ -218,6 +222,22 @@ public final class Notice {
         else if (night && !lit) raise(player, (withSteve ? 0.05f : 0.11f) * pace, withSteve ? Why.OUTSIDE : Why.ALONE);
         else if (night && withSteve) lower(player, 0.05f);
         else if (!night && open) lower(player, withSteve ? 0.02f : 0.015f);
+    }
+
+    /** Steve notices before you do. When it goes up a step and he's with you, he says so. */
+    private static void told(ServerPlayer player, @Nullable OriginalSteve steve) {
+        Level now = level(player);
+        Level before = LAST.put(player.getUUID(), now);
+        if (before == null || now.ordinal() <= before.ordinal() || steve == null || steve.inEpisode() || steve.distanceToSqr(player) > 20 * 20) return;
+        switch (now) {
+            case LISTENING -> Reactions.remark(steve, "notice_listening", 1200, "He can hear you now. Don't ask me how I know. Stay close tonight.",
+                    "Talk quieter. He's listening. Not to me this time.", "Something turned its head just now. A long way off. Put a torch down.");
+            case FOLLOWING -> Reactions.remark(steve, "notice_following", 1200, "He's following you. You, not me. If you hear steps, turn around.",
+                    "You've got somebody behind you. Not right now. But lately.", "Don't go out alone for a while, okay? He's keeping up with you.");
+            case CLOSE -> Reactions.remark(steve, "notice_close", 1200, "He's close. I can feel it in my teeth. Get inside, somewhere bright.",
+                    "He's nearly here. Shut the door. Stay where I can see you.", "This is how it was right before he came for me. Stay with me tonight.");
+            default -> { }
+        }
     }
 
     /** A night's sleep with Steve nearby puts a lot of ground between you and him. Alone, less. */

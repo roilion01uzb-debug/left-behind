@@ -2346,7 +2346,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("leftbehind trust @p 60");
         server.runCommand("gamerule spawn_mobs false");
         server.runCommand("gamerule advance_time false");
-        server.runCommand("time set 66000"); // the third night
+        server.runCommand("time set 64000"); // the third night, before the hour he sleepwalks
         server.runCommand("kill @e[type=!player,type=!leftbehind:original_steve]");
         context.waitTicks(220); // the act card
         server.runOnServer(s -> steve(s).stayAt(steve(s).blockPosition(), 20 * 60 * 20));

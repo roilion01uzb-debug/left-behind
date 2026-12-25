@@ -1,7 +1,6 @@
 package dev.leftbehind.story;
 
 import dev.leftbehind.entity.OriginalSteve;
-import dev.leftbehind.memory.SanityStage;
 import dev.leftbehind.memory.SteveMemory;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,7 +50,7 @@ public final class StoryLog {
             Map.entry("sign_words", "Those are your words. You said that to me, and he was listening. Break the sign. Don't leave it up."),
             Map.entry("lost_time", "You stopped. For a moment you just stopped. Where did you go?"),
             Map.entry("door", "Your door was open. You closed it, I saw you. If it opens again, go and shut it yourself. Don't wait for it to shut."),
-            Map.entry("warned", "He stood right in front of you and he let you go. He does that once. Stay close to me at night. Please."),
+            Map.entry("warned", "He stood right in front of you and he let you go. He won't always. Stay close to me at night. Please."),
             Map.entry("tunnel", "Down there he walks when you walk. If you turn around and walk at him, he goes. He doesn't like being looked for."));
 
     // not spoken (tools/make_voice.py skips everything from here to "spoken again")
@@ -232,8 +231,14 @@ public final class StoryLog {
         for (String line : Progress.next(server, memory)) out.add(Component.literal(line));
         out.add(Component.literal(" "));
         out.add(Component.literal("Steve").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
-        for (String line : Whereabouts.lines(player)) out.add(Component.literal(line));
-        out.add(Component.literal("He is " + stageWords(memory.sanityStage())));
+        String how = memory.flag("steve_gone") ? "" : " " + switch (memory.sanityStage()) {
+            case STEADY -> "He's all right.";
+            case UNEASY -> "He's uneasy. Keep him in the light.";
+            case FRAYING -> "He's seeing things. Stay close at night.";
+            case BREAKING -> "He's breaking. It isn't always him talking.";
+            case TAKEN -> "He isn't himself right now. Keep away.";
+        };
+        out.add(Component.literal(Whereabouts.of(player).text() + how));
         return out;
     }
 
@@ -321,16 +326,6 @@ public final class StoryLog {
             return e == null ? null : "You found a torn page: " + e.title() + ".";
         }
         return null;
-    }
-
-    private static String stageWords(SanityStage stage) {
-        return switch (stage) {
-            case STEADY -> "himself. Calm, curious, glad you're here.";
-            case UNEASY -> "uneasy. He hears things. Keep him in the light.";
-            case FRAYING -> "fraying. He sees things that aren't there. Stay close at night.";
-            case BREAKING -> "breaking. Someone else's words come out of his mouth.";
-            case TAKEN -> "taken. He isn't here right now.";
-        };
     }
     // spoken again
 }

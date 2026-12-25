@@ -123,7 +123,7 @@ public final class Tunnels {
                 Dread.presence(player, near(player), w.figure != null ? w.figure : back(w, 8));
                 continue;
             }
-            if (time < w.next) continue;
+            if (time < w.next || Notice.level(player) == Notice.Level.NONE) continue;
             if (memory.act() < 1 || memory.flag("herobrine_gone") || StoryDirector.isHunted(player) || StoryDirector.activeHerobrine() != null
                     || Scenes.busy() || Caves.busy(player) || Company.doing(player) == Company.Doing.FIGHT || length(w) < 14) continue;
             begin(player, w, time);
@@ -139,6 +139,7 @@ public final class Tunnels {
     }
 
     private static void begin(ServerPlayer player, Walk w, long time) {
+        Haunt.hush(player, 100);
         w.stops = 0;
         w.steps = 0;
         w.still = 0;

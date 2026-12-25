@@ -436,6 +436,7 @@ public class Herobrine extends PathfinderMob {
             Fx.eyes(player, 16);
         }
         warning = tickCount + ticks;
+        lifetime = warning + 20;
         whisper(player, HerobrineMind.warns(player));
         StoryLog.beat(level.getServer(), player, "warned");
     }

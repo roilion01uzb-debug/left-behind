@@ -9,7 +9,6 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -319,12 +318,11 @@ public final class Haunt {
     /** Every tick, for the things that take a while. */
     public static void tick(MinecraftServer server) {
         if (RUNNING.isEmpty()) return;
-        Iterator<Running> it = RUNNING.iterator();
-        while (it.hasNext()) {
-            Running r = it.next();
+        // Over a copy: the quiet before something starts the thing itself.
+        for (Running r : List.copyOf(RUNNING)) {
             if (r.player.isRemoved() || !(r.player.level() instanceof ServerLevel level) || !r.tick(level, ++r.age)) {
                 r.stop();
-                it.remove();
+                RUNNING.remove(r);
             }
         }
     }

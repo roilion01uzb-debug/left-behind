@@ -28,8 +28,8 @@ import org.jspecify.annotations.Nullable;
 public final class Journal {
     public enum Section {
         ACT("The story so far", ChatFormatting.GOLD),
-        MEMORY("What Steve remembers", ChatFormatting.AQUA),
-        TESTIMONY("What the others told", ChatFormatting.LIGHT_PURPLE),
+        MEMORY("His memories", ChatFormatting.AQUA),
+        TESTIMONY("The others", ChatFormatting.LIGHT_PURPLE),
         PAGE("Torn pages", ChatFormatting.YELLOW),
         PLACE("Places over there", ChatFormatting.DARK_GREEN),
         NOTE("Your notes", ChatFormatting.GRAY);
@@ -567,8 +567,8 @@ public final class Journal {
         Notice.Why why = Notice.why(player);
         body.add(Component.literal(level.says));
         String reason = why != null ? why.says : level != Notice.Level.NONE && memory.act() >= 2 ? "Steve is starting to remember, and he remembers it with you." : null;
-        if (reason != null) body.add(Component.literal("Why: " + reason).withStyle(ChatFormatting.GRAY));
-        body.add(Component.literal("What helps: " + level.helps).withStyle(ChatFormatting.DARK_GREEN));
+        if (reason != null) body.add(Component.literal(reason).withStyle(ChatFormatting.GRAY));
+        body.add(Component.literal(level.helps).withStyle(ChatFormatting.DARK_GREEN));
         return body;
     }
 
@@ -590,7 +590,7 @@ public final class Journal {
         dev.leftbehind.entity.OriginalSteve steve = StoryDirector.findSteve(player.level().getServer().overworld());
         if (steve == null) return body;
         var goals = steve.work().goals();
-        body.add(Component.literal("Steve's own progress").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        for (String line : Whereabouts.lines(player)) body.add(Component.literal(line));
         body.add(Component.literal("Wearing and carrying: " + goals.gear()).withStyle(ChatFormatting.AQUA));
         String doing = goals.doingLine();
         if (doing != null) body.add(Component.literal("Now: " + doing).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
