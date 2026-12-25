@@ -560,6 +560,8 @@ public final class SteveGoals {
             // middle of something happening around you.
             long tod = level.getOverworldClockTime() % 24000L;
             if (!level.isBrightOutside() || tod > 8000 || dev.leftbehind.story.Scenes.busy()) return null;
+            // And only once you've settled somewhere for a while: he doesn't go off while you're on your way somewhere.
+            if (Company.settledFor(anchor) < 20 * 90) return null;
             // He tells you first, and why, and gives you a moment to say no.
             Proposal waiting = proposal;
             long now = level.getGameTime();

@@ -86,6 +86,11 @@ public final class SteveTogether {
         return job;
     }
 
+    /** Only the looking out: food when you're hurt, torches in the dark. For when you're busy and he's just with you. */
+    SteveWork.@Nullable Job lookOutNow(ServerLevel level, SteveMemory memory, ServerPlayer you) {
+        return willing(level, memory, you) ? lookOut(level, memory, you) : null;
+    }
+
     private boolean willing(ServerLevel level, SteveMemory memory, ServerPlayer you) {
         return !dev.leftbehind.dream.Aftermath.withdrawn() && !dev.leftbehind.dream.Crossing.dreaming(level) && !memory.mood().inEpisode()
                 && !memory.relationship(you.getUUID()).stage().atLeast(AngerStage.PROVOCATION) && you.isAlive() && !you.isSpectator()

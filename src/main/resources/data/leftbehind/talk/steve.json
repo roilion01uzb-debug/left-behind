@@ -2394,16 +2394,6 @@
         "Did you say something? Somebody said something.",
         "Say it again. Slower. The words keep sliding off."
       ]
-    },
-    {
-      "say": [
-        "Tell me what you want me to do. I can build, dig, fetch and make things. Or I can just walk with you.",
-        "Hm. I'm still learning words. Most of them came after me.",
-        "Say it another way? I want to get it right.",
-        "Sorry. My head does that. What did you mean?",
-        "You talk like they used to. Fast. I'm still catching up.",
-        "I don't have a word for that yet. Teach me?"
-      ]
     }
   ],
   "old_words": {
@@ -2446,14 +2436,6 @@
     "chest": "A chest. Keep your things in it. Things go missing around here."
   },
   "unknown_words": {
-    "ask": [
-      "{Word}? I don't know that word. What is it?",
-      "What's a {word}?",
-      [
-        "{Word}...",
-        "That must have come after me. What is it?"
-      ]
-    ],
     "learned": [
       [
         "{Word}. {def}.",
@@ -2466,10 +2448,6 @@
       "{teacher} told me about {word}. {def}.",
       "{Word}! I know that one now. {def}.",
       "{Word}. {def}. See? I remember."
-    ],
-    "refused": [
-      "Oh. Okay. Maybe another time.",
-      "That's alright. I'll find out."
     ]
   }
 }

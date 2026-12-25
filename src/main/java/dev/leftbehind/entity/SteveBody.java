@@ -167,7 +167,7 @@ public final class SteveBody {
     }
 
     /** The nearest dry place to stand, preferring higher ground and places away from running water. */
-    private @Nullable BlockPos safeLand(ServerLevel level, int r) {
+    @Nullable BlockPos safeLand(ServerLevel level, int r) {
         BlockPos feet = steve.blockPosition();
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;

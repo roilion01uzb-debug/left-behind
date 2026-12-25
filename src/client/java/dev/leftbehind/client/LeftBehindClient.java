@@ -35,11 +35,21 @@ public class LeftBehindClient implements ClientModInitializer {
                 (payload, context) -> context.client().execute(() -> context.client().gui
                         .setScreen(new dev.leftbehind.client.screen.JournalScreen(payload))));
         // J opens the journal (rebind it in Controls; the command works too: /steve journal).
+        net.minecraft.client.KeyMapping.Category keys = net.minecraft.client.KeyMapping.Category.register(
+                net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.leftbehind.LeftBehind.MOD_ID, "main"));
         net.minecraft.client.KeyMapping journalKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
                 new net.minecraft.client.KeyMapping("key.leftbehind.journal", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
-                        com.mojang.blaze3d.platform.InputConstants.KEY_J, net.minecraft.client.KeyMapping.Category.register(
-                                net.minecraft.resources.Identifier.fromNamespaceAndPath(dev.leftbehind.LeftBehind.MOD_ID, "main"))));
+                        com.mojang.blaze3d.platform.InputConstants.KEY_J, keys));
+        // K asks where Steve is; crouching while you press it calls him over.
+        net.minecraft.client.KeyMapping whereKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
+                new net.minecraft.client.KeyMapping("key.leftbehind.where", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_K, keys));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
+            while (whereKey.consumeClick()) {
+                if (client.player != null && client.gui.screen() == null) {
+                    client.player.connection.sendCommand(client.player.isShiftKeyDown() ? "steve come" : "steve where");
+                }
+            }
             while (journalKey.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null) client.player.connection.sendCommand("steve journal");
             }

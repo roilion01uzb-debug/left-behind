@@ -351,6 +351,16 @@ public final class LeftBehindCommand {
                                     return 1;
                                 })))
                 .then(Commands.literal("restore").executes(ctx -> End.restore(ctx.getSource())))
+                .then(Commands.literal("where").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayer();
+                    if (player != null) dev.leftbehind.story.Whereabouts.where(player);
+                    return 1;
+                }))
+                .then(Commands.literal("come").executes(ctx -> {
+                    ServerPlayer player = ctx.getSource().getPlayer();
+                    if (player != null) dev.leftbehind.story.Whereabouts.come(player);
+                    return 1;
+                }))
                 .then(Commands.literal("say")
                         .then(Commands.argument("text", StringArgumentType.greedyString())
                                 .executes(ctx -> {

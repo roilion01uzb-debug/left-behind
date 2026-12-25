@@ -572,6 +572,83 @@ public final class SteveWork {
         thinkCooldown = 60;
     }
 
+    /** Jobs that are about you, not about him: these he finishes even when you walk off. */
+    private static boolean forYou(String name) {
+        return name.equals("hand") || name.equals("look out") || name.equals("sleep") || name.equals("hide") || name.equals("sunset")
+                || name.equals("asking to play") || name.startsWith("show ");
+    }
+
+    /** Once a second while he's working: you're walking away or fighting, so he leaves his own things and stays with you. */
+    void comeAlong(ServerLevel level, SteveMemory memory) {
+        Job j = job;
+        if (j == null || request != null || goals.trip() != null || forYou(j.name()) || chores.build().building()) return;
+        ServerPlayer you = anchor(level, memory);
+        if (you == null) return;
+        Company.Doing doing = Company.doing(you);
+        boolean leaving = doing == Company.Doing.TRAVEL && steve.distanceToSqr(you) > 7 * 7;
+        if (!leaving && doing != Company.Doing.FIGHT) return;
+        LeftBehind.LOGGER.info("Steve leaves his {}: you're {}", j.name(), leaving ? "on the move" : "in a fight");
+        stop();
+        steve.getNavigation().stop();
+        steve.moves().reset();
+    }
+
+    /** What he can do about what you're doing: dig where you dig, chop where you chop, hand you what you're building with. */
+    private @Nullable Job join(ServerLevel level, SteveMemory memory, ServerPlayer you, Company.Doing doing, boolean griefing) {
+        long now = level.getGameTime();
+        String id = you.getUUID().toString();
+        boolean near = steve.distanceToSqr(you) < 16 * 16;
+        // He shares what he got next to you.
+        if (near && shareLogs >= 6 && count(s -> s.is(ItemTags.LOGS)) >= 6 && doing != Company.Doing.CHOP) {
+            shareLogs = 0;
+            return new Hand(you, s -> s.is(ItemTags.LOGS), Math.max(4, count(s -> s.is(ItemTags.LOGS)) / 2), Lines.SHARE_WOOD);
+        }
+        if (near && shareOre >= 4 && doing != Company.Doing.MINE) {
+            shareOre = 0;
+            Predicate<ItemStack> ore = s -> s.is(Items.RAW_IRON) || s.is(ItemTags.COALS) || s.is(Items.RAW_COPPER) || s.is(Items.RAW_GOLD);
+            int half = count(ore) / 2;
+            if (half >= 2) return new Hand(you, ore, half, Lines.SHARE_ORE);
+        }
+        if (!griefing) return null;
+        switch (doing) {
+            case CHOP -> {
+                int before = count(s -> s.is(ItemTags.LOGS));
+                if (before >= 40) return null;
+                Job chop = gather(level, you, SteveWork::naturalLog, 5, memory.cooldown("join_chop_" + id, now, 6000) ? pick(Lines.JOIN_CHOP) : null);
+                if (chop != null) shareLogs += 5;
+                return chop;
+            }
+            case MINE -> {
+                // The ore in the wall you walked past, then light for the tunnel behind you.
+                Job ore = gather(level, you, (l, p, st) -> p.distSqr(you.blockPosition()) < 12 * 12 && p.distSqr(you.blockPosition()) > 2 * 2
+                        && (st.is(COAL) || st.is(IRON) || st.is(GOLD) || st.is(DIAMOND) || st.is(EMERALD) || st.is(LAPIS) || st.is(REDSTONE))
+                        && exposed(l, p) && canMine(st), 4, memory.cooldown("join_mine_" + id, now, 6000) ? pick(Lines.JOIN_MINE) : null);
+                if (ore != null) {
+                    shareOre += 4;
+                    return ore;
+                }
+                return null;
+            }
+            case BUILD -> {
+                net.minecraft.world.level.block.Block with = Company.buildingWith(you);
+                Item item = with == null ? Items.AIR : with.asItem();
+                if (item == Items.AIR || you.getAbilities().instabuild) return null;
+                int yours = 0;
+                for (int i = 0; i < you.getInventory().getContainerSize(); i++) if (you.getInventory().getItem(i).is(item)) yours += you.getInventory().getItem(i).getCount();
+                if (yours < 10 && count(item) >= 8 && near && memory.cooldown("join_build_" + id, now, 400)) {
+                    return new Hand(you, s -> s.is(item), 32, Lines.JOIN_BUILD);
+                }
+                return null;
+            }
+            default -> {
+                return null;
+            }
+        }
+    }
+
+    private int shareLogs;
+    private int shareOre;
+
     /** Decides what to do next, the way a player would: the thing that unlocks the next thing. */
     private @Nullable Job choose(ServerLevel level, SteveMemory memory) {
         ServerPlayer anchor = anchor(level, memory);
@@ -596,6 +673,15 @@ public final class SteveWork {
             if (asked != null) return asked;
         }
         if (dreaming) return null;
+
+        // You first. What are you in the middle of?
+        Company.Doing doing = Company.doing(anchor);
+        if (doing == Company.Doing.TRAVEL || doing == Company.Doing.FIGHT) {
+            // Walking somewhere, or fighting: he's with you, not picking flowers. (Food when you're hurt still comes first.)
+            return chores.together().lookOutNow(level, memory, anchor);
+        }
+        Job joined = join(level, memory, anchor, doing, griefing);
+        if (joined != null) return joined;
 
         // Something rare: bring it to whoever he trusts.
         Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
@@ -624,6 +710,9 @@ public final class SteveWork {
             BlockPos dark = darkSpotNear(level, anchor, false);
             if (dark != null && count(Items.TORCH) > 0 && steve.tickCount - lastTorch > 300) return new Light(dark);
         }
+
+        // Down in the rock with you: he keeps you company and keeps the light on. His own plans wait for daylight.
+        if (Company.underground(anchor) && goals.trip() == null) return null;
 
         // He does what he has seen you do. After a few minutes with you, or by the next day, he remembers the rest on his own.
         boolean remembers = level.getOverworldClockTime() / 24000L >= 1 || memory.counter("steve_age") > 20 * 60 * 3;
@@ -1710,6 +1799,12 @@ public final class SteveWork {
 
     /** What he says while he works. All of these are recorded. */
     static final class Lines {
+        static final String[] JOIN_CHOP = {"I'll take this one. You take that one.", "Two of us. Half the trees. Twice as fast.", "I'll help. I like this part."};
+        static final String[] JOIN_MINE = {"I'll get this one.", "You missed one. I've got it.", "There's more in the wall here."};
+        static final String[] JOIN_BUILD = {"You're running out. Here.", "Here, take mine. Keep going."};
+        static final String[] SHARE_WOOD = {"Here. Half of what I cut.", "Your half of the wood. It's fair."};
+        static final String[] SHARE_ORE = {"Here. Your half.", "I picked these up on the way. Half of it is yours."};
+
         static final String[] WOOD = {"I need wood. Everything starts with wood.", "Wood first. Always wood first.",
                 "I'll get some wood. Trees don't mind. I asked one once.", "Let me get logs. We'll need lots."};
         static final String[] STONE = {"Stone. Stone tools are better. I remember that much.", "Time for stone. Wood breaks too fast.",

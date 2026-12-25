@@ -111,6 +111,11 @@ public class OriginalSteve extends PathfinderMob {
     private @Nullable Vec3 lastRampagePos;
     /** Testing only: holds him in one pose. */
     private int debugPose = -1;
+    /** Badly hurt: on the ground, until this many ticks have passed or somebody comes to help. Not saved. */
+    private int downTicks;
+    private int helpTicks;
+    /** What is hurting him right now (only while the hit is being worked out). */
+    private @Nullable DamageSource incoming;
     /** Somewhere he keeps looking: the water, the fire, you. Not saved. */
     private @Nullable Vec3 gaze;
 
@@ -176,6 +181,7 @@ public class OriginalSteve extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
+        this.goalSelector.addGoal(0, new DownGoal());
         this.goalSelector.addGoal(0, new BodyGoal());
         this.goalSelector.addGoal(0, new FloatGoal(this) {
             @Override
@@ -305,6 +311,112 @@ public class OriginalSteve extends PathfinderMob {
         stayAt = null;
     }
 
+    public void stopStaying() {
+        stayAt = null;
+    }
+
+    /** Somebody needs him: the night at home (or "go home") is over. */
+    public void stopGoingHome() {
+        goHomeUntil = 0;
+        if (isSleeping()) stopSleeping();
+    }
+
+    // ---- badly hurt --------------------------------------------------------------------------------
+
+    /** On the ground, badly hurt. */
+    public boolean down() {
+        return downTicks > 0;
+    }
+
+    /**
+     * The world can hurt him, but it can't take him away from you: a creeper in a cave you never saw used to be the end
+     * of him for two days. Now he goes down, and gets up again, sooner if you help him. Only a player can kill him,
+     * and the rules of the World That Left Behind are its own (see Crossing).
+     */
+    private boolean spared(DamageSource source) {
+        return level() instanceof ServerLevel level && level.dimension() == Level.OVERWORLD && !(source.getEntity() instanceof Player)
+                && !source.is(net.minecraft.world.damagesource.DamageTypes.GENERIC_KILL);
+    }
+
+    @Override
+    public void setHealth(float health) {
+        if (health <= 0f && incoming != null && spared(incoming)) {
+            super.setHealth(1f);
+            goDown((ServerLevel) level(), incoming);
+            return;
+        }
+        super.setHealth(health);
+    }
+
+    private void goDown(ServerLevel level, DamageSource source) {
+        if (downTicks > 0) return;
+        downTicks = 20 * 50;
+        helpTicks = 0;
+        setTarget(null);
+        clearFire();
+        getNavigation().stop();
+        stopTalking();
+        if (isSleeping()) stopSleeping();
+        work.goals().abort();
+        work.cancel();
+        moves.reset();
+        SteveMemory memory = memory();
+        if (memory != null) {
+            memory.addCounter("steve_downs", 1);
+            memory.addSanity(-5f);
+            if (memory.mood().inEpisode()) memory.setMood(Mood.NORMAL);
+        }
+        // Not where it happened, if that was fire, water, the void, or the inside of a wall.
+        boolean bad = isInWater() || isInLava() || isInWall() || getY() < level.getMinY() + 1 || !level.getBlockState(blockPosition()).getFluidState().isEmpty();
+        if (bad || source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+            BlockPos out = body.safeLand(level, 10);
+            ServerPlayer near = nearestPlayer(level);
+            if (out != null) snapTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, getYRot(), 0f);
+            else if (near != null) Arrival.put(level, this, near, 10, 22);
+            setDeltaMovement(Vec3.ZERO);
+        }
+        for (Mob mob : level.getEntitiesOfClass(Mob.class, getBoundingBox().inflate(24.0), m -> m.getTarget() == this)) mob.setTarget(null);
+        SteveVoice.interrupt(this);
+        SteveVoice.shout(this, random, "I'm hurt! I need help!", "Help! I can't get up!");
+        dev.leftbehind.LeftBehind.LOGGER.info("Steve is down at {} ({})", blockPosition().toShortString(), source.getMsgId());
+    }
+
+    private void downTick(ServerLevel level, SteveMemory memory) {
+        downTicks--;
+        setState(STATE_COWER);
+        if (getHealth() < 4f && tickCount % 40 == 0) super.setHealth(getHealth() + 1f);
+        ServerPlayer near = nearestPlayer(level);
+        boolean helped = near != null && near.distanceToSqr(this) < 3.2 * 3.2 && !memory.anger(near.getUUID()).atLeast(AngerStage.RESENTMENT);
+        if (helped) {
+            helpTicks++;
+            getLookControl().setLookAt(near, 20f, 20f);
+            if (helpTicks % 10 == 0) Fx.burst(this, ParticleTypes.HAPPY_VILLAGER, 2);
+            if (helpTicks == 20) Reactions.remark(this, "down_helped", 5, "You came.", "It's you. Good. It's you.");
+        }
+        if (helpTicks >= 80) getUp(level, memory, near);
+        else if (downTicks <= 0) getUp(level, memory, null);
+    }
+
+    /** On his feet again: with your help, or on his own. */
+    public void getUp(ServerLevel level, SteveMemory memory, @Nullable ServerPlayer helper) {
+        downTicks = 0;
+        setState(STATE_NORMAL);
+        super.setHealth(helper != null ? 24f : 14f);
+        if (helper != null) {
+            memory.relationship(helper.getUUID()).addTrust(6f);
+            memory.addSanity(6f);
+            Fx.burst(this, ParticleTypes.HEART, 5);
+            SteveVoice.steve(this, random, "Okay. I'm up. Thank you. I thought that was it.", "You came back for me. Nobody ever comes back for me.",
+                    "I'm alright. You didn't have to do that. ...I'm glad you did.");
+            Journal.unlock(level.getServer(), "note_down");
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve is up again, helped by {}", helper.getName().getString());
+        } else {
+            SteveVoice.steve(this, random, "I'm up. I'm okay. That was too close.", "Still here. Ow. Still here.");
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve is up again on his own");
+        }
+        memory.setDirty();
+    }
+
     // ---- lifecycle --------------------------------------------------------
 
     @Override
@@ -337,6 +449,10 @@ public class OriginalSteve extends PathfinderMob {
             getNavigation().stop();
             return;
         }
+        if (downTicks > 0) {
+            downTick(level, memory);
+            return;
+        }
         boolean episode = memory.mood().inEpisode();
         if (isSleeping()) {
             // He gets up when you do.
@@ -364,6 +480,8 @@ public class OriginalSteve extends PathfinderMob {
                 idleLineCooldown = 2400 + random.nextInt(2400);
                 Reactions.idleThought(this, memory, level);
             }
+            // You're leaving: whatever he was doing for himself can wait. He comes with you instead of being left behind.
+            if (tickCount % 20 == 0 && work.busy()) work.comeAlong(level, memory);
             // He keeps half an eye on anything that goes for someone he trusts.
             if (tickCount % 20 == 0 && getTarget() == null) lookForThreats(level, memory);
             if (getTarget() != null && (!getTarget().isAlive() || getTarget().distanceToSqr(this) > 24 * 24)) setTarget(null);
@@ -375,16 +493,37 @@ public class OriginalSteve extends PathfinderMob {
         }
     }
 
+    /**
+     * Your fights are his fights: whatever goes for you, and whatever you go for. He doesn't need to know you well to
+     * step in, only not to be angry with you, and to be in a state to fight.
+     */
     private void lookForThreats(ServerLevel level, SteveMemory memory) {
-        if (getMainHandItem().isEmpty()) return;
+        boolean armed = !work.bestWeapon().isEmpty();
+        if (getHealth() < getMaxHealth() * (armed ? 0.3f : 0.6f)) return;
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(this) > 16 * 16 || memory.trust(player.getUUID()) < 50f) continue;
-            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(8.0), m -> m instanceof Enemy && m.getTarget() == player)) {
-                setTarget(mob);
-                Reactions.remark(this, "defend", 60, "Leave them alone!", "Not this one.", "Behind you!");
-                return;
+            if (player.isSpectator() || player.distanceToSqr(this) > 20 * 20 || memory.anger(player.getUUID()).atLeast(AngerStage.RESENTMENT)) continue;
+            LivingEntity yours = player.getLastHurtMob();
+            Mob best = yours instanceof Mob mob && fightable(mob) && player.tickCount - player.getLastHurtMobTimestamp() < 100
+                    && mob.distanceToSqr(this) < 18 * 18 ? mob : null;
+            double close = Double.MAX_VALUE;
+            for (Mob mob : level.getEntitiesOfClass(Mob.class, player.getBoundingBox().inflate(12.0), m -> m.getTarget() == player && fightable(m))) {
+                double d = mob.distanceToSqr(player);
+                if (d < close) {
+                    close = d;
+                    best = mob;
+                }
             }
+            if (best == null) continue;
+            setTarget(best);
+            Reactions.remark(this, "defend", 60, "Leave them alone!", "Not this one.", "Behind you!");
+            return;
         }
+    }
+
+    /** Not creepers (he runs from those), not endermen, and not him. */
+    private static boolean fightable(Mob mob) {
+        return mob.isAlive() && mob instanceof Enemy && !(mob instanceof net.minecraft.world.entity.monster.Creeper)
+                && !(mob instanceof net.minecraft.world.entity.monster.Enderman) && !(mob instanceof Herobrine);
     }
 
     @Override
@@ -394,7 +533,16 @@ public class OriginalSteve extends PathfinderMob {
 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
-        boolean hurt = super.hurtServer(level, source, damage);
+        // Down is down: nothing keeps hitting him. (A player can. That's on them.)
+        if (downTicks > 0 && spared(source)) return false;
+        boolean hurt;
+        incoming = source;
+        try {
+            hurt = super.hurtServer(level, source, damage);
+        } finally {
+            incoming = null;
+        }
+        if (downTicks > 0) return hurt;
         if (hurt && isSleeping()) stopSleeping();
         if (hurt && isAlive() && !(source.getEntity() instanceof Player)) body.hurtBy(source);
         // A monster went for him: he fights back, if he has something to fight with (creepers he runs from).
@@ -468,6 +616,17 @@ public class OriginalSteve extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
         SteveMemory memory = memory();
         if (memory == null) return InteractionResult.PASS;
+        if (downTicks > 0) {
+            // A hand up. Something to eat is even better.
+            ItemStack held = player.getItemInHand(hand);
+            if (held.has(net.minecraft.core.component.DataComponents.FOOD)) {
+                if (!player.getAbilities().instabuild) held.shrink(1);
+                helpTicks = 80;
+            } else {
+                helpTicks += 25;
+            }
+            return InteractionResult.SUCCESS_SERVER;
+        }
         Relationship r = memory.relationship(player.getUUID());
         Mood mood = memory.mood();
         if (mood == Mood.RAMPAGE) {
@@ -875,6 +1034,28 @@ public class OriginalSteve extends PathfinderMob {
 
     // ---- goals --------------------------------------------------------------
 
+    /** Badly hurt: he stays where he is. */
+    class DownGoal extends Goal {
+        DownGoal() {
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK, Flag.JUMP));
+        }
+
+        @Override
+        public boolean canUse() {
+            return downTicks > 0;
+        }
+
+        @Override
+        public void start() {
+            getNavigation().stop();
+        }
+
+        @Override
+        public void stop() {
+            setState(STATE_NORMAL);
+        }
+    }
+
     /** Getting himself out of trouble: the current, the dark water, fire, lava, a creeper. Before anything else. */
     class BodyGoal extends Goal {
         BodyGoal() {
@@ -883,7 +1064,7 @@ public class OriginalSteve extends PathfinderMob {
 
         @Override
         public boolean canUse() {
-            return body.danger() != null && !isSleeping();
+            return body.danger() != null && !isSleeping() && downTicks <= 0;
         }
 
         @Override
@@ -1210,7 +1391,7 @@ public class OriginalSteve extends PathfinderMob {
                 }
             }
             Player best = null;
-            float bestTrust = 10f;
+            float bestTrust = 5f;
             for (Player player : level().players()) {
                 if (player.isSpectator() || player.distanceToSqr(OriginalSteve.this) > 56 * 56) continue;
                 Relationship r = memory.relationships.get(player.getUUID());
@@ -1221,7 +1402,11 @@ public class OriginalSteve extends PathfinderMob {
                 }
             }
             target = best;
-            return target != null && distanceToSqr(target) > 9 * 9;
+            if (target == null) return false;
+            // Closer when you're on the move or down in the dark; more room when you've settled somewhere.
+            double room = target instanceof ServerPlayer p && (Company.doing(p) == Company.Doing.TRAVEL || Company.doing(p) == Company.Doing.MINE
+                    || Company.underground(p)) ? 5 : 9;
+            return distanceToSqr(target) > room * room;
         }
 
         /** How long there has been no way to walk to them. */
@@ -1250,7 +1435,7 @@ public class OriginalSteve extends PathfinderMob {
                     int x = (int) Math.floor(getX() + dir.x * 24);
                     int z = (int) Math.floor(getZ() + dir.z * 24);
                     int y = level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-                    getNavigation().moveTo(x + 0.5, y, z + 0.5, 1.15);
+                    getNavigation().moveTo(x + 0.5, y, z + 0.5, 1.35);
                 }
                 return;
             }
@@ -1259,13 +1444,21 @@ public class OriginalSteve extends PathfinderMob {
                 net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 1);
                 boolean reachable = path != null && path.canReach();
                 noWay = reachable || flying ? 0 : noWay + 20;
-                if (!moves.active() || reachable) getNavigation().moveTo(path, distanceToSqr(target) > 12 * 12 ? 1.15 : 0.9);
+                if (!moves.active() || reachable) getNavigation().moveTo(path, pace(distanceToSqr(target)));
                 if (reachable) moves.reset();
             }
             // No path: up a cliff, down a hole, across a gap, into the rock. He finds his own way, like you did.
             if (noWay >= 40 && distanceToSqr(target) < 28 * 28 && level() instanceof ServerLevel level && memory() != null) {
                 if (!moves.toward(level, memory(), target.blockPosition())) noWay = 0;
             }
+        }
+
+        /** He walks when you're close, jogs when you're ahead, and runs when he's losing you. */
+        private double pace(double distSqr) {
+            boolean fast = target != null && (target.isSprinting() || seekId != null);
+            if (distSqr > 14 * 14) return fast ? 1.38 : 1.25;
+            if (distSqr > 8 * 8) return fast ? 1.28 : 1.1;
+            return fast ? 1.15 : 0.9;
         }
 
         @Override

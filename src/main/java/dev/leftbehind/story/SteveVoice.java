@@ -28,6 +28,9 @@ public final class SteveVoice {
     public static final int STEVE_COLOR = 0x55FFFF;
     public static final int HEROBRINE_COLOR = 0xBBBBBB;
     private static final double HEARING = 40.0;
+    /** How far a shout carries. */
+    private static final double SHOUTING = 160.0;
+    private static final java.util.Set<String> SHOUTED = new java.util.HashSet<>();
 
     /** voiceText is what the recording says, when that differs from the text (a line with the player's name in it). */
     private record Queued(Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {}
@@ -96,8 +99,9 @@ public final class SteveVoice {
         SpeechPayload payload = new SpeechPayload(speaker.getId(), name, color, line, Math.max(speaking, speakingTicks(line)) + 50, SpeechPayload.SPOKEN, voice);
         Component chat = Component.literal(name + ": ").withStyle(s -> s.withColor(TextColor.fromRgb(color)))
                 .append(Component.literal(line).withStyle(ChatFormatting.WHITE));
+        double reach = SHOUTED.remove(line) ? SHOUTING : HEARING;
         for (ServerPlayer player : level.players()) {
-            if (player.distanceToSqr(speaker) > HEARING * HEARING) continue;
+            if (player.distanceToSqr(speaker) > reach * reach) continue;
             // Players with the mod see it above his head and as a subtitle; chat is only for anyone without it.
             if (ServerPlayNetworking.canSend(player, SpeechPayload.TYPE)) ServerPlayNetworking.send(player, payload);
             else player.sendSystemMessage(chat);
@@ -129,9 +133,17 @@ public final class SteveVoice {
     public static void reset() {
         QUEUES.clear();
         BUSY_UNTIL.clear();
+        SHOUTED.clear();
     }
 
     // ---- shortcuts ------------------------------------------------------------------
+
+    /** Called out across a distance: "Over here!" */
+    public static void shout(Entity steve, RandomSource random, String... lines) {
+        String line = lines[random.nextInt(lines.length)];
+        SHOUTED.add(line);
+        steve(steve, line);
+    }
 
     public static void steve(Entity steve, String line) {
         say(steve, "Steve", STEVE_COLOR, line);

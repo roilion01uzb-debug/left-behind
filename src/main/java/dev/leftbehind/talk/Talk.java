@@ -81,7 +81,6 @@ public final class Talk {
         long nextInit;
         @Nullable String pendingQ;
         long askedAt;
-        @Nullable String pendingWord;
         @Nullable String topic;
         @Nullable String lastQ;
         long quietUntil;
@@ -93,8 +92,6 @@ public final class Talk {
 
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
     private static final List<Heard> HEARD = new ArrayList<>();
-    private static @Nullable Set<String> vocabulary;
-    private static @Nullable Map<String, String> newThings;
 
     private Talk() {}
 
@@ -144,12 +141,19 @@ public final class Talk {
             return;
         }
         OriginalSteve steve = StoryDirector.findSteve(level);
-        if (steve == null || !steve.isAlive()) return;
+        if (steve == null || !steve.isAlive()) {
+            dev.leftbehind.story.Whereabouts.called(player, text);
+            return;
+        }
         double dist = steve.distanceTo(player);
         boolean named = text.contains(" steve ");
         boolean inConversation = now - session.lastExchange < 600;
         boolean hears = (dist < 10 && steve.hasLineOfSight(player)) || (inConversation && dist < 20) || (named && dist < 40);
-        if (!hears) return;
+        if (!hears || steve.down()) {
+            // Too far for a conversation, but "Steve, where are you?" and "Steve, come here" reach him.
+            dev.leftbehind.story.Whereabouts.called(player, text);
+            return;
+        }
         // The question at the bottom of everything: he keeps the words, for the day he can ask them.
         if (text.contains(" before the seed ")) {
             SteveMemory memory = SteveMemory.get(level.getServer());
@@ -223,7 +227,6 @@ public final class Talk {
     public static @Nullable String pendingQuestion(Ctx c) {
         Session s = c.session;
         if (s.pendingQ == null || c.now - s.askedAt > 1600) return null;
-        if (s.pendingQ.equals("define")) return s.pendingWord == null ? null : "What does \"" + s.pendingWord + "\" mean?";
         TalkBook.Question q = TalkBook.get().questions.get(s.pendingQ);
         if (q == null || q.ask().isEmpty() || q.ask().getFirst().isEmpty()) return null;
         return fill(c, q.ask().getFirst().getFirst());
@@ -303,10 +306,16 @@ public final class Talk {
             run(c, best.id(), bestReply);
             return;
         }
+        if (Answers.taught(c, text)) return;
+        boolean asksWhat = WHAT_IS.matcher(text).find();
+        if (asksWhat && words(c, text)) return;
+        if (Answers.about(c, text)) return;
         if (Mind.clarify(c, text)) return;
         if (words(c, text)) return;
-        TalkBook.Reply fallback = firstReply(c, book.fallback);
-        if (fallback != null) run(c, "fallback", fallback);
+        // Far gone, he loses the thread. Otherwise he always has an answer.
+        TalkBook.Reply lost = firstReply(c, book.fallback);
+        if (lost != null && c.random.nextInt(3) == 0) run(c, "fallback", lost);
+        else Answers.toAnything(c, text, raw);
     }
 
     private static void countTalk(Ctx c) {
@@ -407,7 +416,6 @@ public final class Talk {
     private static boolean answer(Ctx c, String text, String raw) {
         Session s = c.session;
         TalkBook book = TalkBook.get();
-        if (s.pendingQ != null && s.pendingQ.equals("define")) return define(c, text, raw);
         TalkBook.Question q = s.pendingQ == null ? null : book.questions.get(s.pendingQ);
         if (q == null) return false;
         boolean question = raw.contains("?") || Words.startsLikeQuestion(text);
@@ -477,112 +485,11 @@ public final class Talk {
                 return true;
             }
         }
-        // Something that came after him, or a word he has never heard.
-        String unknown = asked != null && !vocabulary().contains(asked) ? asked : null;
-        boolean isNewThing = false;
-        if (unknown == null) {
-            for (String token : Words.tokens(text)) {
-                String w = Words.singular(token);
-                if (newThings().containsKey(w) && !book.oldWords.containsKey(w)) {
-                    unknown = w;
-                    isNewThing = true;
-                    break;
-                }
-            }
-        }
-        if (unknown == null) {
-            // An ordinary word he doesn't know: only things, so only right after "a", "the", "my" and so on.
-            List<String> tokens = Words.tokens(text);
-            for (int i = 1; i < tokens.size(); i++) {
-                String w = Words.singular(tokens.get(i));
-                if (!ARTICLES.contains(tokens.get(i - 1))) continue;
-                if (w.length() >= 4 && w.chars().allMatch(Character::isLetter) && !vocabulary().contains(w) && !isPlayerName(c, w)
-                        && !w.endsWith("ing") && !w.endsWith("ly") && (unknown == null || w.length() > unknown.length())) {
-                    unknown = w;
-                }
-            }
-            if (unknown != null && c.random.nextFloat() > 0.6f) unknown = null;
-        }
-        if (unknown == null) return false;
-        c.word = unknown;
-        c.session.pendingQ = "define";
-        c.session.pendingWord = unknown;
-        c.session.askedAt = c.now;
-        if (isNewThing && c.random.nextBoolean()) {
-            say(c, "{Word}... that must have come after me. What is it?");
-        } else {
-            say(c, "ask_word", book.unknownWords.get("ask"));
-        }
-        return true;
-    }
-
-    private static boolean define(Ctx c, String text, String raw) {
-        String word = c.session.pendingWord;
-        c.session.pendingQ = null;
-        if (word == null) return false;
-        c.word = word;
-        if (Words.yesNo(text) == 0 && Words.count(text) <= 3 || text.contains(" do not know ") || text.contains(" never mind ")) {
-            say(c, "refused", TalkBook.get().unknownWords.get("refused"));
-            return true;
-        }
-        if (raw.contains("?")) return false;
-        String def = Words.definitionFrom(raw, word);
-        if (def.isEmpty()) return false;
-        c.def = def;
-        if (c.memory.learned.size() < 80) c.memory.learned.put(word, def + "|" + displayName(c));
-        c.rel.addTrust(1f);
-        c.memory.setDirty();
-        say(c, "learned", TalkBook.get().unknownWords.get("learned"));
-        Fx.memoryDust(c.steve, 6);
-        return true;
-    }
-
-    private static final Set<String> ARTICLES = Set.of("a", "an", "the", "my", "your", "some", "this", "that", "his", "her", "our", "their");
-
-    private static final Pattern WHAT_IS = Pattern.compile(
-            " (?:what is|what are|whats|do you know what|do you know|have you seen|have you heard of|ever seen) (?:a |an |the |some )?([a-z]+) ");
-
-    private static boolean isPlayerName(Ctx c, String word) {
-        for (ServerPlayer p : c.level.getServer().getPlayerList().getPlayers()) {
-            if (p.getGameProfile().name().equalsIgnoreCase(word)) return true;
-            String name = c.memory.relationship(p.getUUID()).note("name");
-            if (name != null && name.equalsIgnoreCase(word)) return true;
-        }
         return false;
     }
 
-    /** Words he understands: everything in his conversation file, the words he grew up with, and plain English. */
-    private static Set<String> vocabulary() {
-        if (vocabulary == null) {
-            Set<String> words = new HashSet<>(Words.COMMON);
-            TalkBook book = TalkBook.get();
-            for (TalkBook.Intent intent : book.intents) {
-                for (TalkBook.Pat pat : intent.patterns()) {
-                    for (String w : pat.regex().pattern().replaceAll("[^a-z|]", " ").split("[ |]+")) if (!w.isEmpty()) words.add(w);
-                }
-            }
-            words.addAll(book.oldWords.keySet());
-            vocabulary = words;
-        }
-        return vocabulary;
-    }
-
-    /** Names of the game's things he never saw: every block, item and creature, minus plain English words. */
-    private static Map<String, String> newThings() {
-        if (newThings == null) {
-            Map<String, String> things = new HashMap<>();
-            List<Identifier> ids = new ArrayList<>();
-            BuiltInRegistries.ITEM.keySet().forEach(ids::add);
-            BuiltInRegistries.ENTITY_TYPE.keySet().forEach(ids::add);
-            for (Identifier id : ids) {
-                for (String part : id.getPath().split("_")) {
-                    if (part.length() >= 4 && !Words.COMMON.contains(part)) things.putIfAbsent(part, id.getPath());
-                }
-            }
-            newThings = things;
-        }
-        return newThings;
-    }
+    private static final Pattern WHAT_IS = Pattern.compile(
+            " (?:what is|what are|whats|do you know what|do you know|what does|tell me about) (?:a |an |the )?([a-z]+)");
 
     // ---- special answers -----------------------------------------------------------------
 
@@ -627,7 +534,7 @@ public final class Talk {
                 List<String> mine = new ArrayList<>();
                 String me = displayName(c);
                 for (Map.Entry<String, String> e : c.memory.learned.entrySet()) if (e.getValue().endsWith("|" + me)) mine.add(e.getKey());
-                if (c.memory.learned.isEmpty()) say(c, "Nothing yet. Tell me a word I don't know. I'll ask what it means.");
+                if (c.memory.learned.isEmpty()) say(c, "Nothing yet. Tell me one. Say what it means and I'll keep it.");
                 else if (mine.isEmpty()) say(c, "Other people taught me " + c.memory.learned.size() + " words. You haven't taught me any yet.");
                 else say(c, "You taught me " + String.join(", ", mine.subList(0, Math.min(5, mine.size()))) + ". I kept all of them.");
             }
@@ -645,7 +552,7 @@ public final class Talk {
         }
     }
 
-    private static String direction(double dx, double dz) {
+    public static String direction(double dx, double dz) {
         double angle = Math.toDegrees(Math.atan2(dz, dx));
         String[] names = {"east", "south-east", "south", "south-west", "west", "north-west", "north", "north-east"};
         int index = (int) Math.round(((angle % 360) + 360) % 360 / 45.0) % 8;
@@ -811,7 +718,7 @@ public final class Talk {
     }
 
     /** Picks one of the variants, not the same one as last time if there's a choice, and says it. */
-    private static void say(Ctx c, String key, @Nullable List<List<String>> variants) {
+    static void say(Ctx c, String key, @Nullable List<List<String>> variants) {
         if (variants == null || variants.isEmpty()) return;
         int index = c.random.nextInt(variants.size());
         Integer last = c.session.lastVariant.get(key);
