@@ -2891,6 +2891,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
+        // test then waits on frames and takes twice as long.
+        context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
         if ("survival".equals(System.getenv("LB_QUICK"))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
