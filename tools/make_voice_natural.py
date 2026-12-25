@@ -1,0 +1,195 @@
+#!/usr/bin/env python3
+"""The natural voices (0.9.9): Steve, Rana, the other witnesses and Alex, recorded with Chatterbox Turbo (MIT licence).
+
+Every speaker has one reference recording in tools/voices/<speaker>.wav. Those were designed from a written description
+of the person with Qwen3-TTS VoiceDesign (Apache-2.0), so none of them is anybody's real voice. Chatterbox speaks each
+line in that voice, and the line is then listened to by a speech recogniser: if the words don't match, it is recorded
+again with another seed, up to four times, and the best one is kept.
+
+Herobrine keeps his own voice (tools/make_voice.py). The two tools write the same files and index, so run
+make_voice.py first for his new lines and this one for everybody else's.
+
+It is slow (two to three times the length of the speech on a few CPU cores), so it saves as it goes: stop it whenever
+you like and run it again, and it carries on where it was. What each line was recorded with is kept in
+tools/voices/done.json; a line is only recorded again if its text, its mood or its speaker's reference changed.
+
+  python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--only-new]
+"""
+import argparse
+import difflib
+import hashlib
+import json
+import os
+import re
+import sys
+import time
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import make_voice as mv  # noqa: E402
+
+VOICES = os.path.join(os.path.dirname(__file__), "voices")
+DONE = os.path.join(VOICES, "done.json")
+SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex")
+
+# How each mood is spoken: how freely the voice moves (temperature), how loud it ends up, and what it does before the
+# words. Turbo reads [sigh], [gasp] and [chuckle] as sounds, not words. Used sparingly: one line in a few.
+MOODS = {
+    #           temperature  gain  before (chance)
+    "calm":     (0.75, -20, None, 0.0),
+    "curious":  (0.85, -20, None, 0.0),
+    "warm":     (0.85, -19, "[chuckle]", 0.12),
+    "sad":      (0.70, -23, "[sigh]", 0.30),
+    "hushed":   (0.65, -25, None, 0.0),
+    "scared":   (0.90, -21, "[gasp]", 0.20),
+    "panic":    (1.00, -17, "[gasp]", 0.25),
+    "angry":    (0.95, -17, None, 0.0),
+    "cold":     (0.60, -21, None, 0.0),
+}
+
+
+def spoken(text):
+    """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
+    s = mv.spoken_text(text)
+    s = re.sub(r"^\.\.\.\s*", "", s)
+    s = s.replace("...", ", ").replace(" ,", ",").replace(",,", ",")
+    s = re.sub(r"\s+", " ", s).strip(" ,")
+    return s if re.search(r"[.!?]$", s) else s + "."
+
+
+def words(text):
+    return re.sub(r"[^a-z0-9' ]", " ", text.lower()).split()
+
+
+def match(want, got):
+    """How much of the line was understood, 0 to 1. Short words the recogniser spells differently barely count."""
+    return difflib.SequenceMatcher(None, " ".join(words(want)), " ".join(words(got))).ratio()
+
+
+class Booth:
+    def __init__(self, folder, threads):
+        import librosa
+        import torch
+        from chatterbox.tts_turbo import ChatterboxTurboTTS
+        from faster_whisper import WhisperModel
+        torch.set_num_threads(threads)
+        self.torch = torch
+        self.model = ChatterboxTurboTTS.from_local(folder, "cpu")
+        # On a CPU these two hand back doubles, which the rest of the model won't take.
+        loud, resample = self.model.norm_loudness, librosa.resample
+        self.model.norm_loudness = lambda *a, **k: loud(*a, **k).astype("float32")
+        librosa.resample = lambda *a, **k: resample(*a, **k).astype("float32")
+        self.librosa = librosa
+        self.ears = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
+        self.speaker = None
+
+    def sit(self, speaker):
+        """The voice only has to be learned once per speaker."""
+        if speaker != self.speaker:
+            self.model.prepare_conditionals(os.path.join(VOICES, speaker + ".wav"))
+            self.speaker = speaker
+
+    def hear(self, x):
+        y = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=16000)
+        segments, _ = self.ears.transcribe(y, language="en", beam_size=1)
+        return " ".join(s.text.strip() for s in segments)
+
+    def record(self, speaker, text, mood):
+        self.sit(speaker)
+        temperature, gain, before, chance = MOODS[mood]
+        want = spoken(text)
+        seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
+        rng = np.random.default_rng(seed)
+        line = f"{before} {want}" if before and rng.random() < chance else want
+        best = None
+        for attempt in range(4):
+            self.torch.manual_seed(seed + attempt)
+            wav = self.model.generate(line if attempt < 2 else want, temperature=max(0.5, temperature - 0.1 * attempt))
+            x = wav.squeeze().numpy().astype(np.float32)
+            score = match(want, self.hear(x))
+            if best is None or score > best[0]:
+                best = (score, x)
+            if score > (0.86 if len(words(want)) > 3 else 0.7):
+                break
+        score, x = best
+        x, _ = self.librosa.effects.trim(x, top_db=42)
+        return self.finish(x, gain, text, rng), score
+
+    def finish(self, x, gain, text, rng):
+        """The same loudness for every line of a mood, a beat of silence where the line starts with one, soft ends."""
+        x = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=mv.SR) if self.model.sr != mv.SR else x
+        rms = np.sqrt(np.mean(x[np.abs(x) > 0.004] ** 2)) + 1e-9
+        x = x / rms * 10 ** (gain / 20)
+        peak = np.max(np.abs(x))
+        if peak > 0.95:
+            x = np.tanh(x / peak * 1.2) / np.tanh(1.2) * 0.95
+        fade = int(mv.SR * 0.012)
+        x[:fade] *= np.linspace(0, 1, fade)
+        x[-fade:] *= np.linspace(1, 0, fade)
+        lead = 0.3 if text.startswith("...") else 0.02
+        return np.concatenate((np.zeros(int(mv.SR * lead)), x, np.zeros(int(mv.SR * 0.12)))).astype(np.float32)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", required=True, help="the chatterbox-turbo folder")
+    ap.add_argument("--speaker", choices=SPEAKERS, help="only this one")
+    ap.add_argument("--minutes", type=float, default=1e9, help="stop after this long (it carries on next time)")
+    ap.add_argument("--threads", type=int, default=3)
+    args = ap.parse_args()
+
+    done = json.load(open(DONE)) if os.path.exists(DONE) else {}
+    refs = {}
+    for sp in SPEAKERS:
+        path = os.path.join(VOICES, sp + ".wav")
+        if os.path.exists(path):
+            refs[sp] = hashlib.sha1(open(path, "rb").read()).hexdigest()[:8]
+    todo, kept = [], 0
+    for (speaker, text), mood in mv.collect().items():
+        if speaker not in refs or args.speaker and speaker != args.speaker:
+            continue
+        mood = mood if mood in MOODS else "calm"
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[speaker]} {mood}"
+        path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
+        if done.get(key, {}).get("made") == made and os.path.exists(path):
+            kept += 1
+        else:
+            todo.append((speaker, text, mood, key, made, path))
+    print(f"{len(todo)} lines to record, {kept} done", flush=True)
+    if not todo:
+        return
+    index = json.load(open(mv.INDEX))
+    sounds = json.load(open(os.path.join(mv.ASSETS, "sounds.json")))
+    booth = Booth(args.model, args.threads)
+    started = time.time()
+    seconds = 0.0
+
+    def save():
+        json.dump(index, open(mv.INDEX, "w"), indent=1, sort_keys=True)
+        json.dump(sounds, open(os.path.join(mv.ASSETS, "sounds.json"), "w"), indent=1, sort_keys=True)
+        json.dump(done, open(DONE, "w"), indent=0, sort_keys=True)
+
+    # One speaker after another, so each voice is only learned once.
+    for n, (speaker, text, mood, key, made, path) in enumerate(sorted(todo, key=lambda i: SPEAKERS.index(i[0]))):
+        x, score = booth.record(speaker, text, mood)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        mv.encode(x, path)
+        h = mv.fnv(text)
+        index.setdefault(speaker, {})[h] = int(np.ceil(len(x) / mv.SR * 20))
+        sounds[f"{speaker}.{h}"] = {"sounds": [{"name": f"leftbehind_voice:{speaker}/{h}", "attenuation_distance": 40}]}
+        done[key] = {"made": made, "heard": round(score, 2)}
+        seconds += len(x) / mv.SR
+        if score < 0.75:
+            print(f"  check by ear ({score:.2f}) {speaker}: {text}", flush=True)
+        if n % 10 == 9:
+            save()
+            print(f"{n + 1}/{len(todo)}, {seconds / 60:.1f} min of speech in {(time.time() - started) / 60:.1f} min", flush=True)
+        if time.time() - started > args.minutes * 60:
+            break
+    save()
+    print(f"stopped at {n + 1}/{len(todo)}", flush=True)
+
+
+if __name__ == "__main__":
+    main()

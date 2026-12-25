@@ -100,7 +100,10 @@ public final class Notice {
 
     /** Why it's as high as it is, or null when it's low. */
     public static @Nullable Why why(ServerPlayer player) {
-        int n = (int) relationship(player).mark("notice_why");
+        Relationship r = relationship(player);
+        int n = (int) r.mark("notice_why");
+        // After a day and a half it isn't about that any more.
+        if (player.level().getGameTime() - r.mark("notice_why_at") > 36000L) return null;
         return n <= 0 || n > Why.values().length || level(player) == Level.NONE ? null : Why.values()[n - 1];
     }
 

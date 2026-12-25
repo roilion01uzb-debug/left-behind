@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.7.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.8.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.7.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.8.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,22 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.8: things happen for a reason
+
+- **How much he has noticed you.** Herobrine's interest in you is one meter now, and the journal shows it. It climbs when
+  you're out alone at night, underground without a light, when you stare at him, say his name or open his box. It falls when
+  you stay near Steve, keep a light on and sleep. While it's low he leaves you alone. As it climbs, things start to happen,
+  closer and more often. When it's full, he comes himself: early in the story to show you what he is, later to hunt you.
+- **What happens fits what you did.** Walk alone in the dark and something walks behind you. Build a lot and the world
+  flickers. Talk out loud and your words turn up on a sign. Go home and your door opens.
+- **It always goes quiet first.** The wind, the animals and the music drop away for a few seconds before anything happens.
+- **You can do something about it.** Turn round and the footsteps stop. Look where the animals are looking and he goes.
+  Shut the door yourself, break the sign, put a block down when the world flickers, and don't follow Steve's voice when Steve
+  isn't there. Do the right thing and he loses interest. Do the wrong thing and he gets closer.
+- **A simpler journal.** It opens on one page: what to do next, how Steve is, and how close Herobrine is, why, and what helps.
+  "What happened" lists each day in plain words, with the reason and what you did about it. "What to do when..." fills in as
+  you learn. Chapters with nothing in them aren't shown.
 
 ### What's new in 0.9.7: he isn't a picture any more
 
