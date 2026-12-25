@@ -61,6 +61,18 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### What's new in 0.9.9: real voices, and what he is
+
+**Everybody has a new voice, except him.** Steve, Rana, Black Steve, Beast Boy, the Cartographer and Alex were all
+recorded again, about 1,860 lines, and they talk like people do: short sentences run together, nobody announces
+anything, nobody acts. Herobrine keeps his voice and gets new lines. The voices were designed from written
+descriptions, so nobody's real voice was copied.
+
+**Herobrine is a ghost, until he isn't.**
+- As long as he's in the obsidian prison, what you meet in your world is only a ghost of him, half as strong as he is.
+- Once he's out, or in the World That Left Behind, he is himself: he has his commands, and he can kill with a look.
+- Steve and the journal say what he is as you find it out. Ask Steve "what is he?" or "how do we beat him?".
+
 ### What's new in 0.9.8: things happen for a reason
 
 - **How much he has noticed you.** Herobrine's interest in you is one meter now, and the journal shows it. It climbs when
