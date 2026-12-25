@@ -92,6 +92,26 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
+    /** Puts you on open ground this far from Steve, where nothing is in the way, looking at him. */
+    private static void seeSteve(net.minecraft.server.MinecraftServer s, int away) {
+        var level = s.overworld();
+        var steve = dev.leftbehind.story.StoryDirector.findSteve(level);
+        var to = steve.position().add(0, 0.8, 0);
+        for (int k = 0; k < 24; k++) {
+            double a = k * Math.PI / 12;
+            int x = (int) Math.floor(steve.getX() + Math.cos(a) * away);
+            int z = (int) Math.floor(steve.getZ() + Math.sin(a) * away);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+            var eye = new net.minecraft.world.phys.Vec3(x + 0.5, y + 1.62, z + 0.5);
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.OUTLINE,
+                    net.minecraft.world.level.ClipContext.Fluid.ANY, steve));
+            if (Math.abs(y - steve.getBlockY()) > 3 || hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
+                    "tp @a " + (x + 0.5) + " " + y + " " + (z + 0.5) + " facing " + to.x + " " + to.y + " " + to.z);
+            return;
+        }
+    }
+
     /**
      * Steve's nights, in a real world (LB_QUICK=night, LB_SEED for another one): with no house to go to he makes a fire
      * near you and sits by it, and in the morning he finds a place for his house even where nothing is flat, and builds it.
@@ -154,8 +174,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("a night without a house: sat by a fire {} ({})", sat, server.computeOnServer(s -> "job " + dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().jobName()));
         // Long enough for him to say something, and to see that he stays sitting.
         context.waitTicks(20 * 15);
-        server.runCommand("time set 12700"); // light enough for a picture
-        server.runCommand("execute at " + STEVE + " anchored eyes rotated ~40 0 run tp @a ^ ^0.6 ^4 facing entity " + STEVE + " eyes");
+        server.runCommand("time set 12850"); // light enough for a picture
+        server.runOnServer(s -> seeSteve(s, 5));
         context.waitTicks(30);
         context.takeScreenshot("110_the_fire");
         boolean still = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
