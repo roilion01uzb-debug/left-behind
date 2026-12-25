@@ -60,7 +60,7 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>How bad it is depends on what happened in there: <b>mild</b> when you came back safe, <b>severe</b> when he saw one
  * of them possessed, saw someone die, died himself, or woke up alone, <b>critical</b> when HE came within a few blocks.
- * Left alone it takes about 9, 13 or 18 minutes. The timer is never shown: he shows it. First he wants to be left
+ * Left alone it takes about 5, 8 or 11 minutes. The timer is never shown: he shows it. First he wants to be left
  * alone, then he's afraid you'll disappear like the others, then he's ready to talk about it.
  *
  * <p>What helps, each once per player: sitting near him quietly, fixing his house, an old rose, a meal, telling him it's
@@ -100,7 +100,7 @@ public final class Aftermath extends SavedData {
     public static final int LAKE_LEFT = 5;
 
     /** How long it takes on its own, by severity. */
-    private static final int[] BASE = {20 * 60 * 9, 20 * 60 * 13, 20 * 60 * 18};
+    private static final int[] BASE = {20 * 60 * 5, 20 * 60 * 8, 20 * 60 * 11};
     /** How long he sits by the water before he's ready to say it. */
     public static final int SCENE_READY = 20 * 30;
     /** HE came this close: that was a narrow escape. */

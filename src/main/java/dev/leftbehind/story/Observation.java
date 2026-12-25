@@ -39,6 +39,7 @@ public final class Observation {
     public static void register() {
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
+                dev.leftbehind.entity.Company.broke(serverPlayer, state);
                 onBreak(server, serverPlayer, state);
                 dev.leftbehind.dream.Aftermath.broke(server, serverPlayer, pos, state);
             }
@@ -49,6 +50,7 @@ public final class Observation {
         ItemEvents.USE_ON.register(context -> {
             if (context.getLevel() instanceof ServerLevel server && context.getPlayer() instanceof ServerPlayer player
                     && context.getItemInHand().getItem() instanceof BlockItem blockItem) {
+                dev.leftbehind.entity.Company.placed(player, blockItem.getBlock());
                 onPlace(server, player, blockItem.getBlock());
                 BlockPos placed = server.getBlockState(context.getClickedPos()).canBeReplaced()
                         ? context.getClickedPos() : context.getClickedPos().relative(context.getClickedFace());

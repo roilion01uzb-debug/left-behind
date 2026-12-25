@@ -1940,6 +1940,169 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         return st.getBlock() instanceof net.minecraft.world.level.block.DoorBlock && st.getValue(net.minecraft.world.level.block.DoorBlock.OPEN);
     }
 
+    /** Says something to him, and what he said back. */
+    private static String said(ClientGameTestContext context, TestServerContext server, String text) {
+        server.runOnServer(s -> {
+            dev.leftbehind.story.SteveVoice.reset();
+            dev.leftbehind.story.SteveVoice.RECENT.clear();
+        });
+        context.runOnClient(client -> client.player.connection.sendChat(text));
+        for (int i = 0; i < 12; i++) {
+            context.waitTicks(10);
+            String all = server.computeOnServer(s -> String.join(" | ", dev.leftbehind.story.SteveVoice.RECENT));
+            if (!all.isEmpty()) return all;
+        }
+        return "";
+    }
+
+    /**
+     * Steve is never just gone (LB_QUICK=lost): he comes down into a mine after you, comes when he's called from far
+     * away, goes down instead of dying and gets up with help or without, comes back the next morning if you killed him,
+     * joins in with what you're doing, leaves his own things when you walk off, and always has an answer.
+     */
+    private static void lostRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("gamerule spawn_mobs false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set 1000");
+        context.waitTicks(40);
+
+        // He answers anything, and never says he doesn't know the word.
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        context.waitTicks(20);
+        String[] lines = {"what is a blast furnace?", "what is a phantom", "why is the moon square", "my flibberghast is wobbly", "can you juggle",
+                "who built the pyramids?", "ugh this is terrible", "how do quantum computers work", "purple monkey dishwasher", "steve where are you"};
+        for (String line : lines) {
+            server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+            String back = said(context, server, line);
+            log("said \"{}\" -> {}", line, back);
+            if (back.isEmpty()) throw new AssertionError("Steve had nothing to say to: " + line);
+            String low = back.toLowerCase(java.util.Locale.ROOT);
+            if (low.contains("have a word for") || low.contains("know that word") || low.contains("came after me. what") || low.contains("learning words")) {
+                throw new AssertionError("Steve still says he doesn't know the word: " + back);
+            }
+        }
+
+        // You go down into the rock without him: he comes down after you, to where you can walk to.
+        BlockPos top = server.computeOnServer(s -> me(s).blockPosition());
+        server.runCommand("execute at @p run fill ~-8 -55 ~-3 ~8 -47 ~3 stone");
+        server.runOnServer(s -> {
+            // The flat test world is only a few blocks deep: a hill over the room makes it a mine.
+            for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) for (int y = 0; y < 34; y++) {
+                boolean room = Math.abs(x) <= 9 && Math.abs(z) <= 1 && y >= 1 && y <= 3;
+                s.overworld().setBlock(new BlockPos(top.getX() + 60 + x, top.getY() - 1 + y, top.getZ() + z),
+                        (room ? net.minecraft.world.level.block.Blocks.AIR : net.minecraft.world.level.block.Blocks.STONE).defaultBlockState(), 2);
+            }
+        });
+        server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a resistance infinite 4 true");
+        server.runCommand("tp @p " + (top.getX() + 60) + " " + top.getY() + " " + top.getZ());
+        server.runCommand("tp " + STEVE + " " + (top.getX() + 60) + " " + (top.getY() + 33) + " " + top.getZ());
+        context.waitTicks(20);
+        double before = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+        boolean down = waitFor(context, server, 20 * 75, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 12 && Math.abs(steve(s).getY() - me(s).getY()) < 3);
+        log("in the mine: {} blocks above, came down {} ({})", Math.round(before), down, server.computeOnServer(s -> steve(s).blockPosition().toShortString()));
+        if (before < 25) throw new AssertionError("Steve wasn't left above the mine: " + before);
+        if (!down) throw new AssertionError("Steve never came down into the mine: " + server.computeOnServer(s -> steve(s).blockPosition()));
+        context.takeScreenshot("130_in_the_mine");
+
+        // Far away, and called: he says where he is, and comes.
+        server.runCommand("tp @p " + top.getX() + " " + top.getY() + " " + top.getZ());
+        server.runCommand("tp " + STEVE + " " + (top.getX() - 70) + " " + top.getY() + " " + top.getZ());
+        context.waitTicks(20);
+        String where = server.computeOnServer(s -> dev.leftbehind.story.Whereabouts.of(me(s)).text());
+        context.runOnClient(client -> net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(
+                com.mojang.blaze3d.platform.InputConstants.KEY_K)));
+        context.waitTicks(10);
+        context.takeScreenshot("131_where_is_steve");
+        context.runOnClient(client -> client.player.connection.sendChat("steve come here"));
+        context.waitTicks(10);
+        boolean came = waitFor(context, server, 20 * 40, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 12);
+        log("where: \"{}\"; came when called {}", where, came);
+        if (!where.contains("blocks west")) throw new AssertionError("Wrong about where he is: " + where);
+        if (!came) throw new AssertionError("Steve didn't come when he was called");
+
+        // The world can't kill him: he goes down, and gets up with you beside him.
+        server.runCommand("effect clear @a");
+        server.runCommand("gamemode creative @a");
+        server.runCommand("execute at @p run tp " + STEVE + " ~8 ~ ~");
+        context.waitTicks(10);
+        server.runCommand("damage " + STEVE + " 500 minecraft:explosion");
+        context.waitTicks(20);
+        boolean isDown = server.computeOnServer(s -> steve(s) != null && steve(s).down());
+        String hurt = server.computeOnServer(s -> dev.leftbehind.story.Whereabouts.of(me(s)).text());
+        server.runCommand("execute at " + STEVE + " run tp @p ~2 ~ ~ facing entity " + STEVE);
+        context.waitTicks(30);
+        context.takeScreenshot("132_steve_is_hurt");
+        boolean up = waitFor(context, server, 200, s -> steve(s) != null && !steve(s).down());
+        log("hurt: down {} (\"{}\"), helped up {}", isDown, hurt, up);
+        if (!isDown || !up) throw new AssertionError("Going down and being helped up didn't work: " + isDown + " " + up);
+        // On his own, somewhere you can't see.
+        server.runCommand("tp " + STEVE + " " + (top.getX() - 60) + " " + top.getY() + " " + (top.getZ() + 20));
+        context.waitTicks(5);
+        server.runCommand("damage " + STEVE + " 500 minecraft:lava");
+        context.waitTicks(10);
+        boolean again = server.computeOnServer(s -> steve(s) != null && steve(s).down());
+        boolean alone = waitFor(context, server, 20 * 70, s -> steve(s) != null && !steve(s).down());
+        boolean back = waitFor(context, server, 20 * 60, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 16);
+        log("alone: down {}, up {}, near again {}", again, alone, back);
+        if (!again || !alone || !back) throw new AssertionError("Hurt out of sight, he was lost: " + again + " " + alone + " " + back);
+
+        // You kill him: he's back the next morning.
+        server.runOnServer(s -> steve(s).hurtServer(s.overworld(), s.overworld().damageSources().playerAttack(me(s)), 5000f));
+        context.waitTicks(30);
+        boolean dead = server.computeOnServer(s -> memory(s).steveDead);
+        String gone = server.computeOnServer(s -> dev.leftbehind.story.Whereabouts.of(me(s)).text());
+        context.waitTicks(1300);
+        server.runCommand("time add 24000");
+        boolean returned = waitFor(context, server, 600, s -> steve(s) != null);
+        log("killed: dead {} (\"{}\"), back the next morning {}", dead, gone, returned);
+        if (!dead || !returned) throw new AssertionError("Killed, he didn't come back in the morning: " + dead + " " + returned);
+
+        // He does what you're doing. You chop, he chops. You leave, he drops it and comes along.
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind anger @p 0");
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        server.runCommand("execute at " + STEVE + " run fill ~6 ~ ~-1 ~6 ~5 ~-1 oak_log");
+        server.runCommand("execute at " + STEVE + " run fill ~4 ~4 ~-3 ~8 ~6 ~1 oak_leaves[persistent=true] keep");
+        server.runOnServer(s -> {
+            for (int i = 0; i < 6; i++) dev.leftbehind.entity.Company.broke(me(s), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+        });
+        boolean chops = waitFor(context, server, 260, s -> steve(s) != null && "gather".equals(steve(s).work().jobName()));
+        log("you chop, he chops: {}", chops);
+        if (!chops) throw new AssertionError("Steve didn't join in with the chopping");
+        for (int i = 0; i < 8; i++) {
+            server.runCommand("execute at @p run tp @p ~ ~ ~5");
+            context.waitTicks(20);
+        }
+        String doing = server.computeOnServer(s -> dev.leftbehind.entity.Company.doing(me(s)) + " " + steve(s).work().jobName());
+        for (int i = 0; i < 10; i++) {
+            server.runCommand("execute at @p run tp @p ~ ~ ~4");
+            context.waitTicks(20);
+        }
+        double behind = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+        log("you leave: {}, he's {} blocks behind", doing, Math.round(behind));
+        if (!doing.startsWith("TRAVEL") || doing.contains("gather")) throw new AssertionError("You left and he went on with his own thing: " + doing);
+        if (behind > 30) throw new AssertionError("Steve didn't keep up: " + behind);
+        // The same when you've told him to follow you: he follows, and when you stop to chop, he chops.
+        String follows = said(context, server, "steve follow me");
+        context.waitTicks(100);
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        server.runCommand("execute at " + STEVE + " run fill ~6 ~ ~-1 ~6 ~5 ~-1 oak_log");
+        server.runCommand("execute at " + STEVE + " run fill ~4 ~4 ~-3 ~8 ~6 ~1 oak_leaves[persistent=true] keep");
+        server.runOnServer(s -> {
+            for (int i = 0; i < 6; i++) dev.leftbehind.entity.Company.broke(me(s), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+        });
+        boolean helps = waitFor(context, server, 200, s -> steve(s) != null && "gather".equals(steve(s).work().jobName()));
+        boolean still = server.computeOnServer(s -> steve(s).followingId() != null);
+        log("told to follow ({}), he still helps: {} (following {})", follows, helps, still);
+        if (!helps || !still) throw new AssertionError("Following you, Steve didn't help: " + helps + " " + still);
+        log("lost test done");
+    }
+
     /**
      * The journal book (LB_QUICK=journal): it opens as a book, chapters and entries open on the right-hand page, what
      * you haven't seen yet is marked, and a torn page opens straight to its entry.
@@ -2308,6 +2471,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 journalRun(context, server);
                 return;
             }
+            if ("lost".equals(System.getenv("LB_QUICK"))) {
+                lostRun(context, server);
+                return;
+            }
             if ("audit".equals(System.getenv("LB_QUICK"))) {
                 auditRun(context, server);
                 return;
@@ -2362,10 +2529,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     {"I'm Temur", "03_name"},
                     {"who are you?", "04_who"},
                     {"why?", "05_why"},
-                    {"have you seen netherite?", "06_new_word"},
-                    {"it's a super strong black metal from the nether", "07_learned"},
+                    {"what is a blast furnace?", "06_new_word"},
+                    {"a castle means a very big house", "07_learned"},
                     {"tell me a joke", "08_joke"},
-                    {"what is netherite", "09_recall"},
+                    {"what is a castle", "09_recall"},
                     {"u ok?", "10_okay"},
                     {"follow me", "11_follow"},
             };

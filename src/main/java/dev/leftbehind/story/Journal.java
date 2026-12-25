@@ -254,6 +254,9 @@ public final class Journal {
         add("note_breach", Section.NOTE, "Eye Contact",
                 "When Steve and the other one look at each other for more than a moment, something in Steve breaks open. He runs. Far. "
                 + "He isn't running from me.\n\nI can get between them. Or I can make the other one look at me instead.");
+        add("note_down", Section.NOTE, "When He's Hurt",
+                "Steve can go down, but he doesn't stay down. When he's badly hurt he calls out, and I'm told where he is.\n\n"
+                + "If I stay next to him, or give him something to eat, he's up again in seconds. On his own it takes him about a minute.");
         add("note_trauma", Section.NOTE, "From a Distance",
                 "I found him. I kept back and he didn't see me. He was curled up in a hole he'd walled in with dirt, hands over his head, "
                 + "talking to someone who wasn't there.\n\n"
@@ -548,6 +551,7 @@ public final class Journal {
         SteveMemory memory = SteveMemory.get(player.level().getServer());
         List<Component> body = new ArrayList<>();
         body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
+        for (String line : Whereabouts.lines(player)) body.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
         body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
         body.add(Component.literal(" "));
         List<Component> crossings = dev.leftbehind.dream.Chapters.lines(player.level().getServer());

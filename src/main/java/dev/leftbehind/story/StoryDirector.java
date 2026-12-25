@@ -46,8 +46,9 @@ public final class StoryDirector {
     private static final long FIRST_APPEARANCE = 2400;
     /** A daytime episode lasts about 3 minutes. A night episode lasts until sunrise. */
     private static final int DAY_EPISODE_LENGTH = 3600;
-    /** If he is killed, this is how long the world stays quiet before he is back (two days). */
-    private static final long RETURN_AFTER_DEATH = 48000;
+    /** If you kill him he's back the next morning. At least this long, and never longer than a day. */
+    private static final long RETURN_SOONEST = 1200;
+    private static final long RETURN_LATEST = 24000;
 
     private static @Nullable Herobrine activeHerobrine;
     private static @Nullable Remnant activeGhost;
@@ -71,6 +72,17 @@ public final class StoryDirector {
         Structures.resetTransient();
         StoryLog.resetTransient();
         Haunt.resetTransient();
+        Whereabouts.reset();
+        dev.leftbehind.entity.Company.reset();
+        steveMissingSince = -1;
+        catchFrozenSince = -1;
+        catchSeekSince = -1;
+        catchStillSince = -1;
+        catchLastPos = null;
+        lastTogether = -1;
+        belowSince = -1;
+        calledAt = -1;
+        calledBy = null;
         wasDark = false;
         wasRaining = false;
     }
@@ -88,6 +100,8 @@ public final class StoryDirector {
         if (!peace) Haunt.tick(server);
         if (time % 20 != 0) return;
         RandomSource random = level.getRandom();
+        dev.leftbehind.entity.Company.second(level);
+        if (!memory.flag("steve_gone")) Whereabouts.second(level, memory);
         // He's asleep in the World That Left Behind. Out here the story waits for him, and nobody else turns up.
         if (dev.leftbehind.dream.Crossing.steveAway(server)) return;
 
@@ -98,13 +112,13 @@ public final class StoryDirector {
         } else if (memory.steveId != null && steveMissingSince < 0) {
             steveMissingSince = time;
         }
-        // Where he was has gone to sleep (you went far off). Busy with something of his own, he gets five minutes to
+        // Where he was has gone to sleep (you went far off). Busy with something of his own, he gets four minutes to
         // finish before he turns up next to you; otherwise a few seconds. Come back and he's still there.
-        // Getting over a crossing, he stays where he went to sit until you come back to him (up to twenty minutes).
+        // Getting over a crossing, he stays where he went to sit until you come back to him (up to eight minutes).
         boolean withdrawnAway = dev.leftbehind.dream.Aftermath.withdrawn() && !memory.steveDead && !memory.flag("came_back");
         boolean steveWaiting = steve == null && memory.steveId != null && steveMissingSince >= 0
-                && time - steveMissingSince < (withdrawnAway ? 20 * 60 * 20 : steveLastBusy ? 20 * 60 * 5 : 20 * 15);
-        if (steve == null && memory.steveDead && !memory.flag("steve_gone") && time - memory.counter("steve_died_at") > RETURN_AFTER_DEATH) {
+                && time - steveMissingSince < (withdrawnAway ? 20 * 60 * 8 : steveLastBusy ? 20 * 60 * 4 : 20 * 8);
+        if (steve == null && memory.steveDead && !memory.flag("steve_gone") && backFromTheDead(level, memory, time)) {
             memory.steveDead = false;
             memory.sanity = Math.max(memory.sanity, 40f);
             memory.setFlag("came_back");
@@ -115,6 +129,8 @@ public final class StoryDirector {
             if (memory.mood().inEpisode()) memory.setMood(Mood.NORMAL);
             boolean returning = memory.flag("came_back") && memory.setFlag("came_back_said");
             steve = spawnSteveNear(level, memory, randomPlayer(level));
+            // Nowhere for him to stand (you're at sea): the same words next time.
+            if (steve == null && returning) memory.clearFlag("came_back_said");
             if (steve != null && returning) {
                 SteveVoice.steve(steve, "...I came back. I always come back. That's the worst part.");
                 memory.clearFlag("came_back");
@@ -245,6 +261,13 @@ public final class StoryDirector {
                 spawnGhost(level, player, (int) memory.counter("ghost_count") % 3);
             }
         }
+    }
+
+    /** Whoever killed him, he's back by the next morning. (He only really dies by your hand: see OriginalSteve.setHealth.) */
+    private static boolean backFromTheDead(ServerLevel level, SteveMemory memory, long time) {
+        long since = time - memory.counter("steve_died_at");
+        boolean nextDay = level.getOverworldClockTime() / 24000L > memory.counter("steve_died_day");
+        return since > RETURN_LATEST || since > RETURN_SOONEST && nextDay && level.isBrightOutside();
     }
 
     private static void everyMinute(ServerLevel level, SteveMemory memory, OriginalSteve steve) {
@@ -417,13 +440,21 @@ public final class StoryDirector {
 
     public static @Nullable OriginalSteve spawnSteveNear(ServerLevel level, SteveMemory memory, @Nullable ServerPlayer player) {
         if (player == null) return null;
-        return spawnSteveAt(level, memory, player.blockPosition(), 16, 28);
+        // Where you really are: in the mine with you, not up on the grass above it.
+        BlockPos spot = dev.leftbehind.entity.Arrival.near(level, player, 12, 24);
+        return spot != null ? spawnSteveAt(level, memory, spot, null) : spawnSteveAt(level, memory, player.blockPosition(), 16, 28);
     }
 
     public static @Nullable OriginalSteve spawnSteveAt(ServerLevel level, SteveMemory memory, BlockPos center, int min, int max) {
+        return spawnSteveAt(level, memory, center, new int[]{min, max});
+    }
+
+    /** At exactly this spot (ring null), or on the surface in a ring around it. */
+    private static @Nullable OriginalSteve spawnSteveAt(ServerLevel level, SteveMemory memory, BlockPos center, int @Nullable [] ring) {
         OriginalSteve steve = ModEntities.ORIGINAL_STEVE.create(level, EntitySpawnReason.EVENT);
         if (steve == null) return null;
-        if (!moveNear(level, steve, center, min, max)) return null;
+        if (ring == null) steve.snapTo(center.getX() + 0.5, center.getY(), center.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0f);
+        else if (!moveNear(level, steve, center, ring[0], ring[1])) return null;
         level.addFreshEntity(steve);
         boolean firstTime = memory.steveId == null;
         // Not the first time: he's the same Steve, with the same things in his pockets.
@@ -471,32 +502,71 @@ public final class StoryDirector {
     private static long catchStillSince = -1;
     private static @Nullable Vec3 catchLastPos;
 
+    /** When you were last together, since when you've been on different levels (you in a mine, him on the grass). */
+    private static long lastTogether = -1;
+    private static long belowSince = -1;
+    /** Somebody called him ("Steve, come here"): who, and when. */
+    private static long calledAt = -1;
+    private static @Nullable UUID calledBy;
+
+    /** You called and he heard: he drops his own things and comes, and he's with you in under half a minute. */
+    static void callSteve(ServerPlayer player, OriginalSteve steve) {
+        steve.orderNothing();
+        steve.stopGoingHome();
+        steve.work().goals().abort();
+        steve.work().cancel();
+        steve.seek(player);
+        calledAt = steve.level().getGameTime();
+        calledBy = player.getUUID();
+    }
+
+    /** You called and his spot isn't even loaded: he stops waiting and turns up. */
+    static void hurryBack() {
+        steveMissingSince = -100000;
+    }
+
     /**
-     * Keeping up with you. Sideways distance only: deep in a mine under you he is still with you.
+     * Keeping up with you, so that he's never just gone. What he does on his own always ends with him back at your side:
      * <ul>
-     * <li>When he's busy with something of his own (a mining trip, a build, a night at home, staying where you told him),
-     * he's allowed to be well away from you: up to 200 blocks. Otherwise 96.</li>
-     * <li>Past that he walks after you. Only if he's still nowhere near after a minute and a half does he turn up next
-     * to you.</li>
-     * <li>If the place he's standing has gone to sleep (a low simulation distance) he can't move: busy, he gets five
-     * minutes to "finish" before he comes; otherwise fifteen seconds.</li>
-     * <li>Stuck (not moved for two minutes while you're out of reach and he isn't busy): he finds his way to you.</li>
+     * <li>Busy with something of his own (a mining trip, a build, a night at home, staying where you told him), he may be
+     * up to 200 blocks away. Otherwise 80.</li>
+     * <li>Past that, or when you've gone down into the ground without him, he walks after you. If he's still nowhere near
+     * after a while he turns up close by, out of your sight, on ground you could walk to from where you are.</li>
+     * <li>You called him: he comes now.</li>
+     * <li>Whatever his own idea was, after five minutes without seeing you he leaves it and comes.</li>
+     * <li>His place has gone to sleep (a low simulation distance), or he's stuck: the same, after a short wait.</li>
      * <li>You're on the other side of the world (a teleport, a portal): he comes straight away.</li>
      * </ul>
+     * The exceptions are the ones you're told about: he ran (an episode), he wants to be alone (after a crossing), or he's hurt.
      */
     private static void catchUp(ServerLevel level, OriginalSteve steve, double away, long time) {
-        // Getting over a crossing, he stays where he went to sit. He doesn't come looking for you.
-        if (dev.leftbehind.dream.Aftermath.withdrawn() && away < 400 * 400) {
+        // Getting over a crossing, he stays where he went to sit. He doesn't come looking for you. Hurt, he can't.
+        if (steve.down() || dev.leftbehind.dream.Aftermath.withdrawn() && away < 400 * 400) {
             if (catchSeekSince >= 0) steve.seek(null);
             catchSeekSince = -1;
             catchFrozenSince = -1;
             catchStillSince = time;
             catchLastPos = steve.position();
+            lastTogether = time;
+            belowSince = -1;
+            calledAt = -1;
             return;
+        }
+        ServerPlayer caller = calledBy == null ? null : level.getServer().getPlayerList().getPlayer(calledBy);
+        boolean called = calledAt >= 0 && caller != null && caller.level() == level && !caller.isSpectator();
+        ServerPlayer player = called ? caller : nearestPlayer(level, steve);
+        if (player == null) return;
+        double apart = player.distanceTo(steve);
+        if (called && (apart < 10 && steve.hasLineOfSight(player) || time - calledAt > 20 * 60)) {
+            called = false;
+            calledAt = -1;
+            calledBy = null;
         }
         boolean ticking = level.isPositionEntityTicking(steve.blockPosition());
         var work = steve.work();
-        boolean busy = work.goals().trip() != null || work.chores().build().building() || steve.atHome() || steve.isStaying();
+        boolean trip = work.goals().trip() != null;
+        boolean asked = trip && work.goals().trip().wasAsked() || work.request() != null;
+        boolean busy = !called && (trip || work.chores().build().building() || steve.atHome() || steve.isStaying());
         if (ticking) catchFrozenSince = -1;
         else if (catchFrozenSince < 0) catchFrozenSince = time;
         Vec3 pos = steve.position();
@@ -504,38 +574,71 @@ public final class StoryDirector {
             catchLastPos = pos;
             catchStillSince = time;
         }
-        double far = busy ? 200 : 96;
+        if (lastTogether < 0 || apart < 24 || apart < 48 && steve.hasLineOfSight(player)) lastTogether = time;
+        // On different levels: straight above you isn't "with you".
+        boolean levels = Math.abs(player.getY() - steve.getY()) > 14 && apart > 20 && !player.isFallFlying() && !player.getAbilities().flying;
+        if (busy || !levels) belowSince = -1;
+        else if (belowSince < 0) belowSince = time;
+
+        double far = busy ? 200 : 80;
+        boolean go = false;
         String why = null;
+        int patience = 20 * 60;
         if (away > 400 * 400) {
             why = "far away";
         } else if (!ticking) {
-            if (away > 40 * 40 && time - catchFrozenSince > (busy ? 20 * 60 * 5 : 20 * 15)) why = "asleep out there";
+            if (away > 40 * 40 && time - catchFrozenSince > (called ? 20 * 3 : busy ? 20 * 60 * 4 : 20 * 10)) why = "asleep out there";
+        } else if (called) {
+            go = apart > 8;
+            patience = 20 * 22;
         } else if (away > far * far) {
+            go = true;
+        } else if (belowSince >= 0 && time - belowSince > 20 * 12) {
+            go = true;
+            patience = 20 * 30;
+        } else if (busy && !asked && !steve.atHome() && !steve.isStaying() && time - lastTogether > 20 * 60 * 5) {
+            go = true;
+        } else if (!busy && away > 24 * 24 && time - catchStillSince > 20 * 60 && steve.tryingToFollow() && steve.getTarget() == null) {
+            why = "stuck";
+        }
+        if (go) {
             if (catchSeekSince < 0) {
                 catchSeekSince = time;
-                work.goals().abort();
-                work.cancel();
-                LeftBehind.LOGGER.info("Steve sets off to find {} ({} blocks away)", "the players", Math.round(Math.sqrt(away)));
+                if (!called) {
+                    work.goals().abort();
+                    work.cancel();
+                }
+                LeftBehind.LOGGER.info("Steve sets off to find the players ({} blocks away, {} apart{})", Math.round(Math.sqrt(away)), Math.round(apart),
+                        called ? ", called" : "");
             }
-            ServerPlayer nearest = nearestPlayer(level, steve);
-            steve.seek(nearest);
-            if (time - catchSeekSince > 20 * 90) why = "couldn't find the way";
-        } else {
+            // "Stay here" ends when you've gone this far.
+            steve.stopStaying();
+            steve.seek(player);
+            if (time - catchSeekSince > patience) why = called ? "you called" : "couldn't find the way";
+        } else if (why == null) {
             if (catchSeekSince >= 0) steve.seek(null);
             catchSeekSince = -1;
-            if (!busy && away > 24 * 24 && time - catchStillSince > 20 * 120 && steve.tryingToFollow() && steve.getTarget() == null) why = "stuck";
         }
         if (why == null) return;
-        LeftBehind.LOGGER.info("Steve catches up with the players ({}, {} blocks away)", why, Math.round(Math.sqrt(away)));
+        // Nowhere to stand near you right now (you're at sea, or flying): he tries again next second.
+        boolean there = dev.leftbehind.entity.Arrival.put(level, steve, player, called ? 6 : 12, 24)
+                || !dev.leftbehind.entity.Company.underground(player) && moveNear(level, steve, player.blockPosition(), 8, 30);
+        if (!there) return;
+        LeftBehind.LOGGER.info("Steve catches up with the players ({}, he was {} blocks away)", why, Math.round(apart));
         catchFrozenSince = -1;
         catchSeekSince = -1;
         catchStillSince = time;
-        steve.seek(null);
+        belowSince = -1;
+        lastTogether = time;
+        catchLastPos = steve.position();
+        steve.getNavigation().stop();
+        steve.moves().reset();
+        steve.stopGoingHome();
+        steve.stopStaying();
         work.goals().abort();
         work.cancel();
-        ServerPlayer player = nearestPlayer(level, steve);
-        if (player != null) moveNear(level, steve, player.blockPosition(), 16, 28);
-        catchLastPos = steve.position();
+        // The last few steps he walks, so you see him come.
+        steve.seek(player);
     }
 
     private static @Nullable ServerPlayer nearestPlayer(ServerLevel level, Entity entity) {
@@ -824,6 +927,7 @@ public final class StoryDirector {
     public static void onSteveDeath(ServerLevel level, OriginalSteve steve, DamageSource source) {
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.setCounter("steve_died_at", level.getGameTime());
+        memory.setCounter("steve_died_day", level.getOverworldClockTime() / 24000L);
         if (source.getEntity() instanceof ServerPlayer killer) {
             Relationship r = memory.relationship(killer.getUUID());
             r.addTrust(-40f);
@@ -831,7 +935,7 @@ public final class StoryDirector {
             LeftBehind.LOGGER.info("Original Steve was killed by {}.", killer.getName().getString());
         }
         for (ServerPlayer player : level.players()) {
-            player.sendSystemMessage(Component.literal("It gets very quiet.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
+            player.sendSystemMessage(Component.literal("It gets very quiet. Steve will be back in the morning.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
         }
         if (activeHerobrine != null && !activeHerobrine.isRemoved() && activeHerobrine.mode() != Herobrine.Mode.HUNT) {
             activeHerobrine.vanish(level, false);

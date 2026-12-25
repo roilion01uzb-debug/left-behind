@@ -111,8 +111,13 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.8.4: the days after a crossing, and "You came back".
               "dream/Aftermath.java",
               # 0.9: the crossings as chapters, the Last House, the false home, the middle, and the endings.
-              "dream/Chapters.java", "dream/FalseHome.java", "dream/Finale.java", "dream/Endings.java"]
+              "dream/Chapters.java", "dream/FalseHome.java", "dream/Finale.java", "dream/Endings.java",
+              # 0.9.6: an answer for everything, and calling out when you look for him.
+              "talk/Answers.java", "story/Whereabouts.java"]
 NOT_LINES = {
+    # 0.9.6: a message, a log line, and examples quoted in comments.
+    "It gets very quiet. Steve will be back in the morning.", "Steve is up again on his own", "A castle means a big house",
+    "Stay here", "Steve, come here", "Steve, where are you?", "Tell me about zombie villagers.", "What's a blast furnace?",
     "Steve was taken (sanity 0)", "Black Steve",
     "Type in chat to talk to Steve.", "He is waiting. Type your question.", "Original Steve has arrived.", "Steve remembers.",
     "My name is ...", "He is furious with you.", "He hasn't forgiven you.", "He is getting used to you.", "He is glad you're here.",
@@ -203,6 +208,8 @@ def java_lines():
                 continue
             if s != s.strip() or s.startswith("/") or ":" in s[:14] or "_" in s:
                 continue
+            if f == "story/Whereabouts.java" and not s.endswith("!"):
+                continue  # the sentence about where he is, on screen; only what he shouts back is said
             ctx = FILE_CONTEXT.get(f, "")
             if s[0].isupper() or s.startswith("..."):
                 if " " in s or re.search(r"[.!?]$", s):
@@ -227,7 +234,7 @@ ANGRY = ("get out", "my house", "leave me alone", "you know what you did", "don'
          "stay away", "leave them alone", "you're not me", "can't have this", "not mine. not mine", "my door", "who put", "why would you do that")
 PANIC = ("run", "behind you", "fire", "water", "closer", "stay back", "go away", "get back", "not you too", "don't touch me",
          "please!", "hey!", "won't", "no, no", "who said that", "roll", "don't let him")
-SCARED = ("him", "he's", "he is", "his ", "eyes", "not again", "not real", "reset", "behind", "afraid", "scared",
+SCARED = (" him", " he's", " he is", " his ", "eyes", "not again", "not real", "reset", "behind", "afraid", "scared",
           "don't point", "nobody there", "who is that", "something behind", "hear that", "see us", "with my face", "please")
 HUSHED = ("dark", "night", "quiet", "edges", "watching", "the middle", "stops", "listen", "don't go", "wait.", "goodnight",
           "stand still", "very still", "something is wrong")

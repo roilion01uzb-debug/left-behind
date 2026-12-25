@@ -36,7 +36,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class SteveBody {
     /** Something that needs him to stop everything and look after himself. */
-    public enum Danger { CURRENT, DROWNING, FIRE, LAVA, CREEPER, STUCK }
+    public enum Danger { CURRENT, DROWNING, FIRE, LAVA, CREEPER, STUCK, TREADING }
 
     private final OriginalSteve steve;
     private @Nullable Danger danger;
@@ -97,6 +97,10 @@ public final class SteveBody {
             now = Danger.CURRENT;
             BlockPos land = safeLand(level, 8);
             if (land != null) out = Vec3.atBottomCenterOf(land);
+        } else if (treading(level, before)) {
+            now = Danger.TREADING;
+            BlockPos land = safeLand(level, 12);
+            if (land != null) out = Vec3.atBottomCenterOf(land);
         } else {
             BlockPos lava = lavaNear(level);
             Creeper creeper = lava == null ? hissing(level) : null;
@@ -118,13 +122,30 @@ public final class SteveBody {
             dangerTicks = 0;
             steve.getNavigation().stop();
             say(danger, memory);
-        } else if (danger == null && before != null && dangerTicks > 30) {
+        } else if (danger == null && before != null && before != Danger.TREADING && dangerTicks > 30) {
             Reactions.remark(steve, "danger_over", 40, "That was close.", "Okay. Okay. I'm fine.", "I'm alright. Don't look at me like that.");
         }
     }
 
+    /** How long he has been floating with nowhere to go, in fours. */
+    private int floating;
+
+    /** Nobody stands around in deep water. If he isn't swimming somewhere and you're not in there with him, he gets out. */
+    private boolean treading(ServerLevel level, @Nullable Danger before) {
+        if (!steve.isInWater() || diving) {
+            floating = 0;
+            return false;
+        }
+        if (before == Danger.TREADING) return true;
+        ServerPlayer near = steve.nearestPlayer(level);
+        if (!steve.getNavigation().isDone() || near != null && near.isInWater() && near.distanceToSqr(steve) < 12 * 12) floating = 0;
+        else floating++;
+        return floating > 12;
+    }
+
     private void say(Danger d, SteveMemory memory) {
         switch (d) {
+            case TREADING -> { }
             case CURRENT -> Reactions.remark(steve, "danger_current", 20, "Whoa! The water's pulling me!",
                     "Current! Hold on, I'm getting out.", "Not the water. Not down there.");
             case DROWNING -> Reactions.remark(steve, "danger_air", 20, "Air. I need air.", "Up. Up!");
@@ -167,7 +188,7 @@ public final class SteveBody {
     }
 
     /** The nearest dry place to stand, preferring higher ground and places away from running water. */
-    private @Nullable BlockPos safeLand(ServerLevel level, int r) {
+    @Nullable BlockPos safeLand(ServerLevel level, int r) {
         BlockPos feet = steve.blockPosition();
         BlockPos best = null;
         double bestScore = Double.MAX_VALUE;

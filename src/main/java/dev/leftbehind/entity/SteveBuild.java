@@ -92,6 +92,11 @@ public final class SteveBuild {
         return plan != null || saved != null;
     }
 
+    /** Building something you asked him for, not his own house. */
+    public boolean forYou() {
+        return building() && !"home".equals(kind());
+    }
+
     /** "Want me to build a shelter?" Waiting for a yes, until then (game time). */
     private long offerUntil;
     private @Nullable UUID offerTo;

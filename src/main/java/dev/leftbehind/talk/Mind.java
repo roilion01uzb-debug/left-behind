@@ -72,6 +72,7 @@ final class Mind {
     private static final Pattern WHY_HOUSE = Pattern.compile(" (why do you (have|need|want) a (house|home)|why did you (build|make) (a|your|that|this) (house|home)|what is your (house|home) for|why (a|your) house) ");
     private static final Pattern HAVE_HOUSE = Pattern.compile(" (do you have a (house|home)|have you got a (house|home)|is (that|this) your (house|home)|did you build (that|this|a) house) ");
     private static final Pattern GO_HOME = Pattern.compile(" (go home|go back home|go to your (house|home|place)|go back to your (house|home|place)|head home) ");
+    private static final Pattern WHERE_YOU = Pattern.compile(" (where are you|where r u|where did you go|where have you gone|are you there|you there|where were you) ");
     private static final Pattern NO_TRIP = Pattern.compile(" (do not go|do not|stay|not now|not today|wait|stay here|stay up here|no) ");
     private static final Pattern PLAY = Pattern.compile(" (hide and seek|hide and go seek|hide n seek|(let us|lets|wanna|want to|do you want to|can we|shall we|we should) play|play (a game|something|with me)) ");
     private static final Pattern SHOW = Pattern.compile(" (show me (something|anything|around|what you found|what you have found|your (house|home|place))|(did|have) you (find|found) anything|anything (cool|interesting|good) (around|here|nearby)) ");
@@ -105,6 +106,11 @@ final class Mind {
                 speak(c, pick(c, "Alright. Another time.", "Okay. I'll keep them, then."));
                 return true;
             }
+        }
+        // Right next to you, and you ask.
+        if (WHERE_YOU.matcher(text).find()) {
+            speak(c, pick(c, "Right here. Next to you.", "Here. I didn't go anywhere.", "Behind you. ...sorry. That sounded worse than I meant."));
+            return true;
         }
         // "Want to come? Or tell me not to." He's about to go down on his own.
         if (work.goals().tripProposed()) {

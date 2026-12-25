@@ -172,7 +172,8 @@ public final class SpeechClient {
         int width = Math.min(320, screenW - 40);
         // Under the credits, down by the hotbar and on a darker box, so the two don't run into each other.
         boolean credits = dev.leftbehind.client.fx.EndScreens.creditsOn();
-        int bottom = graphics.guiHeight() - (credits ? 28 : 72);
+        // Clear of the line the game writes above the hotbar (where he is, "you can sleep only at night").
+        int bottom = graphics.guiHeight() - (credits ? 28 : 84);
         // Newest at the bottom, older lines above it.
         Iterator<Line> it = SUBTITLES.descendingIterator();
         while (it.hasNext()) {

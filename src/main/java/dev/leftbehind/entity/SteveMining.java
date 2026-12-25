@@ -83,6 +83,11 @@ public final class SteveMining {
         for (int i = 0; i < FOUND.length; i++) before[i] = work.count(FOUND[i]);
     }
 
+    /** You sent him, so he finishes it, however long it takes. */
+    public boolean wasAsked() {
+        return asked;
+    }
+
     public String what() {
         return what;
     }
