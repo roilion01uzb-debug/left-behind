@@ -97,6 +97,13 @@ public final class DreadClips {
                 .addAnimation("right_arm", pos(p(0, -1.5F, 1.2F, 0, SMOOTH), p(3.0F, -1.5F, 1.2F, 0, SMOOTH)))
                 .addAnimation("left_arm", pos(p(0, -2.5F, -0.8F, 0, SMOOTH), p(3.0F, -2.5F, -0.8F, 0, SMOOTH)))
                 .build());
+        // Backing away into the dark without turning round: leaning back, arms dead, the head still on you, tilting.
+        register("recede", AnimationDefinition.Builder.withLength(3.2F).looping()
+                .addAnimation("body", rot(r(0, -7, 0, 0, SMOOTH), r(1.6F, -9, 0, 2, SMOOTH), r(3.2F, -7, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 10, 0, 8, SMOOTH), r(1.6F, 12, 3, 14, SMOOTH), r(3.2F, 10, 0, 8, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 6, 0, 3, SMOOTH), r(3.2F, 6, 0, 3, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 6, 0, -3, SMOOTH), r(3.2F, 6, 0, -3, SMOOTH)))
+                .build());
         // The attack: he rears back for a breath, then throws himself forward with both arms out.
         register("lunge", AnimationDefinition.Builder.withLength(0.8F)
                 .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.18F, -12, 0, 0, SMOOTH), r(0.32F, 30, 0, 0, SHARP), r(0.6F, 26, 0, 0, SMOOTH), r(0.8F, 0, 0, 0, SMOOTH)))

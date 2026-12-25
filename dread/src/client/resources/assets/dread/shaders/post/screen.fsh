@@ -1,8 +1,6 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:globals.glsl>
-
 // Dread's screen effect: effect frames (sideways tears, colour split, rolling), the stare's sick grade and
 // closing-in, and the presence's heavier dark edge on the side it is on.
 
@@ -24,6 +22,7 @@ layout(std140) uniform DreadFx {
     float PresenceSide;   // -1 left .. 1 right
     float PresenceBehind; // 0 ahead .. 1 behind
     float Pinch;          // 0..1 the picture draws in toward the middle
+    float Time;           // seconds, for the grain and the breathing
 };
 
 layout(location = 0) out vec4 fragColor;
@@ -36,7 +35,7 @@ float hash(vec2 p) {
 
 void main() {
     vec2 uv = texCoord;
-    float t = GameTime * 1200.0;
+    float t = Time;
 
     // Torn bands: a few horizontal strips jump sideways, each frame a different few.
     float bands = 18.0 + floor(hash(vec2(Seed, 3.1)) * 30.0);

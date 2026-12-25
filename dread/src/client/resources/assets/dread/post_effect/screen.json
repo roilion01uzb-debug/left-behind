@@ -23,7 +23,8 @@
                     { "name": "Presence", "type": "float", "value": 0.0 },
                     { "name": "PresenceSide", "type": "float", "value": 0.0 },
                     { "name": "PresenceBehind", "type": "float", "value": 0.0 },
-                    { "name": "Pinch", "type": "float", "value": 0.0 }
+                    { "name": "Pinch", "type": "float", "value": 0.0 },
+                    { "name": "Time", "type": "float", "value": 0.0 }
                 ]
             }
         },

@@ -15,7 +15,7 @@ import org.lwjgl.system.MemoryStack;
 public final class DreadPost {
     public static final Identifier EFFECT = Identifier.fromNamespaceAndPath("dread", "screen");
     public static final String BLOCK = "DreadFx";
-    private static final int FLOATS = 8;
+    private static final int FLOATS = 9;
 
     private DreadPost() {}
 
@@ -41,6 +41,7 @@ public final class DreadPost {
             b.putFloat(dir[0]);
             b.putFloat(dir[1]);
             b.putFloat(pinch);
+            b.putFloat((float) ((System.nanoTime() / 1.0E9) % 1000.0));
             return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM, b.get());
         }
     }

@@ -159,7 +159,7 @@ public final class Stare {
     public static float fov(float partial) {
         if (age < 0) return 1.0F;
         float p = progress(partial);
-        return 1.0F - 0.2F * smooth(0.0F, 0.84F, p) - 0.25F * smooth(0.84F, 0.96F, p);
+        return 1.0F - 0.2F * smooth(0.0F, 0.84F, p) - 0.45F * smooth(0.84F, 0.96F, p);
     }
 
     /** How hard the screen trembles, in degrees. */

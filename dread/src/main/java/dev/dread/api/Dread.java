@@ -31,6 +31,7 @@ public final class Dread {
     public static final String PEEK = "peek";
     public static final String REACH = "reach";
     public static final String HEAD_SNAP = "head_snap";
+    public static final String RECEDE = "recede";
 
     private Dread() {}
 

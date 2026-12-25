@@ -338,6 +338,13 @@ def textures():
         img[..., 0:3] = np.where(light[..., None], 255, 0)
         img[..., 3] = (np.abs(v - 0.5) * 2 * 150).astype(np.uint8)
         Image.fromarray(img, 'RGBA').save(os.path.join(gui, f'grain_{i}.png'))
+    g = 128
+    yy, xx = np.mgrid[0:g, 0:g]
+    rr = np.sqrt(((xx - g / 2 + 0.5) / (g / 2)) ** 2 + ((yy - g / 2 + 0.5) / (g / 2)) ** 2)
+    glow = np.zeros((g, g, 4), np.uint8)
+    glow[..., 0:3] = 255
+    glow[..., 3] = (np.clip(1 - rr, 0, 1) ** 2.2 * 255).astype(np.uint8)
+    Image.fromarray(glow, 'RGBA').save(os.path.join(gui, 'glow.png'))
     print('wrote textures')
 
 

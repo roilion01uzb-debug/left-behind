@@ -75,5 +75,34 @@ public final class Silhouette {
         int x0 = (int) Math.round(sx - box / 2.0);
         int y0 = (int) Math.round(sy - box / 2.0);
         graphics.entity(state, pixelsPerBlock, translation, rotation, view, x0, y0, x0 + box, y0 + box);
+
+        // A haze of light around the eyes, so they burn even when he is small on the screen.
+        graphics.nextStratum();
+        if (entity instanceof net.minecraft.world.entity.LivingEntity) {
+            Vec3 e = entity.getEyePosition(partial).subtract(cam);
+            double ez = e.x * fwd.x() + e.y * fwd.y() + e.z * fwd.z();
+            if (ez > 0.3) {
+                double ex = -(e.x * left.x() + e.y * left.y() + e.z * left.z());
+                double ey = e.x * up.x() + e.y * up.y() + e.z * up.z();
+                float gx = (float) (w / 2.0 + ex / ez * focal);
+                float gy = (float) (h / 2.0 - ey / ez * focal);
+                float ppb = (float) (focal / ez);
+                float pulse = 0.75F + 0.25F * (float) Math.sin(System.nanoTime() / 1.0E9 * 9.0);
+                int gw = Math.max(10, Math.round(ppb * 1.1F));
+                int gh = Math.max(4, Math.round(ppb * 0.4F));
+                graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, GLOW, Math.round(gx - gw / 2.0F), Math.round(gy - gh / 2.0F),
+                        0.0F, 0.0F, gw, gh, gw, gh, net.minecraft.util.ARGB.white(0.5F * pulse));
+                // And a tight hot core on each eye.
+                for (int side = -1; side <= 1; side += 2) {
+                    float off = side * ppb * 0.12F;
+                    int cw = Math.max(3, Math.round(ppb * 0.22F));
+                    int ch = Math.max(2, Math.round(ppb * 0.12F));
+                    graphics.blit(net.minecraft.client.renderer.RenderPipelines.GUI_TEXTURED, GLOW, Math.round(gx + off - cw / 2.0F), Math.round(gy - ch / 2.0F),
+                            0.0F, 0.0F, cw, ch, cw, ch, net.minecraft.util.ARGB.white(0.9F));
+                }
+            }
+        }
     }
+
+    private static final net.minecraft.resources.Identifier GLOW = net.minecraft.resources.Identifier.fromNamespaceAndPath("dread", "textures/gui/glow.png");
 }

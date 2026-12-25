@@ -65,15 +65,14 @@ public final class DreadLook {
         if (mc.isPaused()) return;
         for (Entity e : mc.level.entitiesForRendering()) {
             float s = shadow(e.getId());
-            if (s < 0.3F) continue;
-            int count = RANDOM.nextFloat() < s ? 2 : 1;
-            for (int i = 0; i < count; i++) {
-                double x = e.getX() + (RANDOM.nextDouble() - 0.5) * e.getBbWidth() * 1.4;
-                double y = e.getY() + RANDOM.nextDouble() * e.getBbHeight();
-                double z = e.getZ() + (RANDOM.nextDouble() - 0.5) * e.getBbWidth() * 1.4;
-                mc.level.addParticle(RANDOM.nextInt(3) == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SQUID_INK, x, y, z,
-                        0.0, 0.02 + RANDOM.nextDouble() * 0.03, 0.0);
-            }
+            if (s < 0.3F || RANDOM.nextFloat() > s * 0.6F) continue;
+            // From the edge of his outline, not in front of it, so the smoke frames him instead of hiding him.
+            double angle = RANDOM.nextDouble() * Math.PI * 2;
+            double r = e.getBbWidth() * 0.55;
+            double x = e.getX() + Math.cos(angle) * r;
+            double y = e.getY() + RANDOM.nextDouble() * e.getBbHeight() * 1.05;
+            double z = e.getZ() + Math.sin(angle) * r;
+            mc.level.addParticle(ParticleTypes.SMOKE, x, y, z, Math.cos(angle) * 0.01, 0.015 + RANDOM.nextDouble() * 0.02, Math.sin(angle) * 0.01);
         }
     }
 }

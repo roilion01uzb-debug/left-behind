@@ -58,15 +58,21 @@ public final class DreadHud {
             graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(white, 0.0F, 1.0F), 0xF4F6FF));
         }
         if (Stare.silhouette(partial)) {
+            // Each layer in its own stratum: the GUI may otherwise reorder fills and pictures within one.
+            graphics.nextStratum();
             Silhouette.draw(graphics, Stare.entityId(), partial);
         }
         // The very end: nothing.
-        if (Stare.active() && Stare.progress(partial) >= 0.96F) graphics.fill(0, 0, w, h, 0xFF000000);
+        if (Stare.active() && Stare.progress(partial) >= 0.96F) {
+            graphics.nextStratum();
+            graphics.fill(0, 0, w, h, 0xFF000000);
+        }
+        graphics.nextStratum();
 
-        float grain = Math.max(Stare.grade(partial) * 0.22F, Math.max(presence * 0.16F, Frames.active() ? 0.25F : 0.0F));
+        float grain = Math.max(Stare.grade(partial) * 0.1F, Math.max(presence * 0.1F, Frames.active() ? 0.18F : 0.0F));
         if (grain > 0.01F) {
             Identifier frame = GRAIN[Math.floorMod(age * 3 + (int) (partial * 3), GRAIN.length)];
-            int tile = 128;
+            int tile = 64;
             int ox = Math.floorMod(age * 37, tile), oy = Math.floorMod(age * 91, tile);
             int color = ARGB.white(grain);
             for (int ty = -oy; ty < h; ty += tile) {
