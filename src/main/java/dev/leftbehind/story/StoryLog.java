@@ -230,7 +230,6 @@ public final class StoryLog {
         out.add(Component.literal("What to do next").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         for (String line : Progress.next(server, memory)) out.add(Component.literal(line));
         out.add(Component.literal(" "));
-        out.add(Component.literal("Steve").withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD));
         String how = memory.flag("steve_gone") ? "" : " " + switch (memory.sanityStage()) {
             case STEADY -> "He's all right.";
             case UNEASY -> "He's uneasy. Keep him in the light.";
@@ -238,7 +237,7 @@ public final class StoryLog {
             case BREAKING -> "He's breaking. It isn't always him talking.";
             case TAKEN -> "He isn't himself right now. Keep away.";
         };
-        out.add(Component.literal(Whereabouts.of(player).text() + how));
+        out.add(Component.literal(Whereabouts.of(player).text() + how).withStyle(ChatFormatting.AQUA));
         return out;
     }
 
@@ -247,18 +246,26 @@ public final class StoryLog {
         SteveMemory memory = SteveMemory.get(player.level().getServer());
         List<Component> out = new ArrayList<>();
         String day = "";
+        String because = "";
         int shown = 0;
         for (int i = memory.storyLog.size() - 1; i >= 0 && shown < 20; i--) {
             String[] parts = memory.storyLog.get(i).split("\\|", 2);
             if (parts.length < 2) continue;
-            String what = describe(parts[1]);
+            String what = describe(parts[1], false);
             if (what == null) continue;
             if (!parts[0].equals(day)) {
+                because = "";
                 if (!day.isEmpty()) out.add(Component.literal(" "));
                 day = parts[0];
                 out.add(Component.literal("Day " + day).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            } else {
+                out.add(Component.literal(" "));
             }
             out.add(Component.literal(what));
+            // Why, once: the same reason for five things in a row is said under the first.
+            String why = reason(parts[1]);
+            if (!why.isEmpty() && !why.equals(because)) out.add(Component.literal("Why: " + why).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (!why.isEmpty()) because = why;
             shown++;
         }
         return out;
@@ -281,7 +288,7 @@ public final class StoryLog {
         for (int i = memory.storyLog.size() - 1; i >= 0 && out.size() < n; i--) {
             String[] parts = memory.storyLog.get(i).split("\\|", 2);
             if (parts.length < 2) continue;
-            String what = describe(parts[1]);
+            String what = describe(parts[1], true);
             if (what != null) out.add(0, "Day " + parts[0] + ": " + what);
         }
         return out;
@@ -291,21 +298,25 @@ public final class StoryLog {
         return ACT_MEANING[Math.max(1, Math.min(4, act))];
     }
 
-    /** One entry in plain words: what happened, why, and what you did about it. */
-    private static @Nullable String describe(String id) {
-        String why = "";
+    /** One entry in plain words: what happened and what you did about it, and why if asked. */
+    private static @Nullable String describe(String id, boolean withReason) {
         int at = id.indexOf('@');
-        if (at >= 0) {
-            try {
-                why = " " + Notice.Why.valueOf(id.substring(at + 1)).says;
-            } catch (IllegalArgumentException e) {
-                // A reason from another version: leave it out.
-            }
-            id = id.substring(0, at);
+        String bare = at < 0 ? id : id.substring(0, at);
+        String what = plain(base(bare));
+        if (what == null) return null;
+        String why = withReason ? reason(id) : "";
+        return what + (OUTCOME.containsKey(bare) ? " " + OUTCOME.get(bare) : "") + (why.isEmpty() ? "" : " Why: " + why);
+    }
+
+    /** What drew it, or "". */
+    private static String reason(String id) {
+        int at = id.indexOf('@');
+        if (at < 0) return "";
+        try {
+            return Notice.Why.valueOf(id.substring(at + 1)).says;
+        } catch (IllegalArgumentException e) {
+            return ""; // a reason from another version
         }
-        String outcome = OUTCOME.containsKey(id) ? " " + OUTCOME.get(id) : "";
-        String what = plain(base(id));
-        return what == null ? null : what + (why.isEmpty() ? "" : why) + outcome;
     }
 
     private static @Nullable String plain(String id) {

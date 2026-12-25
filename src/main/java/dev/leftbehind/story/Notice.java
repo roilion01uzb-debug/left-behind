@@ -27,11 +27,11 @@ public final class Notice {
     // not spoken: read in the journal
 
     public enum Level {
-        NONE(0, "He hasn't noticed you.", "Stay near Steve at night and keep a light, and it stays that way."),
-        LISTENING(20, "He can hear you.", "Spend the night near Steve, or somewhere with light. He loses interest."),
-        FOLLOWING(45, "He's following you.", "Turn around and face what follows you. Never follow a voice."),
-        CLOSE(70, "He's close.", "Get to Steve, or a room with light and a shut door. Don't look at him for long."),
-        COMING(100, "He's coming for you.", "Break his line of sight and keep still, or get to Steve. Steve can stop him.");
+        NONE(0, "He hasn't noticed you.", "Stay near Steve at night and keep a light on."),
+        LISTENING(20, "He can hear you.", "Stay near Steve or in the light. He'll lose interest."),
+        FOLLOWING(45, "He's following you.", "Face what follows you. Don't follow voices."),
+        CLOSE(70, "He's close.", "Get to Steve, or shut yourself in with a light."),
+        COMING(100, "He's coming for you.", "Hide and keep still, or get to Steve.");
 
         public final int from;
         public final String says;

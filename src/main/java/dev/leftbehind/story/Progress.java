@@ -161,7 +161,7 @@ public final class Progress {
             }
             case 2 -> {
                 if (memories < 3) return List.of("Help Steve remember who he was (" + memories + " of 3).",
-                        "Ask him about the past, read torn pages, visit strange places.");
+                        "Ask about his past, and read the torn pages.");
                 if (!memory.flag("ghost_seen")) return List.of("One of the others is close.", "Be outside with Steve after dark until you see them.");
                 if (memory.breaches < 1) return List.of("Stay near Steve at night.", "Herobrine wants Steve to look at him. Be there when it happens.");
                 return List.of("Give it a day.", "Steve needs time with what he saw.");
