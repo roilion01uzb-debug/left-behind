@@ -277,6 +277,9 @@ public final class Journal {
                 "He was waiting where I was going. Not following me. Ahead of me.\n\n"
                 + "He learns the places I go back to, and which way I walk. If I don't want to meet him, I should stop being "
                 + "so easy to predict.");
+        add("note_tunnel", Section.NOTE, "Behind You",
+                "In the tunnels he walks when I walk. When I stop, he takes one more step. Then the lights I left behind me start going out.\n\n"
+                + "If I turn round and walk straight at him, he's gone, and the torches are burning again. It only works before the last light goes.");
         add("note_pillars", Section.NOTE, "Count Them",
                 "Seven stone pillars in a ring, out in the open, with a red torch on each. A sign in the middle: count them.\n\n"
                 + "I counted seven. I looked away. I counted eight.");

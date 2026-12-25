@@ -50,7 +50,8 @@ public final class StoryLog {
             Map.entry("animals", "The animals all looked the same way. Animals know before we do."),
             Map.entry("sign_words", "Those are your words. You said that to me. He was listening."),
             Map.entry("lost_time", "You stopped. For a moment you just stopped. Where did you go?"),
-            Map.entry("door", "Your door was open. You closed it. I saw you close it."));
+            Map.entry("door", "Your door was open. You closed it. I saw you close it."),
+            Map.entry("tunnel", "Down there he walks when you walk. If you turn around and walk at him, he goes. He doesn't like being looked for."));
 
     // not spoken (tools/make_voice.py skips everything from here to "spoken again")
     /** One line for the journal, per kind of event. */
@@ -63,6 +64,7 @@ public final class StoryLog {
             Map.entry("box_open", "You opened the box."),
             Map.entry("torch_out", "Torches went out behind you."),
             Map.entry("cave", "Someone had been in the cave before you."),
+            Map.entry("tunnel", "He walked behind you in the tunnels, and put out your lights."),
             Map.entry("ghost", "One of the others who stayed appeared, and faded."),
             Map.entry("breach", "Steve met Herobrine's eyes and lost the night."),
             Map.entry("morning_after", "Steve woke up and didn't remember what he did."),

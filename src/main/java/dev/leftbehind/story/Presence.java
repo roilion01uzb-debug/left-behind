@@ -72,7 +72,7 @@ public final class Presence {
                 SENT.put(id, now);
                 Fx.presence(player, now);
             }
-            if (now < 0.25f) continue;
+            if (now < 0.25f || Tunnels.active(player)) continue;
             long next = NEXT.computeIfAbsent(id, k -> time + 20 * 20);
             if (time < next) continue;
             RandomSource random = level.getRandom();
@@ -93,7 +93,7 @@ public final class Presence {
         if (memory.sanity < 40f) v += 0.1f;
         int act = memory.act();
         float cap = act == 1 ? 0.45f : act == 2 ? 0.65f : act == 3 ? 0.85f : 1f;
-        return Mth.clamp(v, 0f, cap);
+        return Math.max(Mth.clamp(v, 0f, cap), Tunnels.near(player));
     }
 
     /** 0 in the open, 1 deep in the trees: logs and leaves around you, and leaves over your head. */

@@ -148,11 +148,11 @@ public final class LeftBehindCommand {
                 .then(Commands.literal("cave")
                         .then(Commands.argument("event", StringArgumentType.word())
                                 .suggests((ctx, b) -> net.minecraft.commands.SharedSuggestionProvider.suggest(
-                                        new String[]{"torches", "mining", "torch", "footsteps", "sign", "end"}, b))
+                                        new String[]{"torches", "mining", "torch", "footsteps", "sign", "end", "walk"}, b))
                                 .executes(ctx -> {
                                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                                     String event = StringArgumentType.getString(ctx, "event");
-                                    if (!dev.leftbehind.story.Caves.force(player.level(), player, event)) {
+                                    if (!(event.equals("walk") ? dev.leftbehind.story.Tunnels.force(player) : dev.leftbehind.story.Caves.force(player.level(), player, event))) {
                                         ctx.getSource().sendFailure(Component.literal("Couldn't stage \"" + event + "\" here. Try deeper in a cave."));
                                         return 0;
                                     }

@@ -103,7 +103,7 @@ public final class Caves {
                 v.next = time + 900 + random.nextInt(900);
                 return v;
             });
-            if (time < visit.next || busy(visit) || StoryDirector.isHunted(player)) continue;
+            if (time < visit.next || busy(visit) || StoryDirector.isHunted(player) || Tunnels.active(player)) continue;
             int gap = act <= 1 ? 6000 : act == 2 ? 2400 : 1600;
             visit.next = time + gap + random.nextInt(gap);
             int event = choose(level, memory, player, visit, act, random);
@@ -184,6 +184,12 @@ public final class Caves {
             case AT_THE_END -> atTheEnd(level, memory, player, visit);
             default -> false;
         };
+    }
+
+    /** One of these is going on for them right now. */
+    static boolean busy(ServerPlayer player) {
+        Visit visit = VISITS.get(player.getUUID());
+        return visit != null && busy(visit);
     }
 
     private static boolean busy(Visit visit) {

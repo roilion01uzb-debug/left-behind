@@ -4,6 +4,7 @@ import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModDamage;
 import dev.leftbehind.registry.ModSounds;
+import dev.leftbehind.story.HerobrineMind;
 import dev.leftbehind.story.Dialogue;
 import dev.leftbehind.story.Journal;
 import dev.leftbehind.story.Progress;
@@ -330,8 +331,7 @@ public class Herobrine extends PathfinderMob {
             }
             if (before < 30f && now >= 30f && !whispered) {
                 whispered = true;
-                whisper(player, random.nextInt(4) == 0 ? pick("you are not the first one he followed", "he is mine", "look away", "it remembers because i let it", "stop")
-                        : dev.leftbehind.story.HerobrineMind.whisperFor(level, player));
+                whisper(player, HerobrineMind.whisperFor(level, player));
             }
             if (before < 50f && now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
                 // Too early in the story. He decides you are not worth it yet.
@@ -387,6 +387,7 @@ public class Herobrine extends PathfinderMob {
         Fx.eyes(player, 16);
         Fx.darkness(player, 120);
         Fx.title(player, Component.empty(), Component.literal("He sees you.").withStyle(ChatFormatting.WHITE), 0, 50, 20);
+        whisper(player, HerobrineMind.huntBegins(player));
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts", 1);
         if (memory.setFlag("hunted")) Journal.unlock(level.getServer(), "note_hunt");
@@ -431,7 +432,7 @@ public class Herobrine extends PathfinderMob {
                 Fx.soundTo(target, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.1f);
                 Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
                 Fx.dread(target, 1.0f);
-                whisper(target, "there you are.");
+                whisper(target, HerobrineMind.found(target));
                 huntTicks = Math.max(huntTicks, 60);
             }
         } else {
@@ -441,7 +442,7 @@ public class Herobrine extends PathfinderMob {
             searching = true;
             Fx.stopSound(target, ModSounds.CHASE);
             Fx.dread(target, 0.55f);
-            whisper(target, "where did you go.");
+            whisper(target, HerobrineMind.lostSight(target));
             getNavigation().stop();
         }
         if (searching) {
@@ -510,7 +511,7 @@ public class Herobrine extends PathfinderMob {
             setYRot(getYRot() + 60f + random.nextInt(120));
             setYHeadRot(getYRot());
         }
-        if (huntTicks % 100 == 40) whisper(target, random.nextBoolean() ? "i can hear you." : "come out.");
+        if (huntTicks % 100 == 40) whisper(target, HerobrineMind.searching(target));
         if (unseen > 20 * 20) lose(level, target);
     }
 
@@ -519,7 +520,7 @@ public class Herobrine extends PathfinderMob {
         Fx.stopSound(target, ModSounds.CHASE);
         Sense.set(target, 0f);
         Fx.dread(target, 0f);
-        whisper(target, "next time.");
+        whisper(target, HerobrineMind.givesUp(target));
         Fx.title(target, Component.empty(), Component.literal("He lost you.").withStyle(ChatFormatting.GRAY), 10, 50, 30);
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts_escaped", 1);
@@ -567,6 +568,7 @@ public class Herobrine extends PathfinderMob {
             vanish(level, false);
             return;
         }
+        whisper(target, HerobrineMind.takes(target));
         Fx.soundTo(target, ModSounds.KILL, SoundSource.HOSTILE, 1.0f, 1.0f);
         Fx.eyes(target, 30);
         Fx.blackout(target, 80);

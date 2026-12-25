@@ -69,6 +69,8 @@ public final class StoryDirector {
         Caves.resetTransient();
         Stalker.resetTransient();
         Presence.resetTransient();
+        Tunnels.resetTransient();
+        HerobrineMind.resetTransient();
         Structures.resetTransient();
         StoryLog.resetTransient();
         Haunt.resetTransient();
@@ -148,6 +150,7 @@ public final class StoryDirector {
                 if (!peace) {
                     Presence.second(level, memory, time);
                     Caves.second(level, memory, time);
+                    Tunnels.second(level, memory, time);
                     Stalker.second(level, memory, time);
                     Structures.second(level, memory);
                     Structures.tick(level, memory, time);
@@ -186,6 +189,7 @@ public final class StoryDirector {
         if (!peace) {
             Presence.second(level, memory, time);
             Caves.second(level, memory, time);
+            Tunnels.second(level, memory, time);
             Stalker.second(level, memory, time);
             Structures.second(level, memory);
             Structures.tick(level, memory, time);

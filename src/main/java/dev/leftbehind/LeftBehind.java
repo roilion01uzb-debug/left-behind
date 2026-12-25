@@ -63,6 +63,7 @@ public class LeftBehind implements ModInitializer {
             SteveVoice.tick(server);
             Talk.tick(server);
             Caves.tick(server);
+            dev.leftbehind.story.Tunnels.tick(server);
         });
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> LeftBehindCommand.register(dispatcher));
         LOGGER.info("Left Behind loaded. He is already here.");
