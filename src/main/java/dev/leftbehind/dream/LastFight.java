@@ -208,7 +208,7 @@ public final class LastFight {
                                  long now, Script.Cast cast) {
         LoreLedger ledger = LoreLedger.get(server);
         // He comes once they've stopped talking. If he loses you, he doesn't stay lost for long.
-        if (him != null && now - since > 100 && now >= quietUntil && him.mode() != Herobrine.Mode.HUNT) {
+        if (him != null && now - since > 210 && now >= quietUntil && him.mode() != Herobrine.Mode.HUNT) {
             ServerPlayer p = nearest(him, inside);
             if (p != null) him.startHunt(dream, p);
         }

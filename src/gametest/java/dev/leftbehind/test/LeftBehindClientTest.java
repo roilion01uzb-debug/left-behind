@@ -2523,7 +2523,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (!begun) throw new AssertionError("Standing with him didn't lead to the fight: " + dev.leftbehind.dream.Finale.status());
         context.waitTicks(40);
         context.takeScreenshot("80_the_fight_begins");
-        boolean hunted = waitFor(context, server, 20 * 25, s -> hunting(s) != null);
+        boolean hunted = waitFor(context, server, 20 * 35, s -> hunting(s) != null);
         context.waitTicks(30);
         context.takeScreenshot("81_he_has_his_commands");
         log("hunted {} ({})", hunted, dev.leftbehind.dream.Finale.status());
@@ -2549,6 +2549,23 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             log("{}: {}", piece, dev.leftbehind.dream.LastFight.status());
             if (!server.computeOnServer(s -> dev.leftbehind.dream.LastFight.found(piece))) throw new AssertionError("Never got " + piece + ": " + dev.leftbehind.dream.LastFight.status());
         }
+        // Steve writes one word, in the air, and the other one's command block breaks.
+        boolean writes = waitFor(context, server, 20 * 60, s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            return steve != null && dev.dread.api.Dread.casting(steve);
+        });
+        server.runOnServer(s -> {
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
+            var p = me(s);
+            if (steve == null) return;
+            var look = steve.getViewVector(1f).multiply(1, 0, 1).normalize().scale(4.5);
+            p.teleportTo(steve.getX() + look.x, steve.getY() + 0.5, steve.getZ() + look.z);
+            p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, steve.position().add(0, 2.2, 0));
+        });
+        context.waitTicks(40);
+        context.takeScreenshot("83b_one_word");
+        log("writes {} ({})", writes, dev.leftbehind.dream.LastFight.status());
+        if (!writes) throw new AssertionError("Steve never wrote it: " + dev.leftbehind.dream.LastFight.status());
         boolean duel = waitFor(context, server, 20 * 90, s -> dev.leftbehind.dream.LastFight.status().contains("fight DUEL"));
         boolean armed = server.computeOnServer(s -> me(s).getInventory().contains(st -> st.is(net.minecraft.world.item.Items.DIAMOND_SWORD)));
         log("duel {} armed {} ({})", duel, armed, dev.leftbehind.dream.LastFight.status());
