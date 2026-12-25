@@ -638,7 +638,8 @@ public final class SteveTogether {
                 SteveVoice.steve(steve, steve.getRandom(), "Wait. I'm coming with you.", "You're leaving? Hold on. Not without me.");
                 return doneSitting(l);
             }
-            if (l.isBrightOutside()) {
+            long time = l.getOverworldClockTime() % 24000;
+            if (time > 23000 || time < 12000) {
                 SteveVoice.steve(steve, steve.getRandom(), "It's getting light. We made it.", "Morning. That was a good fire.");
                 return doneSitting(l);
             }
