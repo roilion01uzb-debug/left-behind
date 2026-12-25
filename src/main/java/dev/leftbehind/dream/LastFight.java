@@ -6,6 +6,7 @@ import dev.leftbehind.entity.Herobrine;
 import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.fx.Fx;
 import dev.leftbehind.registry.ModSounds;
+import dev.leftbehind.story.Journal;
 import dev.leftbehind.story.Score;
 import dev.leftbehind.story.StoryDirector;
 import dev.leftbehind.story.StoryLog;
@@ -409,6 +410,7 @@ public final class LastFight {
                 runner = new Script.Runner(Script.BEATEN, him.level().getServer().overworld().getGameTime() + 20);
                 if (bar != null) bar.removeAllPlayers();
                 StoryLog.beat(him.level().getServer(), null, "beaten");
+                Journal.unlock(him.level().getServer(), "note_last_fight");
                 LeftBehind.LOGGER.info("The last fight: he's beaten, after {} s and {} fall(s)", (him.level().getServer().overworld().getGameTime() - since) / 20,
                         FALLS.values().stream().mapToInt(i -> i).sum());
             }
