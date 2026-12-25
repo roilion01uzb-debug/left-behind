@@ -1816,9 +1816,20 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             boolean byHut = dev.leftbehind.story.Places.builtNear(level, hut.offset(6, 0, 0), 9);
             boolean clear = dev.leftbehind.story.Places.builtNear(level, p.offset(-26, 0, 0), 9);
             var memory = memory(s);
-            dev.leftbehind.entity.SteveHome.remember(memory, p.offset(0, 0, 40), net.minecraft.core.Direction.SOUTH);
-            boolean byHome = dev.leftbehind.story.Places.nearOther(memory, p.offset(8, 0, 44), 40);
-            boolean farHome = dev.leftbehind.story.Places.nearOther(memory, p.offset(0, 0, -40), 40);
+            // The story may have put a place here already (the box, say), and that keeps its own ground clear: take spots with
+            // nothing near them yet, so his house is the only thing that can make the difference.
+            memory.clearFlag("home_site");
+            net.minecraft.core.BlockPos near = null;
+            net.minecraft.core.BlockPos far = null;
+            for (int dx = 0; dx <= 400 && far == null; dx += 40) {
+                near = p.offset(dx + 8, 0, 44);
+                net.minecraft.core.BlockPos away = p.offset(dx, 0, -40);
+                if (!dev.leftbehind.story.Places.nearOther(memory, near, 40) && !dev.leftbehind.story.Places.nearOther(memory, away, 40)) far = away;
+            }
+            if (far == null) return "no empty ground to try it on";
+            dev.leftbehind.entity.SteveHome.remember(memory, near.offset(-8, 0, -4), net.minecraft.core.Direction.SOUTH);
+            boolean byHome = dev.leftbehind.story.Places.nearOther(memory, near, 40);
+            boolean farHome = dev.leftbehind.story.Places.nearOther(memory, far, 40);
             memory.clearFlag("home_site");
             return byHut + " " + clear + " " + byHome + " " + farHome;
         });
