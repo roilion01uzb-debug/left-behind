@@ -60,6 +60,7 @@ public final class HerobrineMind {
         if (!pool.isEmpty() && player.getRandom().nextBoolean()) return pick(player, pool);
         around(pool, level, player, memory);
         between(pool, level, player, memory);
+        whatHeIs(pool, level, memory);
         add(pool, "you are not the first one he followed", "it remembers because i let it", "i was here first",
                 "you checked behind you. good. check again", "i do not blink. you do. that is how i move",
                 "they keep writing that they removed me. ask yourself why they keep writing it",
@@ -152,6 +153,24 @@ public final class HerobrineMind {
         if (memory.flag("crossed")) add(pool, "you have been to the other side. it is still on you", "you left a door open over there");
         if (level.players().size() > 1) add(pool, "there is more than one of you. i only need one", "look at your friend. look closer");
     }
+
+    /** He's a ghost of himself until he's out of the obsidian box. In the World That Left Behind he is all there. */
+    private static void whatHeIs(List<String> pool, ServerLevel level, SteveMemory memory) {
+        if (level.dimension() == dev.leftbehind.dream.DreamWorld.LEVEL) {
+            add(pool, "here i was never taken out", "this is all of me. you came to where i am kept whole", "nothing here is a ghost except you");
+        } else if (memory.flag(FREE)) {
+            add(pool, "you felt the floor move. that was me, standing on it", "i have hands again", "i write it and it happens. watch",
+                    "they took the commands away from everyone. they forgot to take mine", "you liked me better when you could see through me",
+                    "that box was the only kind thing anyone built for you");
+        } else {
+            add(pool, "you are looking at half of me", "throw something at me. watch where it lands", "i have no hands here. not yet",
+                    "you did not hear me walk. there was nothing to hear", "this is only the part that fits through the cracks",
+                    "the rest of me is in a black box. you will find it. they always do");
+        }
+    }
+
+    /** Set once he's out of the box, for good. Until then only his ghost walks here, half as strong. */
+    public static final String FREE = "herobrine_free";
 
     private static final String[] BELOW = {
             "it is darker down here for you. not for me", "every tunnel ends somewhere", "dig a little deeper", "the stone remembers who dug it",

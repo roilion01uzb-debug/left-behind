@@ -98,7 +98,7 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               "entity/Herobrine.java", "story/Dialogue.java", "talk/Talk.java", "story/Scenes.java", "story/Caves.java",
               # 0.6: Steve at work, what he understands, what he learns, and Herobrine learning you.
               "story/Observation.java", "entity/SteveWork.java", "talk/Mind.java", "story/Stalker.java", "story/Structures.java",
-              "story/HerobrineMind.java",
+              "story/HerobrineMind.java", "story/Freed.java",
               # 0.7: his body (danger, swimming, climbing), getting places, chores, building, and explaining the story.
               "entity/SteveBody.java", "entity/SteveMoves.java", "entity/SteveChores.java", "entity/SteveBuild.java",
               "story/StoryLog.java",

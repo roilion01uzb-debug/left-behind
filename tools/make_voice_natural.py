@@ -49,6 +49,10 @@ MOODS = {
     "cold":     (0.60, -21, None, 0.0),
 }
 
+# People who talk more plainly than their moods say: the most freely the voice may move, and no sighs before the words.
+# Rana: "not lame talking, why is she forcing or pretending to talk?" (Temur). She's a friend in a kitchen, not on a stage.
+PLAIN = {"rana": 0.62}
+
 
 def spoken(text):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
@@ -100,6 +104,8 @@ class Booth:
         taken = speaker.endswith(POSSESSED)
         self.sit(speaker.removesuffix(POSSESSED))
         temperature, gain, before, chance = MOODS["cold" if taken else mood]
+        if speaker in PLAIN:
+            temperature, before = min(temperature, PLAIN[speaker]), None
         want = spoken(text)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
@@ -110,6 +116,9 @@ class Booth:
             wav = self.model.generate(line if attempt < 2 else want, temperature=max(0.5, temperature - 0.1 * attempt))
             x = wav.squeeze().numpy().astype(np.float32)
             score = match(want, self.hear(x))
+            # A take that goes on long after the words are over has something in it that isn't a word.
+            if len(x) / self.model.sr > 2.5 + len(words(want)) / 1.6:
+                score *= 0.7
             if best is None or score > best[0]:
                 best = (score, x)
             if score > (0.86 if len(words(want)) > 3 else 0.7):
