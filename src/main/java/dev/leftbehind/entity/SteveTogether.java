@@ -573,7 +573,7 @@ public final class SteveTogether {
         if (clock < 12800 || clock > 22800 || level.isRaining() || you.isSleeping() || memory.trust(you.getUUID()) < 10f) return null;
         BlockPos house = SteveHome.built(memory) ? SteveHome.center(memory) : null;
         if (house != null && house.distSqr(steve.blockPosition()) < 64 * 64) return null;
-        if (Company.settledFor(you) < 20 * 20 || !level.canSeeSky(you.blockPosition().above()) || steve.distanceToSqr(you) > 24 * 24) return null;
+        if (Company.settledFor(you) < 20 * 20 || !outside(level, you.blockPosition()) || steve.distanceToSqr(you) > 24 * 24) return null;
         if (now < fireRest) return null;
         BlockPos lit = hisFire(level, you);
         if (lit == null) {
@@ -680,6 +680,11 @@ public final class SteveTogether {
         return best;
     }
 
+    /** Nothing over your head but leaves: under a tree is still outside. */
+    private static boolean outside(ServerLevel level, BlockPos feet) {
+        return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) <= feet.getY() + 1;
+    }
+
     /** Open ground a few steps from you: flat enough to sit around, and nothing of yours in the way. */
     private @Nullable BlockPos fireSpot(ServerLevel level, ServerPlayer you) {
         for (int r = 3; r <= 7; r++) {
@@ -688,7 +693,7 @@ public final class SteveTogether {
                 int x = you.getBlockX() + (int) Math.round(Math.cos(a) * r);
                 int z = you.getBlockZ() + (int) Math.round(Math.sin(a) * r);
                 BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-                if (Math.abs(at.getY() - you.getBlockY()) > 3 || !level.canSeeSky(at) || !natural(level.getBlockState(at.below()))) continue;
+                if (Math.abs(at.getY() - you.getBlockY()) > 3 || !level.getBlockState(at.above(2)).isAir() || !natural(level.getBlockState(at.below()))) continue;
                 BlockState in = level.getBlockState(at);
                 if (!in.isAir() && !in.canBeReplaced() || !in.getFluidState().isEmpty()) continue;
                 int sides = 0;
