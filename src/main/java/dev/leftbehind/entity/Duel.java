@@ -187,6 +187,7 @@ public final class Duel {
             startDrawing();
             return;
         }
+        pillar(level);
         reach(level, d, sees);
         if (d < 5) melee(level, d, sees);
         else if (shieldFor > 0 && --shieldFor == 0) stopUsing();
@@ -302,7 +303,6 @@ public final class Duel {
 
     private void melee(ServerLevel level, double d, boolean sees) {
         if (target == null || digging != null) return;
-        pillar(level);
         boolean hiding = target.isBlocking();
         // You're behind your shield: he puts the sword away and takes the axe to it.
         if (swingIn <= 6) hold(hiding ? Items.NETHERITE_AXE : Items.NETHERITE_SWORD);
