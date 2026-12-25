@@ -1519,6 +1519,14 @@
    }
   ]
  },
+ "herobrine.7d5b48b0": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/7d5b48b0"
+   }
+  ]
+ },
  "herobrine.7ee0d4ff": {
   "sounds": [
    {
