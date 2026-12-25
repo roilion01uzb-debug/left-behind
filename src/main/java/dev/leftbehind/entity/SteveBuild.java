@@ -141,6 +141,12 @@ public final class SteveBuild {
         plan = null;
     }
 
+    /** He's at a building site: he stays there between two blocks, and doesn't walk over to you and back. */
+    public boolean onSite() {
+        BlockPos o = origin();
+        return plan != null && o != null && o.distSqr(steve.blockPosition()) < 24 * 24;
+    }
+
     public String progress() {
         Plan p = plan != null ? plan : saved;
         if (p == null) return "nothing";
@@ -648,18 +654,18 @@ public final class SteveBuild {
             if (need == Items.GLASS || !worthFetching(need)) {
                 // No glass: an open window will do. No coal for torches, no wood for a door: not worth a trip.
                 p.spots.remove(p.index);
-                return null;
+                return next(level, memory, anchor);
             }
             SteveWork.Job get = work.obtain(level, memory, anchor, need, total);
             if (get == null && s.state().is(BlockTags.LOGS) && work.count(p.wall.asItem()) > 0) {
                 // No logs to be had for a corner: the wall blocks will do. Better than a hole.
                 p.spots.set(p.index, new Spot(s.pos(), p.wall.defaultBlockState()));
-                return null;
+                return next(level, memory, anchor);
             }
             if (get == null && s.pos().getY() < p.origin.getY() && need != Items.DIRT) {
                 // No stone to be had: a house stands on dirt just as well.
                 p.spots.set(p.index, new Spot(s.pos(), Blocks.DIRT.defaultBlockState()));
-                return null;
+                return next(level, memory, anchor);
             }
             if (get == null) {
                 if (level.getGameTime() - noMaterialSaid > 2400) {

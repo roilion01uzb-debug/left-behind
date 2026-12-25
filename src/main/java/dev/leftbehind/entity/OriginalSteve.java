@@ -1423,6 +1423,8 @@ public class OriginalSteve extends PathfinderMob {
             }
             target = best;
             if (target == null) return false;
+            // Between two blocks of a house he's building he stays where he is, unless you're off somewhere.
+            if (work.chores().build().onSite() && !(target instanceof ServerPlayer p && Company.doing(p) == Company.Doing.TRAVEL)) return false;
             // Closer when you're on the move or down in the dark; more room when you've settled somewhere.
             double room = target instanceof ServerPlayer p && (Company.doing(p) == Company.Doing.TRAVEL || Company.doing(p) == Company.Doing.MINE
                     || Company.underground(p)) ? 5 : 9;
