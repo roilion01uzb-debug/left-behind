@@ -2063,8 +2063,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(4);
         context.takeScreenshot("147_vanish");
         boolean counted = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null);
-        context.waitTicks(30);
-        int left = server.computeOnServer(s -> s.overworld().getEntities(dev.leftbehind.registry.ModEntities.HEROBRINE, h -> true).size());
+        // Coming apart takes him a second and a bit.
+        waitFor(context, server, 60, s -> s.overworld().getEntities(dev.leftbehind.registry.ModEntities.HEROBRINE, h -> true).isEmpty());
+        int left = server.computeOnServer(s -> {
+            var all = s.overworld().getEntities(dev.leftbehind.registry.ModEntities.HEROBRINE, h -> true);
+            for (var h : all) log("still here: {} {} {} old, gone {}", h.mode(), h.position(), h.tickCount, h.gone());
+            return all.size();
+        });
         log("vanished: counts as gone {}, {} left", counted, left);
         if (!counted || left != 0) throw new AssertionError("He didn't go: " + counted + " " + left);
         log("tunnel test done");
@@ -2908,6 +2913,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("dread".equals(System.getenv("LB_QUICK"))) {
                 DreadScenes.run(context, server);
+                return;
+            }
+            if ("film".equals(System.getenv("LB_QUICK"))) {
+                DreadFilm.run(context, server);
                 return;
             }
             if ("presence".equals(System.getenv("LB_QUICK"))) {

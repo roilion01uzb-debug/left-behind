@@ -1,13 +1,18 @@
 package dev.leftbehind.entity;
 
+import dev.dread.Casting;
+import dev.dread.api.Command;
 import dev.dread.api.Dread;
+import dev.dread.api.Form;
 import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModDamage;
 import dev.leftbehind.registry.ModSounds;
+import dev.leftbehind.story.Freed;
 import dev.leftbehind.story.HerobrineMind;
 import dev.leftbehind.story.Dialogue;
 import dev.leftbehind.story.Journal;
+import dev.leftbehind.story.Notice;
 import dev.leftbehind.story.Progress;
 import dev.leftbehind.story.Relics;
 import dev.leftbehind.story.Sense;
@@ -51,6 +56,7 @@ public class Herobrine extends PathfinderMob {
 
     private static final EntityDataAccessor<Boolean> DATA_HUNTING = SynchedEntityData.defineId(Herobrine.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> DATA_MASKED = SynchedEntityData.defineId(Herobrine.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Byte> DATA_FORM = SynchedEntityData.defineId(Herobrine.class, EntityDataSerializers.BYTE);
 
     private Mode mode = Mode.WATCH_STEVE;
     private @Nullable UUID targetId;
@@ -85,8 +91,14 @@ public class Herobrine extends PathfinderMob {
         mode = Mode.GUIDE;
         lifetime = Integer.MAX_VALUE;
         this.entityData.set(DATA_HUNTING, false);
+        setForm(Form.MORTAL);
         duel = new Duel(this, health, watcher);
         return duel;
+    }
+
+    /** The stare before a hunt: he stands there, and it's your eyes that matter, not your legs. */
+    public boolean staring() {
+        return mode == Mode.HUNT && huntTicks < stareTicks;
     }
 
     /** Somebody stronger than you got between you and him. */
@@ -94,6 +106,7 @@ public class Herobrine extends PathfinderMob {
         getNavigation().stop();
         taking = 0;
         blinkCooldown = 60;
+        Dread.interrupt(this);
         setDeltaMovement(away.x * 1.5, 0.45, away.z * 1.5);
         markHurt();
         Fx.vanishPuff(this);
@@ -120,6 +133,25 @@ public class Herobrine extends PathfinderMob {
         super.defineSynchedData(builder);
         builder.define(DATA_HUNTING, false);
         builder.define(DATA_MASKED, false);
+        builder.define(DATA_FORM, (byte) Form.GHOST.ordinal());
+    }
+
+    /** Set by hand (a scene, a fight, a test) instead of by how far the story is. */
+    private @Nullable Form fixedForm;
+
+    /** A ghost of himself, or all of him (see {@link Freed}). Only all of him has the command block. */
+    public Form form() {
+        return Form.of(this.entityData.get(DATA_FORM));
+    }
+
+    /** From now on he is this, whatever the story says. */
+    public void setForm(Form form) {
+        fixedForm = form;
+        this.entityData.set(DATA_FORM, (byte) form.ordinal());
+    }
+
+    private void updateForm(ServerLevel level) {
+        if (fixedForm == null) this.entityData.set(DATA_FORM, (byte) (Freed.real(level) ? Form.REAL : Form.GHOST).ordinal());
     }
 
     /** Wearing Steve's face: the eyes are not white. Only ever for a glimpse. */
@@ -232,6 +264,7 @@ public class Herobrine extends PathfinderMob {
             duel.tick(level);
             return;
         }
+        if (tickCount % 10 == 1) updateForm(level);
         switch (mode) {
             case HUNT -> huntTick(level);
             case WATCH_PLAYER -> watchPlayerTick(level);
@@ -254,6 +287,7 @@ public class Herobrine extends PathfinderMob {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (watcher != null) {
             // Someone is staring at him. He looks back, and for a moment he forgets about Steve.
+            if (tickCount % 5 == 0 && random.nextInt(24) == 0) Dread.animate(this, Dread.TILT);
             getLookControl().setLookAt(watcher, 30f, 30f);
             lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, watcher.getEyePosition());
             if (contactTicks > 0) contactTicks--;
@@ -317,6 +351,8 @@ public class Herobrine extends PathfinderMob {
         } else {
             unseenTicks = 0;
         }
+        // You look at each other for a while, and his head goes a little to one side.
+        if (looked && random.nextInt(140) == 0) Dread.animate(this, Dread.TILT);
         if (tickCount % 5 == 0) senseTick(level);
     }
 
@@ -340,8 +376,8 @@ public class Herobrine extends PathfinderMob {
         stalkSteps++;
         unseenTicks = 0;
         lifetime = Math.max(lifetime, tickCount + 400);
-        // One step you weren't meant to hear.
-        if (random.nextBoolean()) Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, 0.5f, 1.0f);
+        // One step you weren't meant to hear. A ghost has none.
+        if (form() != Form.GHOST && random.nextBoolean()) Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, 0.5f, 1.0f);
     }
 
     /**
@@ -372,6 +408,8 @@ public class Herobrine extends PathfinderMob {
             }
             if (before < 8f && now >= 8f) {
                 if (memory.setFlag("watched")) Journal.unlock(level.getServer(), "note_watching");
+                Freed.seen(level);
+                Dread.animate(this, Dread.NOTICE);
                 Progress.grant(player, "watched");
                 Fx.soundTo(player, ModSounds.PRESENCE, SoundSource.HOSTILE, 0.8f, 1.0f);
             }
@@ -424,6 +462,8 @@ public class Herobrine extends PathfinderMob {
         targetId = player.getUUID();
         huntTicks = 0;
         blinkCooldown = 60;
+        commandIn = 50;
+        updateForm(level);
         getNavigation().stop();
         lastSeen = player.position();
         unseen = 0;
@@ -431,12 +471,14 @@ public class Herobrine extends PathfinderMob {
         this.entityData.set(DATA_HUNTING, true);
         Sense.set(player, 100f);
         Fx.dread(player, 1.0f);
-        // He's had enough. The stare holds you where you are: a drone, his screech, lightning that blinds everything but him.
-        // He comes when it ends.
+        // He's had enough. First the stare: lightning that blinds everything but him, and, if it is all of him, what he is
+        // about to do to you, written in the white. Look away or get out of his sight before it runs. Then he comes.
         if (Dread.hasClient(player)) {
             if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
             lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
-            stareTicks = Dread.stare(player, this, 0);
+            stareTicks = Dread.stare(player, this, form(), 0, caught -> {
+                if (caught && mode == Mode.HUNT && !gone()) gaze((ServerLevel) level(), player);
+            }) + 2;
         } else {
             stareTicks = 50;
             Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
@@ -466,8 +508,12 @@ public class Herobrine extends PathfinderMob {
         if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
         int ticks = 60;
+        updateForm(level);
         if (Dread.hasClient(player)) {
-            ticks = Dread.stare(player, this, 0);
+            // It is a warning, whatever he is: he stares like the ghost, and it costs what the ghost's costs.
+            ticks = Dread.stare(player, this, Form.GHOST, 0, caught -> {
+                if (caught && !gone()) drain(player);
+            });
         } else {
             Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
             Fx.eyes(player, 16);
@@ -476,6 +522,35 @@ public class Herobrine extends PathfinderMob {
         lifetime = warning + 20;
         whisper(player, HerobrineMind.warns(player));
         StoryLog.beat(level.getServer(), player, "warned");
+    }
+
+    /** You were still looking when it ran. */
+    private void gaze(ServerLevel level, ServerPlayer player) {
+        if (form() == Form.GHOST) {
+            drain(player);
+            Notice.huntOver(player, false);
+            Sense.set(player, 0f);
+            Fx.dread(player, 0f);
+            vanish(level, false);
+            return;
+        }
+        // The first time ever, he lets you live, so that you know.
+        if (SteveMemory.get(level.getServer()).setFlag("death_stare_seen")) {
+            drain(player);
+            player.setHealth(1f);
+            whisper(player, "i let you look. once.");
+            return;
+        }
+        remove(level, player);
+    }
+
+    /** What a ghost of him can do to you: half of what you have. It never kills. */
+    private void drain(ServerPlayer player) {
+        if (player.isCreative() || player.isSpectator()) return;
+        float half = Math.max(1f, player.getHealth() / 2f);
+        player.hurtServer(player.level(), ModDamage.removed(player.level(), this), 0.5f);
+        if (player.isAlive()) player.setHealth(Math.max(1f, Math.min(player.getHealth(), half)));
+        Fx.soundTo(player, ModSounds.HEARTBEAT, SoundSource.HOSTILE, 1.0f, 0.8f);
     }
 
     /** When the warning is over, in his own ticks. 0 if this isn't one. */
@@ -493,6 +568,7 @@ public class Herobrine extends PathfinderMob {
                     if (!level.getBlockState(feet.below()).isSolid() || !level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
                             || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) continue;
                     Vec3 old = position();
+                    Dread.stepOut(this);
                     snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, getYRot(), 0f);
                     if (player.hasLineOfSight(this)) return;
                     snapTo(old.x, old.y, old.z, getYRot(), 0f);
@@ -521,12 +597,13 @@ public class Herobrine extends PathfinderMob {
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         if (huntTicks < stareTicks) return; // He lets you understand what is about to happen.
         if (huntTicks == stareTicks) Dread.animate(this, Dread.LUNGE);
+        boolean ghost = form() == Form.GHOST;
         double gap = target.distanceTo(this);
-        // Your heart: faster the closer he is. His steps: heavy, quick, always the same distance apart.
+        // Your heart: faster the closer he is. His steps: never hurried, always the same distance apart. A ghost has none.
         int beat = gap < 8 ? 9 : gap < 16 ? 13 : gap < 28 ? 18 : 26;
         if (huntTicks % beat == 0) Fx.soundTo(target, ModSounds.HEARTBEAT, SoundSource.HOSTILE, searching ? 0.5f : 0.9f, 1.0f);
-        if (huntTicks % 7 == 0 && getDeltaMovement().horizontalDistanceSqr() > 0.003 && gap < 40) {
-            Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, searching ? 0.6f : 1.0f, 0.75f + random.nextFloat() * 0.1f);
+        if (!ghost && huntTicks % 9 == 0 && getDeltaMovement().horizontalDistanceSqr() > 0.003 && gap < 40) {
+            Fx.soundTo(target, position(), ModSounds.STALK_STEP, SoundSource.HOSTILE, searching ? 0.6f : 1.0f, 0.92f + random.nextFloat() * 0.12f);
         }
         // Each of you either sees the other or doesn't. Out of sight long enough, far enough, and he loses you.
         // Close by, he hears you move. Keep still, or crouch, and he doesn't.
@@ -541,13 +618,14 @@ public class Herobrine extends PathfinderMob {
                 Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
                 Fx.dread(target, 1.0f);
                 whisper(target, HerobrineMind.found(target));
-                Dread.animate(this, Dread.HEAD_SNAP);
+                Dread.animate(this, Dread.NOTICE);
             }
         } else {
             unseen++;
         }
         if (!searching && unseen > 20 * 6) {
             searching = true;
+            Dread.interrupt(this);
             Fx.stopSound(target, ModSounds.CHASE);
             Fx.dread(target, 0.55f);
             whisper(target, HerobrineMind.lostSight(target));
@@ -589,10 +667,12 @@ public class Herobrine extends PathfinderMob {
             else remove(level, target);
             return;
         }
-        // He runs at you while he can see you; out of sight, he runs to where you were.
+        // All of him doesn't chase, he decides. While he writes it he stands still, and that is your moment.
+        if (writes(level, target, dist)) return;
+        // He walks at you while he can see you; out of sight, he walks to where you were. He has never needed to run.
         if (huntTicks % 6 == 0) {
-            if (unseen < 40 || lastSeen == null) getNavigation().moveTo(target, 1.2);
-            else getNavigation().moveTo(lastSeen.x, lastSeen.y, lastSeen.z, 1.2);
+            if (unseen < 40 || lastSeen == null) getNavigation().moveTo(target, 1.1);
+            else getNavigation().moveTo(lastSeen.x, lastSeen.y, lastSeen.z, 1.1);
         }
         if (huntTicks % 20 == 0) {
             if (lastPos != null && lastPos.distanceToSqr(position()) < 1.5) stuckTicks += 20;
@@ -608,6 +688,54 @@ public class Herobrine extends PathfinderMob {
                 stuckTicks = 0;
             }
         }
+    }
+
+    /** Until he writes the next command, and what the last one was. */
+    private int commandIn = 50;
+    private @Nullable Command lastCommand;
+
+    /** His commands during a hunt: which one, and when. True while he is busy writing. */
+    private boolean writes(ServerLevel level, ServerPlayer target, double dist) {
+        if (Dread.casting(this)) {
+            getNavigation().stop();
+            stuckTicks = 0;
+            return true;
+        }
+        if (form() != Form.REAL || !Dread.hasClient(target) || --commandIn > 0) return false;
+        if (dist < 5 || dist > 40 || !hasLineOfSight(target)) {
+            commandIn = 12;
+            return false;
+        }
+        Command command = choose(level, target, dist);
+        lastCommand = command;
+        commandIn = 90 + random.nextInt(120);
+        getNavigation().stop();
+        Dread.command(target, this, command, random.nextLong(), 0.35f, 0.12f, how -> {
+            if (how == Casting.End.RAN && (command == Command.BEHIND || command == Command.COME)) blinkCooldown = 80;
+        });
+        return true;
+    }
+
+    /** What would be worst for you right now, most of the time. */
+    private Command choose(ServerLevel level, ServerPlayer target, double dist) {
+        java.util.List<Command> bag = new java.util.ArrayList<>();
+        boolean far = dist > 15;
+        add(bag, Command.STRIKE, far ? 2 : 4);
+        add(bag, Command.BEHIND, 3);
+        add(bag, Command.COME, far ? 4 : 1);
+        add(bag, Command.LIFT, far ? 1 : 2);
+        add(bag, Command.DARK, 2);
+        add(bag, Command.COPIES, far ? 1 : 3);
+        add(bag, Command.SILENCE, 1);
+        BlockPos at = target.blockPosition();
+        if (level.canSeeSky(at) && !level.isDarkOutside()) add(bag, Command.NIGHT, 3);
+        if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at) >= 7) add(bag, Command.LIGHTS, 4);
+        bag.removeIf(c -> c == lastCommand);
+        return bag.get(random.nextInt(bag.size()));
+    }
+
+    private static void add(java.util.List<Command> bag, Command command, int times) {
+        for (int i = 0; i < times; i++) bag.add(command);
     }
 
     /** He's lost you: he walks to where he last saw you and looks around. Stay hidden and he gives up. */
@@ -655,7 +783,8 @@ public class Herobrine extends PathfinderMob {
                 BlockState below = level.getBlockState(feet.below());
                 if (below.isSolid() && level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
                         && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
-                    Fx.vanishPuff(this);
+                    // What was there comes apart, and he is put together here.
+                    Dread.stepOut(this);
                     Fx.sound(this, ModSounds.VANISH, SoundSource.HOSTILE, 0.8f, 1.0f);
                     snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, getYRot(), 0f);
                     getNavigation().stop();
@@ -679,6 +808,7 @@ public class Herobrine extends PathfinderMob {
     /** He reaches you: face to face, his hand coming up, and nothing you do is quite fast enough. */
     private void take(ServerLevel level, ServerPlayer target) {
         taking = 18;
+        Dread.interrupt(this);
         getNavigation().stop();
         Fx.stopSound(target, ModSounds.CHASE);
         whisper(target, HerobrineMind.takes(target));
@@ -702,6 +832,16 @@ public class Herobrine extends PathfinderMob {
         // Something threw you clear (a pearl, a fall, a friend): he has to come after you again.
         if (distanceToSqr(target) > 5 * 5) {
             whisper(target, HerobrineMind.found(target));
+            return;
+        }
+        if (form() == Form.GHOST) {
+            // His hand goes through you. It takes half of what you have with it, and he's gone.
+            drain(target);
+            Sense.set(target, 0f);
+            Fx.dread(target, 0f);
+            Dread.frames(target, 24);
+            Notice.huntOver(target, false);
+            vanish(level, false);
             return;
         }
         remove(level, target);
@@ -739,8 +879,8 @@ public class Herobrine extends PathfinderMob {
 
     public void vanish(@Nullable ServerLevel level, boolean leaveMark) {
         if (gone()) return;
+        Dread.interrupt(this);
         if (level != null) {
-            Fx.vanishPuff(this);
             Fx.sound(this, ModSounds.VANISH, SoundSource.HOSTILE, 0.7f, 1.0f);
             if (leaveMark && random.nextInt(3) == 0) Relics.leaveMark(level, blockPosition());
         }
@@ -754,7 +894,13 @@ public class Herobrine extends PathfinderMob {
         return leaving || isRemoved();
     }
 
-    /** His neck snaps, he smears and he isn't there (players without the mod just see him go). */
+    /** Left half gone in a chunk that unloads, he would be standing there again when it loads. */
+    @Override
+    public boolean shouldBeSaved() {
+        return !leaving && super.shouldBeSaved();
+    }
+
+    /** He comes apart, from the feet up, and he isn't there (players without the mod just see him go). */
     private void leave() {
         leaving = true;
         entityData.set(DATA_HUNTING, false);

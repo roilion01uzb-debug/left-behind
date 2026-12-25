@@ -17,8 +17,8 @@
             "uniforms": {
                 "DreadFx": [
                     { "name": "Grade", "type": "float", "value": 0.0 },
-                    { "name": "Split", "type": "float", "value": 0.0 },
-                    { "name": "Tear", "type": "float", "value": 0.0 },
+                    { "name": "Twice", "type": "float", "value": 0.0 },
+                    { "name": "Impact", "type": "float", "value": 0.0 },
                     { "name": "Seed", "type": "float", "value": 0.0 },
                     { "name": "Presence", "type": "float", "value": 0.0 },
                     { "name": "PresenceSide", "type": "float", "value": 0.0 },

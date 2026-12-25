@@ -149,7 +149,7 @@ public final class Script {
             line(Voice.STEVE, "I remember. It was never his. It was ours.", 20),
             line(Voice.HEROBRINE, "Put it down."),
             line(Voice.STEVE, "One word. That's all I want. Then nobody gets to do this any more.", 10),
-            cue("deop", 70),
+            cue("deop", 120),
             line(Voice.HEROBRINE, "What did you do?", 20),
             line(Voice.STEVE, "You're just a player now. Like us."),
             cue("arm", 10),

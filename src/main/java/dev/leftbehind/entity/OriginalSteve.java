@@ -259,9 +259,16 @@ public class OriginalSteve extends PathfinderMob {
         if (onClimbable() && move.hasWanted()) {
             double dx = move.getWantedX() - getX();
             double dz = move.getWantedZ() - getZ();
-            if (dx * dx + dz * dz < 0.55 * 0.55 && move.getWantedY() > getY() + 0.3) {
+            BlockPos rung = blockPosition();
+            // With more ladder above him he stays on it, wherever the path thinks the next step is.
+            double near = level.getBlockState(rung.above()).is(net.minecraft.tags.BlockTags.CLIMBABLE) ? 1.6 : 0.55;
+            if (dx * dx + dz * dz < near * near && move.getWantedY() > getY() + 0.3) {
                 move.setWantedPosition(getX(), getY(), getZ(), move.getSpeedModifier());
                 getJumpControl().jump();
+                // And in the middle of it, so nothing pushes him off the side halfway up.
+                double cx = net.minecraft.util.Mth.clamp((rung.getX() + 0.5 - getX()) * 0.25, -0.1, 0.1);
+                double cz = net.minecraft.util.Mth.clamp((rung.getZ() + 0.5 - getZ()) * 0.25, -0.1, 0.1);
+                setDeltaMovement(cx, getDeltaMovement().y, cz);
             }
         }
     }

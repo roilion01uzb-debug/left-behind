@@ -17,7 +17,7 @@ import net.minecraft.resources.Identifier;
  * @param name   an animation name, or ""
  */
 public record DreadPayload(int kind, int entity, float a, float b, double x, double y, double z, String name) implements CustomPacketPayload {
-    /** The kill-anger stare: entity = who stares, a = length in ticks. */
+    /** The death stare: entity = who stares, a = length in ticks, b = his Form. */
     public static final int STARE = 0;
     /** Something unseen is near: a = level 0..1, x/y/z = where it is (NaN if nowhere in particular). */
     public static final int PRESENCE = 1;
@@ -29,8 +29,22 @@ public record DreadPayload(int kind, int entity, float a, float b, double x, dou
     public static final int BOLT = 4;
     /** An entity takes its dark shadow form: a = ticks (0 lets it go). */
     public static final int SHADOW = 5;
-    /** A quick haunting jolt: the screen stutters for a = ticks. */
+    /** The picture slips for a = ticks: you see double, as if somebody looked through your eyes with you. */
     public static final int FRAMES = 6;
+    /** He starts writing a command: entity = who, a = chance of a feint, b = chance of nothing, x = the seed (its bits), y = the command, z = the player's id, name = the player's name. */
+    public static final int COMMAND = 7;
+    /** How a command ended: entity = who, a = a Casting.End. */
+    public static final int COMMAND_END = 8;
+    /** How the death stare ended: a = 1 if you were still looking. */
+    public static final int STARE_END = 9;
+    /** The ground glows where lightning is about to hit: x/y/z, a = ticks until it does. */
+    public static final int MARK = 10;
+    /** He comes apart where he is and stands somewhere else: entity = who. */
+    public static final int STEP_OUT = 11;
+    /** A whispered phrase close to your ear: name = which. */
+    public static final int WHISPER = 12;
+    /** His command block breaks for good: entity = who. */
+    public static final int SHATTER = 13;
 
     public static final Type<DreadPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("dread", "fx"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DreadPayload> CODEC = StreamCodec.of(

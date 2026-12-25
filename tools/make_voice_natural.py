@@ -106,7 +106,7 @@ def match(want, got):
 
 
 class Booth:
-    def __init__(self, folder, threads):
+    def __init__(self, folder, threads, half=False):
         import librosa
         import torch
         from chatterbox.tts_turbo import ChatterboxTurboTTS
@@ -121,6 +121,25 @@ class Booth:
         self.librosa = librosa
         self.ears = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
         self.speaker = None
+        if half:
+            # Half precision for the part that decides what to say and how: a third faster on a CPU made for it, and the
+            # chances it picks from move by less than a hundredth.
+            brain = self.model.t3.tfmr.to(torch.bfloat16)
+            think = brain.forward
+
+            def in_half(*a, inputs_embeds=None, **k):
+                out = think(*a, inputs_embeds=inputs_embeds.to(torch.bfloat16), **k)
+                out.last_hidden_state = out.last_hidden_state.float()
+                return out
+            brain.forward = in_half
+        # What the first half of the model wrote ahead for the next take (see ahead()), or nothing.
+        self.ready = None
+        alone = self.model.t3.inference_turbo
+
+        def words_to_sound(*a, **k):
+            tokens, self.ready = self.ready, None
+            return tokens if tokens is not None else alone(*a, **k)
+        self.model.t3.inference_turbo = words_to_sound
         # A small room: a fifth of a second of soft echo, always the same one.
         sr = self.model.sr
         n = int(sr * 0.18)
@@ -135,15 +154,10 @@ class Booth:
             self.model.prepare_conditionals(os.path.join(VOICES, speaker + ".wav"))
             self.speaker = speaker
 
-    def hear(self, x):
-        y = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=16000)
-        segments, _ = self.ears.transcribe(y, language="en", beam_size=1)
-        return " ".join(s.text.strip() for s in segments)
-
-    def record(self, speaker, text, mood):
+    def plan(self, speaker, text, mood):
+        """What is really said, how freely, and the dice for it."""
         taken = speaker.endswith(POSSESSED)
-        self.sit(speaker.removesuffix(POSSESSED))
-        temperature, gain, before, chance = MOODS["cold" if taken else mood]
+        temperature, _, before, chance = MOODS["cold" if taken else mood]
         if speaker in PLAIN:
             low, high = PLAIN[speaker]
             temperature, before = min(max(temperature, low), high), None
@@ -151,9 +165,57 @@ class Booth:
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
         line = f"{before} {want}" if before and rng.random() < chance else want
+        return want, line, temperature, seed, rng
+
+    def tokens(self, line):
+        from chatterbox.tts_turbo import punc_norm
+        return self.model.tokenizer(punc_norm(line), return_tensors="pt").input_ids
+
+    def ahead(self, speaker, lines, temperature, seed):
+        """
+        The first half of the model for several lines of the same length at once. On a CPU almost all of its time goes into
+        fetching its weights from memory, and eight lines need them only once. The numbers are the same as one by one.
+        """
+        from transformers.generation.logits_process import (LogitsProcessorList, RepetitionPenaltyLogitsProcessor, TemperatureLogitsWarper,
+                                                            TopKLogitsWarper, TopPLogitsWarper)
+        torch, t3 = self.torch, self.model.t3
+        self.sit(speaker.removesuffix(POSSESSED))
+        with torch.inference_mode():
+            torch.manual_seed(seed)
+            text = torch.cat([self.tokens(line) for line in lines])
+            rules = LogitsProcessorList([TemperatureLogitsWarper(temperature), TopKLogitsWarper(1000), TopPLogitsWarper(0.95),
+                                         RepetitionPenaltyLogitsProcessor(1.2)])
+            start = t3.hp.start_speech_token * torch.ones_like(text[:, :1])
+            embeds, _ = t3.prepare_input_embeds(t3_cond=self.model.conds.t3, text_tokens=text, speech_tokens=start, cfg_weight=0.0)
+            said, past, over = [], None, torch.zeros(len(lines), dtype=torch.bool)
+            for _ in range(90 + 16 * max(len(words(line)) for line in lines)):
+                out = t3.tfmr(inputs_embeds=embeds, past_key_values=past, use_cache=True)
+                past = out.past_key_values
+                logits = rules(torch.cat(said, dim=1) if said else start, t3.speech_head(out[0][:, -1:])[:, -1, :])
+                new = torch.multinomial(torch.softmax(logits, dim=-1), num_samples=1)
+                said.append(new)
+                over |= new[:, 0] == t3.hp.stop_speech_token
+                if over.all():
+                    break
+                embeds = t3.speech_emb(new)
+            said = torch.cat(said, dim=1)
+            ends = [(row == t3.hp.stop_speech_token).nonzero() for row in said]
+            return [row[:int(end[0])].unsqueeze(0) if len(end) else row.unsqueeze(0) for row, end in zip(said, ends)]
+
+    def hear(self, x):
+        y = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=16000)
+        segments, _ = self.ears.transcribe(y, language="en", beam_size=1)
+        return " ".join(s.text.strip() for s in segments)
+
+    def record(self, speaker, text, mood, ready=None):
+        taken = speaker.endswith(POSSESSED)
+        self.sit(speaker.removesuffix(POSSESSED))
+        gain = MOODS["cold" if taken else mood][1]
+        want, line, temperature, seed, rng = self.plan(speaker, text, mood)
         best = None
         for attempt in range(4):
             self.torch.manual_seed(seed + attempt)
+            self.ready = ready if attempt == 0 else None
             wav = self.model.generate(line if attempt < 2 else want, temperature=max(0.5, temperature - 0.1 * attempt))
             x = wav.squeeze().numpy().astype(np.float32)
             score = match(want, self.hear(x))
@@ -206,6 +268,8 @@ def main():
     ap.add_argument("--lines", type=int, help="only this many lines of each speaker, to listen to")
     ap.add_argument("--part", default="1/1", help="which share of the work, such as 1/2 and 2/2 to record with two at once")
     ap.add_argument("--threads", type=int, default=3)
+    ap.add_argument("--half", action="store_true", help="half precision where it doesn't matter, for a CPU with bfloat16")
+    ap.add_argument("--batch", type=int, default=16, help="how many lines of the same length to start at once")
     args = ap.parse_args()
 
     done = json.load(open(DONE)) if os.path.exists(DONE) else {}
@@ -233,12 +297,10 @@ def main():
         for i in todo:
             count.setdefault(i[0], []).append(i)
         todo = [i for some in count.values() for i in some[:args.lines]]
-    part, parts = (int(i) for i in args.part.split("/"))
-    todo = todo[part - 1::parts]
-    print(f"{len(todo)} lines to record, {kept} done", flush=True)
+    print(f"{len(todo)} lines to record in all, {kept} done", flush=True)
     if not todo:
         return
-    booth = Booth(args.model, args.threads)
+    booth = Booth(args.model, args.threads, args.half)
     started = time.time()
     seconds = 0.0
 
@@ -259,8 +321,27 @@ def main():
                     json.dump(whole, f, indent=indent, sort_keys=True)
                 os.replace(path + ".new", path)
 
-    for n, (speaker, text, mood, key, made, path) in enumerate(todo):
-        x, score = booth.record(speaker, text, mood)
+    # Lines of the same length, said as freely as each other, go together.
+    alike = {}
+    for item in todo:
+        _, line, temperature, _, _ = booth.plan(*item[:3])
+        alike.setdefault((SPEAKERS.index(item[0].removesuffix(POSSESSED)), temperature, booth.tokens(line).shape[1]), []).append(item)
+    groups = [some[i:i + args.batch] for _, some in sorted(alike.items(), key=lambda g: g[0]) for i in range(0, len(some), args.batch)]
+    part, parts = (int(i) for i in args.part.split("/"))
+    groups = groups[part - 1::parts]
+    todo = [item for some in groups for item in some]
+    print(f"{len(todo)} of them here, in {len(groups)} groups", flush=True)
+
+    def takes():
+        for some in groups:
+            ready = [None] * len(some)
+            if len(some) > 1:
+                plans = [booth.plan(*item[:3]) for item in some]
+                ready = booth.ahead(some[0][0], [p[1] for p in plans], plans[0][2], plans[0][3])
+            yield from zip(some, ready)
+
+    for n, ((speaker, text, mood, key, made, path), ready) in enumerate(takes()):
+        x, score = booth.record(speaker, text, mood, ready)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         mv.encode(x, path)
         h = mv.fnv(text)

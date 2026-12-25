@@ -1,5 +1,8 @@
 package dev.leftbehind.dream;
 
+import dev.dread.api.Command;
+import dev.dread.api.Dread;
+import dev.dread.api.Form;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.entity.Duel;
 import dev.leftbehind.entity.Herobrine;
@@ -18,6 +21,7 @@ import java.util.Map;
 import java.util.UUID;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.minecraft.ChatFormatting;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -248,6 +252,7 @@ public final class LastFight {
             since = now;
             runner = new Script.Runner(Script.POWER, now);
             for (ServerPlayer p : inside) {
+                Dread.stop(p);
                 Fx.stopSound(p, ModSounds.CHASE);
                 Fx.dread(p, 0f);
             }
@@ -278,7 +283,7 @@ public final class LastFight {
         if (near == null) return;
         steve.getLookControl().setLookAt(him, 30f, 30f);
         if (now % 10 == 0 && steve.distanceTo(near) > 4) steve.getNavigation().moveTo(near, 1.2);
-        if (him.distanceTo(near) > 4.5 || steve.distanceTo(him) > 20 || now - shovedAt < 20L * (20 - 4 * FOUND.size())) return;
+        if (him.staring() || him.distanceTo(near) > 4.5 || steve.distanceTo(him) > 20 || now - shovedAt < 20L * (20 - 4 * FOUND.size())) return;
         shovedAt = now;
         shoves++;
         steve.swingForAttack(InteractionHand.MAIN_HAND);
@@ -302,6 +307,7 @@ public final class LastFight {
         Vec3 at = piece.at();
         dream.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 60, 0.3, 0.8, 0.3, 0.2);
         for (ServerPlayer p : inside) {
+            Dread.stop(p);
             Fx.stopSound(p, ModSounds.CHASE);
             Fx.dread(p, 0f);
         }
@@ -322,17 +328,15 @@ public final class LastFight {
         switch (what) {
             case "fight" -> { }
             case "deop" -> {
-                for (ServerPlayer p : inside) {
-                    // The way the game itself would say it.
-                    p.sendSystemMessage(Component.literal("[Steve: Made Herobrine no longer a server operator]").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-                    Fx.title(p, Component.literal("/deop Herobrine").withStyle(ChatFormatting.WHITE), Component.empty(), 5, 50, 20);
-                    Fx.shake(p, 60);
+                // He writes it the way the other one does: letter by letter, in the air, where everybody can read it.
+                if (steve != null && !inside.isEmpty()) {
+                    steve.getNavigation().stop();
+                    if (him != null) steve.lookAt(EntityAnchorArgument.Anchor.EYES, him.getEyePosition());
+                    steve.swingForAttack(InteractionHand.MAIN_HAND);
+                    Dread.command(inside.getFirst(), steve, Command.DEOP, now, 0f, 0f, how -> deop(him, steve, inside));
+                } else {
+                    deop(him, steve, inside);
                 }
-                if (steve != null && steve.level() instanceof ServerLevel level) {
-                    level.sendParticles(ParticleTypes.END_ROD, steve.getX(), steve.getY() + 1.2, steve.getZ(), 80, 0.4, 0.8, 0.4, 0.25);
-                    Fx.sound(steve, ModSounds.CROSSING_HUM, SoundSource.AMBIENT, 2f, 1.6f);
-                }
-                if (him != null) Fx.vanishPuff(him);
             }
             case "arm" -> arm(inside);
             case "duel" -> startDuel(him, inside, now);
@@ -341,6 +345,24 @@ public final class LastFight {
             }
         }
         return true;
+    }
+
+    /** It runs. What he took is gone, and it breaks in his hand. */
+    private static void deop(@Nullable Herobrine him, @Nullable OriginalSteve steve, List<ServerPlayer> inside) {
+        for (ServerPlayer p : inside) {
+            // The way the game itself would say it.
+            p.sendSystemMessage(Component.literal("[Steve: Made Herobrine no longer a server operator]").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (!Dread.hasClient(p)) Fx.title(p, Component.literal("/deop Herobrine").withStyle(ChatFormatting.WHITE), Component.empty(), 5, 50, 20);
+            Fx.shake(p, 60);
+        }
+        if (steve != null && steve.level() instanceof ServerLevel level) {
+            level.sendParticles(ParticleTypes.END_ROD, steve.getX(), steve.getY() + 1.2, steve.getZ(), 80, 0.4, 0.8, 0.4, 0.25);
+            Fx.sound(steve, ModSounds.CROSSING_HUM, SoundSource.AMBIENT, 2f, 1.6f);
+        }
+        if (him != null && !him.gone()) {
+            him.setForm(Form.MORTAL);
+            Dread.shatter(him);
+        }
     }
 
     /** He can still write a few things himself: whoever came with empty hands doesn't have to fight him with them. */
