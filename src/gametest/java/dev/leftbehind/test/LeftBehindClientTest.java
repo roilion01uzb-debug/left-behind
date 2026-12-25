@@ -173,20 +173,21 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 40), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 48)}) w.give(st);
         });
-        server.runCommand("time set 13200");
-        boolean sat = false;
+        boolean onlyHouse = System.getenv("LB_ONLYHOUSE") != null;
+        if (!onlyHouse) server.runCommand("time set 13200");
+        boolean sat = onlyHouse;
         for (int i = 0; i < 120 && !sat; i++) {
             context.waitTicks(20);
             sat = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().together().sitting());
         }
         log("a night without a house: sat by a fire {} ({})", sat, server.computeOnServer(s -> "job " + dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().jobName()));
         // Long enough for him to say something, and to see that he stays sitting.
-        context.waitTicks(20 * 15);
+        if (!onlyHouse) context.waitTicks(20 * 15);
         server.runCommand("time set 12850"); // light enough for a picture
         server.runOnServer(s -> seeSteve(s, 5));
         context.waitTicks(30);
         context.takeScreenshot("110_the_fire");
-        boolean still = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
+        boolean still = onlyHouse || server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
         if (!sat || !still) throw new AssertionError("No fire for a night without a house: sat " + sat + ", still sitting " + still);
 
         // Morning: his own house, wherever he can put one.
@@ -197,6 +198,19 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
             final int at = i + 1;
+            // You find something to do a little way off. He finishes his house all the same.
+            if (i == 25) server.runOnServer(s -> {
+                var o = dev.leftbehind.entity.SteveHome.origin(memory(s));
+                if (o == null) return;
+                for (int k = 0; k < 16; k++) {
+                    int x = o.getX() + (int) Math.round(Math.cos(k * Math.PI / 8) * 30);
+                    int z = o.getZ() + (int) Math.round(Math.sin(k * Math.PI / 8) * 30);
+                    int y = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (!s.overworld().getFluidState(new net.minecraft.core.BlockPos(x, y - 1, z)).isEmpty()) continue;
+                    s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + y + " " + z);
+                    return;
+                }
+            });
             if (i % 15 == 14) server.runOnServer(s -> {
                 logSteve(s, "NIGHT s=" + at);
                 log("NIGHT s={} work {}, scene {}, episode {}, you {} at {}", at,
