@@ -2,6 +2,8 @@ plugins {
     id 'net.fabricmc.fabric-loom' version "${loom_version}"
 }
 
+evaluationDependsOn(':dread')
+
 version = project.mod_version
 group = project.maven_group
 
@@ -13,6 +15,10 @@ loom {
         "leftbehind" {
             sourceSet sourceSets.main
             sourceSet sourceSets.client
+        }
+        "dread" {
+            sourceSet project(':dread').sourceSets.main
+            sourceSet project(':dread').sourceSets.client
         }
     }
 }
@@ -31,6 +37,10 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
     implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+    // Dread: hard dependency, nested in the jar so Left Behind stays one download.
+    implementation project(':dread')
+    clientImplementation rootProject.project(':dread').sourceSets.client.output
+    include project(':dread')
 }
 
 processResources {
@@ -48,5 +58,7 @@ java {
 
 // The optional Claude add-on goes into the in-game test too, so its path gets tested against a pretend server.
 dependencies {
-    gametestRuntimeOnly project(':claude-addon')
+    if (!System.getenv('LB_NO_ADDON')) gametestRuntimeOnly project(':claude-addon')
+    // Iris and Sodium for testing with a shader pack: LB_IRIS=/path/iris.jar,/path/sodium.jar
+    if (System.getenv('LB_IRIS')) gametestRuntimeOnly files(System.getenv('LB_IRIS').split(','))
 }

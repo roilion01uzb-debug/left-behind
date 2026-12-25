@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "dread",
+  "version": "${version}",
+  "name": "Dread",
+  "description": "Effects and animation library for horror mods: the stare, blinding lightning, presence in the dark, effect frames and keyframe animations. Does nothing on its own.",
+  "authors": ["Temur"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.dread.DreadMod"],
+    "client": ["dev.dread.client.DreadClient"]
+  },
+  "mixins": [
+    {"config": "dread.client.mixins.json", "environment": "client"}
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "minecraft": "~26.3",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}

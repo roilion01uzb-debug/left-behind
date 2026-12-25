@@ -1,0 +1,83 @@
+{
+  "stare.drone": {
+    "sounds": [
+      {
+        "name": "dread:stare_drone",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.dread.stare.drone"
+  },
+  "stare.screech": {
+    "sounds": [
+      {
+        "name": "dread:stare_screech",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.stare.screech"
+  },
+  "stare.cut": {
+    "sounds": [
+      {
+        "name": "dread:stare_cut",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.stare.cut"
+  },
+  "heartbeat": {
+    "sounds": [
+      {
+        "name": "dread:heartbeat",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.heartbeat"
+  },
+  "bolt.crack": {
+    "sounds": [
+      {
+        "name": "dread:bolt_crack",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.bolt.crack"
+  },
+  "presence.breath": {
+    "sounds": [
+      {
+        "name": "dread:presence_breath",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.presence.breath"
+  },
+  "presence.hum": {
+    "sounds": [
+      {
+        "name": "dread:presence_hum",
+        "stream": true
+      }
+    ],
+    "subtitle": "subtitles.dread.presence.hum"
+  },
+  "frames.glitch": {
+    "sounds": [
+      {
+        "name": "dread:frames_glitch",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.frames.glitch"
+  },
+  "vanish": {
+    "sounds": [
+      {
+        "name": "dread:vanish",
+        "stream": false
+      }
+    ],
+    "subtitle": "subtitles.dread.vanish"
+  }
+}
