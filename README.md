@@ -73,6 +73,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   or by yours.
 - **He finishes what he builds.** He stays at the site instead of walking over to you between two blocks, skips a block he
   can't reach instead of getting stuck on it, and takes his scaffolding down at the end.
+- **Fixed:** when you were suddenly far away (a teleport, a respawn, an elytra), he could run back the way he came for a
+  few seconds before he turned round and came after you.
 - **Fixed:** he didn't count grass as ground. So he never showed you the view from a grassy hill, and if you dug up grass
   near him in the days after a crossing, he thought you broke something of his.
 
