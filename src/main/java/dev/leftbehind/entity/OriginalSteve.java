@@ -1484,7 +1484,7 @@ public class OriginalSteve extends PathfinderMob {
 
         private boolean free() {
             return !inEpisode() && !Scenes.busy() && stayAt == null && seekId == null && talkTicks <= 0 && getTarget() == null
-                    && (followId == null || work.request() != null || work.busy() || work.chores().build().building() || besideThem());
+                    && (followId == null || work.request() != null || work.busy() || work.chores().build().forYou() || besideThem());
         }
 
         /** Told to follow you, and you've stopped to do something: he does it with you. */
