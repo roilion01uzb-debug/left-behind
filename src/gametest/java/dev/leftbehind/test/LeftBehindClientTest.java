@@ -233,6 +233,26 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(60);
         context.takeScreenshot("111_the_house");
         if (!built || !house.contains("open true") || !house.contains("left 0,")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+
+        // And what you ask for: a shelter, right here, wherever this is.
+        server.runCommand("time set 1000");
+        server.runOnServer(s -> {
+            me(s).getAbilities().flying = false;
+            me(s).onUpdateAbilities();
+        });
+        server.runCommand("execute at " + STEVE + " run tp @a ~ ~ ~");
+        context.waitTicks(20);
+        long before = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        boolean asked = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build()
+                .start(s.overworld(), memory(s), me(s), "shelter"));
+        boolean shelter = false;
+        for (int i = 0; i < 150 && asked && !shelter; i++) {
+            context.waitTicks(20);
+            shelter = server.computeOnServer(s -> memory(s).counter("builds_done") > before);
+        }
+        log("a shelter when you ask: started {}, finished {} ({})", asked, shelter, server.computeOnServer(s ->
+                dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build().progress()));
+        if (asked && !shelter) throw new AssertionError("He never finished the shelter you asked for");
         log("night test done");
     }
 
