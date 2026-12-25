@@ -390,6 +390,8 @@ public class Herobrine extends PathfinderMob {
         // He's had enough. The stare holds you where you are: a drone, his screech, lightning that blinds everything but him.
         // He comes when it ends.
         if (Dread.hasClient(player)) {
+            if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+            lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
             stareTicks = Dread.stare(player, this, 0);
         } else {
             stareTicks = 50;
@@ -407,6 +409,27 @@ public class Herobrine extends PathfinderMob {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 40 * 40) {
             SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Don't let him touch you!", "Why did you LOOK at him?!");
+        }
+    }
+
+    /** He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. */
+    private void comeInFront(ServerLevel level, ServerPlayer player) {
+        Vec3 look = player.getViewVector(1f);
+        double base = Math.atan2(look.z, look.x);
+        for (double d : new double[]{8, 9, 7, 10, 6, 11}) {
+            for (double off : new double[]{0, 0.25, -0.25, 0.5, -0.5}) {
+                BlockPos at = BlockPos.containing(player.getX() + Math.cos(base + off) * d, player.getY(), player.getZ() + Math.sin(base + off) * d);
+                for (int dy = 1; dy >= -3; dy--) {
+                    BlockPos feet = at.above(dy);
+                    if (!level.getBlockState(feet.below()).isSolid() || !level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                            || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) continue;
+                    Vec3 old = position();
+                    snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, getYRot(), 0f);
+                    if (player.hasLineOfSight(this)) return;
+                    snapTo(old.x, old.y, old.z, getYRot(), 0f);
+                    break;
+                }
+            }
         }
     }
 
