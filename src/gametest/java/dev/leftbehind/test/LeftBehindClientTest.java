@@ -210,7 +210,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             var step = dev.leftbehind.entity.SteveHome.doorstep(level, memory);
             boolean open = step != null && level.getBlockState(step).getCollisionShape(level, step).isEmpty()
                     && level.getBlockState(step.above()).getCollisionShape(level, step.above()).isEmpty();
-            return "standing " + Math.round(build.homeIntact(level, memory) * 100) + "%, doorstep " + (step == null ? "none" : step.toShortString()) + " open " + open;
+            // Nothing of his scaffolding left against the walls.
+            int left = 0;
+            var o = dev.leftbehind.entity.SteveHome.origin(memory);
+            if (o != null) for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-2, 1, -2), o.offset(8, 6, 8))) {
+                boolean outside = q.getX() < o.getX() || q.getX() > o.getX() + 6 || q.getZ() < o.getZ() || q.getZ() > o.getZ() + 6 || q.getY() > o.getY() + 3;
+                if (outside && level.getBlockState(q).is(net.minecraft.world.level.block.Blocks.COBBLESTONE)) left++;
+            }
+            return "scaffolding left " + left + ", standing " + Math.round(build.homeIntact(level, memory) * 100) + "%, doorstep " + (step == null ? "none" : step.toShortString()) + " open " + open;
         });
         log("his house: built {}, {}", built, house);
         server.runCommand("time set 3000");
@@ -225,7 +232,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         context.waitTicks(60);
         context.takeScreenshot("111_the_house");
-        if (!built || !house.contains("open true")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+        if (!built || !house.contains("open true") || !house.contains("left 0,")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
         log("night test done");
     }
 

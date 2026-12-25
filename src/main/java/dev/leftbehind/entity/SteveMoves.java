@@ -136,6 +136,21 @@ public final class SteveMoves {
         return true;
     }
 
+    /** The steps and pillars he put down in this box that are still there, highest first. */
+    java.util.List<BlockPos> placedIn(ServerLevel level, BlockPos from, BlockPos to) {
+        java.util.List<BlockPos> out = new java.util.ArrayList<>();
+        for (long l : placed) {
+            BlockPos p = BlockPos.of(l);
+            if (p.getX() < from.getX() || p.getY() < from.getY() || p.getZ() < from.getZ()
+                    || p.getX() > to.getX() || p.getY() > to.getY() || p.getZ() > to.getZ()) continue;
+            BlockState st = level.getBlockState(p);
+            boolean his = SteveWork.diggable(st) || st.is(net.minecraft.world.level.block.Blocks.COBBLESTONE) || st.is(net.minecraft.world.level.block.Blocks.COBBLED_DEEPSLATE);
+            if (his && !st.isAir() && !st.canBeReplaced()) out.add(p);
+        }
+        out.sort(java.util.Comparator.comparingInt((BlockPos p) -> -p.getY()));
+        return out;
+    }
+
     private boolean pillarTick(ServerLevel level, SteveMemory memory) {
         BlockPos at = pillarFrom;
         if (at == null) return true;

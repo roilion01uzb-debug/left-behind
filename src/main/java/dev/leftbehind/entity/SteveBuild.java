@@ -61,6 +61,7 @@ public final class SteveBuild {
         int index;
         int digProgress;
         int stage;
+        boolean tidied;
 
         Plan(String kind, BlockPos origin, Direction front, UUID owner, Block wall) {
             this.kind = kind;
@@ -622,6 +623,17 @@ public final class SteveBuild {
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(p.owner);
         if (steve.blockPosition().distSqr(p.origin) > 64 * 64) return null; // you took him somewhere else; it'll wait
         skipDone(level, p);
+        if (p.index >= p.spots.size() && !p.tidied) {
+            // The house is up. Now what he stood on to reach the roof comes down again.
+            p.tidied = true;
+            java.util.Set<BlockPos> house = new java.util.HashSet<>();
+            for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
+            for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-5, -STEEP, -5), p.origin.offset(p.size() + 4, p.height() + 4, p.size() + 4))) {
+                if (!house.contains(q)) p.spots.add(new Spot(q, Blocks.AIR.defaultBlockState()));
+            }
+            int left = p.spots.size() - p.index;
+            if (left > 0) dev.leftbehind.LeftBehind.LOGGER.info("Steve takes his scaffolding down ({} blocks)", left);
+        }
         if (p.index >= p.spots.size()) {
             finish(level, memory, p, owner);
             return null;
