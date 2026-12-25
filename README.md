@@ -63,9 +63,12 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 
 ### What's new in 1.0.1: Steve's nights
 
-- **He builds on hills.** Steve only ever built his house on flat ground, and where there was none he gave up on it for
+- **He keeps working when you're not next to him.** An old mistake (since 0.6): at the trust you start with, he did
+  nothing at all as soon as you were more than 21 blocks away. He just stood there. Now he works anywhere within 48
+  blocks of you, and what he's building he finishes even if you go for a walk.
+- **He builds on hills, and in forests.** Steve only ever built his house on flat ground, and where there was none he gave up on it for
   good. Now he levels a slope: he digs into the high side, puts a stone foundation under the low side and puts the door
-  where you can walk up to it. The same when you ask him for a shelter or a base.
+  where you can walk up to it. Trees in the way come down first. The same when you ask him for a shelter or a base.
 - **He makes a fire.** When it gets dark and he has no house to go to, he makes a campfire near you and sits by it,
   or by yours.
 - **He finishes what he builds.** He stays at the site instead of walking over to you between two blocks, skips a block he
