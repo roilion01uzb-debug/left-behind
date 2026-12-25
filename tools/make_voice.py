@@ -113,7 +113,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.9: the crossings as chapters, the Last House, the false home, the middle, and the endings.
               "dream/Chapters.java", "dream/FalseHome.java", "dream/Finale.java", "dream/Endings.java",
               # 0.9.6: an answer for everything, and calling out when you look for him.
-              "talk/Answers.java", "story/Whereabouts.java"]
+              "talk/Answers.java", "story/Whereabouts.java",
+              # 0.9.7: somebody walking behind you in the tunnels.
+              "story/Tunnels.java"]
 NOT_LINES = {
     # 0.9.6: a message, a log line, and examples quoted in comments.
     "It gets very quiet. Steve will be back in the morning.", "Steve is up again on his own", "A castle means a big house",

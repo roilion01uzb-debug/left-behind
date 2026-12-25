@@ -639,11 +639,35 @@
    }
   ]
  },
+ "herobrine.0081610b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/0081610b"
+   }
+  ]
+ },
+ "herobrine.00beaf65": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/00beaf65"
+   }
+  ]
+ },
  "herobrine.011dd7c4": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/011dd7c4"
+   }
+  ]
+ },
+ "herobrine.048cbfe8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/048cbfe8"
    }
   ]
  },
@@ -655,11 +679,59 @@
    }
   ]
  },
+ "herobrine.058235ae": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/058235ae"
+   }
+  ]
+ },
+ "herobrine.0784b99b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/0784b99b"
+   }
+  ]
+ },
+ "herobrine.0846224c": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/0846224c"
+   }
+  ]
+ },
+ "herobrine.08d94acf": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/08d94acf"
+   }
+  ]
+ },
  "herobrine.0dcb269f": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/0dcb269f"
+   }
+  ]
+ },
+ "herobrine.0e746302": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/0e746302"
+   }
+  ]
+ },
+ "herobrine.1029a886": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1029a886"
    }
   ]
  },
@@ -695,11 +767,35 @@
    }
   ]
  },
+ "herobrine.12a87ad9": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/12a87ad9"
+   }
+  ]
+ },
+ "herobrine.1533b10f": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1533b10f"
+   }
+  ]
+ },
  "herobrine.1564726c": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/1564726c"
+   }
+  ]
+ },
+ "herobrine.1578918d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1578918d"
    }
   ]
  },
@@ -727,6 +823,30 @@
    }
   ]
  },
+ "herobrine.1bc5ebeb": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1bc5ebeb"
+   }
+  ]
+ },
+ "herobrine.1d309ffd": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1d309ffd"
+   }
+  ]
+ },
+ "herobrine.1d414136": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/1d414136"
+   }
+  ]
+ },
  "herobrine.204ea808": {
   "sounds": [
    {
@@ -743,11 +863,43 @@
    }
   ]
  },
+ "herobrine.20d160b2": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/20d160b2"
+   }
+  ]
+ },
  "herobrine.218e9c8e": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/218e9c8e"
+   }
+  ]
+ },
+ "herobrine.233007ea": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/233007ea"
+   }
+  ]
+ },
+ "herobrine.2490a912": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/2490a912"
+   }
+  ]
+ },
+ "herobrine.24abcc2d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/24abcc2d"
    }
   ]
  },
@@ -759,19 +911,19 @@
    }
   ]
  },
+ "herobrine.28c6eabb": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/28c6eabb"
+   }
+  ]
+ },
  "herobrine.2950cdab": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/2950cdab"
-   }
-  ]
- },
- "herobrine.2a2da0f8": {
-  "sounds": [
-   {
-    "attenuation_distance": 40,
-    "name": "leftbehind_voice:herobrine/2a2da0f8"
    }
   ]
  },
@@ -783,11 +935,51 @@
    }
   ]
  },
+ "herobrine.30741ae4": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/30741ae4"
+   }
+  ]
+ },
  "herobrine.31973cdf": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/31973cdf"
+   }
+  ]
+ },
+ "herobrine.341d4823": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/341d4823"
+   }
+  ]
+ },
+ "herobrine.3872adcd": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/3872adcd"
+   }
+  ]
+ },
+ "herobrine.3892e322": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/3892e322"
+   }
+  ]
+ },
+ "herobrine.3939bb7c": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/3939bb7c"
    }
   ]
  },
@@ -807,6 +999,14 @@
    }
   ]
  },
+ "herobrine.3bf8192f": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/3bf8192f"
+   }
+  ]
+ },
  "herobrine.40c275f3": {
   "sounds": [
    {
@@ -823,6 +1023,14 @@
    }
   ]
  },
+ "herobrine.410fd08b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/410fd08b"
+   }
+  ]
+ },
  "herobrine.42f6446d": {
   "sounds": [
    {
@@ -831,11 +1039,51 @@
    }
   ]
  },
+ "herobrine.433f3dda": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/433f3dda"
+   }
+  ]
+ },
+ "herobrine.4361a483": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/4361a483"
+   }
+  ]
+ },
+ "herobrine.45fcb036": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/45fcb036"
+   }
+  ]
+ },
  "herobrine.46ed6ac2": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/46ed6ac2"
+   }
+  ]
+ },
+ "herobrine.47a13800": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/47a13800"
+   }
+  ]
+ },
+ "herobrine.499795d8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/499795d8"
    }
   ]
  },
@@ -863,6 +1111,22 @@
    }
   ]
  },
+ "herobrine.4c77eb0e": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/4c77eb0e"
+   }
+  ]
+ },
+ "herobrine.4d0fd240": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/4d0fd240"
+   }
+  ]
+ },
  "herobrine.51d0b14f": {
   "sounds": [
    {
@@ -876,6 +1140,46 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/5254dd88"
+   }
+  ]
+ },
+ "herobrine.525600c3": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/525600c3"
+   }
+  ]
+ },
+ "herobrine.53c0c797": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/53c0c797"
+   }
+  ]
+ },
+ "herobrine.54511e7b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/54511e7b"
+   }
+  ]
+ },
+ "herobrine.55420626": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/55420626"
+   }
+  ]
+ },
+ "herobrine.57977976": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/57977976"
    }
   ]
  },
@@ -911,6 +1215,30 @@
    }
   ]
  },
+ "herobrine.5d2df718": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/5d2df718"
+   }
+  ]
+ },
+ "herobrine.5d2ec3d7": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/5d2ec3d7"
+   }
+  ]
+ },
+ "herobrine.60f109b4": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/60f109b4"
+   }
+  ]
+ },
  "herobrine.60f70d31": {
   "sounds": [
    {
@@ -927,6 +1255,22 @@
    }
   ]
  },
+ "herobrine.65c69c3b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/65c69c3b"
+   }
+  ]
+ },
+ "herobrine.67a631a9": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/67a631a9"
+   }
+  ]
+ },
  "herobrine.67a7af27": {
   "sounds": [
    {
@@ -940,6 +1284,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/687ab2fb"
+   }
+  ]
+ },
+ "herobrine.6cb81c28": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/6cb81c28"
    }
   ]
  },
@@ -967,11 +1319,35 @@
    }
   ]
  },
+ "herobrine.6f47efa5": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/6f47efa5"
+   }
+  ]
+ },
+ "herobrine.72a0e805": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/72a0e805"
+   }
+  ]
+ },
  "herobrine.72a580b3": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/72a580b3"
+   }
+  ]
+ },
+ "herobrine.734d9fe8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/734d9fe8"
    }
   ]
  },
@@ -983,6 +1359,14 @@
    }
   ]
  },
+ "herobrine.73dfa2f4": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/73dfa2f4"
+   }
+  ]
+ },
  "herobrine.75a2a9a7": {
   "sounds": [
    {
@@ -991,11 +1375,43 @@
    }
   ]
  },
+ "herobrine.75a3b733": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/75a3b733"
+   }
+  ]
+ },
  "herobrine.75f27cde": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/75f27cde"
+   }
+  ]
+ },
+ "herobrine.75f729a2": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/75f729a2"
+   }
+  ]
+ },
+ "herobrine.761efb6f": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/761efb6f"
+   }
+  ]
+ },
+ "herobrine.77b1d45b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/77b1d45b"
    }
   ]
  },
@@ -1015,6 +1431,14 @@
    }
   ]
  },
+ "herobrine.7cd6d118": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/7cd6d118"
+   }
+  ]
+ },
  "herobrine.7ee0d4ff": {
   "sounds": [
    {
@@ -1028,6 +1452,30 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/81df26de"
+   }
+  ]
+ },
+ "herobrine.8369183a": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8369183a"
+   }
+  ]
+ },
+ "herobrine.858806aa": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/858806aa"
+   }
+  ]
+ },
+ "herobrine.8598c2d0": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8598c2d0"
    }
   ]
  },
@@ -1047,6 +1495,22 @@
    }
   ]
  },
+ "herobrine.880b588b": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/880b588b"
+   }
+  ]
+ },
+ "herobrine.89f636be": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/89f636be"
+   }
+  ]
+ },
  "herobrine.8a398525": {
   "sounds": [
    {
@@ -1055,11 +1519,43 @@
    }
   ]
  },
+ "herobrine.8af88afc": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8af88afc"
+   }
+  ]
+ },
+ "herobrine.8bbc37aa": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8bbc37aa"
+   }
+  ]
+ },
+ "herobrine.8bf287ee": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/8bf287ee"
+   }
+  ]
+ },
  "herobrine.90722e0d": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/90722e0d"
+   }
+  ]
+ },
+ "herobrine.9166e1f3": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/9166e1f3"
    }
   ]
  },
@@ -1079,6 +1575,14 @@
    }
   ]
  },
+ "herobrine.92d3c79a": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/92d3c79a"
+   }
+  ]
+ },
  "herobrine.93551fc8": {
   "sounds": [
    {
@@ -1095,11 +1599,67 @@
    }
   ]
  },
+ "herobrine.9b90b85a": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/9b90b85a"
+   }
+  ]
+ },
  "herobrine.9cca65a0": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/9cca65a0"
+   }
+  ]
+ },
+ "herobrine.9edeceb8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/9edeceb8"
+   }
+  ]
+ },
+ "herobrine.a0628658": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a0628658"
+   }
+  ]
+ },
+ "herobrine.a086e306": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a086e306"
+   }
+  ]
+ },
+ "herobrine.a096ab32": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a096ab32"
+   }
+  ]
+ },
+ "herobrine.a300fd81": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a300fd81"
+   }
+  ]
+ },
+ "herobrine.a367d696": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a367d696"
    }
   ]
  },
@@ -1111,6 +1671,14 @@
    }
   ]
  },
+ "herobrine.a6fc06a1": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a6fc06a1"
+   }
+  ]
+ },
  "herobrine.a790c2c6": {
   "sounds": [
    {
@@ -1119,11 +1687,51 @@
    }
   ]
  },
+ "herobrine.a84593d6": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a84593d6"
+   }
+  ]
+ },
  "herobrine.a97ebc54": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/a97ebc54"
+   }
+  ]
+ },
+ "herobrine.a9b551e5": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a9b551e5"
+   }
+  ]
+ },
+ "herobrine.a9f0ba93": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/a9f0ba93"
+   }
+  ]
+ },
+ "herobrine.aa0d0b41": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/aa0d0b41"
+   }
+  ]
+ },
+ "herobrine.aa52312d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/aa52312d"
    }
   ]
  },
@@ -1143,6 +1751,22 @@
    }
   ]
  },
+ "herobrine.af1d225d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/af1d225d"
+   }
+  ]
+ },
+ "herobrine.afa462d8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/afa462d8"
+   }
+  ]
+ },
  "herobrine.b3622156": {
   "sounds": [
    {
@@ -1151,11 +1775,43 @@
    }
   ]
  },
+ "herobrine.b3f69826": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/b3f69826"
+   }
+  ]
+ },
+ "herobrine.b46893af": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/b46893af"
+   }
+  ]
+ },
  "herobrine.b7ae1353": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/b7ae1353"
+   }
+  ]
+ },
+ "herobrine.b7d7f10c": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/b7d7f10c"
+   }
+  ]
+ },
+ "herobrine.b8fcae71": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/b8fcae71"
    }
   ]
  },
@@ -1175,6 +1831,30 @@
    }
   ]
  },
+ "herobrine.be095361": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/be095361"
+   }
+  ]
+ },
+ "herobrine.bed224e6": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/bed224e6"
+   }
+  ]
+ },
+ "herobrine.bf998eff": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/bf998eff"
+   }
+  ]
+ },
  "herobrine.c12a17e2": {
   "sounds": [
    {
@@ -1188,6 +1868,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/c2e1bf2b"
+   }
+  ]
+ },
+ "herobrine.c3520044": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/c3520044"
    }
   ]
  },
@@ -1207,6 +1895,22 @@
    }
   ]
  },
+ "herobrine.c54513d2": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/c54513d2"
+   }
+  ]
+ },
+ "herobrine.c88af393": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/c88af393"
+   }
+  ]
+ },
  "herobrine.cb461447": {
   "sounds": [
    {
@@ -1215,11 +1919,27 @@
    }
   ]
  },
+ "herobrine.cca47283": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/cca47283"
+   }
+  ]
+ },
  "herobrine.cea9b6a1": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/cea9b6a1"
+   }
+  ]
+ },
+ "herobrine.cf42dca0": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/cf42dca0"
    }
   ]
  },
@@ -1247,11 +1967,91 @@
    }
   ]
  },
+ "herobrine.d2f5bfb5": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/d2f5bfb5"
+   }
+  ]
+ },
+ "herobrine.d762cd38": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/d762cd38"
+   }
+  ]
+ },
+ "herobrine.d7a5c5f0": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/d7a5c5f0"
+   }
+  ]
+ },
+ "herobrine.d85d6671": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/d85d6671"
+   }
+  ]
+ },
+ "herobrine.d943cbb7": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/d943cbb7"
+   }
+  ]
+ },
+ "herobrine.dcfed4c5": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/dcfed4c5"
+   }
+  ]
+ },
+ "herobrine.de2a36d0": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/de2a36d0"
+   }
+  ]
+ },
+ "herobrine.e01585cb": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e01585cb"
+   }
+  ]
+ },
  "herobrine.e1a9fc91": {
   "sounds": [
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/e1a9fc91"
+   }
+  ]
+ },
+ "herobrine.e1f9d7b1": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e1f9d7b1"
+   }
+  ]
+ },
+ "herobrine.e3f2f87e": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e3f2f87e"
    }
   ]
  },
@@ -1268,6 +2068,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:herobrine/e6bc2e96"
+   }
+  ]
+ },
+ "herobrine.e8478f8e": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/e8478f8e"
    }
   ]
  },
@@ -1303,11 +2111,75 @@
    }
   ]
  },
- "herobrine.fc7a2059": {
+ "herobrine.ef874672": {
   "sounds": [
    {
     "attenuation_distance": 40,
-    "name": "leftbehind_voice:herobrine/fc7a2059"
+    "name": "leftbehind_voice:herobrine/ef874672"
+   }
+  ]
+ },
+ "herobrine.efd47d59": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/efd47d59"
+   }
+  ]
+ },
+ "herobrine.f08be868": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f08be868"
+   }
+  ]
+ },
+ "herobrine.f2ed046c": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f2ed046c"
+   }
+  ]
+ },
+ "herobrine.f4ee6cbd": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f4ee6cbd"
+   }
+  ]
+ },
+ "herobrine.f53b05ed": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f53b05ed"
+   }
+  ]
+ },
+ "herobrine.f6c12c95": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f6c12c95"
+   }
+  ]
+ },
+ "herobrine.f87e027d": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/f87e027d"
+   }
+  ]
+ },
+ "herobrine.fbfc1f4a": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:herobrine/fbfc1f4a"
    }
   ]
  },
@@ -9367,6 +10239,14 @@
    }
   ]
  },
+ "steve.91c464a8": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/91c464a8"
+   }
+  ]
+ },
  "steve.91cb1d61": {
   "sounds": [
    {
@@ -10212,6 +11092,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/a2d45269"
+   }
+  ]
+ },
+ "steve.a30310de": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/a30310de"
    }
   ]
  },
@@ -11740,6 +12628,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/bfb50a1c"
+   }
+  ]
+ },
+ "steve.bfbc1eed": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/bfbc1eed"
    }
   ]
  },
@@ -14119,6 +15015,14 @@
    }
   ]
  },
+ "steve.ea2cf0d1": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/ea2cf0d1"
+   }
+  ]
+ },
  "steve.ea47dbea": {
   "sounds": [
    {
@@ -15228,6 +16132,14 @@
    {
     "attenuation_distance": 40,
     "name": "leftbehind_voice:steve/fe0ef4c7"
+   }
+  ]
+ },
+ "steve.fe19cbe3": {
+  "sounds": [
+   {
+    "attenuation_distance": 40,
+    "name": "leftbehind_voice:steve/fe19cbe3"
    }
   ]
  },

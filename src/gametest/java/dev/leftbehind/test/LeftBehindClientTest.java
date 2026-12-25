@@ -2038,12 +2038,30 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         log("the stare: he stood still {}, then came {}", held, came);
         if (!held || !came) throw new AssertionError("The stare went wrong: " + held + " " + came);
+        // He gets to you: face to face, his hand coming up, and then you're gone.
+        server.runCommand("effect clear @a");
+        double stood = server.computeOnServer(s -> (double) dev.leftbehind.story.StoryDirector.activeHerobrine().distanceTo(me(s)));
+        boolean face = waitFor(context, server, 200, s -> {
+            var h = dev.leftbehind.story.StoryDirector.activeHerobrine();
+            return h != null && h.taking();
+        });
+        context.waitTicks(9);
+        context.takeScreenshot("145_face_to_face");
+        boolean died = waitFor(context, server, 60, s -> !me(s).isAlive());
+        log("he got to you: from {} blocks, face to face {}, died {}", Math.round(stood), face, died);
+        if (!face || !died) throw new AssertionError("He never got to you: " + face + " " + died);
+        context.waitTicks(30);
+        context.takeScreenshot("146_taken");
+        server.runOnServer(s -> s.getPlayerList().respawn(me(s), false, net.minecraft.world.entity.Entity.RemovalReason.KILLED));
+        context.waitTicks(40);
+        server.runCommand("leftbehind herobrine watch");
+        context.waitTicks(20);
         server.runOnServer(s -> {
             var h = dev.leftbehind.story.StoryDirector.activeHerobrine();
             if (h != null) h.vanish(s.overworld(), false);
         });
         context.waitTicks(4);
-        context.takeScreenshot("145_vanish");
+        context.takeScreenshot("147_vanish");
         boolean counted = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null);
         context.waitTicks(30);
         int left = server.computeOnServer(s -> s.overworld().getEntities(dev.leftbehind.registry.ModEntities.HEROBRINE, h -> true).size());

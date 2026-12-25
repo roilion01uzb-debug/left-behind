@@ -445,6 +445,10 @@ public class Herobrine extends PathfinderMob {
         }
         huntTicks++;
         Sense.set(target, 100f);
+        if (taking > 0) {
+            taking(level, target);
+            return;
+        }
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
         if (huntTicks < stareTicks) return; // He lets you understand what is about to happen.
         if (huntTicks == stareTicks) Dread.animate(this, Dread.LUNGE);
@@ -510,7 +514,8 @@ public class Herobrine extends PathfinderMob {
         double dist = target.distanceTo(this);
         boolean late = huntTicks > 900;
         if (dist < 2.3 && (late || hasLineOfSight(target))) {
-            remove(level, target);
+            if (Dread.hasClient(target)) take(level, target);
+            else remove(level, target);
             return;
         }
         // He runs at you while he can see you; out of sight, he runs to where you were.
@@ -591,7 +596,45 @@ public class Herobrine extends PathfinderMob {
         return false;
     }
 
-    /** He reaches you. */
+    /** How long until he has you. */
+    private int taking;
+
+    /** He has hold of them. */
+    public boolean taking() {
+        return taking > 0;
+    }
+
+    /** He reaches you: face to face, his hand coming up, and nothing you do is quite fast enough. */
+    private void take(ServerLevel level, ServerPlayer target) {
+        taking = 18;
+        getNavigation().stop();
+        Fx.stopSound(target, ModSounds.CHASE);
+        whisper(target, HerobrineMind.takes(target));
+        Vec3 look = target.getViewVector(1f).multiply(1, 0, 1);
+        Vec3 face = look.lengthSqr() < 0.01 ? position() : target.position().add(look.normalize().scale(1.3));
+        BlockPos feet = BlockPos.containing(face.x, target.getY() + 0.1, face.z);
+        if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+            snapTo(face.x, target.getY(), face.z, getYRot(), 0f);
+        }
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 20, 6, true, false, false));
+        Dread.shadow(this, 40);
+        Dread.animate(this, Dread.REACH);
+        Dread.frames(target, 18);
+        Fx.soundTo(target, position(), ModSounds.BREATH, SoundSource.HOSTILE, 1.0f, 0.7f);
+    }
+
+    private void taking(ServerLevel level, ServerPlayer target) {
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        if (--taking > 0) return;
+        // Something threw you clear (a pearl, a fall, a friend): he has to come after you again.
+        if (distanceToSqr(target) > 5 * 5) {
+            whisper(target, HerobrineMind.found(target));
+            return;
+        }
+        remove(level, target);
+    }
+
     private void remove(ServerLevel level, ServerPlayer target) {
         SteveMemory memory = SteveMemory.get(level.getServer());
         Fx.stopSound(target, ModSounds.CHASE);
@@ -604,9 +647,9 @@ public class Herobrine extends PathfinderMob {
             vanish(level, false);
             return;
         }
-        whisper(target, HerobrineMind.takes(target));
+        if (!Dread.hasClient(target)) whisper(target, HerobrineMind.takes(target));
         Fx.soundTo(target, ModSounds.KILL, SoundSource.HOSTILE, 1.0f, 1.0f);
-        Fx.eyes(target, 30);
+        if (!Dread.hasClient(target)) Fx.eyes(target, 30);
         Fx.blackout(target, 80);
         Dread.bolt(target, target.position(), true);
         LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
