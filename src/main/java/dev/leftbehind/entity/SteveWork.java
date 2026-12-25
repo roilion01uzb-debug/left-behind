@@ -1125,10 +1125,7 @@ public final class SteveWork {
     @Nullable Job obtain(ServerLevel level, SteveMemory memory, ServerPlayer anchor, Item item, int need) {
         boolean griefing = StoryDirector.griefingAllowed(level);
         ItemStack probe = new ItemStack(item);
-        if (probe.is(ItemTags.PLANKS)) {
-            if (count(s -> s.is(ItemTags.LOGS)) > 0) return new Craft(plankFor(), anchor);
-            return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need / 4 + 1), null) : null;
-        }
+        if (probe.is(ItemTags.PLANKS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need / 4 + 1), null) : null;
         if (probe.is(ItemTags.LOGS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need), null) : null;
         if (item == Items.DIRT) {
             return griefing ? gather(level, anchor, (l, p, st) -> (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK)) && exposed(l, p), Math.min(16, need), null) : null;
@@ -1137,6 +1134,29 @@ public final class SteveWork {
         if (found != null) return found;
         if (craftable(level, item)) return prepare(level, memory, item, anchor, griefing, 0);
         return null;
+    }
+
+    /** Turns a number of logs into planks, one after the other, like anyone does before they start building. */
+    Job planks(Item planks, int logs, ServerPlayer anchor) {
+        Craft job = new Craft(planks, anchor);
+        job.times = Math.max(1, logs);
+        return job;
+    }
+
+    /** The logs he carries that make these planks. */
+    int logsFor(Item planks) {
+        return count(s -> s.is(ItemTags.LOGS) && planksFrom(s) == planks);
+    }
+
+    /** Every kind of planks he has or could make from his logs. */
+    java.util.Set<Item> woods() {
+        java.util.Set<Item> out = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < stash.getContainerSize(); i++) {
+            ItemStack s = stash.getItem(i);
+            Item planks = s.is(ItemTags.PLANKS) ? s.getItem() : s.is(ItemTags.LOGS) ? planksFrom(s) : null;
+            if (planks != null) out.add(planks);
+        }
+        return out;
     }
 
     /** The planks he would make from the logs he has (oak if he has none). */
@@ -1351,6 +1371,8 @@ public final class SteveWork {
         private final Item item;
         private final ServerPlayer anchor;
         private int swings;
+        /** How often he makes it before he gets up. */
+        private int times = 1;
 
         Craft(Item item, ServerPlayer anchor) {
             this.item = item;
@@ -1390,7 +1412,9 @@ public final class SteveWork {
             if (made.isEmpty()) return true;
             level.playSound(null, steve.blockPosition(), net.minecraft.sounds.SoundEvents.WOOD_PLACE, SoundSource.NEUTRAL, 0.5f, 1.3f);
             onCrafted(level, memory, made, anchor);
-            return true;
+            // The next one goes quicker: his hands are already at it.
+            swings = 6;
+            return --times <= 0;
         }
     }
 
@@ -1758,13 +1782,18 @@ public final class SteveWork {
     private Item plankFor() {
         for (int i = 0; i < stash.getContainerSize(); i++) {
             ItemStack s = stash.getItem(i);
-            if (!s.is(ItemTags.LOGS)) continue;
-            Identifier id = BuiltInRegistries.ITEM.getKey(s.getItem());
-            String wood = id.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "").replace("_stem", "").replace("_hyphae", "");
-            Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), wood + "_planks"));
-            if (planks != Items.AIR) return planks;
+            Item planks = s.is(ItemTags.LOGS) ? planksFrom(s) : null;
+            if (planks != null) return planks;
         }
         return Items.OAK_PLANKS;
+    }
+
+    /** What a log is sawn into. */
+    private static @Nullable Item planksFrom(ItemStack log) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(log.getItem());
+        String wood = id.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "").replace("_stem", "").replace("_hyphae", "");
+        Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), wood + "_planks"));
+        return planks == Items.AIR ? null : planks;
     }
 
     private String pick(String[] lines) {

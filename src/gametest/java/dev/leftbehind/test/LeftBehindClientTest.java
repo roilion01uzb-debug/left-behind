@@ -189,7 +189,11 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 16),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 24), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 12),
                     new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 40), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64),
-                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 48)}) w.give(st);
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 48)}) {
+                // LB_NOWOOD: he has to build with what grows here.
+                if (System.getenv("LB_NOWOOD") != null && (st.is(net.minecraft.tags.ItemTags.LOGS) || st.is(net.minecraft.tags.ItemTags.PLANKS))) continue;
+                w.give(st);
+            }
         });
         boolean onlyHouse = System.getenv("LB_ONLYHOUSE") != null;
         if (!onlyHouse) server.runCommand("time set 13200");

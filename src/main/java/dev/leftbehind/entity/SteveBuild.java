@@ -534,11 +534,11 @@ public final class SteveBuild {
         // Then clear what's in the way, before any of it goes up. A wall that's already there stays (going back to a
         // half-built or broken house used to mean tearing it down first), and so do doors, beds, chests and torches.
         // In a house that's already standing, the things inside are somebody's: only plants and the like get cleared.
-        java.util.Map<BlockPos, Block> wanted = new java.util.HashMap<>();
+        java.util.Map<BlockPos, BlockState> wanted = new java.util.HashMap<>();
         int already = 0;
         for (int i = clearAt; i < p.spots.size(); i++) {
             Spot spot = p.spots.get(i);
-            wanted.put(spot.pos(), spot.state().getBlock());
+            wanted.put(spot.pos(), spot.state());
             if (done(level, spot)) already++;
         }
         boolean standing = already > 8;
@@ -546,8 +546,8 @@ public final class SteveBuild {
         for (BlockPos q : BlockPos.betweenClosed(o, o.offset(s - 1, h, s - 1))) {
             BlockState now = level.getBlockState(q);
             if (now.isAir()) continue;
-            Block want = wanted.get(q);
-            if (want != null && now.getBlock() == want) continue;
+            BlockState want = wanted.get(q);
+            if (want != null && same(now, want)) continue;
             if (keep(now)) continue;
             if (standing && want == null && !now.canBeReplaced()) continue;
             clear.add(new Spot(q.immutable(), Blocks.AIR.defaultBlockState()));
@@ -632,7 +632,13 @@ public final class SteveBuild {
     private static boolean done(ServerLevel level, Spot s) {
         BlockState now = level.getBlockState(s.pos());
         if (s.state().isAir()) return now.isAir();
-        return now.getBlock() == s.state().getBlock();
+        return same(now, s.state());
+    }
+
+    /** What's there will do for what he planned: the same block, or the same thing in another wood. */
+    private static boolean same(BlockState now, BlockState want) {
+        return now.getBlock() == want.getBlock() || now.is(BlockTags.PLANKS) && want.is(BlockTags.PLANKS) || now.is(BlockTags.LOGS) && want.is(BlockTags.LOGS)
+                || now.getBlock() instanceof DoorBlock && want.getBlock() instanceof DoorBlock;
     }
 
     // ---- the work ----------------------------------------------------------------------------
@@ -674,7 +680,24 @@ public final class SteveBuild {
         if (need != null && work.count(need) == 0) {
             int total = 0;
             for (int i = p.index; i < p.spots.size(); i++) {
-                if (itemFor(p.spots.get(i).state()) == need && !done(level, p.spots.get(i))) total++;
+                BlockState st = p.spots.get(i).state();
+                if ((itemFor(st) == need || st.is(BlockTags.PLANKS) && s.state().is(BlockTags.PLANKS)) && !done(level, p.spots.get(i))) total++;
+            }
+            // Out of the wood he planned with: he takes the wood he has. Nobody walks off for oak with a stack of birch on them.
+            BlockState other = otherWood(level, p, s.state());
+            if (other != null) {
+                p.spots.set(p.index, new Spot(s.pos(), other));
+                return next(level, memory, anchor);
+            }
+            if (s.state().is(BlockTags.PLANKS)) {
+                // All the planks he needs in one go, but he keeps the logs for the corners.
+                int logs = spareLogs(level, p, need);
+                if (logs > 0) return work.planks(need, Math.min(logs, (total + 3) / 4), anchor);
+            }
+            boolean door = s.state().getBlock() instanceof DoorBlock;
+            if (door && noWoodFor()) {
+                SteveWork.Job wood = work.obtain(level, memory, anchor, Items.OAK_PLANKS, 8);
+                if (wood != null) return wood;
             }
             if (need == Items.GLASS || !worthFetching(need)) {
                 // No glass: an open window will do. No coal for torches, no wood for a door: not worth a trip.
@@ -682,9 +705,17 @@ public final class SteveBuild {
                 return next(level, memory, anchor);
             }
             SteveWork.Job get = work.obtain(level, memory, anchor, need, total);
-            if (get == null && s.state().is(BlockTags.LOGS) && work.count(p.wall.asItem()) > 0) {
+            if (get == null && s.state().is(BlockTags.PLANKS)) {
+                // No more trees: then the logs for the corners go into the walls as well.
+                for (Item planks : work.woods()) {
+                    if (work.logsFor(planks) == 0 || !(planks instanceof BlockItem bi)) continue;
+                    p.spots.set(p.index, new Spot(s.pos(), bi.getBlock().defaultBlockState()));
+                    return work.planks(planks, 1, anchor);
+                }
+            }
+            if (get == null && s.state().is(BlockTags.LOGS) && (work.count(p.wall.asItem()) > 0 || work.count(q -> q.is(net.minecraft.tags.ItemTags.PLANKS)) > 0)) {
                 // No logs to be had for a corner: the wall blocks will do. Better than a hole.
-                p.spots.set(p.index, new Spot(s.pos(), p.wall.defaultBlockState()));
+                p.spots.set(p.index, new Spot(s.pos(), (work.count(p.wall.asItem()) > 0 ? p.wall : planksFor(Blocks.AIR)).defaultBlockState()));
                 return next(level, memory, anchor);
             }
             if (get == null && s.pos().getY() < p.origin.getY() && need != Items.DIRT) {
@@ -699,7 +730,7 @@ public final class SteveBuild {
                             : steve.getRandom().nextBoolean() ? "There's nothing near enough to build with. Bring me logs and I'll keep going."
                             : "I've run out. Bring me some blocks and I'll finish it.");
                 }
-                if (need == Items.TORCH || need == Items.OAK_DOOR) p.spots.remove(p.index);
+                if (need == Items.TORCH || door) p.spots.remove(p.index);
                 return null;
             }
             Reactions.remark(steve, "build_fetch", 90, "I need more wood. Back in a minute.", "More blocks. Hold on.",
@@ -733,15 +764,65 @@ public final class SteveBuild {
         return false;
     }
 
-    /** Torches and the door only get made from what he already carries; nobody walks off to find coal mid-build. */
+    /** The same block in a wood he has, or null if the planned one is fine (or there's nothing else either). */
+    private @Nullable BlockState otherWood(ServerLevel level, Plan p, BlockState want) {
+        if (want.is(BlockTags.LOGS)) {
+            for (int i = 0; i < work.stash.getContainerSize(); i++) {
+                ItemStack st = work.stash.getItem(i);
+                if (st.is(net.minecraft.tags.ItemTags.LOGS) && st.getItem() instanceof BlockItem bi && bi.getBlock() instanceof RotatedPillarBlock b && b != want.getBlock()) {
+                    return b.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y);
+                }
+            }
+            return null;
+        }
+        boolean door = want.getBlock() instanceof DoorBlock;
+        if (!door && !want.is(BlockTags.PLANKS)) return null;
+        // A door takes six planks. For a wall, one will do.
+        int least = door ? 6 : 1;
+        Item best = null;
+        int most = 0;
+        for (Item planks : work.woods()) {
+            Block block = door ? doorOf(planks) : planks instanceof BlockItem bi ? bi.getBlock() : null;
+            if (block == null) continue;
+            int n = work.count(planks) + 4 * (door ? work.logsFor(planks) : spareLogs(level, p, planks)) + (door && work.count(block.asItem()) > 0 ? 64 : 0);
+            if (n < least) continue;
+            if (block == want.getBlock()) return null;
+            if (n > most) {
+                most = n;
+                best = planks;
+            }
+        }
+        if (best == null) return null;
+        if (!door) return ((BlockItem) best).getBlock().defaultBlockState();
+        return doorOf(best).defaultBlockState().setValue(DoorBlock.FACING, want.getValue(DoorBlock.FACING)).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
+    }
+
+    private static @Nullable Block doorOf(Item planks) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(planks);
+        Block door = BuiltInRegistries.BLOCK.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), id.getPath().replace("_planks", "_door")));
+        return door instanceof DoorBlock ? door : null;
+    }
+
+    /** Not six planks of any one wood, not even from logs. */
+    private boolean noWoodFor() {
+        for (Item planks : work.woods()) if (doorOf(planks) != null && work.count(planks) + 4 * work.logsFor(planks) >= 6) return false;
+        return true;
+    }
+
+    /** The logs of this wood he can saw up and still have enough for the corners of the house. */
+    private int spareLogs(ServerLevel level, Plan p, Item planks) {
+        int posts = 0;
+        for (int i = p.index; i < p.spots.size(); i++) if (p.spots.get(i).state().is(BlockTags.LOGS) && !done(level, p.spots.get(i))) posts++;
+        int all = work.count(st -> st.is(net.minecraft.tags.ItemTags.LOGS));
+        return Math.max(0, Math.min(work.logsFor(planks), all - posts));
+    }
+
+    /** Torches only get made from what he already carries; nobody walks off to find coal mid-build. */
     private boolean worthFetching(Item need) {
         if (need == Items.TORCH) {
             boolean fuel = work.count(Items.COAL) + work.count(Items.CHARCOAL) > 0;
             return fuel && (work.count(Items.STICK) > 0 || work.count(s -> s.is(net.minecraft.tags.ItemTags.PLANKS)) > 0
                     || work.count(s -> s.is(net.minecraft.tags.ItemTags.LOGS)) > 0);
-        }
-        if (need == Items.OAK_DOOR) {
-            return work.count(s -> s.is(net.minecraft.tags.ItemTags.PLANKS)) >= 6 || work.count(s -> s.is(net.minecraft.tags.ItemTags.LOGS)) >= 2;
         }
         return true;
     }
