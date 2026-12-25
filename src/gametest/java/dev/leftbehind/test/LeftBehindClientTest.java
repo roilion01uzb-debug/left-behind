@@ -196,6 +196,11 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         for (int i = 0; i < 480 && !built; i++) {
             context.waitTicks(20);
             built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
+            final int at = i + 1;
+            if (i % 15 == 14) server.runOnServer(s -> {
+                logSteve(s, "NIGHT s=" + at);
+                log("NIGHT s={} scene {}, episode {}", at, dev.leftbehind.story.Scenes.busy(), memory(s).mood().inEpisode());
+            });
             if (i % 30 == 29) log("the house after {} s: {}", i + 1, server.computeOnServer(s -> {
                 var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
                 return steve.work().chores().build().progress() + ", job " + steve.work().jobName() + ", he's at " + steve.blockPosition().toShortString();
