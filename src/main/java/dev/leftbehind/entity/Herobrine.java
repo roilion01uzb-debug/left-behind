@@ -1,5 +1,6 @@
 package dev.leftbehind.entity;
 
+import dev.dread.api.Dread;
 import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModDamage;
@@ -56,6 +57,8 @@ public class Herobrine extends PathfinderMob {
     private int contactTicks;
     private boolean breachDone;
     private int huntTicks;
+    /** How long he stares at you before he comes. */
+    private int stareTicks = 50;
     /** The hunt: where he last saw you, how long neither of you has seen the other, and whether he's lost you. */
     private @Nullable Vec3 lastSeen;
     private int unseen;
@@ -175,7 +178,7 @@ public class Herobrine extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!(level() instanceof ServerLevel) || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT) return InteractionResult.PASS;
+        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT || gone()) return InteractionResult.PASS;
         if (mode == Mode.GUIDE) {
             vanish(serverPlayer.level(), false);
             return InteractionResult.SUCCESS_SERVER;
@@ -189,7 +192,7 @@ public class Herobrine extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+        if (!(level() instanceof ServerLevel level) || !isAlive() || leaving) return;
         switch (mode) {
             case HUNT -> huntTick(level);
             case WATCH_PLAYER -> watchPlayerTick(level);
@@ -208,7 +211,7 @@ public class Herobrine extends PathfinderMob {
             return;
         }
         ServerPlayer watcher = tickCount % 5 == 0 ? senseTick(level) : null;
-        if (isRemoved() || mode != Mode.WATCH_STEVE) return;
+        if (gone() || mode != Mode.WATCH_STEVE) return;
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (watcher != null) {
             // Someone is staring at him. He looks back, and for a moment he forgets about Steve.
@@ -377,16 +380,24 @@ public class Herobrine extends PathfinderMob {
         targetId = player.getUUID();
         huntTicks = 0;
         blinkCooldown = 60;
+        getNavigation().stop();
         lastSeen = player.position();
         unseen = 0;
         searching = false;
         this.entityData.set(DATA_HUNTING, true);
         Sense.set(player, 100f);
         Fx.dread(player, 1.0f);
-        Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
-        Fx.eyes(player, 16);
-        Fx.darkness(player, 120);
-        Fx.title(player, Component.empty(), Component.literal("He sees you.").withStyle(ChatFormatting.WHITE), 0, 50, 20);
+        // He's had enough. The stare holds you where you are: a drone, his screech, lightning that blinds everything but him.
+        // He comes when it ends.
+        if (Dread.hasClient(player)) {
+            stareTicks = Dread.stare(player, this, 0);
+        } else {
+            stareTicks = 50;
+            Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
+            Fx.eyes(player, 16);
+            Fx.darkness(player, 120);
+            Fx.title(player, Component.empty(), Component.literal("He sees you.").withStyle(ChatFormatting.WHITE), 0, 50, 20);
+        }
         whisper(player, HerobrineMind.huntBegins(player));
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts", 1);
@@ -412,7 +423,8 @@ public class Herobrine extends PathfinderMob {
         huntTicks++;
         Sense.set(target, 100f);
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-        if (huntTicks < 50) return; // He lets you understand what is about to happen.
+        if (huntTicks < stareTicks) return; // He lets you understand what is about to happen.
+        if (huntTicks == stareTicks) Dread.animate(this, Dread.LUNGE);
         double gap = target.distanceTo(this);
         // Your heart: faster the closer he is. His steps: heavy, quick, always the same distance apart.
         int beat = gap < 8 ? 9 : gap < 16 ? 13 : gap < 28 ? 18 : 26;
@@ -433,7 +445,7 @@ public class Herobrine extends PathfinderMob {
                 Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
                 Fx.dread(target, 1.0f);
                 whisper(target, HerobrineMind.found(target));
-                huntTicks = Math.max(huntTicks, 60);
+                Dread.animate(this, Dread.HEAD_SNAP);
             }
         } else {
             unseen++;
@@ -449,7 +461,7 @@ public class Herobrine extends PathfinderMob {
             search(level, target);
             return;
         }
-        if (huntTicks % 250 == 50) Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
+        if ((huntTicks - stareTicks) % 250 == 1) Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
         if (huntTicks % 40 == 0) Fx.shake(target, gap < 10 ? 30 : 15);
         if (huntTicks % 100 == 75) Fx.soundTo(target, Fx.behind(target, 2.5), ModSounds.BREATH, SoundSource.HOSTILE, 0.9f, 1.0f);
 
@@ -517,6 +529,7 @@ public class Herobrine extends PathfinderMob {
 
     /** You hid well enough. He's gone, for now. */
     private void lose(ServerLevel level, ServerPlayer target) {
+        Dread.stop(target);
         Fx.stopSound(target, ModSounds.CHASE);
         Sense.set(target, 0f);
         Fx.dread(target, 0f);
@@ -572,6 +585,7 @@ public class Herobrine extends PathfinderMob {
         Fx.soundTo(target, ModSounds.KILL, SoundSource.HOSTILE, 1.0f, 1.0f);
         Fx.eyes(target, 30);
         Fx.blackout(target, 80);
+        Dread.bolt(target, target.position(), true);
         LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
         if (bolt != null) {
             bolt.snapTo(target.getX(), target.getY(), target.getZ(), 0f, 0f);
@@ -585,11 +599,26 @@ public class Herobrine extends PathfinderMob {
     }
 
     public void vanish(@Nullable ServerLevel level, boolean leaveMark) {
-        if (level != null && !isRemoved()) {
+        if (gone()) return;
+        if (level != null) {
             Fx.vanishPuff(this);
             Fx.sound(this, ModSounds.VANISH, SoundSource.HOSTILE, 0.7f, 1.0f);
             if (leaveMark && random.nextInt(3) == 0) Relics.leaveMark(level, blockPosition());
         }
-        discard();
+        leave();
+    }
+
+    /** On his way out: still to be seen for a moment, but he does nothing any more and counts as gone. */
+    private boolean leaving;
+
+    public boolean gone() {
+        return leaving || isRemoved();
+    }
+
+    /** His neck snaps, he smears and he isn't there (players without the mod just see him go). */
+    private void leave() {
+        leaving = true;
+        entityData.set(DATA_HUNTING, false);
+        Dread.vanish(this);
     }
 }

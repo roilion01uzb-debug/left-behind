@@ -345,7 +345,7 @@ public final class Caves {
 
     private static void waitingTick(ServerLevel level, ServerPlayer player, Visit visit) {
         Herobrine h = visit.waiting;
-        if (h == null || h.isRemoved()) {
+        if (h == null || h.gone()) {
             visit.waiting = null;
             return;
         }

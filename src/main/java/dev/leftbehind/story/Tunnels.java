@@ -1,5 +1,6 @@
 package dev.leftbehind.story;
 
+import dev.dread.api.Dread;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.entity.Company;
 import dev.leftbehind.entity.OriginalSteve;
@@ -118,7 +119,11 @@ public final class Tunnels {
                 w.next = time + 20L * (memory.act() <= 1 ? 240 : 150) + level.getRandom().nextInt(20 * 90);
                 WALKS.put(id, w);
             }
-            if (w.stage != Stage.IDLE || time < w.next) continue;
+            if (w.stage != Stage.IDLE) {
+                Dread.presence(player, near(player), w.figure != null ? w.figure : back(w, 8));
+                continue;
+            }
+            if (time < w.next) continue;
             if (memory.act() < 1 || memory.flag("herobrine_gone") || StoryDirector.isHunted(player) || StoryDirector.activeHerobrine() != null
                     || Scenes.busy() || Caves.busy(player) || Company.doing(player) == Company.Doing.FIGHT || length(w) < 14) continue;
             begin(player, w, time);
@@ -211,9 +216,10 @@ public final class Tunnels {
                     if (t % 50 == 20 && w.figure != null) Fx.soundTo(player, w.figure, ModSounds.BREATH, SoundSource.HOSTILE, 0.8f, 0.8f);
                     // The figure goes by itself once it's been looked at (HallucinationPayload.SHY); this is what comes with it.
                     if (w.looked >= 30 || t > 20 * 14) {
-                        Fx.blackout(player, 5);
                         Fx.soundTo(player, w.figure == null ? Fx.behind(player, 3) : w.figure, ModSounds.VANISH, SoundSource.HOSTILE, 0.7f, 0.8f);
                         end(level, player, w, w.looked >= 30 ? "seen" : "gone");
+                        if (Dread.hasClient(player)) Dread.frames(player, 14);
+                        else Fx.blackout(player, 5);
                     }
                 }
                 default -> { }
@@ -292,6 +298,8 @@ public final class Tunnels {
     }
 
     private static void end(ServerLevel level, ServerPlayer player, Walk w, String how) {
+        // (Not when he has come for them himself: that would stop his stare.)
+        if (w.stage != Stage.IDLE && !how.equals("interrupted")) Dread.stop(player);
         // The lights were never out.
         for (BlockPos pos : w.out) player.connection.send(new ClientboundBlockUpdatePacket(level, pos));
         w.out.clear();

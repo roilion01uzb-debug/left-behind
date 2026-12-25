@@ -93,7 +93,8 @@ public final class Presence {
         if (memory.sanity < 40f) v += 0.1f;
         int act = memory.act();
         float cap = act == 1 ? 0.45f : act == 2 ? 0.65f : act == 3 ? 0.85f : 1f;
-        return Math.max(Mth.clamp(v, 0f, cap), Tunnels.near(player));
+        // Somebody walking behind you in a tunnel has its own, stronger version of this (Tunnels, Dread.presence).
+        return Tunnels.active(player) ? 0f : Mth.clamp(v, 0f, cap);
     }
 
     /** 0 in the open, 1 deep in the trees: logs and leaves around you, and leaves over your head. */

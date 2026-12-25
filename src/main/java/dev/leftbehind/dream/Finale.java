@@ -90,7 +90,7 @@ public final class Finale {
 
     public static void reset() {
         step = Step.NONE;
-        if (him != null && !him.isRemoved()) him.discard();
+        if (him != null && !him.gone()) him.discard();
         him = null;
         runner = null;
         decider = null;

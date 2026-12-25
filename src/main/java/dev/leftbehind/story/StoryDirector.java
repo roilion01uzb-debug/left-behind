@@ -224,7 +224,7 @@ public final class StoryDirector {
         }
 
         int act = memory.act();
-        boolean herobrineGone = activeHerobrine == null || activeHerobrine.isRemoved();
+        boolean herobrineGone = activeHerobrine == null || activeHerobrine.gone();
         long today = level.getOverworldClockTime() / 24000L + 1;
         boolean seenToday = act < 3 && memory.counter("herobrine_day") == today; // before Act III, once a day at most
         // Act I: from the second day he is out there now and then, far off, once a day at most. He learns your places.
@@ -710,7 +710,7 @@ public final class StoryDirector {
     }
 
     public static @Nullable Herobrine activeHerobrine() {
-        return activeHerobrine == null || activeHerobrine.isRemoved() ? null : activeHerobrine;
+        return activeHerobrine == null || activeHerobrine.gone() ? null : activeHerobrine;
     }
 
     public static boolean isHunted(ServerPlayer player) {
@@ -941,7 +941,7 @@ public final class StoryDirector {
         for (ServerPlayer player : level.players()) {
             player.sendSystemMessage(Component.literal("It gets very quiet. Steve will be back in the morning.").withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC), true);
         }
-        if (activeHerobrine != null && !activeHerobrine.isRemoved() && activeHerobrine.mode() != Herobrine.Mode.HUNT) {
+        if (activeHerobrine != null && !activeHerobrine.gone() && activeHerobrine.mode() != Herobrine.Mode.HUNT) {
             activeHerobrine.vanish(level, false);
         }
     }
