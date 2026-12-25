@@ -316,7 +316,8 @@ public final class SteveBuild {
                 if (!level.hasChunkAt(new BlockPos(x0 + dx, 0, z0 + dz))) return null;
                 int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz);
                 BlockState ground = level.getBlockState(new BlockPos(x0 + dx, y - 1, z0 + dz));
-                if (!ground.getFluidState().isEmpty() || ground.is(BlockTags.LOGS) || ground.is(BlockTags.LEAVES)) return null;
+                // Real ground only: no treetop, no mushroom cap (flat, and exactly as big as his house), no roof or field of yours.
+                if (!ground.getFluidState().isEmpty() || ground.is(BlockTags.LEAVES) || !SteveWork.diggable(ground)) return null;
                 min = Math.min(min, y);
                 max = Math.max(max, y);
             }

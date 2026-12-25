@@ -685,15 +685,17 @@ public final class SteveTogether {
         return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, feet.getX(), feet.getZ()) <= feet.getY() + 1;
     }
 
-    /** Open ground a few steps from you: flat enough to sit around, and nothing of yours in the way. */
+    /** Open ground a few steps from you, or a bit further on a steep hill: flat enough to sit around, and nothing of yours in the way. */
     private @Nullable BlockPos fireSpot(ServerLevel level, ServerPlayer you) {
-        for (int r = 3; r <= 7; r++) {
-            for (int k = 0; k < 12; k++) {
-                double a = k * Math.PI / 6 + you.getYRot() * Math.PI / 180 + Math.PI / 2;
+        for (int r = 3; r <= 12; r++) {
+            for (int k = 0; k < 16; k++) {
+                double a = k * Math.PI / 8 + you.getYRot() * Math.PI / 180 + Math.PI / 2;
                 int x = you.getBlockX() + (int) Math.round(Math.cos(a) * r);
                 int z = you.getBlockZ() + (int) Math.round(Math.sin(a) * r);
                 BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
-                if (Math.abs(at.getY() - you.getBlockY()) > 3 || !level.getBlockState(at.above(2)).isAir() || !natural(level.getBlockState(at.below()))) continue;
+                BlockState over = level.getBlockState(at.above(2));
+                if (Math.abs(at.getY() - you.getBlockY()) > (r <= 7 ? 3 : 5) || !over.isAir() && !over.is(net.minecraft.tags.BlockTags.LEAVES)
+                        || !level.getBlockState(at.above()).canBeReplaced() || !natural(level.getBlockState(at.below()))) continue;
                 BlockState in = level.getBlockState(at);
                 if (!in.isAir() && !in.canBeReplaced() || !in.getFluidState().isEmpty()) continue;
                 int sides = 0;
