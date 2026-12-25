@@ -1617,6 +1617,30 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             if (most > start + 6) wrong = "he first went the wrong way: " + way;
             if (now[0] > 12) wrong = "he never got to you: " + way;
         }
+        // Way too far to walk with his ground asleep: he's put near you, and you're off again right after.
+        server.runCommand("leftbehind trust @p 60");
+        server.runOnServer(s -> steve(s).orderStay());
+        BlockPos stayed = server.computeOnServer(s -> steve(s).blockPosition());
+        server.runCommand("forceload add " + stayed.getX() + " " + stayed.getZ());
+        server.runCommand("execute at " + STEVE + " run tp @p ~120 ~ ~");
+        context.waitTicks(100);
+        server.runOnServer(s -> steve(s).orderNothing());
+        boolean came = waitFor(context, server, 20 * 120, s -> steve(s).distanceTo(me(s)) < 40);
+        server.runCommand("forceload remove all");
+        server.runCommand("execute at " + STEVE + " run tp @p ~56 ~ ~");
+        StringBuilder after = new StringBuilder();
+        double worst = 0;
+        double gap = 99;
+        for (int i = 0; i < 60 && gap > 12; i++) {
+            after.append(server.computeOnServer(s -> steve(s).blockPosition().getX() + "/" + me(s).blockPosition().getX() + (steve(s).seeking() ? "s" : "") + (steve(s).atHome() ? "h" : "")
+                    + String.valueOf(steve(s).work().jobName()).replace("null", "")
+                    + (steve(s).getNavigation().getTargetPos() == null ? "" : ">" + steve(s).getNavigation().getTargetPos().getX()))).append(' ');
+            context.waitTicks(10);
+            gap = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+            worst = Math.max(worst, gap);
+        }
+        log("fetched and off again: came {}, at most {}, he/you: {}", came, Math.round(worst), after);
+        if (!came || gap > 12 || worst > 64) wrong = "after being fetched: at most " + Math.round(worst) + " away";
         if (wrong != null) throw new AssertionError("Far off, " + wrong);
     }
 
