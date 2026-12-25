@@ -13,7 +13,7 @@ It is slow (two to three times the length of the speech on a few CPU cores), so 
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
 tools/voices/done.json; a line is only recorded again if its text, its mood or its speaker's reference changed.
 
-  python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--only-new]
+  python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--lines 3]
 """
 import argparse
 import difflib
@@ -32,6 +32,7 @@ import make_voice as mv  # noqa: E402
 VOICES = os.path.join(os.path.dirname(__file__), "voices")
 DONE = os.path.join(VOICES, "done.json")
 SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex")
+POSSESSED = "_p"  # the same person with him behind the voice: the same reference, and a second, lower voice under it
 
 # How each mood is spoken: how freely the voice moves (temperature), how loud it ends up, and what it does before the
 # words. Turbo reads [sigh], [gasp] and [chuckle] as sounds, not words. Used sparingly: one line in a few.
@@ -96,8 +97,9 @@ class Booth:
         return " ".join(s.text.strip() for s in segments)
 
     def record(self, speaker, text, mood):
-        self.sit(speaker)
-        temperature, gain, before, chance = MOODS[mood]
+        taken = speaker.endswith(POSSESSED)
+        self.sit(speaker.removesuffix(POSSESSED))
+        temperature, gain, before, chance = MOODS["cold" if taken else mood]
         want = spoken(text)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
@@ -114,7 +116,20 @@ class Booth:
                 break
         score, x = best
         x, _ = self.librosa.effects.trim(x, top_db=42)
+        if taken:
+            x = self.taken(x)
         return self.finish(x, gain, text, rng), score
+
+    def taken(self, x):
+        """Slower, and a second voice underneath that is lower and comes a moment late."""
+        sr = self.model.sr
+        x = self.librosa.effects.time_stretch(x, rate=0.9)
+        under = self.librosa.effects.pitch_shift(x, sr=sr, n_steps=-7)
+        late = int(sr * 0.035)
+        out = np.zeros(len(x) + late, dtype=np.float32)
+        out[:len(x)] += x * 0.75
+        out[late:] += under[:len(x)] * 0.8
+        return out
 
     def finish(self, x, gain, text, rng):
         """The same loudness for every line of a mood, a beat of silence where the line starts with one, soft ends."""
@@ -136,6 +151,7 @@ def main():
     ap.add_argument("--model", required=True, help="the chatterbox-turbo folder")
     ap.add_argument("--speaker", choices=SPEAKERS, help="only this one")
     ap.add_argument("--minutes", type=float, default=1e9, help="stop after this long (it carries on next time)")
+    ap.add_argument("--lines", type=int, help="only this many lines of each speaker, to listen to")
     ap.add_argument("--threads", type=int, default=3)
     args = ap.parse_args()
 
@@ -147,15 +163,23 @@ def main():
             refs[sp] = hashlib.sha1(open(path, "rb").read()).hexdigest()[:8]
     todo, kept = [], 0
     for (speaker, text), mood in mv.collect().items():
-        if speaker not in refs or args.speaker and speaker != args.speaker:
+        person = speaker.removesuffix(POSSESSED)
+        if person not in refs or args.speaker and person != args.speaker:
             continue
         mood = mood if mood in MOODS else "calm"
-        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[speaker]} {mood}"
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}"
         path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
         if done.get(key, {}).get("made") == made and os.path.exists(path):
             kept += 1
         else:
             todo.append((speaker, text, mood, key, made, path))
+    # One speaker after another, so each voice is only learned once.
+    todo.sort(key=lambda i: SPEAKERS.index(i[0].removesuffix(POSSESSED)))
+    if args.lines:
+        count = {}
+        for i in todo:
+            count.setdefault(i[0], []).append(i)
+        todo = [i for some in count.values() for i in some[:args.lines]]
     print(f"{len(todo)} lines to record, {kept} done", flush=True)
     if not todo:
         return
@@ -170,8 +194,7 @@ def main():
         json.dump(sounds, open(os.path.join(mv.ASSETS, "sounds.json"), "w"), indent=1, sort_keys=True)
         json.dump(done, open(DONE, "w"), indent=0, sort_keys=True)
 
-    # One speaker after another, so each voice is only learned once.
-    for n, (speaker, text, mood, key, made, path) in enumerate(sorted(todo, key=lambda i: SPEAKERS.index(i[0]))):
+    for n, (speaker, text, mood, key, made, path) in enumerate(todo):
         x, score = booth.record(speaker, text, mood)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         mv.encode(x, path)
