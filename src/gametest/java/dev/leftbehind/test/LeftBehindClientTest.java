@@ -31,7 +31,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("time set noon");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
         if (System.getenv("LB_RESPAWN") != null) {
             // Like the full test: he has things with him, you go somewhere new, and he is summoned again.
@@ -305,7 +304,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("time set 1000");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
         server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setCounter("steve_age", 20 * 60 * 4));
         // The player's home: where they respawn (Steve builds his own house near it).
@@ -3186,7 +3184,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 server.runCommand("time set noon");
                 server.runCommand("leftbehind settings hunt false");
                 server.runCommand("leftbehind summon");
-                server.runCommand("leftbehind trust @a 50");
                 context.waitTicks(40);
                 aiCheck(context, server);
                 return;
