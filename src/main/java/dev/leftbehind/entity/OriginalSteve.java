@@ -69,6 +69,8 @@ public class OriginalSteve extends PathfinderMob {
     public static final int STATE_RAMPAGE = 4;
     /** Sitting on the ground, knees up, after a crossing. */
     public static final int STATE_SIT = 5;
+    /** Badly hurt, on the ground, waiting for help. */
+    public static final int STATE_HURT = 6;
 
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(OriginalSteve.class, EntityDataSerializers.INT);
 
@@ -383,7 +385,7 @@ public class OriginalSteve extends PathfinderMob {
 
     private void downTick(ServerLevel level, SteveMemory memory) {
         downTicks--;
-        setState(STATE_COWER);
+        setState(STATE_HURT);
         if (getHealth() < 4f && tickCount % 40 == 0) super.setHealth(getHealth() + 1f);
         ServerPlayer near = nearestPlayer(level);
         boolean helped = near != null && near.distanceToSqr(this) < 3.2 * 3.2 && !memory.anger(near.getUUID()).atLeast(AngerStage.RESENTMENT);
@@ -413,6 +415,10 @@ public class OriginalSteve extends PathfinderMob {
         } else {
             SteveVoice.steve(this, random, "I'm up. I'm okay. That was too close.", "Still here. Ow. Still here.");
             dev.leftbehind.LeftBehind.LOGGER.info("Steve is up again on his own");
+            // After something like that he doesn't want to be on his own.
+            ServerPlayer near = nearestPlayer(level);
+            if (near != null && !near.isSpectator() && near.distanceToSqr(this) > 12 * 12 && !memory.anger(near.getUUID()).atLeast(AngerStage.RESENTMENT)
+                    && !dev.leftbehind.dream.Aftermath.withdrawn()) seek(near);
         }
         memory.setDirty();
     }
@@ -1387,7 +1393,8 @@ public class OriginalSteve extends PathfinderMob {
                         && !memory.anger(followId).atLeast(AngerStage.RESENTMENT)) {
                     target = player;
                     ordered = true;
-                    return distanceToSqr(target) > 5 * 5;
+                    // Helping you with something, he may step away from your side to do it.
+                    return distanceToSqr(target) > (work.busy() ? 14 * 14 : 5 * 5);
                 }
             }
             Player best = null;
@@ -1477,7 +1484,13 @@ public class OriginalSteve extends PathfinderMob {
 
         private boolean free() {
             return !inEpisode() && !Scenes.busy() && stayAt == null && seekId == null && talkTicks <= 0 && getTarget() == null
-                    && (followId == null || work.request() != null || work.busy() || work.chores().build().building());
+                    && (followId == null || work.request() != null || work.busy() || work.chores().build().building() || besideThem());
+        }
+
+        /** Told to follow you, and you've stopped to do something: he does it with you. */
+        private boolean besideThem() {
+            Player player = level().getPlayerByUUID(followId);
+            return player instanceof ServerPlayer p && p.distanceToSqr(OriginalSteve.this) < 14 * 14 && Company.doing(p) != Company.Doing.TRAVEL;
         }
 
         @Override

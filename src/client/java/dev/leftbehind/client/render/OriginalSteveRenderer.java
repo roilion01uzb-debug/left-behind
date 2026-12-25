@@ -33,10 +33,11 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         state.pose = entity.getState();
         SpeechBubble.extract(entity, state, partialTicks);
         // Sitting on the ground, his words come from lower down too.
-        if ((state.pose == OriginalSteve.STATE_SIT || state.pose == OriginalSteve.STATE_COWER) && state.speechAttachment != null) {
+        if ((state.pose == OriginalSteve.STATE_SIT || state.pose == OriginalSteve.STATE_COWER || state.pose == OriginalSteve.STATE_HURT) && state.speechAttachment != null) {
             state.speechAttachment = state.speechAttachment.add(0.0, -0.6, 0.0);
         }
-        if (state.pose == OriginalSteve.STATE_COWER || state.pose == OriginalSteve.STATE_STARE || state.pose == OriginalSteve.STATE_SIT) {
+        if (state.pose == OriginalSteve.STATE_COWER || state.pose == OriginalSteve.STATE_STARE || state.pose == OriginalSteve.STATE_SIT
+                || state.pose == OriginalSteve.STATE_HURT) {
             state.walkAnimationSpeed = 0.0F;
         }
     }
@@ -55,7 +56,7 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
     protected void scale(PersonRenderState state, PoseStack poseStack) {
         super.scale(state, poseStack);
         // Sitting: the whole body drops so his legs rest on the ground.
-        if (state.pose == OriginalSteve.STATE_COWER) {
+        if (state.pose == OriginalSteve.STATE_COWER || state.pose == OriginalSteve.STATE_HURT) {
             poseStack.translate(0.0F, 0.55F, 0.0F);
         } else if (state.pose == OriginalSteve.STATE_SIT) {
             poseStack.translate(0.0F, 0.62F, 0.0F);

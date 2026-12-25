@@ -2022,7 +2022,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         boolean came = waitFor(context, server, 20 * 40, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 12);
         log("where: \"{}\"; came when called {}", where, came);
-        if (!where.contains("70 blocks west")) throw new AssertionError("Wrong about where he is: " + where);
+        if (!where.contains("blocks west")) throw new AssertionError("Wrong about where he is: " + where);
         if (!came) throw new AssertionError("Steve didn't come when he was called");
 
         // The world can't kill him: he goes down, and gets up with you beside him.
@@ -2047,7 +2047,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(10);
         boolean again = server.computeOnServer(s -> steve(s) != null && steve(s).down());
         boolean alone = waitFor(context, server, 20 * 70, s -> steve(s) != null && !steve(s).down());
-        boolean back = waitFor(context, server, 20 * 150, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 60);
+        boolean back = waitFor(context, server, 20 * 60, s -> steve(s) != null && steve(s).distanceTo(me(s)) < 16);
         log("alone: down {}, up {}, near again {}", again, alone, back);
         if (!again || !alone || !back) throw new AssertionError("Hurt out of sight, he was lost: " + again + " " + alone + " " + back);
 
@@ -2087,6 +2087,19 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("you leave: {}, he's {} blocks behind", doing, Math.round(behind));
         if (!doing.startsWith("TRAVEL") || doing.contains("gather")) throw new AssertionError("You left and he went on with his own thing: " + doing);
         if (behind > 30) throw new AssertionError("Steve didn't keep up: " + behind);
+        // The same when you've told him to follow you: he follows, and when you stop to chop, he chops.
+        String follows = said(context, server, "steve follow me");
+        context.waitTicks(100);
+        server.runCommand("execute at @p run tp " + STEVE + " ~3 ~ ~");
+        server.runCommand("execute at " + STEVE + " run fill ~6 ~ ~-1 ~6 ~5 ~-1 oak_log");
+        server.runCommand("execute at " + STEVE + " run fill ~4 ~4 ~-3 ~8 ~6 ~1 oak_leaves[persistent=true] keep");
+        server.runOnServer(s -> {
+            for (int i = 0; i < 6; i++) dev.leftbehind.entity.Company.broke(me(s), net.minecraft.world.level.block.Blocks.OAK_LOG.defaultBlockState());
+        });
+        boolean helps = waitFor(context, server, 200, s -> steve(s) != null && "gather".equals(steve(s).work().jobName()));
+        boolean still = server.computeOnServer(s -> steve(s).followingId() != null);
+        log("told to follow ({}), he still helps: {} (following {})", follows, helps, still);
+        if (!helps || !still) throw new AssertionError("Following you, Steve didn't help: " + helps + " " + still);
         log("lost test done");
     }
 

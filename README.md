@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.5.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.6.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.5.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.6.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -45,8 +45,9 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **He starts conversations himself.** He says hello when you come back, asks your name the first time you meet,
   and later asks you things: what you are afraid of, what you like to build, whether you dream, why you stay.
   He **remembers your answers** and brings them up again days later.
-- **He learns words.** Mention something he has never heard of ("have you seen netherite?") and he asks what it is.
-  Tell him, and from then on he knows it and remembers who taught him.
+- **He always has an answer.** He knows how things are made and which creatures are trouble ("what is a blast furnace?"),
+  and whatever else you say, he answers like somebody who's listening. You can also teach him a word: "a castle means a
+  very big house", and he remembers it, and who taught him.
 - **Ask him anything**: who he is, if he is real, about "him", about "the others", about this place, how he feels,
   what he remembers, what he thinks of you. Ask for a joke or a story. Over 60 subjects, and his answers change as the
   acts move on and as he trusts you more.
@@ -59,6 +60,22 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.6: Steve doesn't get lost
+
+- **He's never just gone.** Go down a mine and he comes down after you. Walk off and he drops what he was doing and comes
+  along. If he can't find a way, he turns up close by, out of your sight, on ground you can walk to.
+- **You can always tell where he is.** Press **K** ("Where is Steve?" in Controls), or type "steve where are you" from any
+  distance: "Steve is digging for iron, 40 blocks north, below you." The game also tells you when he goes off somewhere,
+  when he's hurt and when he's on his way back. Crouch and press K, or type "steve come here", and he comes.
+- **The world can't kill him.** In the overworld a creeper or a fall puts him down instead. Stand beside him and he gets up
+  in a few seconds, faster if you give him food. Leave him and he gets up on his own in under a minute, and comes to find
+  you. Only a player can kill him, and then he's back the next morning.
+- **He does what you're doing.** Chop, and he takes the next tree and gives you half the wood. Mine, and he digs the ore
+  beside yours. Build, and he hands you more of the block you're using. Fight, and he fights the same thing.
+- **He helps sooner.** He follows you and fights beside you almost from the start, not only once he trusts you.
+- **After a crossing** he wants to be alone for 5 to 11 minutes, not 9 to 18.
+- **He always has an answer** and never says he doesn't have a word for something. None of this needs an AI key.
 
 ### What's new in 0.9.5: the journal is a book
 

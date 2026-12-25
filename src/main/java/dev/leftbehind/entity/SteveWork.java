@@ -518,6 +518,13 @@ public final class SteveWork {
             memory.setFlag("axe_pocketed");
             give(held.copy());
         }
+        // You've just started on something: he looks up now, not whenever he'd have thought about it next.
+        ServerPlayer you = anchor(level, memory);
+        Company.Doing doing = you == null ? Company.Doing.REST : Company.doing(you);
+        if (doing != lastDoing) {
+            lastDoing = doing;
+            if (doing != Company.Doing.REST) thinkCooldown = Math.min(thinkCooldown, 10);
+        }
         if (--thinkCooldown > 0) return false;
         // Places he couldn't reach get another chance now and then (a door opens, a hole gets filled).
         if (level.getGameTime() - unreachableSince > 12000) {
@@ -646,6 +653,7 @@ public final class SteveWork {
         }
     }
 
+    private Company.Doing lastDoing = Company.Doing.REST;
     private int shareLogs;
     private int shareOre;
 
@@ -682,6 +690,8 @@ public final class SteveWork {
         }
         Job joined = join(level, memory, anchor, doing, griefing);
         if (joined != null) return joined;
+        // You asked him to follow you: no plans of his own until you say so.
+        if (steve.followingId() != null && request == null) return chores.together().lookOutNow(level, memory, anchor);
 
         // Something rare: bring it to whoever he trusts.
         Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
