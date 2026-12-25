@@ -61,6 +61,26 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### What's new in 1.0: the last fight
+
+Stand with Steve at the middle, and Herobrine won't have it.
+
+1. **He has everything.** His commands, his stare, and nothing hurts him. But he took all of it from Steve, and there's a
+   piece of what Steve used to be in the house, the tree, the bridge and the roses. Get to the four lights and stay a
+   moment at each. The people they belonged to tell Steve what he could do once, and Steve throws Herobrine off you when
+   he gets too close.
+2. **Steve remembers**, and writes one word: `/deop Herobrine`.
+3. **Now he's a player**, like you, only smarter and stronger. He circles, he times his hits with his jumps, he raises
+   his shield when you're about to swing and takes an axe to yours. He shoots where you're going to be, throws pearls,
+   backs off to eat a golden apple (hit him and he drops it), builds up after you and digs through what's in his way.
+   He never cheats: everything he does can be seen coming.
+
+You can't lose the world in this fight. If you go down, Steve gets you up again, and it costs you something. If you came
+with empty hands, he writes you a sword.
+
+For testing: `/leftbehind chapter set last`, `/leftbehind crossing start`, `/leftbehind finale start`, walk to the middle,
+`/leftbehind finale choose stand`, and then `/leftbehind finale fight pieces`, `duel` or `win` to skip ahead.
+
 ### What's new in 0.9.8: things happen for a reason
 
 - **How much he has noticed you.** Herobrine's interest in you is one meter now, and the journal shows it. It climbs when
