@@ -1341,6 +1341,11 @@ public final class SteveWork {
         }
     }
 
+    /** Fells one tree, starting at this log: every log the match takes, as long as he can get to them. */
+    Job fell(BlockPos log, ServerPlayer anchor, BlockMatch match) {
+        return new Gather(log, match, 24, anchor, null);
+    }
+
     /** Crafts something, at a table if it needs one. */
     class Craft extends Job {
         private final Item item;

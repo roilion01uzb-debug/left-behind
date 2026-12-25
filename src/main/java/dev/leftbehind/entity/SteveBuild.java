@@ -62,6 +62,7 @@ public final class SteveBuild {
         int digProgress;
         int stage;
         boolean tidied;
+        boolean felled;
         /** How long he has been trying to get within reach of the next block, and the ones he already gave up on once. */
         int waiting;
         final java.util.Set<BlockPos> missed = new java.util.HashSet<>();
@@ -189,7 +190,7 @@ public final class SteveBuild {
         Site found = homeSite(level, near);
         BlockPos origin = found == null ? null : found.origin();
         dev.leftbehind.LeftBehind.LOGGER.info("Steve looks for a place for his own house near {}: {}", near.toShortString(),
-                found == null ? "nowhere he can level" : origin.toShortString() + (found.work() == 0 ? "" : ", on a slope, " + found.work() + " blocks to level"));
+                found == null ? "nowhere he can level" : origin.toShortString() + (found.work() == 0 ? "" : ", on a slope, " + found.work() + " blocks to level") + (found.trees() == 0 ? "" : ", " + found.trees() + " trees to fell"));
         if (found == null) return false;
         Direction front = found.front();
         plan = new Plan("home", origin, front, player.getUUID(), wallBlock(memory, "home"));
@@ -212,7 +213,7 @@ public final class SteveBuild {
                 int cx = (int) Math.floor(near.getX() + Math.cos(angle) * r);
                 int cz = (int) Math.floor(near.getZ() + Math.sin(angle) * r);
                 BlockPos origin = fits(level, cx - 3, cz - 3, 7, 3);
-                if (origin != null) return new Site(origin, facing(origin.offset(3, 0, 3), near), 0);
+                if (origin != null) return new Site(origin, facing(origin.offset(3, 0, 3), near), 0, 0);
             }
         }
         // Nothing flat: he does what you'd do on a hill, and makes it flat.
@@ -243,7 +244,7 @@ public final class SteveBuild {
         plan = new Plan(kind, origin, front, player.getUUID(), wall);
         blueprint(level, plan);
         work.cancel();
-        if (slope != null) {
+        if (slope != null && slope.work() > 0) {
             SteveVoice.steve(steve, "It's not flat here. Give me a minute. I'll make it flat.");
         } else if (kind.equals("base")) {
             SteveVoice.steve(steve, steve.getRandom(), "A real base. Yes. Here's good, it's flat. I'll need a lot of wood.",
@@ -330,7 +331,7 @@ public final class SteveBuild {
     }
 
     /** A spot on a slope: the corner at floor height, the side the door goes on, and how much there is to dig and fill. */
-    public record Site(BlockPos origin, Direction front, int work) {}
+    public record Site(BlockPos origin, Direction front, int work, int trees) {}
 
     /** The most a slope may rise or drop across the house: higher than that and he'd be building a cellar. */
     private static final int STEEP = 3;
@@ -348,7 +349,8 @@ public final class SteveBuild {
                 double angle = k * Math.PI / 8 + r;
                 int x0 = (int) Math.floor(near.getX() + Math.cos(angle) * r) - size / 2;
                 int z0 = (int) Math.floor(near.getZ() + Math.sin(angle) * r) - size / 2;
-                if (!ground(level, x0, z0, size, top)) continue;
+                int trees = ground(level, x0, z0, size, top);
+                if (trees < 0 || trees > 4) continue;
                 int min = Integer.MAX_VALUE;
                 int max = Integer.MIN_VALUE;
                 for (int dx = 0; dx < size; dx++) for (int dz = 0; dz < size; dz++) {
@@ -367,12 +369,12 @@ public final class SteveBuild {
                         else if (h < y) fill += edge ? y - h : 1;
                     }
                     // Stone he has to fetch; dirt he only has to dig. And a long walk is work too.
-                    double cost = dig + 2 * fill + r * 0.7;
+                    double cost = dig + 2 * fill + 10 * trees + r * 0.7;
                     if (cost >= bestCost || dig + fill > 80) continue;
                     BlockPos origin = new BlockPos(x0, y, z0);
                     Direction front = doorSide(top, size, y, facing(origin.offset(size / 2, 0, size / 2), near));
                     if (front == null || !free(level, origin, size, height)) continue;
-                    best = new Site(origin, front, dig + fill);
+                    best = new Site(origin, front, dig + fill, trees);
                     bestCost = cost;
                 }
             }
@@ -380,20 +382,27 @@ public final class SteveBuild {
         return best;
     }
 
-    /** The height of the ground under a house and two blocks around it. False if there's water, a tree or nothing loaded. */
-    private static boolean ground(ServerLevel level, int x0, int z0, int size, int[][] top) {
+    /**
+     * The height of the ground under a house and two blocks around it. Returns how many trees stand on the spot, or -1 if
+     * there's water, something he can't dig, or nothing loaded.
+     */
+    private static int ground(ServerLevel level, int x0, int z0, int size, int[][] top) {
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int trees = 0;
         for (int dx = -2; dx < size + 2; dx++) {
             for (int dz = -2; dz < size + 2; dz++) {
-                if (!level.hasChunkAt(p.set(x0 + dx, 0, z0 + dz))) return false;
-                int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x0 + dx, z0 + dz);
+                if (!level.hasChunkAt(p.set(x0 + dx, 0, z0 + dz))) return -1;
+                int y = dev.leftbehind.story.Places.groundY(level, x0 + dx, z0 + dz);
                 top[dx + 2][dz + 2] = y;
                 if (dx < 0 || dz < 0 || dx >= size || dz >= size) continue;
                 BlockState st = level.getBlockState(p.set(x0 + dx, y - 1, z0 + dz));
-                if (!st.getFluidState().isEmpty() || st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES) || !SteveWork.diggable(st)) return false;
+                if (!st.getFluidState().isEmpty() || !SteveWork.diggable(st)) return -1;
+                st = level.getBlockState(p.set(x0 + dx, y, z0 + dz));
+                if (!st.getFluidState().isEmpty()) return -1;
+                if (st.is(BlockTags.LOGS)) trees++;
             }
         }
-        return true;
+        return trees;
     }
 
     /** A side with level ground in front of the door and a way on from there; the one that looks at you if it can be. */
@@ -408,12 +417,12 @@ public final class SteveBuild {
         return null;
     }
 
-    /** Nothing in the way that he shouldn't dig out, nothing built around it, and not on top of anyone's home. */
+    /** Nothing in the way that he shouldn't dig or chop out, nothing built around it, and not on top of anyone's home. */
     private static boolean free(ServerLevel level, BlockPos origin, int size, int height) {
         for (BlockPos p : BlockPos.betweenClosed(origin, origin.offset(size - 1, height + 1, size - 1))) {
             BlockState st = level.getBlockState(p);
-            if (st.isAir() || st.canBeReplaced()) continue;
-            if (!SteveWork.diggable(st) || st.is(BlockTags.LOGS) || st.is(BlockTags.LEAVES)) return false;
+            if (st.isAir() || st.canBeReplaced() || st.is(BlockTags.LEAVES)) continue;
+            if (st.is(BlockTags.LOGS) ? !SteveWork.naturalLog(level, p, st) : !SteveWork.diggable(st)) return false;
         }
         for (ServerPlayer p : level.players()) {
             BlockPos home = StoryDirector.homeOf(p, level);
@@ -632,6 +641,12 @@ public final class SteveBuild {
         ServerPlayer owner = level.getServer().getPlayerList().getPlayer(p.owner);
         if (steve.blockPosition().distSqr(p.origin) > 64 * 64) return null; // you took him somewhere else; it'll wait
         skipDone(level, p);
+        if (!p.felled) {
+            // Trees on the spot come down first, whole: he needs the wood anyway.
+            BlockPos log = tree(level, p);
+            if (log != null) return work.fell(log, anchor, (l, q, st) -> over(p, q) && SteveWork.naturalLog(l, q, st));
+            p.felled = true;
+        }
         if (p.index >= p.spots.size() && !p.tidied) {
             // The house is up. Now what he stood on to reach the roof comes down again.
             p.tidied = true;
@@ -685,6 +700,24 @@ public final class SteveBuild {
             return get;
         }
         return work.new Task("build", s.pos(), 1600, (l, m, t) -> step(l, m, t));
+    }
+
+    /** Over the ground the house stands on, up to the top of a tree. */
+    private static boolean over(Plan p, BlockPos q) {
+        int dx = q.getX() - p.origin.getX();
+        int dz = q.getZ() - p.origin.getZ();
+        int dy = q.getY() - p.origin.getY();
+        return dx >= 0 && dz >= 0 && dx < p.size() && dz < p.size() && dy >= -STEEP && dy < 12;
+    }
+
+    /** The lowest log of a tree on the spot that he hasn't tried yet. */
+    private static @Nullable BlockPos tree(ServerLevel level, Plan p) {
+        for (int y = -STEEP; y < 12; y++) for (int x = 0; x < p.size(); x++) for (int z = 0; z < p.size(); z++) {
+            BlockPos q = p.origin.offset(x, y, z);
+            BlockState st = level.getBlockState(q);
+            if (st.is(BlockTags.LOGS) && SteveWork.naturalLog(level, q, st) && p.missed.add(q)) return q;
+        }
+        return null;
     }
 
     /** Torches and the door only get made from what he already carries; nobody walks off to find coal mid-build. */

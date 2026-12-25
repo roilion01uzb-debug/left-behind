@@ -150,7 +150,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 all++;
                 var site = build.homeSite(level, at);
                 if (site == null) none.append(' ').append(at.toShortString()).append(';');
-                else if (site.work() == 0) flat++;
+                else if (site.work() == 0 && site.trees() == 0) flat++;
                 else slope++;
             }
             return all + " places looked at: flat " + flat + ", a slope he can level " + slope + ", nowhere" + none
