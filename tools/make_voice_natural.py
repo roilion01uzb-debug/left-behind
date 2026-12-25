@@ -17,11 +17,13 @@ tools/voices/done.json; a line is only recorded again if its text, its mood or i
 """
 import argparse
 import difflib
+import fcntl
 import hashlib
 import json
 import os
 import re
 import sys
+import tempfile
 import time
 
 import numpy as np
@@ -49,9 +51,10 @@ MOODS = {
     "cold":     (0.60, -21, None, 0.0),
 }
 
-# People who talk more plainly than their moods say: the most freely the voice may move, and no sighs before the words.
-# Rana: "not lame talking, why is she forcing or pretending to talk?" (Temur). She's a friend in a kitchen, not on a stage.
-PLAIN = {"rana": 0.62}
+# Steve and Rana talk like people, not like actors ("why is she forcing or pretending to talk?"): how little and how much
+# their voices may move whatever the mood, no sighs or gasps before the words, and a trace of the room they're in.
+# These are the numbers of the samples Temur picked.
+PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
 
 
 # Said the way people say it, whatever the subtitle spells out.
@@ -118,6 +121,13 @@ class Booth:
         self.librosa = librosa
         self.ears = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=2)
         self.speaker = None
+        # A small room: a fifth of a second of soft echo, always the same one.
+        sr = self.model.sr
+        n = int(sr * 0.18)
+        room = np.random.default_rng(3).standard_normal(n) * np.exp(-np.arange(n) / (sr * 0.035))
+        room[:int(sr * 0.004)] = 0
+        room = np.convolve(room, np.ones(6) / 6, "same")
+        self.room = (room / np.sqrt((room ** 2).sum())).astype(np.float32)
 
     def sit(self, speaker):
         """The voice only has to be learned once per speaker."""
@@ -135,7 +145,8 @@ class Booth:
         self.sit(speaker.removesuffix(POSSESSED))
         temperature, gain, before, chance = MOODS["cold" if taken else mood]
         if speaker in PLAIN:
-            temperature, before = min(temperature, PLAIN[speaker]), None
+            low, high = PLAIN[speaker]
+            temperature, before = min(max(temperature, low), high), None
         want = spoken(text)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
@@ -157,6 +168,8 @@ class Booth:
         x, _ = self.librosa.effects.trim(x, top_db=42)
         if taken:
             x = self.taken(x)
+        if speaker in PLAIN:
+            x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
 
     def taken(self, x):
@@ -191,6 +204,7 @@ def main():
     ap.add_argument("--speaker", choices=SPEAKERS, help="only this one")
     ap.add_argument("--minutes", type=float, default=1e9, help="stop after this long (it carries on next time)")
     ap.add_argument("--lines", type=int, help="only this many lines of each speaker, to listen to")
+    ap.add_argument("--part", default="1/1", help="which share of the work, such as 1/2 and 2/2 to record with two at once")
     ap.add_argument("--threads", type=int, default=3)
     args = ap.parse_args()
 
@@ -219,19 +233,31 @@ def main():
         for i in todo:
             count.setdefault(i[0], []).append(i)
         todo = [i for some in count.values() for i in some[:args.lines]]
+    part, parts = (int(i) for i in args.part.split("/"))
+    todo = todo[part - 1::parts]
     print(f"{len(todo)} lines to record, {kept} done", flush=True)
     if not todo:
         return
-    index = json.load(open(mv.INDEX))
-    sounds = json.load(open(os.path.join(mv.ASSETS, "sounds.json")))
     booth = Booth(args.model, args.threads)
     started = time.time()
     seconds = 0.0
 
+    index, sounds, news = {}, {}, {}
+
     def save():
-        json.dump(index, open(mv.INDEX, "w"), indent=1, sort_keys=True)
-        json.dump(sounds, open(os.path.join(mv.ASSETS, "sounds.json"), "w"), indent=1, sort_keys=True)
-        json.dump(done, open(DONE, "w"), indent=0, sort_keys=True)
+        """Adds what this one recorded to what's on disk, so two can work side by side."""
+        with open(os.path.join(tempfile.gettempdir(), "leftbehind-voices.lock"), "w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            for path, mine, indent in ((mv.INDEX, index, 1), (os.path.join(mv.ASSETS, "sounds.json"), sounds, 1), (DONE, news, 0)):
+                whole = json.load(open(path)) if os.path.exists(path) else {}
+                for k, v in mine.items():
+                    if mine is index:
+                        whole.setdefault(k, {}).update(v)
+                    else:
+                        whole[k] = v
+                with open(path + ".new", "w") as f:
+                    json.dump(whole, f, indent=indent, sort_keys=True)
+                os.replace(path + ".new", path)
 
     for n, (speaker, text, mood, key, made, path) in enumerate(todo):
         x, score = booth.record(speaker, text, mood)
@@ -240,7 +266,7 @@ def main():
         h = mv.fnv(text)
         index.setdefault(speaker, {})[h] = int(np.ceil(len(x) / mv.SR * 20))
         sounds[f"{speaker}.{h}"] = {"sounds": [{"name": f"leftbehind_voice:{speaker}/{h}", "attenuation_distance": 40}]}
-        done[key] = {"made": made, "heard": round(score, 2)}
+        news[key] = {"made": made, "heard": round(score, 2)}
         seconds += len(x) / mv.SR
         if score < 0.75:
             print(f"  check by ear ({score:.2f}) {speaker}: {text}", flush=True)
