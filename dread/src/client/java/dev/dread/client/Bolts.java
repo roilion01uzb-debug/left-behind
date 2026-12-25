@@ -149,6 +149,8 @@ public final class Bolts {
         float mx = (s[0] + s[3]) * 0.5F - eye.x, my = (s[1] + s[4]) * 0.5F - eye.y, mz = (s[2] + s[5]) * 0.5F - eye.z;
         // Side vector: across the segment and across the line of sight, so the ribbon always faces the camera.
         float sx = dy * mz - dz * my, sy = dz * mx - dx * mz, sz = dx * my - dy * mx;
+        // One that lands on your head stays a line, instead of becoming a wall right in front of your eyes.
+        width *= Math.clamp((float) Math.sqrt(mx * mx + my * my + mz * mz) / 7.0F, 0.06F, 1.0F);
         float len = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
         if (len < 1.0E-5F) return;
         float k = width / len;

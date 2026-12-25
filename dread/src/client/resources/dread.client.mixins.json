@@ -3,6 +3,6 @@
   "package": "dev.dread.client.mixin",
   "minVersion": "0.8",
   "compatibilityLevel": "JAVA_21",
-  "client": ["CameraMixin", "GameRendererMixin", "PostPassMixin"],
+  "client": ["CameraMixin", "ClockMixin", "GameRendererMixin", "PostPassMixin", "SoundEngineMixin"],
   "injectors": {"defaultRequire": 1}
 }

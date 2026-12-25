@@ -441,6 +441,7 @@ public final class Structures {
                 StoryLog.beat(level.getServer(), player, "box_open");
                 Notice.raise(player, 25f, Notice.Why.BOX);
                 Herobrine.whisper(player, "you let it out");
+                Freed.out(level, player, true);
                 Fx.staticFlash(player, 12);
                 memory.addSanity(-6f);
                 OriginalSteve steve = nearSteve(level, player);

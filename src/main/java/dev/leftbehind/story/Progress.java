@@ -80,6 +80,11 @@ public final class Progress {
             }
         }
         memory.setDirty();
+        // The box can't hold him any longer than this, opened or not.
+        if (act >= 3) {
+            java.util.List<ServerPlayer> players = server.getPlayerList().getPlayers();
+            Freed.out(server.overworld(), announce && !players.isEmpty() ? players.getFirst() : null, false);
+        }
         if (!announce) return;
         Journal.unlock(server, "act_" + act);
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {

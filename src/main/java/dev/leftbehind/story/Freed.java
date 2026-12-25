@@ -18,7 +18,8 @@ public final class Freed {
 
     /** All of him, or only the ghost? */
     public static boolean real(ServerLevel level) {
-        return level.dimension() == DreamWorld.LEVEL || SteveMemory.get(level.getServer()).flag(HerobrineMind.FREE);
+        return level.dimension() == DreamWorld.LEVEL || SteveMemory.get(level.getServer()).flag(HerobrineMind.FREE)
+                || SteveMemory.get(level.getServer()).act() >= 3; // a world that was already this far before there was a flag
     }
 
     /**
