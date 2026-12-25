@@ -1632,9 +1632,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         double worst = 0;
         double gap = 99;
         for (int i = 0; i < 60 && gap > 12; i++) {
-            after.append(server.computeOnServer(s -> steve(s).blockPosition().getX() + "/" + me(s).blockPosition().getX() + (steve(s).seeking() ? "s" : "") + (steve(s).atHome() ? "h" : "")
+            String step = server.computeOnServer(s -> steve(s).blockPosition().getX() + "/" + me(s).blockPosition().getX() + (steve(s).seeking() ? "s" : "") + (steve(s).atHome() ? "h" : "")
                     + String.valueOf(steve(s).work().jobName()).replace("null", "")
-                    + (steve(s).getNavigation().getTargetPos() == null ? "" : ">" + steve(s).getNavigation().getTargetPos().getX()))).append(' ');
+                    + (steve(s).getNavigation().getTargetPos() == null ? "" : ">" + steve(s).getNavigation().getTargetPos().getX()));
+            after.append(step).append(' ');
             context.waitTicks(10);
             gap = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
             worst = Math.max(worst, gap);
