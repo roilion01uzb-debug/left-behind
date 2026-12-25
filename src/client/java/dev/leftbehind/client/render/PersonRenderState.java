@@ -1,5 +1,6 @@
 package dev.leftbehind.client.render;
 
+import dev.dread.api.Form;
 import java.util.List;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.network.chat.Component;
@@ -37,8 +38,18 @@ public class PersonRenderState extends HumanoidRenderState {
     public float dreadShadow;
     /** Dread: drawn alone over the blinding white, so the body is pure black and only the eyes show. */
     public boolean dreadSilhouette;
-    /** Dread: how much the outline smears and jitters, 0 to 1. */
-    public float dreadCorruption;
-    /** Dread: 1 while fully there, falling to 0 as he vanishes. */
-    public float dreadPresent = 1.0F;
+    /** Dread: 0 whole, rising to 1 as he comes apart (going, coming, or one of his copies). */
+    public float dreadUnravel;
+    /** Herobrine: a ghost of himself, or all of him. */
+    public Form dreadForm = Form.REAL;
+    /** Herobrine: one of the copies he puts around you, not him. */
+    public boolean dreadCopy;
+    /** Herobrine: how much of the normal arm swing is left (he walks with his arms almost still). */
+    public float dreadArms = 1.0F;
+    /** Herobrine as a ghost: how high he hangs above the ground, and where he was a moment ago (for his echoes). */
+    public float dreadLift;
+    /** The sky light a ghost is seen by, even where there is none. */
+    public int dreadMoon;
+    public Vec3 dreadBehind = Vec3.ZERO;
+    public Vec3 dreadFurtherBehind = Vec3.ZERO;
 }

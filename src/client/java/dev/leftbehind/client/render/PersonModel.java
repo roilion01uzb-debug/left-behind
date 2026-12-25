@@ -17,6 +17,11 @@ public class PersonModel extends HumanoidModel<PersonRenderState> {
     @Override
     public void setupAnim(PersonRenderState state) {
         super.setupAnim(state);
-        if (state.dreadBase != null) DreadAnimations.apply(this, state.dreadId, state.ageInTicks, state.dreadBase);
+        if (state.dreadBase == null) return;
+        this.rightArm.xRot *= state.dreadArms;
+        this.leftArm.xRot *= state.dreadArms;
+        this.rightArm.zRot *= state.dreadArms;
+        this.leftArm.zRot *= state.dreadArms;
+        DreadAnimations.apply(this, state.dreadId, state.ageInTicks, state.dreadBase);
     }
 }

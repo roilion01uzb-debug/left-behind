@@ -9,8 +9,8 @@ import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 
 /**
- * What goes over the picture: the dark, the blinding white with his shape alone on it, the closing edges, grain,
- * dropped frames and the final cut to black. Drawn after the world (and after any shader pack), so it always shows.
+ * What goes over the picture: the dark, the blinding white with his shape alone on it and the words he writes in it,
+ * the closing edges, a little grain, and what he types into your chat line while you aren't looking at him. Drawn after the world (and after any shader pack), so it always shows.
  */
 public final class DreadHud {
     public static final Identifier ID = Identifier.fromNamespaceAndPath("dread", "screen");
@@ -57,7 +57,7 @@ public final class DreadHud {
             // The world dims under him; at the end, black.
             float vignette = Mth.clamp(dark * 1.4F, 0.0F, 1.0F);
             graphics.blit(RenderPipelines.GUI_TEXTURED, VIGNETTE, -8, -8, 0.0F, 0.0F, w + 16, h + 16, w + 16, h + 16, ARGB.white(vignette));
-            float k = Stare.active() ? smooth(0.84F, 0.88F, Stare.progress(partial)) : 0.0F;
+            float k = Stare.active() ? smooth(0.84F, 0.88F, Stare.progress(partial)) : 1.0F;
             graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(dark * (0.85F + 0.15F * k), 0.0F, 1.0F), 0x050003));
         }
         if (white > 0.0F) {
@@ -68,14 +68,12 @@ public final class DreadHud {
             graphics.nextStratum();
             Silhouette.draw(graphics, Stare.entityId(), partial);
         }
-        // The very end: nothing.
-        if (Stare.active() && Stare.progress(partial) >= 0.96F) {
-            graphics.nextStratum();
-            graphics.fill(0, 0, w, h, 0xFF000000);
-        }
+        graphics.nextStratum();
+        words(graphics, mc, w, h, partial, white, dark);
+        chatLine(graphics, mc, w, h, partial);
         graphics.nextStratum();
 
-        float grain = Math.max(Stare.grade(partial) * 0.1F, Math.max(presence * 0.1F, Frames.active() ? 0.18F : 0.0F));
+        float grain = Math.max(Stare.grade(partial) * 0.07F, presence * 0.06F);
         if (grain > 0.01F) {
             Identifier frame = GRAIN[Math.floorMod(age * 3 + (int) (partial * 3), GRAIN.length)];
             int tile = 64;
@@ -87,6 +85,70 @@ public final class DreadHud {
                 }
             }
         }
-        if (Frames.dropped()) graphics.fill(0, 0, w, h, ARGB.color(0.88F, 0x000000));
     }
+
+    /** /kill and your name, one piece with every strike: black on the white, pale in the dark. */
+    private static void words(GuiGraphicsExtractor graphics, Minecraft mc, int w, int h, float partial, float white, float dark) {
+        String text = Stare.words();
+        if (text.isEmpty()) return;
+        float missed = Stare.missed(partial);
+        float since = Stare.sinceStrike(partial);
+        float size = Math.max(2.0F, Math.min(w * 0.6F / Math.max(1, mc.font.width(text)), h / 90.0F));
+        if (missed < 0.0F && since < 5.0F) size *= 1.0F + 0.12F * (1.0F - since / 5.0F);
+        int color = missed >= 0.0F ? AirText.RED : white > 0.45F ? 0x000000 : AirText.CHALK;
+        float alpha = missed >= 0.0F ? Mth.clamp((46.0F - missed) / 14.0F, 0.0F, 1.0F) : 0.4F + 0.6F * Stare.held(partial);
+        if (alpha < 0.05F) return;
+        var pose = graphics.pose();
+        pose.pushMatrix();
+        pose.translate(w / 2.0F, h * 0.2F);
+        pose.scale(size, size);
+        // Written by hand: no two letters stand quite the same.
+        float x = -mc.font.width(text) / 2.0F;
+        for (int i = 0; i < text.length(); i++) {
+            String letter = text.substring(i, i + 1);
+            float lw = mc.font.width(letter);
+            pose.pushMatrix();
+            pose.translate(x + lw / 2.0F, ((i * 7 % 5) - 2) * 0.25F);
+            pose.rotate(((i * 13 % 7) - 3) * 0.012F);
+            graphics.text(mc.font, letter, Math.round(-lw / 2.0F), -4, ARGB.color(alpha, color), false);
+            pose.popMatrix();
+            x += lw;
+        }
+        pose.popMatrix();
+        if (missed >= 0.0F) {
+            pose.pushMatrix();
+            pose.translate(w / 2.0F, h * 0.2F + size * 8.0F);
+            pose.scale(Math.max(1.0F, size * 0.5F), Math.max(1.0F, size * 0.5F));
+            graphics.text(mc.font, "No entity was found", -mc.font.width("No entity was found") / 2, 0, ARGB.color(alpha, AirText.RED), false);
+            pose.popMatrix();
+        }
+    }
+
+    /** You aren't looking at him, so it turns up where you write yours: in your own chat line, letter by letter, and you aren't typing. */
+    private static void chatLine(GuiGraphicsExtractor graphics, Minecraft mc, int w, int h, float partial) {
+        if (mc.player == null || mc.gui.screen() != null) return;
+        Casts.Cast c = Casts.against(mc.player.getId());
+        if (c == null) return;
+        net.minecraft.world.entity.Entity who = mc.level.getEntity(c.who);
+        float want = 1.0F;
+        if (who != null) {
+            net.minecraft.world.phys.Vec3 to = who.getEyePosition(partial).add(0, 0.8, 0).subtract(mc.player.getEyePosition(partial));
+            if (mc.player.getViewVector(partial).dot(to.normalize()) > Math.cos(Math.toRadians(38)) && mc.player.hasLineOfSight(who)) want = 0.0F;
+        }
+        chat += (want - chat) * 0.12F;
+        float since = c.since(partial);
+        float t = c.age + partial;
+        dev.dread.Script.Line line = c.script.line(since >= 0.0F ? c.endAge : t);
+        if (line == null || chat < 0.05F) return;
+        String text = line.text().substring(0, line.letters(since >= 0.0F ? c.endAge : t));
+        float alpha = chat * (since >= 0.0F ? Mth.clamp((30.0F - since) / 12.0F, 0.0F, 1.0F) : 1.0F);
+        if (line.wiped() >= 0 && t > line.wiped() && since < 0.0F) text = text.substring(0, Math.max(0, text.length() - (int) ((t - line.wiped()) * text.length() / 7.0F)));
+        if (alpha < 0.05F) return;
+        boolean lost = since >= 0.0F && c.end == dev.dread.Casting.End.MISSED;
+        graphics.fill(2, h - 14, w - 2, h - 2, ARGB.color(0.5F * alpha, 0x000000));
+        String caret = since < 0.0F && (int) (t / 6) % 2 == 0 ? "_" : "";
+        graphics.text(mc.font, lost ? "No entity was found" : text + caret, 4, h - 12, ARGB.color(alpha, lost ? AirText.RED : 0xFFFFFF), true);
+    }
+
+    private static float chat;
 }

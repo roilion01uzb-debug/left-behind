@@ -40,10 +40,6 @@ public final class DreadClips {
         return new Keyframe(t, KeyframeAnimations.posVec(x, y, z), i);
     }
 
-    private static Keyframe s(float t, float x, float y, float z, AnimationChannel.Interpolation i) {
-        return new Keyframe(t, KeyframeAnimations.scaleVec(x, y, z), i);
-    }
-
     private static AnimationChannel rot(Keyframe... k) {
         return new AnimationChannel(AnimationChannel.Targets.ROTATION, k);
     }
@@ -52,89 +48,122 @@ public final class DreadClips {
         return new AnimationChannel(AnimationChannel.Targets.POSITION, k);
     }
 
-    private static AnimationChannel scale(Keyframe... k) {
-        return new AnimationChannel(AnimationChannel.Targets.SCALE, k);
+    private static AnimationDefinition.Builder clip(float seconds) {
+        return AnimationDefinition.Builder.withLength(seconds);
     }
 
+    // He is a person, or was. Nothing here hangs, drags, jerks or snaps: what is wrong with him is that he never hurries,
+    // never fidgets and never looks anywhere but at you.
     static {
-        // Standing, alive in the wrong way: the head scans very slowly, the chest barely moves.
-        register("idle", AnimationDefinition.Builder.withLength(6.0F).looping()
-                .addAnimation("head", rot(r(0, 0, -6, 0, SMOOTH), r(2.2F, 3, 9, 2, SMOOTH), r(4.0F, 1, -3, -1, SMOOTH), r(6.0F, 0, -6, 0, SMOOTH)))
-                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(1.5F, 1.5F, 0, 0, SMOOTH), r(3.0F, 0, 0, 0, SMOOTH), r(4.5F, 1.5F, 0, 0, SMOOTH), r(6.0F, 0, 0, 0, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 2, SMOOTH), r(3.0F, 0, 0, 4, SMOOTH), r(6.0F, 0, 0, 2, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 0, 0, -2, SMOOTH), r(3.0F, 0, 0, -4, SMOOTH), r(6.0F, 0, 0, -2, SMOOTH)))
+        // Standing with nobody to look at: his weight goes from one foot to the other about as often as yours does.
+        register("idle", clip(8.0F).looping()
+                .addAnimation("body", rot(r(0, 0, 0, 0.8F, SMOOTH), r(4.0F, 0.8F, 0, -0.8F, SMOOTH), r(8.0F, 0, 0, 0.8F, SMOOTH)))
+                .addAnimation("head", rot(r(0, 2, -4, 0, SMOOTH), r(3.0F, 3, 5, 0, SMOOTH), r(5.0F, 2, 5, 0, SMOOTH), r(8.0F, 2, -4, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 1, 0, 2, SMOOTH), r(4.0F, -1, 0, 3, SMOOTH), r(8.0F, 1, 0, 2, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, -1, 0, -3, SMOOTH), r(4.0F, 1, 0, -2, SMOOTH), r(8.0F, -1, 0, -3, SMOOTH)))
                 .build());
-        // Watching you: dead still, the head tilts a little too far and holds, and every few seconds it twitches.
-        register("stare", AnimationDefinition.Builder.withLength(4.0F).looping()
-                .addAnimation("head", rot(r(0, 4, 0, 9, SMOOTH), r(1.2F, 4, 1, 11, SMOOTH), r(2.5F, 4, 0, 10, SHARP),
-                        r(2.56F, 0, 6, 19, SHARP), r(2.62F, 4, 0, 10, SHARP), r(4.0F, 4, 0, 9, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 1, SMOOTH), r(4.0F, 0, 0, 1, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 0, 0, -1, SMOOTH), r(4.0F, 0, 0, -1, SMOOTH)))
+        // Watching you: chin a little down, arms at his sides, and not one thing moves. It takes a while to notice that.
+        register("stare", clip(4.0F).looping()
+                .addAnimation("head", rot(r(0, 7, 0, 0, SHARP), r(4.0F, 7, 0, 0, SHARP)))
+                .addAnimation("right_arm", rot(r(0, 0, 0, 1, SHARP), r(4.0F, 0, 0, 1, SHARP)))
+                .addAnimation("left_arm", rot(r(0, 0, 0, -1, SHARP), r(4.0F, 0, 0, -1, SHARP)))
                 .build());
-        // Hunting: bent forward from the waist like something that has learned to walk, the head kept level on you,
-        // the arms hanging and swaying a beat behind the body.
-        register("stalk", AnimationDefinition.Builder.withLength(2.4F).looping()
-                .addAnimation("body", rot(r(0, 26, 0, -3, SMOOTH), r(1.2F, 28, 0, 3, SMOOTH), r(2.4F, 26, 0, -3, SMOOTH)))
-                .addAnimation("head", rot(r(0, -24, 0, 4, SMOOTH), r(1.2F, -26, 0, -4, SMOOTH), r(2.4F, -24, 0, 4, SMOOTH)))
-                .addAnimation("head", pos(p(0, 0, 4.2F, -1.5F, SMOOTH), p(2.4F, 0, 4.2F, -1.5F, SMOOTH)))
-                .addAnimation("right_arm", pos(p(0, 0, 3.2F, -1.0F, SMOOTH), p(2.4F, 0, 3.2F, -1.0F, SMOOTH)))
-                .addAnimation("left_arm", pos(p(0, 0, 3.2F, -1.0F, SMOOTH), p(2.4F, 0, 3.2F, -1.0F, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, -18, 0, 4, SMOOTH), r(0.9F, -6, 0, 6, SMOOTH), r(2.1F, -22, 0, 3, SMOOTH), r(2.4F, -18, 0, 4, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, -8, 0, -5, SMOOTH), r(1.0F, -22, 0, -3, SMOOTH), r(2.0F, -6, 0, -6, SMOOTH), r(2.4F, -8, 0, -5, SMOOTH)))
-                .addAnimation("right_leg", pos(p(0, 0, 0.2F, 4.0F, SMOOTH), p(2.4F, 0, 0.2F, 4.0F, SMOOTH)))
-                .addAnimation("left_leg", pos(p(0, 0, 0.2F, 4.0F, SMOOTH), p(2.4F, 0, 0.2F, 4.0F, SMOOTH)))
+        // Walking: upright, head level, as if there was all the time in the world.
+        register("walk", clip(1.6F).looping()
+                .addAnimation("head", rot(r(0, 5, 0, 0, SMOOTH), r(0.8F, 5.5F, 0, 0, SMOOTH), r(1.6F, 5, 0, 0, SMOOTH)))
                 .build());
-        // Walking toward you without hurry: the head stays still while the body moves under it.
-        register("walk", AnimationDefinition.Builder.withLength(1.6F).looping()
-                .addAnimation("head", rot(r(0, 6, 0, 2, SMOOTH), r(0.8F, 7, 0, -2, SMOOTH), r(1.6F, 6, 0, 2, SMOOTH)))
+        // Coming for you is the same walk. Only his chin is lower, and his arms have stopped moving.
+        register("stalk", clip(2.0F).looping()
+                .addAnimation("body", rot(r(0, 3, 0, 0, SMOOTH), r(1.0F, 3.6F, 0, 0, SMOOTH), r(2.0F, 3, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 10, 0, 0, SMOOTH), r(2.0F, 10, 0, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 5, 0, 3, SMOOTH), r(2.0F, 5, 0, 3, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 5, 0, -3, SMOOTH), r(2.0F, 5, 0, -3, SMOOTH)))
                 .build());
-        // Leaning out from behind a corner or a tunnel's edge, only the head and a shoulder showing.
-        register("peek", AnimationDefinition.Builder.withLength(3.0F).looping()
-                .addAnimation("body", rot(r(0, 0, 0, 20, SMOOTH), r(1.5F, 0, 0, 23, SMOOTH), r(3.0F, 0, 0, 20, SMOOTH)))
-                .addAnimation("head", rot(r(0, 0, -8, 24, SMOOTH), r(1.5F, 2, -10, 28, SMOOTH), r(3.0F, 0, -8, 24, SMOOTH)))
-                .addAnimation("head", pos(p(0, -3.5F, 0.8F, 0, SMOOTH), p(3.0F, -3.5F, 0.8F, 0, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 18, SMOOTH), r(3.0F, 0, 0, 18, SMOOTH)))
-                .addAnimation("right_arm", pos(p(0, -1.5F, 1.2F, 0, SMOOTH), p(3.0F, -1.5F, 1.2F, 0, SMOOTH)))
-                .addAnimation("left_arm", pos(p(0, -2.5F, -0.8F, 0, SMOOTH), p(3.0F, -2.5F, -0.8F, 0, SMOOTH)))
+        // A ghost, hanging in the air: feet pointed down and trailing, arms lifted a little by nothing.
+        register("drift", clip(6.0F).looping()
+                .addAnimation("body", rot(r(0, 2, 0, 1, SMOOTH), r(3.0F, 4, 0, -1, SMOOTH), r(6.0F, 2, 0, 1, SMOOTH)))
+                .addAnimation("head", rot(r(0, 5, 0, 0, SMOOTH), r(2.6F, 7, 0, 2.5F, SMOOTH), r(6.0F, 5, 0, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 5, 0, 7, SMOOTH), r(2.0F, 8, 0, 10, SMOOTH), r(4.2F, 3, 0, 6, SMOOTH), r(6.0F, 5, 0, 7, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 7, 0, -7, SMOOTH), r(2.4F, 3, 0, -10, SMOOTH), r(4.6F, 8, 0, -6, SMOOTH), r(6.0F, 7, 0, -7, SMOOTH)))
+                .addAnimation("right_leg", rot(r(0, 12, 0, 1, SMOOTH), r(3.0F, 18, 0, 0, SMOOTH), r(6.0F, 12, 0, 1, SMOOTH)))
+                .addAnimation("left_leg", rot(r(0, 20, 0, -1, SMOOTH), r(3.0F, 13, 0, 0, SMOOTH), r(6.0F, 20, 0, -1, SMOOTH)))
+                .addAnimation("left_leg", pos(p(0, 0, 0.6F, 0.4F, SMOOTH), p(3.0F, 0, 0.2F, 0.2F, SMOOTH), p(6.0F, 0, 0.6F, 0.4F, SMOOTH)))
                 .build());
-        // Backing away into the dark without turning round: leaning back, arms dead, the head still on you, tilting.
-        register("recede", AnimationDefinition.Builder.withLength(3.2F).looping()
-                .addAnimation("body", rot(r(0, -7, 0, 0, SMOOTH), r(1.6F, -9, 0, 2, SMOOTH), r(3.2F, -7, 0, 0, SMOOTH)))
-                .addAnimation("head", rot(r(0, 10, 0, 8, SMOOTH), r(1.6F, 12, 3, 14, SMOOTH), r(3.2F, 10, 0, 8, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 6, 0, 3, SMOOTH), r(3.2F, 6, 0, 3, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 6, 0, -3, SMOOTH), r(3.2F, 6, 0, -3, SMOOTH)))
+        // Writing: the right hand up in front of him, moving the way a hand moves along a line of words. The other one hangs.
+        register("cast", clip(1.5F).looping()
+                .addAnimation("right_arm", rot(r(0, -98, -20, 0, SMOOTH), r(0.2F, -90, -14, 0, SMOOTH), r(0.38F, -101, -9, 0, SMOOTH), r(0.6F, -91, -2, 0, SMOOTH),
+                        r(0.8F, -100, 5, 0, SMOOTH), r(1.0F, -92, 11, 0, SMOOTH), r(1.2F, -99, 14, 0, SMOOTH), r(1.5F, -98, -20, 0, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 2, 0, -2, SMOOTH), r(1.5F, 2, 0, -2, SMOOTH)))
+                .addAnimation("head", rot(r(0, 6, 0, 0, SMOOTH), r(1.5F, 6, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 3, 0, SMOOTH), r(0.75F, 0, -2, 0, SMOOTH), r(1.5F, 0, 3, 0, SMOOTH)))
                 .build());
-        // The attack: he rears back for a breath, then throws himself forward with both arms out.
-        register("lunge", AnimationDefinition.Builder.withLength(0.8F)
-                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.18F, -12, 0, 0, SMOOTH), r(0.32F, 30, 0, 0, SHARP), r(0.6F, 26, 0, 0, SMOOTH), r(0.8F, 0, 0, 0, SMOOTH)))
-                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.18F, 12, 0, 0, SMOOTH), r(0.32F, -28, 0, 0, SHARP), r(0.6F, -24, 0, 0, SMOOTH), r(0.8F, 0, 0, 0, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.18F, 35, 0, 10, SMOOTH), r(0.32F, -105, -8, 0, SHARP), r(0.6F, -95, -8, 0, SMOOTH), r(0.8F, 0, 0, 0, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.18F, 35, 0, -10, SMOOTH), r(0.32F, -105, 8, 0, SHARP), r(0.6F, -95, 8, 0, SMOOTH), r(0.8F, 0, 0, 0, SMOOTH)))
+        // Done: the hand stops, closes, and comes down once.
+        register("run_command", clip(1.0F)
+                .addAnimation("right_arm", rot(r(0, -96, 0, 0, SMOOTH), r(0.14F, -112, 0, 0, SMOOTH), r(0.26F, -38, 4, 0, SHARP), r(0.6F, -30, 4, 2, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 6, 0, 0, SMOOTH), r(0.26F, 11, 0, 0, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.26F, 4, 8, 0, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
                 .build());
-        // Gone: the neck snaps sideways, the body jerks, the head stretches, and he is not there any more.
-        register("vanish", AnimationDefinition.Builder.withLength(0.9F)
-                .addAnimation("head", rot(r(0, 0, 0, 0, SHARP), r(0.08F, 0, 25, 58, SHARP), r(0.5F, 10, 30, 62, SMOOTH), r(0.9F, 12, 30, 64, SMOOTH)))
-                .addAnimation("head", scale(s(0, 1, 1, 1, SHARP), s(0.3F, 1, 1, 1, SMOOTH), s(0.9F, 0.8F, 1.6F, 0.8F, SMOOTH)))
-                .addAnimation("body", rot(r(0, 0, 0, 0, SHARP), r(0.05F, 0, 0, 7, SHARP), r(0.1F, 0, 0, -6, SHARP), r(0.15F, 0, 0, 5, SHARP),
-                        r(0.2F, 0, 0, -4, SHARP), r(0.25F, 0, 0, 0, SHARP), r(0.9F, 8, 0, 0, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SHARP), r(0.1F, -30, 0, 25, SHARP), r(0.9F, 10, 0, 6, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 0, 0, 0, SHARP), r(0.12F, 20, 0, -30, SHARP), r(0.9F, 8, 0, -6, SMOOTH)))
+        // Never mind. The flat of the hand goes across, the way you clean a window.
+        register("wipe", clip(0.75F)
+                .addAnimation("right_arm", rot(r(0, -92, 26, 0, SMOOTH), r(0.12F, -96, 34, 0, SMOOTH), r(0.42F, -90, -44, 0, SMOOTH), r(0.75F, -92, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.12F, 0, 8, 0, SMOOTH), r(0.42F, 0, -10, 0, SMOOTH), r(0.75F, 0, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 6, 0, 0, SMOOTH), r(0.4F, 5, 4, 3, SMOOTH), r(0.75F, 6, 0, 0, SMOOTH)))
                 .build());
-        // A violent, wrong twitch of the head, as if something inside pulled it.
-        register("twitch", AnimationDefinition.Builder.withLength(0.55F)
-                .addAnimation("head", rot(r(0, 0, 0, 0, SHARP), r(0.05F, -15, 10, 26, SHARP), r(0.11F, 10, -6, -12, SHARP), r(0.18F, -6, 14, 32, SHARP), r(0.55F, 0, 0, 0, SMOOTH)))
-                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SHARP), r(0.08F, 0, 0, 16, SHARP), r(0.55F, 0, 0, 0, SMOOTH)))
+        // One arm comes up and stays: you.
+        register("point", clip(2.4F)
+                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, -86, -4, 0, SMOOTH), r(1.8F, -88, -4, 0, SMOOTH), r(2.4F, 0, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, 8, 0, 0, SMOOTH), r(1.8F, 8, 0, 0, SMOOTH), r(2.4F, 0, 0, 0, SMOOTH)))
                 .build());
-        // The head turns to you on its own, too fast, long before the body follows.
-        register("head_snap", AnimationDefinition.Builder.withLength(1.4F)
-                .addAnimation("head", rot(r(0, 0, 0, 0, SHARP), r(0.07F, 0, 80, 6, SHARP), r(1.0F, 0, 82, 8, SMOOTH), r(1.4F, 0, 0, 0, SMOOTH)))
+        // The head goes slowly to one side, stays there, and comes back. He is wondering about you.
+        register("tilt", clip(3.6F)
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(1.1F, 3, 2, 15, SMOOTH), r(2.6F, 3, 2, 16, SMOOTH), r(3.6F, 0, 0, 0, SMOOTH)))
                 .build());
-        // Both arms rise toward you, slowly, while the head lowers.
-        register("reach", AnimationDefinition.Builder.withLength(3.0F)
-                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(2.2F, -82, -6, 4, SMOOTH), r(2.7F, -86, -6, 4, SMOOTH), r(3.0F, 0, 0, 0, SMOOTH)))
-                .addAnimation("left_arm", rot(r(0, 0, 0, 0, SMOOTH), r(2.3F, -80, 6, -4, SMOOTH), r(2.7F, -84, 6, -4, SMOOTH), r(3.0F, 0, 0, 0, SMOOTH)))
-                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(2.2F, 14, 0, 6, SMOOTH), r(3.0F, 0, 0, 0, SMOOTH)))
+        // He knows you are there: the chin comes up, and then down.
+        register("notice", clip(1.6F)
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.5F, -9, 0, 0, SMOOTH), r(1.0F, 6, 0, 0, SMOOTH), r(1.6F, 0, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.5F, -2, 0, 0, SMOOTH), r(1.6F, 0, 0, 0, SMOOTH)))
                 .build());
+        // Half behind a corner: he leans out only as far as he has to.
+        register("peek", clip(5.0F).looping()
+                .addAnimation("body", rot(r(0, 0, 0, 9, SMOOTH), r(2.5F, 0, 0, 11, SMOOTH), r(5.0F, 0, 0, 9, SMOOTH)))
+                .addAnimation("head", rot(r(0, 4, -4, 8, SMOOTH), r(2.5F, 5, -5, 10, SMOOTH), r(5.0F, 4, -4, 8, SMOOTH)))
+                .addAnimation("head", pos(p(0, -1.8F, 0.3F, 0, SMOOTH), p(5.0F, -1.8F, 0.3F, 0, SMOOTH)))
+                .addAnimation("right_arm", pos(p(0, -1.0F, 0.6F, 0, SMOOTH), p(5.0F, -1.0F, 0.6F, 0, SMOOTH)))
+                .addAnimation("left_arm", pos(p(0, -1.4F, -0.5F, 0, SMOOTH), p(5.0F, -1.4F, -0.5F, 0, SMOOTH)))
+                .build());
+        // Going away from you without turning round.
+        register("recede", clip(4.0F).looping()
+                .addAnimation("body", rot(r(0, -3, 0, 0, SMOOTH), r(2.0F, -4, 0, 0, SMOOTH), r(4.0F, -3, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 9, 0, 0, SMOOTH), r(4.0F, 9, 0, 0, SMOOTH)))
+                .build());
+        // The stare is over and he starts: one step, one shoulder, no more than that.
+        register("lunge", clip(0.9F)
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.3F, 9, 6, 0, SMOOTH), r(0.9F, 0, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.3F, 2, -6, 0, SMOOTH), r(0.9F, 0, 0, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.3F, -24, 0, 2, SMOOTH), r(0.9F, 0, 0, 0, SMOOTH)))
+                .build());
+        // One hand, slowly, to your face.
+        register("reach", clip(2.2F)
+                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.35F, -30, -4, 0, SMOOTH), r(0.85F, -92, -10, 0, SMOOTH), r(1.8F, -95, -10, 0, SMOOTH), r(2.2F, 0, 0, 0, SMOOTH)))
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.85F, 5, 0, 7, SMOOTH), r(1.8F, 5, 0, 7, SMOOTH), r(2.2F, 0, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.85F, 3, 7, 0, SMOOTH), r(1.8F, 3, 7, 0, SMOOTH), r(2.2F, 0, 0, 0, SMOOTH)))
+                .build());
+        // Going: his head sinks, his hands open, and he lets go of being there. (DreadBody takes him apart meanwhile.)
+        register("vanish", clip(1.25F)
+                .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, 24, 0, 0, SMOOTH), r(1.25F, 30, 0, 0, SMOOTH)))
+                .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.8F, 5, 0, 0, SMOOTH), r(1.25F, 7, 0, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, 4, 0, 12, SMOOTH), r(1.25F, 6, 0, 18, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, 4, 0, -12, SMOOTH), r(1.25F, 6, 0, -18, SMOOTH)))
+                .build());
+        // And back: the head is the last thing to come up.
+        register("arrive", clip(1.0F)
+                .addAnimation("head", rot(r(0, 28, 0, 0, SMOOTH), r(0.55F, 20, 0, 0, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
+                .addAnimation("right_arm", rot(r(0, 4, 0, 14, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
+                .addAnimation("left_arm", rot(r(0, 4, 0, -14, SMOOTH), r(1.0F, 0, 0, 0, SMOOTH)))
+                .build());
+        // Names from 0.1, for mods that still ask for them. He doesn't twitch any more.
+        register("twitch", get("tilt"));
+        register("head_snap", get("notice"));
     }
 
     /** True for clips that repeat until something else replaces them. */

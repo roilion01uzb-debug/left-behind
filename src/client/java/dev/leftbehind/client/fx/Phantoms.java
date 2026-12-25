@@ -1,6 +1,7 @@
 package dev.leftbehind.client.fx;
 
 import dev.dread.api.Dread;
+import dev.dread.api.Form;
 import dev.dread.client.api.DreadAnimations;
 import dev.dread.client.api.DreadLook;
 import dev.leftbehind.dream.Witnesses;
@@ -56,7 +57,10 @@ public final class Phantoms {
         }
         LivingEntity body;
         if (payload.kind() == HallucinationPayload.HIM) {
-            body = new Herobrine(ModEntities.HEROBRINE, level);
+            // What you only think you see of him is never all of him.
+            Herobrine him = new Herobrine(ModEntities.HEROBRINE, level);
+            him.setForm(Form.GHOST);
+            body = him;
         } else {
             Witness w = new Witness(ModEntities.WITNESS, level);
             w.setWho(Witnesses.Who.of(payload.kind()));
@@ -78,7 +82,7 @@ public final class Phantoms {
         ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks(), payload.kind(), steady, (payload.state() & HallucinationPayload.SHY) != 0));
     }
 
-    /** Him, going: the neck snaps, the shape smears, and then he's taken away. */
+    /** Him, going: he comes apart, and then he's taken away. */
     private static final java.util.Map<LivingEntity, Long> GOING = new java.util.HashMap<>();
 
     public static void tick(Minecraft client) {

@@ -3,7 +3,7 @@
   "id": "dread",
   "version": "${version}",
   "name": "Dread",
-  "description": "Effects and animation library for horror mods: the stare, blinding lightning, presence in the dark, effect frames and keyframe animations. Does nothing on its own.",
+  "description": "Effects and animation library for horror mods: ghosts that come apart, a command block that writes what it is about to do, the death stare, lightning, presence in the dark and keyframe animations. Does nothing on its own.",
   "authors": ["Temur"],
   "license": "All-Rights-Reserved",
   "environment": "*",

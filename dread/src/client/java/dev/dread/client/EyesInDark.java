@@ -4,7 +4,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 
@@ -27,7 +26,7 @@ public final class EyesInDark {
         PoseStack pose = context.poseStack();
         pose.pushPose();
         pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
-        context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (p, buffer) -> {
+        Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
             Matrix4fc m = p.pose();
             for (int e = -1; e <= 1; e += 2) {
                 Vec3 c = side.scale(0.13 * e);
