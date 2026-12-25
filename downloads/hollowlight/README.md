@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.16
+# Hollowlight Shaders v0.17
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,9 +7,10 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.16.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
-3. (Since v0.11, recommended) Put `hollowlight-companion-0.3.2.jar` in `.minecraft/mods/` (remove older ones): it
-   lets the pack show your potion effects, plays the sounds and has the benchmark (see below). Needs Fabric API.
+2. Put `Hollowlight-v0.17.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
+   lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
+   your game (`/hollowlight capture`, see below). Needs Fabric API.
 4. Put **Left Behind Vintage** in your resource packs (optional, but the pack-specific features below need it).
 5. In Shader Pack Settings, pick a preset at the top: Potato, Low, Medium, Iris Xe (laptop, v0.14), High (default),
    Ultra or Max.
@@ -50,7 +51,7 @@ Hollowlight is built for Left Behind Vintage, but it is made to look right with 
 - **The moon's phase sets how bright the night is.** A full moon gives a cold blue night: the land is lit, trees and
   buildings cast moon shadows, the lake glints, and the moon has a soft halo. Each of the game's 8 phases is a step
   darker toward the new moon, which leaves only starlight: close to black and grey, darker than nights were before.
-- The moon in the sky shows its phase as in vanilla (and as your resource pack draws it).
+- The moon in the sky shows its phase (since v0.17 the pack draws its own moon; *Atmosphere > Sun and moon > Game* brings back the game's, or your resource pack's).
 - Caves don't change with the moon.
 - Options: *Lighting > Moonlight* (overall strength) and *Lighting > Moon phases change the light* (1 = as above,
   0.5 = half the difference, 0 = every night is a full-moon night). *Horror > Night darkness* still darkens all nights,
@@ -106,22 +107,56 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
 
-## Clouds: a Fast style, sunbeams and high clouds (v0.16)
-Part 5 of the second round.
-- **Cloud style: 3D or Fast** (*Atmosphere > Cloud style*). You asked for a cheaper 2D style, if it could look good
-  and keep the shadows right. A flat painted layer was tried first: straight overhead it looked fine, but toward
-  the horizon and from above a flat layer can't hide that it is flat (thin streaks with no sides). So *Fast* draws
-  the very same clouds as *3D* (the same shapes from the same cloud map, so the shadows on the ground match the
-  same way, and the moonlit night clouds look the same), but only their outer surface: the view finds where it
-  first meets a cloud, and the light is worked out once, there (how deep the sun's way out runs through the cloud,
-  which way the surface faces, the creases between the puffs, thin rims see-through and glowing toward the sun).
-  *3D* follows the light through the whole cloud instead. In the test renderer the cloud pass of *Fast* costs
-  about half of *3D* at High, a little less than *3D* at Low, and looks like High: crisp heaped shapes, a little
-  less softness inside. How much a cloud hides comes from how much cloud the view passes through just behind its
-  surface, so grazed puffs and shoulders fade out over a block or two. Flown up to and looked at from above, the
-  near clouds keep harder outlines than *3D*'s (whose edges are soft all through); the fine wisps stay on the
-  undersides only, so the tops are round and not torn. The Low, Medium and Iris Xe presets use *Fast*; High,
-  Ultra and Max keep *3D*.
+## Sharper shadows, a new sun and moon, better colored light (v0.17)
+From Temur's notes on v0.16.
+- **The blurry lines in the shades are gone, and shadows are sharper.** Close-up shots of the game showed three
+  things drawing them. Shadow edges carried the steps of the shadow map as a soft comb, stretched long by a low sun:
+  the edge is now worked out over a width that hides a step, on a map about twice as fine around you, so it comes
+  out clean and crisper than before. Wide, soft shadows (under trees) were made with a different random turn for
+  every pixel, which left a fine hatching over them: they are now worked out for the whole picture first and averaged
+  over each surface, with no pattern left. And the foot of every block was shaded twice, by the game's corner
+  shading and by the pack's, which left a smudged dark line: now the darker of the two counts. Shade under trees is
+  also less spread out, so you can tell the leaves in it. *High* now uses a 2560 shadow map (2048 before) and
+  *Ultra* 4096; if that costs too much on your PC, set *Shadows > Shadow resolution* back to 2048.
+- **The 2D (Fast) cloud style is out again**, and the flat, streaky high clouds are off unless you switch them on
+  (*Atmosphere > High clouds*). All presets draw the 3D clouds.
+- **A new sun and moon** (*Atmosphere > Sun and moon*: Hollowlight or Game, *Sun size*, *Moon size*).
+  - The **sun** is round, a little dimmer and redder toward its rim (as a ball of gas is), and pale gold high up.
+    Low in the sky the air takes out its blue and green and presses it slightly flat, so it goes down orange.
+  - The **moon** has the real moon's seas and bright ray craters in their real places, drawn from scratch. All eight
+    phases are lit the way the real ones are: a waxing moon from the west, a waning one from the east, with
+    crater shadows along the line between day and night and a faint, bluish glow (earthshine) on the dark side,
+    strongest around new moon. It comes up warm and yellowish and turns ivory higher up. Stars no longer shine
+    through it.
+  - Thin cloud edges drifting past a bright moon glow around it with a rusty rim (a corona). Moon phases still set how
+    bright the night is, and *Blood moon* still turns it red. *Game* brings back the game's own sun and moon, or your
+    resource pack's.
+- **Colored light, gone over:**
+  - Weak lamps light the ground they stand on. A soul lantern or a redstone torch lit its own spot 3 to 5 times too
+    faintly, because the pack took every lamp for a full-strength one some way off. Each now has a small, bright
+    pool in its color. The same goes for a weak light in your hand.
+  - Colors stay colors in the dark. The outer part of a soul lantern's pool used to turn grey as your eyes got used to
+    the dark.
+  - Where a torch and a colored lamp meet, each keeps its own pool with a narrower blend, not a wide brownish band.
+  - Water next to a colored lamp takes that lamp's color (it glowed orange before).
+  - **Lamps from other mods** give light in the color of their own texture, instead of all being torch colored.
+    Flame colors and greys stay torch colored.
+
+## Show me your game: /hollowlight capture (companion 0.4.0)
+Type `/hollowlight capture` where something looks wrong (or right). It takes about a minute and a half:
+- a picture of your view exactly as you see it,
+- the same place at morning, noon, afternoon, sunset, dusk and night, toward the sun, the moon (full, crescent, new),
+  the horizon and the ground. The camera turns by itself, and only your screen shows those times: the world's
+  time, the weather and other players are not touched,
+- your first view again with one part of the shader switched off at a time, which tells which part makes a fault.
+
+Then everything is put back as it was, and the chat shows the zip file with the pictures and a short report (your
+place, the lamps around you, your settings, graphics card and mod list). It is in `screenshots/`; send it in the chat.
+Nothing is sent by itself. Esc stops it. `/hollowlight capture here` leaves the times of day out, `/hollowlight capture
+tour` takes only those. Stand still somewhere safe while it runs.
+
+## Clouds: sunbeams and high clouds (v0.16)
+Part 5 of the second round. (Its Fast cloud style was taken out in v0.17.)
 - **Sunbeams between clouds** (*Atmosphere > Sunbeams between clouds*, *Sunbeam strength*). Crepuscular rays are
   columns of sunlit air between the shadows of clouds; they run parallel, but like railway tracks they seem to fan
   out from the sun. The sky is drawn as if all the air were sunlit, so now, toward the sun, the air behind clouds
@@ -132,7 +167,7 @@ Part 5 of the second round.
   looks exactly as before. The light shafts near you also go dark in a cloud's shadow now. Needs *Light shafts*.
 - **High clouds** (*Atmosphere > High clouds*, *High cloud amount*): thin streaky cirrus far above the other
   clouds, in patches (some skies have none). They brighten toward the sun, stay pink for a while after sunset and
-  are only a faint veil at night. Almost free.
+  are only a faint veil at night. Almost free. Off by default since v0.17.
 - *Effects resolution* now only sets the ambient occlusion: the bloom, light shafts and sunbeams always run at half
   resolution (at full they looked the same, measured in v0.14).
 
@@ -194,13 +229,14 @@ Part 2 of the second round. *Lighting > Colored light*: **Off** (default), **Fas
   blue. Redstone torches (and lit redstone ore): deep red. Copper torches and lanterns: green, like their flame.
   Sea lanterns, beacons and end rods: cool white. The three froglights: yellow, green and pink. Nether portals,
   amethyst, crying obsidian and respawn anchors: violet. Lava and magma: deep orange. Glow lichen and sea pickles:
-  pale green. Sculk: teal. Torches, lanterns, glowstone, lamps, campfires and the lights of other mods keep the
-  warm torch color (*Torch warmth*).
+  pale green. Sculk: teal. Torches, lanterns, glowstone, lamps and campfires keep the
+  warm torch color (*Torch warmth*). Lights of other mods: by their texture (v0.17).
 - **Colors mix like real light.** Where a blue and a red lamp both reach, the light blends by how near and how
   strong each one is: each lamp colors its own pool, and between them the colors run into each other. A dim
   redstone torch next to a bright sea lantern only tints its own corner.
-- **Only the color changes.** How bright a spot is stays the game's own light level, so colored light can never
-  shine through a wall or into a spot the game keeps dark, and a cave lit only by torches looks exactly as before.
+- **Only the color changes** (and, since v0.17, how bright it is right next to a weak colored lamp). How far light
+  reaches stays the game's own, so colored light can never shine into a spot the game keeps dark, and a cave lit only
+  by torches looks exactly as before.
 - **Accurate** finds the light block by block: walls stop the color, and it flows around corners and along
   tunnels. **Fast** works in cells of 2x2x2 blocks and ignores walls (a lamp behind a wall can tint the room in
   front a little): about 8 times less work.
@@ -689,7 +725,7 @@ The lake you look at and the lake you dive into use the same numbers: red light 
 ## Presets
 | | Potato | Low | Medium | Iris Xe (v0.14) | High (default) | Ultra | Max |
 |---|---|---|---|---|---|---|---|
-| Shadows | off (faked from sky light) | 1024 px, 80 blocks, soft | 1536, 96, soft | 1536, 96, contact-hardening | 2048, 128, contact-hardening | 3072, 192 | 4096, 256 |
+| Shadows | off (faked from sky light) | 1024 px, 80 blocks, soft | 1536, 96, soft | 1536, 96, contact-hardening | 2560, 128, contact-hardening | 4096, 192 | 4096, 256 |
 | Shadow filter taps | - | 4 | 8 | 8 | 12 | 16 | 24 |
 | Mob and chest shadows | off | off | on, half distance | on, half distance | on, half distance | on, 3/4 | on, full |
 | Colored shadows (stained glass) | off | off | on | on | on | on | on |
@@ -699,14 +735,14 @@ The lake you look at and the lake you dive into use the same numbers: red light 
 | Water | clear, flat, no reflections | clear, sky reflections | waves + refraction + sky | waves + refraction + screen-space reflections (12 steps) | same, 20 steps | 28 | 40 |
 | Wind | off | plants | plants + leaves | plants + leaves | plants + leaves | plants + leaves | plants + leaves |
 | FXAA, held-item light | off | on | on | on | on | on | on |
-| Clouds (style, quality) | off (vanilla clouds) | Fast, Low | Fast, Medium | Fast, Medium | 3D, High | 3D, High | 3D, Max |
+| Clouds | off (vanilla clouds) | Low | Medium | Medium | High | High | Max |
 | Rain drawn out to | 5 blocks | 5 | 7 | 7 | 7 | 7 | 10 (all) |
 
 Colored light (v0.15) is not part of any preset: it stays as you set it in *Lighting > Colored light*.
 
 ## Menus
 Horror (master *Horror mode* switch, night darkness, horror fog, night color loss, cave darkness, vignette, film grain,
-chromatic aberration, torch flicker (held light only), blood moon) · Effects (hurt, low health, on fire, drowning, night vision look, water drops, sprint blur, lightning flash) · Glow (emissive ores and their strength, a switch for each ore, held items, light blocks, resource pack glow maps) · Lighting (sun, moon, moon phases, torches, colored light) · Shadows · Atmosphere (light shafts, sunbeams between clouds, haze, cave air, Hollowlight clouds, cloud style, quality, amount, opacity, height, high clouds, cloud shadows, stars) · Weather (biome weather, rain opacity, rain density, slant, gap around you and distance, puddles, puddle amount, wet ground, rain ripples, mist after rain) · Water (waves, wave speed, reflections, reflection quality, clarity, refraction, water texture) · Wind · Camera and post.
+chromatic aberration, torch flicker (held light only), blood moon) · Effects (hurt, low health, on fire, drowning, night vision look, water drops, sprint blur, lightning flash) · Glow (emissive ores and their strength, a switch for each ore, held items, light blocks, resource pack glow maps) · Lighting (sun, moon, moon phases, torches, colored light) · Shadows · Atmosphere (light shafts, sunbeams between clouds, haze, cave air, Hollowlight clouds, quality, amount, opacity, height, high clouds, cloud shadows, sun and moon and their size, stars) · Weather (biome weather, rain opacity, rain density, slant, gap around you and distance, puddles, puddle amount, wet ground, rain ripples, mist after rain) · Water (waves, wave speed, reflections, reflection quality, clarity, refraction, water texture) · Wind · Camera and post.
 
 ## How it renders (and why it's fast)
 - **Terrain is lit once per pixel** in a deferred pass. v0.1 lit every surface as it was drawn, so overlapping leaves, grass and crops paid for shadows several times.
@@ -719,13 +755,25 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
   pattern that each pixel averages away over its own surface: smooth, no dots, never across an edge.
 - **Colored light (v0.15) is found once per frame for the whole area**, not per pixel: the shadow pass marks the light sources in a 3D grid around you, one small compute pass spreads the light one step, and each lit pixel reads the grid (8 reads) only where the game's block light reaches it.
 - **Clouds are traced at half resolution** (a pass of their own before the lighting, a quarter of the pixels), stopping at the first solid thing, from baked noise (a 2D cloud map and, since v0.8, a small 3D noise volume): a few texture reads per step, and only the cloud map where the sky is clear. Since v0.8.1 every pixel samples at the same distances from the eye, so there's nothing to blur or dither away. They go over the sky in the lighting pass and over land after the fog, so a far hill's fog never swallows a cloud in front of it.
-- **Fast clouds (v0.16) search, then light once.** The view steps along the same distances from the eye (twice as
-  far apart as *3D*'s, and two or three steps at a time where the cloud map says the sky is clear) until it is
-  inside a cloud, finds the surface between the last two steps, and works out the light there with a handful of
-  reads. The high clouds are one flat layer read from the 2D noise, and the sunbeams are 20 reads of the cloud
+- The high clouds (v0.16) are one flat layer read from the 2D noise, and the sunbeams are 20 reads of the cloud
   picture along the line to the sun, in the half-resolution bloom pass.
+- **Soft shadows and corner shading share one smoothing step (v0.17).** Both are worked out with a 4x4 ordered pattern in
+  the pass before the lighting, and the 16 reads that average the corner shading now average the shadow too.
+- **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
+  no extra pass.
 
-## Testing done (v0.6 to v0.16)
+## Testing done (v0.6 to v0.17)
+**v0.17** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080, side by side with v0.16: shadow edges
+in the clay pit in the morning and in the forest in the afternoon, the row of light sources, the full moon, the
+crescent and the low sun; also a half moon, the moon coming up, the sun high in the sky, colored light on Fast, a
+held soul torch, and lamps the pack does not know (its own list taken out, so every lamp's color had to come from
+its texture). Companion 0.4.0: the whole of `/hollowlight capture` (20 pictures, the zip and the report; options,
+camera, screen and time of day as before afterwards), and the game with the Breathe mod next to it. All 100
+settings combinations compile (8300 programs).
+Speed, measured in the game with `/hollowlight bench quick` at 1920x1080 on High: a middle frame took 471 ms with
+v0.17 and 467 ms with v0.16 (over the six views on average 5% longer, most of it looking down at the ground). The test
+computer has no graphics card, so only the difference means something, and on a real one it will not be the same number.
+All of it comes from the finer shadow map.
 **v0.16** was run in the real game on Iris 1.12.3 + Sodium 0.9.4: v0.15.2, v0.16 with 3D clouds and v0.16 with Fast
 clouds side by side, looking at the horizon at noon, in the afternoon and at dusk, up at the moonlit clouds at
 night, toward the sun high, in the afternoon and low (the sunbeams), and from above the cloud layer, plus cloud
@@ -921,6 +969,16 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.17** (sharper shadows, sun and moon, colored light) + Hollowlight Companion 0.4.0
+- Fixed: soft lines in the shades (a comb along shadow edges, hatching over soft shadows, a smudge at the foot of blocks).
+- Changed: sharper shadows. High uses a 2560 shadow map, Ultra 4096.
+- New: *Atmosphere > Sun and moon*, with sizes: a round sun that reddens as it sets, a moon with seas, craters, all eight
+  phases and earthshine, and a glow of thin cloud around a bright moon.
+- Colored light: brighter pools around weak lamps, colors kept in the dark, cleaner blends, water in the lamp's color,
+  lamps from other mods in the color of their texture.
+- Removed: the Fast (2D) cloud style. High clouds are off by default.
+- Companion: `/hollowlight capture` takes the pictures I need from your game and zips them. With the Breathe mod
+  installed, the companion leaves all sounds to it.
 **v0.16** (clouds, part 5 of the second round)
 - New: *Atmosphere > Cloud style* 3D / Fast. Fast draws the same clouds and shadows for about half the cost.
 - New: *Atmosphere > Sunbeams between clouds*: beams through the gaps toward the sun, darker air behind clouds.
@@ -1193,11 +1251,10 @@ now turns off the vanilla clouds when the pack asks Iris to.
 
 **v0.1**: first version.
 
-## Not in v0.16 (coming in the next parts)
+## Not in v0.17 (coming in the next parts)
 3. A library mod with the API, which Left Behind will require and ship inside itself; the companion's features
    move into Left Behind.
 4. Herobrine screen effects through that API.
 6. A jagged, branching lightning bolt with glow and afterimage.
-Proposed next: a redesigned sun and moon, as was done for the clouds.
 Also not done: light-reacting shine on metal and polished blocks and normal maps from labPBR packs, a glow for
 Continuity/OptiFine emissive overlays, temporal anti-aliasing, colored light in the Nether and the End.
