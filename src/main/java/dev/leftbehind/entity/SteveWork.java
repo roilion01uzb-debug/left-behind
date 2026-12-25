@@ -690,8 +690,8 @@ public final class SteveWork {
         }
         Job joined = join(level, memory, anchor, doing, griefing);
         if (joined != null) return joined;
-        // You asked him to follow you: no plans of his own until you say so.
-        if (steve.followingId() != null && request == null) return chores.together().lookOutNow(level, memory, anchor);
+        // You asked him to follow you: no plans of his own until you say so. (What you asked him to build isn't his own plan.)
+        if (steve.followingId() != null && request == null && !chores.build().forYou() && !anchor.isSleeping()) return chores.together().lookOutNow(level, memory, anchor);
 
         // Something rare: bring it to whoever he trusts.
         Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
