@@ -490,7 +490,8 @@ public final class SteveTogether {
 
     /** A hill, not something somebody built. */
     private static boolean natural(BlockState st) {
-        return st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.TERRACOTTA)
+        // Grass isn't in the "dirt" tag any more: "substrate" is the one with grass, podzol, moss and mud.
+        return st.is(BlockTags.SUBSTRATE_OVERWORLD) || st.is(BlockTags.DIRT) || st.is(BlockTags.SAND) || st.is(BlockTags.BASE_STONE_OVERWORLD) || st.is(BlockTags.TERRACOTTA)
                 || st.is(Blocks.SNOW_BLOCK) || st.is(Blocks.GRAVEL);
     }
 
@@ -584,6 +585,7 @@ public final class SteveTogether {
                 return make;
             }
             lit = fireSpot(level, you);
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve wants a fire for the night near {}: {}", you.blockPosition().toShortString(), lit == null ? "no open ground" : lit.toShortString());
             if (lit == null) {
                 fireRest = now + 1200;
                 return null;
