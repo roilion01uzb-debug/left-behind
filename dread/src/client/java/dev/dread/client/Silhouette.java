@@ -79,7 +79,7 @@ public final class Silhouette {
         // A haze of light around the eyes, so they burn even when he is small on the screen.
         graphics.nextStratum();
         if (entity instanceof net.minecraft.world.entity.LivingEntity) {
-            Vec3 e = entity.getEyePosition(partial).subtract(cam);
+            Vec3 e = entity.getEyePosition(partial).add(0, entity.getBbHeight() * 0.06, 0).subtract(cam);
             double ez = e.x * fwd.x() + e.y * fwd.y() + e.z * fwd.z();
             if (ez > 0.3) {
                 double ex = -(e.x * left.x() + e.y * left.y() + e.z * left.z());

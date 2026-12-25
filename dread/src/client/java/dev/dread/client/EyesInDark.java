@@ -31,8 +31,11 @@ public final class EyesInDark {
             Matrix4fc m = p.pose();
             for (int e = -1; e <= 1; e += 2) {
                 Vec3 c = side.scale(0.13 * e);
-                quad(m, buffer, c, side, 0.32F, h * 4.0F, 0.75F, 0.78F, 0.9F, 0.05F * open);
-                quad(m, buffer, c, side, 0.13F, h * 1.8F, 0.9F, 0.9F, 1.0F, 0.18F * open);
+                // A soft glow from stacked, growing, fainter layers (additive), then the hard white eye.
+                for (int k = 6; k >= 1; k--) {
+                    float g = k / 6.0F;
+                    quad(m, buffer, c, side, 0.075F + 0.3F * g, h + h * 5.0F * g, 0.8F, 0.82F, 0.95F, 0.035F * open);
+                }
                 quad(m, buffer, c, side, 0.075F, h, 1.0F, 1.0F, 1.0F, 0.95F * open);
             }
         });

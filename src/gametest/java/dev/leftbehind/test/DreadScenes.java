@@ -129,17 +129,18 @@ final class DreadScenes {
         server.runCommand("execute at @p run setblock ~ ~ ~-1 minecraft:torch");
         server.runCommand("time set 18000");
         context.waitTicks(20);
-        server.runOnServer(s -> {
-            ServerPlayer p = me(s);
-            Dread.presence(p, 0.9F, p.position().add(0, 1.5, 30));
-        });
-        context.waitTicks(60);
-        server.runOnServer(s -> Dread.presence(me(s), 0.9F, me(s).position().add(0, 1.5, 30)));
-        Vec3 eyeAt = server.computeOnServer(s -> me(s).position().add(0, 1.6, 30));
+        // Like a mod would: the presence is resent every second while it lasts.
+        for (int i = 0; i < 4; i++) {
+            server.runOnServer(s -> Dread.presence(me(s), 0.9F, me(s).position().add(0, 1.5, 20)));
+            context.waitTicks(20);
+        }
+        Vec3 eyeAt = server.computeOnServer(s -> me(s).position().add(0.4, 2.2, 20));
         context.runOnClient(c -> dev.dread.client.Presence.forceEyes(eyeAt));
-        context.waitTicks(30);
+        server.runOnServer(s -> Dread.presence(me(s), 0.9F, me(s).position().add(0, 1.5, 20)));
+        context.waitTicks(12);
         float level = context.computeOnClient(c -> dev.dread.client.Presence.level());
-        LOG.info("DREAD presence level on screen {}", level);
+        String eyes = context.computeOnClient(c -> dev.dread.client.Presence.eyes() + " open " + dev.dread.client.Presence.eyesOpen());
+        LOG.info("DREAD presence level on screen {}, eyes {}", level, eyes);
         if (level < 0.5F) throw new AssertionError("The presence never showed: " + level);
         shot(context, tag + "dread_tunnel_presence");
         server.runOnServer(s -> Dread.stop(me(s)));

@@ -127,6 +127,12 @@ public final class Stare {
 
     /** How white the screen is, 0 to 1. */
     public static float white(float partial) {
+        // In the last part only his eyes are left: no more white.
+        float fadeOut = age < 0 ? 1.0F : 1.0F - smooth(0.85F, 0.88F, progress(partial));
+        return rawWhite(partial) * fadeOut;
+    }
+
+    private static float rawWhite(float partial) {
         float t = sinceFlash + partial;
         if (DreadConfig.reduceFlashing) {
             // One slow swell and fade, never a strobe.
@@ -145,7 +151,7 @@ public final class Stare {
         if (age < 0) return afterTicks > 0 ? afterTicks / 12.0F : 0.0F;
         float p = progress(partial);
         if (p >= 0.96F) return 1.0F;
-        return 0.5F * smooth(0.0F, 0.2F, p) + 0.5F * smooth(0.82F, 0.9F, p);
+        return 0.5F * smooth(0.0F, 0.2F, p) + 0.5F * smooth(0.82F, 0.87F, p);
     }
 
     /** True while only his eyes should show through the dark (the last part, and the strikes' silhouettes). */
