@@ -27,12 +27,12 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Journal {
     public enum Section {
-        ACT("The Story", ChatFormatting.GOLD),
-        MEMORY("What Steve Remembers", ChatFormatting.AQUA),
-        TESTIMONY("What They Told", ChatFormatting.LIGHT_PURPLE),
-        PAGE("Torn Pages", ChatFormatting.YELLOW),
-        PLACE("The World That Left Behind", ChatFormatting.DARK_GREEN),
-        NOTE("Field Notes", ChatFormatting.GRAY);
+        ACT("The story so far", ChatFormatting.GOLD),
+        MEMORY("What Steve remembers", ChatFormatting.AQUA),
+        TESTIMONY("What the others told", ChatFormatting.LIGHT_PURPLE),
+        PAGE("Torn pages", ChatFormatting.YELLOW),
+        PLACE("Places over there", ChatFormatting.DARK_GREEN),
+        NOTE("Your notes", ChatFormatting.GRAY);
 
         public final String title;
         public final ChatFormatting color;
@@ -490,7 +490,12 @@ public final class Journal {
     public static void open(ServerPlayer player) {
         if (sendBook(player, "")) return;
         SteveMemory memory = SteveMemory.get(player.level().getServer());
-        List<Component> body = new ArrayList<>(overview(player));
+        List<Component> body = new ArrayList<>(StoryLog.now(player));
+        body.add(Component.literal(" "));
+        body.add(Component.literal("Herobrine").withStyle(ChatFormatting.RED));
+        body.addAll(him(player));
+        body.add(Component.literal(" "));
+        body.addAll(crossings(player));
         body.addAll(steveLines(player));
         if (memory.journal.isEmpty()) {
             body.add(Component.literal("Nothing written yet. Meet him first.").withStyle(ChatFormatting.GRAY));
@@ -529,7 +534,8 @@ public final class Journal {
         String key = seenKey(player);
         int seen = (int) Math.min(memory.counter(key), memory.journal.size());
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,
-                new JournalPayload(focus, List.copyOf(memory.journal), seen, overview(player), steveLines(player)));
+                new JournalPayload(focus, List.copyOf(memory.journal), seen, StoryLog.now(player), Math.round(Notice.get(player)), him(player),
+                        StoryLog.happened(player), StoryLog.rules(player.level().getServer()), steveLines(player), crossings(player)));
         memory.setCounter(key, memory.journal.size());
         memory.setDirty();
         return true;
@@ -549,24 +555,31 @@ public final class Journal {
         return n;
     }
 
-    /** Where things stand, the crossings so far, and what to have ready for the next one. */
-    private static List<Component> overview(ServerPlayer player) {
+    /** How much Herobrine has noticed you, in words: how close, why, and what helps. */
+    private static List<Component> him(ServerPlayer player) {
         SteveMemory memory = SteveMemory.get(player.level().getServer());
         List<Component> body = new ArrayList<>();
-        body.add(Component.literal("Where things stand").withStyle(ChatFormatting.WHITE, ChatFormatting.BOLD));
-        for (String line : Whereabouts.lines(player)) body.add(Component.literal(line).withStyle(ChatFormatting.AQUA));
-        body.addAll(StoryLog.wherethingsStand(player.level().getServer()));
+        if (memory.flag("herobrine_gone")) {
+            body.add(Component.literal("He's gone."));
+            return body;
+        }
+        Notice.Level level = Notice.level(player);
+        Notice.Why why = Notice.why(player);
+        body.add(Component.literal(level.says));
+        String reason = why != null ? why.says : level != Notice.Level.NONE && memory.act() >= 2 ? "Steve is starting to remember, and he remembers it with you." : null;
+        if (reason != null) body.add(Component.literal("Why: " + reason).withStyle(ChatFormatting.GRAY));
+        body.add(Component.literal("What helps: " + level.helps).withStyle(ChatFormatting.DARK_GREEN));
+        return body;
+    }
+
+    /** The crossings so far, and what to have ready for the next one. Empty until crossing is possible. */
+    private static List<Component> crossings(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        List<Component> body = new ArrayList<>();
+        if (memory.act() < 2 && !memory.flag("crossed")) return body;
+        body.addAll(dev.leftbehind.dream.Preparation.lines(player));
         body.add(Component.literal(" "));
-        List<Component> crossings = dev.leftbehind.dream.Chapters.lines(player.level().getServer());
-        if (!crossings.isEmpty()) {
-            body.addAll(crossings);
-            body.add(Component.literal(" "));
-        }
-        // Once crossings are possible, what to have ready for the next one.
-        if (memory.act() >= 2 || memory.flag("crossed")) {
-            body.addAll(dev.leftbehind.dream.Preparation.lines(player));
-            body.add(Component.literal(" "));
-        }
+        body.addAll(dev.leftbehind.dream.Chapters.lines(player.level().getServer()));
         return body;
     }
 

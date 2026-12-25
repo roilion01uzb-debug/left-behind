@@ -129,6 +129,7 @@ public final class Talk {
         }
         // Saying his name where he can hear it is a bad idea.
         if (text.contains(" herobrine ")) {
+            dev.leftbehind.story.Notice.raiseDaily(player, 5f, dev.leftbehind.story.Notice.Why.NAMED);
             Herobrine herobrine = StoryDirector.activeHerobrine();
             if (herobrine != null && herobrine.distanceToSqr(player) < 72 * 72 && herobrine.mode() != Herobrine.Mode.HUNT) {
                 Sense.add(player, 25f);

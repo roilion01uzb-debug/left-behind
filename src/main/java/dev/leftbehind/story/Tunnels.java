@@ -315,7 +315,10 @@ public final class Tunnels {
         LeftBehind.LOGGER.info("Tunnel: over for {} ({})", player.getGameProfile().name(), how);
         if (!told) return;
         memory.addCounter("tunnel_walks", 1);
-        StoryLog.beat(level.getServer(), player, "tunnel");
+        boolean faced = how.equals("faced");
+        if (faced) Notice.lower(player, 12f);
+        else Notice.raise(player, 9f, Notice.Why.IGNORED);
+        StoryLog.beat(level.getServer(), player, faced ? "tunnel+" : "tunnel-");
         if (memory.setFlag("tunnel_walk")) Journal.unlock(level.getServer(), "note_tunnel");
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 16 * 16) {

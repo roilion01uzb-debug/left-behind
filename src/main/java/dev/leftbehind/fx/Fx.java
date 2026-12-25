@@ -41,6 +41,11 @@ public final class Fx {
         screen(player, FxPayload.EDGE, right ? 1f : -1f);
     }
 
+    /** The world's own sounds drop away for a while: the one sign that always comes before something happens. */
+    public static void hush(ServerPlayer player, int ticks) {
+        screen(player, FxPayload.HUSH, ticks);
+    }
+
     public static void dread(ServerPlayer player, float level) {
         screen(player, FxPayload.DREAD, level);
     }

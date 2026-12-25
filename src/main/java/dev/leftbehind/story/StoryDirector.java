@@ -74,6 +74,7 @@ public final class StoryDirector {
         Structures.resetTransient();
         StoryLog.resetTransient();
         Haunt.resetTransient();
+        Notice.resetTransient();
         Whereabouts.reset();
         dev.leftbehind.entity.Company.reset();
         steveMissingSince = -1;
@@ -148,6 +149,7 @@ public final class StoryDirector {
                 }
                 ambience(level, memory, time);
                 if (!peace) {
+                    Notice.second(level, memory, null);
                     Presence.second(level, memory, time);
                     Caves.second(level, memory, time);
                     Tunnels.second(level, memory, time);
@@ -187,6 +189,7 @@ public final class StoryDirector {
         ambience(level, memory, time);
         Score.tick(level, memory, steve, time);
         if (!peace) {
+            Notice.second(level, memory, steve);
             Presence.second(level, memory, time);
             Caves.second(level, memory, time);
             Tunnels.second(level, memory, time);
@@ -249,7 +252,8 @@ public final class StoryDirector {
                         : random.nextInt(100) < 55;
                 ServerPlayer player = randomPlayer(level);
                 if (atSteve) spawnHerobrine(level, steve);
-                else if (player != null && (random.nextInt(100) >= 50 || Stalker.waitAhead(level, player) == null)) {
+                // To you he only comes if he's interested, and the more he is the likelier it gets.
+                else if (player != null && random.nextFloat() < visits(player) && (random.nextInt(100) >= 50 || Stalker.waitAhead(level, player) == null)) {
                     spawnHerobrineWatching(level, player);
                 }
             }
@@ -716,6 +720,22 @@ public final class StoryDirector {
     public static boolean isHunted(ServerPlayer player) {
         Herobrine h = activeHerobrine();
         return h != null && h.mode() == Herobrine.Mode.HUNT && player.getUUID().equals(h.targetId());
+    }
+
+    private static float visits(ServerPlayer player) {
+        return switch (Notice.level(player)) {
+            case NONE -> 0f;
+            case LISTENING -> 0.5f;
+            default -> 1f;
+        };
+    }
+
+    /** He is near you now, wherever there's room for him to stand. {@link Notice} decides what he does next. */
+    static @Nullable Herobrine herobrineNear(ServerLevel level, ServerPlayer player, int min, int max) {
+        Herobrine herobrine = placeHerobrine(level, player, min, max);
+        if (herobrine != null) return herobrine;
+        // Underground there may be nowhere that far off: as near as there's a gap, then.
+        return placeHerobrine(level, player, 3, 14);
     }
 
     private static @Nullable Herobrine placeHerobrine(ServerLevel level, Entity watched, int min, int max) {

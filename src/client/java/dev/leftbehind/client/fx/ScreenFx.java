@@ -67,11 +67,13 @@ public final class ScreenFx {
                 edgeTicks = EDGE_TICKS;
                 edgeRight = payload.value() > 0;
             }
+            case FxPayload.HUSH -> Quiet.start(ticks);
             default -> { }
         }
     }
 
     public static void reset() {
+        Quiet.stop();
         dreadTarget = 0.0F;
         dread = 0.0F;
         staticTicks = 0;
@@ -109,6 +111,7 @@ public final class ScreenFx {
         if (presence < 0.005F && presenceTarget == 0.0F) presence = 0.0F;
         if (edgeTicks > 0) edgeTicks--;
         PresenceSound.tick(client, presence);
+        Quiet.tick(client);
         if (dread < 0.005F && dreadTarget == 0.0F) dread = 0.0F;
         if (staticTicks > 0) staticTicks--;
         if (eyesTicks > 0) eyesTicks--;

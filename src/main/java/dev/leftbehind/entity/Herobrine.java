@@ -13,6 +13,7 @@ import dev.leftbehind.story.Relics;
 import dev.leftbehind.story.Sense;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
+import dev.leftbehind.story.StoryLog;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -154,6 +155,7 @@ public class Herobrine extends PathfinderMob {
         }
         if (source.getEntity() instanceof ServerPlayer player && mode != Mode.HUNT) {
             Fx.burst(this, net.minecraft.core.particles.ParticleTypes.SMOKE, 12);
+            dev.leftbehind.story.Notice.raise(player, 40f, dev.leftbehind.story.Notice.Why.HIT);
             if (StoryDirector.huntAllowed(level)) startHunt(level, player);
             else vanish(level, true);
         }
@@ -249,13 +251,17 @@ public class Herobrine extends PathfinderMob {
             return;
         }
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        if (warning > 0) {
+            if (tickCount >= warning) vanish(level, false);
+            return;
+        }
         double dist = target.distanceTo(this);
         boolean looked = isLookedAtBy(target, dist);
         if (glimpse) {
             // You saw something. Look properly, or walk over, and there's nothing there.
             if (looked) lookedTicks++;
             if (lookedTicks > 12 || dist < 24) {
-                if (isMasked()) dev.leftbehind.story.Haunt.afterOtherSteve(level, target);
+                if (isMasked()) dev.leftbehind.story.Haunt.afterOtherSteve(level, target, dist < 24);
                 else dev.leftbehind.story.Stalker.afterGlimpse(level, target);
                 discard();
             }
@@ -332,6 +338,7 @@ public class Herobrine extends PathfinderMob {
                 Progress.grant(player, "watched");
                 Fx.soundTo(player, ModSounds.PRESENCE, SoundSource.HOSTILE, 0.8f, 1.0f);
             }
+            if (before < 30f && now >= 30f) dev.leftbehind.story.Notice.raise(player, 8f, dev.leftbehind.story.Notice.Why.LOOKED);
             if (before < 30f && now >= 30f && !whispered) {
                 whispered = true;
                 whisper(player, HerobrineMind.whisperFor(level, player));
@@ -411,6 +418,30 @@ public class Herobrine extends PathfinderMob {
             SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Don't let him touch you!", "Why did you LOOK at him?!");
         }
     }
+
+    /**
+     * He has noticed you, but it's too early in the story for a hunt. He steps in front of you and lets you see what he
+     * is, the drone, the lightning and all, and then he's gone.
+     */
+    public void warn(ServerLevel level, ServerPlayer player) {
+        watchPlayer(player, 200);
+        breachDone = true; // no walking up to him, and no talking to him
+        if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+        int ticks = 60;
+        if (Dread.hasClient(player)) {
+            ticks = Dread.stare(player, this, 0);
+        } else {
+            Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
+            Fx.eyes(player, 16);
+        }
+        warning = tickCount + ticks;
+        whisper(player, HerobrineMind.warns(player));
+        StoryLog.beat(level.getServer(), player, "warned");
+    }
+
+    /** When the warning is over, in his own ticks. 0 if this isn't one. */
+    private int warning;
 
     /** He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. */
     private void comeInFront(ServerLevel level, ServerPlayer player) {
@@ -505,6 +536,7 @@ public class Herobrine extends PathfinderMob {
                 Fx.dread(target, 0f);
                 Progress.grant(target, "saved");
                 memory.relationship(target.getUUID()).addTrust(5f);
+                dev.leftbehind.story.Notice.huntOver(target, true);
                 StoryDirector.memoryBreach(level, steve, this);
                 vanish(level, false);
                 return;
@@ -565,6 +597,7 @@ public class Herobrine extends PathfinderMob {
         Fx.title(target, Component.empty(), Component.literal("He lost you.").withStyle(ChatFormatting.GRAY), 10, 50, 30);
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts_escaped", 1);
+        dev.leftbehind.story.Notice.huntOver(target, true);
         dev.leftbehind.story.StoryLog.beat(level.getServer(), target, "escaped");
         dev.leftbehind.LeftBehind.LOGGER.info("Hunt: {} hid until he lost them", target.getName().getString());
         vanish(level, false);
@@ -660,6 +693,7 @@ public class Herobrine extends PathfinderMob {
         }
         target.hurtServer(level, ModDamage.removed(level, this), Float.MAX_VALUE);
         memory.addCounter("removed", 1);
+        dev.leftbehind.story.Notice.huntOver(target, false);
         Progress.grant(target, "removed");
         vanish(level, false);
     }

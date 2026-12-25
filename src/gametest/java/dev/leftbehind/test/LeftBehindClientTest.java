@@ -2322,6 +2322,178 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("journal test done");
     }
 
+    /** The newest line of the story log, without the day. */
+    private static String lastBeat(TestServerContext server) {
+        return server.computeOnServer(s -> {
+            var log = dev.leftbehind.memory.SteveMemory.get(s).storyLog;
+            return log.isEmpty() ? "" : log.getLast().substring(log.getLast().indexOf('|') + 1);
+        });
+    }
+
+    private static float noticed(TestServerContext server) {
+        return server.computeOnServer(s -> dev.leftbehind.story.Notice.get(me(s)));
+    }
+
+    /**
+     * Events with a reason, a warning and an answer (LB_QUICK=events): a night alone draws his attention and a night
+     * with Steve doesn't, the world goes quiet before anything happens, each thing can be answered and is written down
+     * with what you did, and when the meter is full he comes himself: a warning in Act II, a hunt in Act III.
+     */
+    private static void eventsRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind act 2");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("gamerule spawn_mobs false");
+        server.runCommand("gamerule advance_time false");
+        server.runCommand("time set 66000"); // the third night
+        server.runCommand("kill @e[type=!player,type=!leftbehind:original_steve]");
+        context.waitTicks(220); // the act card
+        server.runOnServer(s -> steve(s).stayAt(steve(s).blockPosition(), 20 * 60 * 20));
+        BlockPos start = server.computeOnServer(s -> me(s).blockPosition());
+
+        // Alone in the dark, the meter climbs, and says why. Next to Steve in the light, it falls.
+        server.runCommand("execute as @p at @s run tp @s ~70 ~ ~ -90 5");
+        server.runCommand("leftbehind notice @p 30");
+        context.waitTicks(20 * 15);
+        float alone = noticed(server);
+        String why = server.computeOnServer(s -> dev.leftbehind.story.Notice.describe(me(s)));
+        server.runCommand("tp @p " + (start.getX() + 2) + " " + start.getY() + " " + start.getZ());
+        server.runCommand("execute at @p run setblock ~1 ~ ~ torch");
+        server.runCommand("leftbehind notice @p 50");
+        context.waitTicks(20 * 12);
+        float together = noticed(server);
+        log("meter: alone 30 -> {} ({}), with Steve and a light 50 -> {}", alone, why, together);
+        if (alone < 31 || !why.contains("ALONE") || together > 49.8f) throw new AssertionError("The meter is wrong: " + alone + " " + why + " " + together);
+
+        // The next thing comes: first the quiet, then the thing.
+        server.runCommand("tp @p " + (start.getX() + 90) + " " + start.getY() + " " + start.getZ() + " -90 5");
+        server.runCommand("leftbehind notice @p 55");
+        server.runCommand("execute at @p run summon cow ~6 ~ ~3");
+        server.runCommand("execute at @p run summon cow ~7 ~ ~-3");
+        server.runCommand("execute at @p run summon cow ~4 ~ ~5");
+        server.runCommand("execute at @p run summon sheep ~5 ~ ~-5");
+        context.waitTicks(30);
+        server.runOnServer(s -> dev.leftbehind.story.Haunt.soon(me(s)));
+        float quiet = 1f;
+        for (int i = 0; i < 12 && quiet > 0.2f; i++) {
+            context.waitTicks(10);
+            quiet = context.computeOnClient(c -> dev.leftbehind.client.fx.Quiet.gain());
+        }
+        context.waitTicks(400);
+        float back = context.computeOnClient(c -> dev.leftbehind.client.fx.Quiet.gain());
+        log("the quiet: down to {}, back to {}", quiet, back);
+        if (quiet > 0.5f || back < 1f) throw new AssertionError("It didn't go quiet first: " + quiet + " " + back);
+        waitFor(context, server, 700, s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null);
+        context.waitTicks(200);
+
+        // Footsteps: walk, hear them, turn round. They stop.
+        server.runCommand("leftbehind notice @p 55");
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ -90 5");
+        haunt(server, "footsteps");
+        walk(context, server, 12, 1);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 90 5");
+        context.waitTicks(8);
+        context.takeScreenshot("150_you_turned_round");
+        context.waitTicks(20);
+        String steps = lastBeat(server);
+        float after = noticed(server);
+        log("footsteps: {}, notice 55 -> {}", steps, after);
+        if (!steps.startsWith("footsteps+") || after > 46) throw new AssertionError("Turning round did nothing: " + steps + " " + after);
+
+        // The animals: look where they look.
+        if (!haunt(server, "animals")) throw new AssertionError("The animals didn't stare");
+        var spot = server.computeOnServer(s -> dev.leftbehind.story.Haunt.stareSpot());
+        context.waitTicks(40);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing " + spot.x + " " + spot.y + " " + spot.z);
+        context.waitTicks(20);
+        context.takeScreenshot("151_what_they_see");
+        context.waitTicks(60);
+        String animals = lastBeat(server);
+        log("animals: {}", animals);
+        if (!animals.startsWith("animals+")) throw new AssertionError("Looking did nothing: " + animals);
+
+        // The voice: walk to it, and it isn't Steve.
+        server.runOnServer(s -> dev.leftbehind.story.Haunt.steveSaid("Hey. Over here.", "test"));
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 90 5"); // the voice is behind you, so at +x
+        if (!haunt(server, "echo")) throw new AssertionError("No voice");
+        context.waitTicks(20);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ -90 5");
+        walk(context, server, 18, 1);
+        context.takeScreenshot("152_not_steve");
+        String echo = lastBeat(server);
+        log("echo: {}, notice {}", echo, noticed(server));
+        if (!echo.startsWith("echo-")) throw new AssertionError("Following the voice did nothing: " + echo);
+
+        // Your words on a sign: break it.
+        server.runOnServer(s -> dev.leftbehind.story.Haunt.said(me(s), "i think we are alone here"));
+        context.waitTicks(20);
+        if (!haunt(server, "sign_words")) throw new AssertionError("No sign");
+        server.runOnServer(s -> me(s).gameMode.destroyBlock(dev.leftbehind.story.Haunt.signOf(me(s))));
+        context.waitTicks(5);
+        String sign = lastBeat(server);
+        log("sign: {}", sign);
+        if (!sign.startsWith("sign_words+")) throw new AssertionError("Breaking the sign did nothing: " + sign);
+
+        // The flicker: put something down.
+        server.runCommand("execute at @p run fill ~-5 ~ ~4 ~5 ~2 ~4 minecraft:oak_planks");
+        context.waitTicks(5);
+        if (!haunt(server, "reset")) throw new AssertionError("No flicker");
+        context.waitTicks(70);
+        server.runOnServer(s -> dev.leftbehind.story.Haunt.placed(me(s), me(s).blockPosition().offset(3, 0, 0)));
+        context.waitTicks(10);
+        String reset = lastBeat(server);
+        log("flicker: {}", reset);
+        if (!reset.startsWith("reset+")) throw new AssertionError("Putting a block down did nothing: " + reset);
+
+        // The door: shut it yourself.
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 5");
+        server.runCommand("execute at @p run setblock ~ ~ ~-8 minecraft:oak_door[half=lower,facing=south]");
+        server.runCommand("execute at @p run setblock ~ ~1 ~-8 minecraft:oak_door[half=upper,facing=south]");
+        context.waitTicks(5);
+        if (!haunt(server, "door")) throw new AssertionError("No door");
+        context.waitTicks(20);
+        server.runCommand("execute at @p run setblock ~ ~ ~-8 minecraft:oak_door[half=lower,facing=south,open=false]");
+        context.waitTicks(10);
+        String door = lastBeat(server);
+        log("door: {}", door);
+        if (!door.startsWith("door+")) throw new AssertionError("Shutting the door did nothing: " + door);
+
+        // Full, in Act II: quiet, and then he is there, and then he isn't.
+        server.runCommand("leftbehind notice @p 100");
+        boolean there = waitFor(context, server, 300, s -> dev.leftbehind.story.StoryDirector.activeHerobrine() != null);
+        context.waitTicks(30);
+        context.takeScreenshot("153_the_warning");
+        boolean gone = waitFor(context, server, 300, s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null);
+        log("full in act 2: there {}, gone {}, {} notice {}", there, gone, lastBeat(server), noticed(server));
+        if (!there || !gone || !lastBeat(server).startsWith("warned") || noticed(server) > 45) throw new AssertionError("The warning went wrong");
+
+        // The journal says all of it.
+        hud(context, false);
+        server.runCommand("leftbehind notice @p 62");
+        for (int[] ch : new int[][]{{-5, 154}, {-4, 155}, {-3, 156}, {-2, 157}, {-1, 158}}) {
+            server.runCommand("execute as @p run steve journal");
+            context.waitTicks(15);
+            context.runOnClient(c -> ((dev.leftbehind.client.screen.JournalScreen) c.gui.screen()).showChapter(ch[0]));
+            context.waitTicks(5);
+            context.takeScreenshot(ch[1] + "_journal");
+            context.runOnClient(c -> c.gui.setScreen(null));
+            context.waitTicks(3);
+        }
+        hud(context, true);
+
+        // Full, in Act III: he hunts you, and getting away takes him down to a third.
+        server.runCommand("leftbehind act 3");
+        server.runCommand("leftbehind settings hunt true");
+        context.waitTicks(220);
+        server.runCommand("leftbehind notice @p 100");
+        boolean hunts = waitFor(context, server, 300, s -> dev.leftbehind.story.StoryDirector.isHunted(me(s)));
+        log("full in act 3: hunted {} ({})", hunts, lastBeat(server));
+        if (!hunts) throw new AssertionError("Full, and he didn't come");
+        server.runOnServer(s -> dev.leftbehind.story.StoryDirector.activeHerobrine().discard());
+        log("events test done");
+    }
+
     private static void finaleRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -2611,6 +2783,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("journal".equals(System.getenv("LB_QUICK"))) {
                 journalRun(context, server);
+                return;
+            }
+            if ("events".equals(System.getenv("LB_QUICK"))) {
+                eventsRun(context, server);
                 return;
             }
             if ("tunnel".equals(System.getenv("LB_QUICK"))) {

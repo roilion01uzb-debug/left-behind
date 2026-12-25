@@ -28,6 +28,9 @@ public final class ModSounds {
     public static final Holder<SoundEvent> STONE_GRIND = register("ambient.stone_grind");
     public static final Holder<SoundEvent> FAR_STEPS = register("ambient.far_steps");
     public static final Holder<SoundEvent> PRESENCE_DRONE = register("presence.drone");
+    /** The air going out of the world: always the first sign. And it coming back, when you did the right thing. */
+    public static final Holder<SoundEvent> HUSH = register("haunt.hush");
+    public static final Holder<SoundEvent> LET_GO = register("haunt.let_go");
     public static final Holder<SoundEvent> TWIG = register("presence.twig");
     public static final Holder<SoundEvent> RUSTLE = register("presence.rustle");
     public static final Holder<SoundEvent> PASS = register("presence.pass");

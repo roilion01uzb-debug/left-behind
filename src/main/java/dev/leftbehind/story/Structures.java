@@ -228,6 +228,7 @@ public final class Structures {
             if (memory.setFlag("st_pillars_found")) {
                 Journal.unlock(level.getServer(), "note_pillars");
                 StoryLog.beat(level.getServer(), player, "pillars");
+                Notice.raise(player, 12f, Notice.Why.COUNTED);
                 Progress.grant(player, "relic");
                 OriginalSteve steve = nearSteve(level, player);
                 if (steve != null) Reactions.remark(steve, "pillars", 60, "Don't count them. He likes it when you count them.",
@@ -438,6 +439,7 @@ public final class Structures {
             if (opened) {
                 memory.setFlag("st_box_done");
                 StoryLog.beat(level.getServer(), player, "box_open");
+                Notice.raise(player, 25f, Notice.Why.BOX);
                 Herobrine.whisper(player, "you let it out");
                 Fx.staticFlash(player, 12);
                 memory.addSanity(-6f);

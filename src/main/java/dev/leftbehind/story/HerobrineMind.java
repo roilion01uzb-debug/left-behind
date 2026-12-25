@@ -178,6 +178,12 @@ public final class HerobrineMind {
                 "there. now you see me.");
     }
 
+    /** He shows you what he is, and lets you go. */
+    public static String warns(ServerPlayer player) {
+        return pick(player, "not yet.", "i only wanted to see your face.", "now you know what i look like.", "tell steve i was here.",
+                "remember this. i will.", "you are almost ready.");
+    }
+
     public static String found(ServerPlayer player) {
         return pick(player, "there you are.", "i heard that.", "you moved.", "you should have held your breath.");
     }

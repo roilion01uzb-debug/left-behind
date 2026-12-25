@@ -128,6 +128,12 @@ public final class LeftBehindCommand {
                                 .then(Commands.argument("value", FloatArgumentType.floatArg(0, 100))
                                         .executes(ctx -> setTrust(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
                                                 FloatArgumentType.getFloat(ctx, "value"))))))
+                .then(Commands.literal("notice")
+                        .then(Commands.argument("player", EntityArgument.player())
+                                .executes(ctx -> notice(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"), -1f))
+                                .then(Commands.argument("value", FloatArgumentType.floatArg(0, 100))
+                                        .executes(ctx -> notice(ctx.getSource(), EntityArgument.getPlayer(ctx, "player"),
+                                                FloatArgumentType.getFloat(ctx, "value"))))))
                 .then(Commands.literal("sense")
                         .then(Commands.argument("player", EntityArgument.player())
                                 .then(Commands.argument("value", FloatArgumentType.floatArg(0, 100))
@@ -455,6 +461,14 @@ public final class LeftBehindCommand {
         return player != null ? player : StoryDirector.randomPlayer(source.getServer().overworld());
     }
 
+    /** How much Herobrine has noticed someone: shows it, or sets it. */
+    private static int notice(CommandSourceStack source, ServerPlayer player, float value) {
+        if (value >= 0) dev.leftbehind.story.Notice.set(player, value);
+        String text = player.getName().getString() + ": noticed " + dev.leftbehind.story.Notice.describe(player);
+        source.sendSuccess(() -> Component.literal(text), false);
+        return 1;
+    }
+
     private static int status(CommandSourceStack source) {
         SteveMemory m = memory(source);
         ServerLevel level = source.getServer().overworld();
@@ -491,7 +505,7 @@ public final class LeftBehindCommand {
             Relationship r = e.getValue();
             sb.append(" ").append(name).append(": trust ").append(Math.round(r.trust))
                     .append(", anger ").append(Math.round(r.anger)).append(" (").append(r.stage().name().toLowerCase()).append(")");
-            if (p != null) sb.append(", sensed ").append(Math.round(Sense.get(p))).append("%");
+            if (p != null) sb.append(", sensed ").append(Math.round(Sense.get(p))).append("%, noticed ").append(dev.leftbehind.story.Notice.describe(p));
             if (!r.notes.isEmpty()) sb.append(", told him ").append(r.notes);
             sb.append('\n');
         }
