@@ -73,6 +73,10 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   or by yours.
 - **He finishes what he builds.** He stays at the site instead of walking over to you between two blocks, skips a block he
   can't reach instead of getting stuck on it, and takes his scaffolding down at the end.
+- **He builds with the wood he has.** He saws all the logs he needs in one go instead of one at a time, mixes woods if he
+  has to, and makes his door from them. It was always an oak door before, so in a birch or spruce forest he never finished.
+- **Fixed:** "no, stay up here" when he wants to go mining always counts. If he had just asked you something, like your
+  favourite food, he took it as the answer to that, and left.
 - **Fixed:** when you were suddenly far away (a teleport, a respawn, an elytra), he could run back the way he came for a
   few seconds before he turned round and came after you.
 - **Fixed:** he didn't count grass as ground. So he never showed you the view from a grassy hill, and if you dug up grass

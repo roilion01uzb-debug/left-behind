@@ -281,7 +281,8 @@ public final class Talk {
             return;
         }
         // He just offered you something ("Do you want one?"): a yes or no goes to that first.
-        if (c.steve.work().offer(c.player.getUUID(), c.now) != null && Mind.understand(c, text, raw)) return;
+        // The same when he's about to go mining, or wants to play: "no, stay up here" isn't his favourite food.
+        if ((c.steve.work().offer(c.player.getUUID(), c.now) != null || Mind.answersPlan(c, text)) && Mind.understand(c, text, raw)) return;
         // An answer to something he asked.
         if (s.pendingQ != null && c.now - s.askedAt < 1600 && answer(c, text, raw)) return;
         s.pendingQ = null;

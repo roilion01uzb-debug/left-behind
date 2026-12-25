@@ -86,6 +86,13 @@ final class Mind {
             Map.entry("few", 3), Map.entry("couple", 2), Map.entry("lot", 16), Map.entry("lots", 16), Map.entry("stack", 64),
             Map.entry("dozen", 12), Map.entry("bunch", 8));
 
+    /** A yes or no to what he just said he's going to do: a mining trip, or a game. Newer than anything he asked before that. */
+    static boolean answersPlan(Talk.Ctx c, String text) {
+        SteveWork work = c.steve.work();
+        if (!work.goals().tripProposed() && !work.chores().together().offered(c.player.getUUID(), c.now)) return false;
+        return Words.yesNo(text) >= 0 || work.goals().tripProposed() && NO_TRIP.matcher(text).find();
+    }
+
     /** Handles the sentence if it's one of the kinds above. Returns false to let the rest of the talk system try. */
     static boolean understand(Talk.Ctx c, String text, String raw) {
         SteveWork work = c.steve.work();
