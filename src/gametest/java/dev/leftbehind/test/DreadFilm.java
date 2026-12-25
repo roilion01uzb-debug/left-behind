@@ -96,6 +96,8 @@ final class DreadFilm {
         if (parts.contains("f")) stare(false);
         if (parts.contains("g")) stare(true);
         c.runOnClient(m -> DreadSoundPlayer.listener = null);
+        // The last picture is only read back a frame or two later.
+        c.waitTicks(10);
         CompletableFuture.allOf(WRITING.toArray(new CompletableFuture[0])).join();
         try {
             Files.write(dir.resolve("sounds.txt"), SOUNDS);
