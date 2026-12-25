@@ -671,11 +671,13 @@ public final class SteveTogether {
             if (at.distSqr(you.blockPosition()) < 14 * 14 && level.isLoaded(at) && level.getBlockState(at).is(Blocks.CAMPFIRE)) return at;
         }
         // Or yours. He did ask if he could sit by it.
-        BlockPos feet = you.blockPosition();
-        return BlockPos.findClosestMatch(feet, 9, 3, p -> {
+        BlockPos best = null;
+        for (BlockPos p : BlockPos.betweenClosed(you.blockPosition().offset(-9, -3, -9), you.blockPosition().offset(9, 3, 9))) {
             BlockState st = level.getBlockState(p);
-            return st.is(Blocks.CAMPFIRE) && st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
-        }).map(BlockPos::immutable).orElse(null);
+            if (!st.is(Blocks.CAMPFIRE) || !st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT)) continue;
+            if (best == null || p.distSqr(you.blockPosition()) < best.distSqr(you.blockPosition())) best = p.immutable();
+        }
+        return best;
     }
 
     /** Open ground a few steps from you: flat enough to sit around, and nothing of yours in the way. */

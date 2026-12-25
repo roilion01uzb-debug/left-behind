@@ -92,20 +92,28 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
-    /** Puts you on open ground this far from Steve, where nothing is in the way, looking at him. */
+    /** Puts you this far from Steve, where nothing is in the way, looking at him. */
     private static void seeSteve(net.minecraft.server.MinecraftServer s, int away) {
+        var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+        if (steve != null) see(s, steve.position().add(0, 0.8, 0), away, 0, 3);
+    }
+
+    /** Puts you this far from a spot, from this angle on (radians) and up to this high over the ground, wherever the view is clear. */
+    private static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
         var level = s.overworld();
-        var steve = dev.leftbehind.story.StoryDirector.findSteve(level);
-        var to = steve.position().add(0, 0.8, 0);
-        for (int k = 0; k < 24; k++) {
-            double a = k * Math.PI / 12;
-            int x = (int) Math.floor(steve.getX() + Math.cos(a) * away);
-            int z = (int) Math.floor(steve.getZ() + Math.sin(a) * away);
-            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+        for (int far = away; far > 2; far--) for (int h = 0; h <= up; h++) for (int k = 0; k < 24; k++) {
+            double a = from + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * Math.PI / 12;
+            int x = (int) Math.floor(to.x + Math.cos(a) * far);
+            int z = (int) Math.floor(to.z + Math.sin(a) * far);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + h;
+            var feet = new net.minecraft.core.BlockPos(x, y, z);
+            if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).isAir()) continue;
             var eye = new net.minecraft.world.phys.Vec3(x + 0.5, y + 1.62, z + 0.5);
-            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.OUTLINE,
-                    net.minecraft.world.level.ClipContext.Fluid.ANY, steve));
-            if (Math.abs(y - steve.getBlockY()) > 3 || hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.ANY, me(s)));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceToSqr(to) > 1) continue;
+            me(s).getAbilities().flying = h > 0;
+            me(s).onUpdateAbilities();
             s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
                     "tp @a " + (x + 0.5) + " " + y + " " + (z + 0.5) + " facing " + to.x + " " + to.y + " " + to.z);
             return;
@@ -211,11 +219,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             var c = dev.leftbehind.entity.SteveHome.center(memory);
             var f = dev.leftbehind.entity.SteveHome.front(s.overworld(), memory);
             if (c == null || f == null) return;
-            var from = c.relative(f, 11).relative(f.getClockWise(), 7);
-            int y = Math.max(c.getY() + 5, s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, from.getX(), from.getZ()) + 2);
-            me(s).getAbilities().flying = true;
-            me(s).onUpdateAbilities();
-            s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + from.getX() + " " + y + " " + from.getZ() + " facing " + c.getX() + " " + (c.getY() + 1) + " " + c.getZ());
+            // The front and a side, with the ground it stands on.
+            var corner = c.relative(f, 3).relative(f.getClockWise(), 3);
+            see(s, net.minecraft.world.phys.Vec3.atCenterOf(corner), 9, Math.atan2(corner.getZ() - c.getZ(), corner.getX() - c.getX()), 4);
         });
         context.waitTicks(60);
         context.takeScreenshot("111_the_house");
