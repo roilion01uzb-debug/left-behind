@@ -62,6 +62,9 @@ public final class SteveBuild {
         int digProgress;
         int stage;
         boolean tidied;
+        /** How long he has been trying to get within reach of the next block, and the ones he already gave up on once. */
+        int waiting;
+        final java.util.Set<BlockPos> missed = new java.util.HashSet<>();
 
         Plan(String kind, BlockPos origin, Direction front, UUID owner, Block wall) {
             this.kind = kind;
@@ -634,7 +637,7 @@ public final class SteveBuild {
             p.tidied = true;
             java.util.Set<BlockPos> house = new java.util.HashSet<>();
             for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
-            for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-5, -STEEP, -5), p.origin.offset(p.size() + 4, p.height() + 4, p.size() + 4))) {
+            for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2))) {
                 if (!house.contains(q)) p.spots.add(new Spot(q, Blocks.AIR.defaultBlockState()));
             }
             int left = p.spots.size() - p.index;
@@ -720,7 +723,20 @@ public final class SteveBuild {
             steve.getNavigation().moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.0);
             return t.ticks() > 200;
         }
-        if (!t.walk(s.pos(), 4.2, 1.0)) return false;
+        if (!t.walk(s.pos(), 4.2, 1.0)) {
+            // No way to get there: he does it last, and if it still can't be done he lets it go, or he'd never be finished.
+            if (++p.waiting > (p.tidied ? 200 : 600)) {
+                p.waiting = 0;
+                p.digProgress = 0;
+                p.spots.remove(p.index);
+                if (!p.tidied && p.missed.add(s.pos())) p.spots.add(s);
+                dev.leftbehind.LeftBehind.LOGGER.info("Steve can't get to {} for his {}", s.pos().toShortString(), p.kind);
+                steve.getNavigation().stop();
+                return true;
+            }
+            return false;
+        }
+        p.waiting = 0;
         steve.getLookControl().setLookAt(Vec3.atCenterOf(s.pos()));
         BlockState now = level.getBlockState(s.pos());
         if (s.state().isAir()) {
