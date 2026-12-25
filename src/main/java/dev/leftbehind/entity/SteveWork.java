@@ -97,6 +97,13 @@ public final class SteveWork {
     private @Nullable Offer offer;
     /** Told to stop working until then (game time). */
     private long pausedUntil;
+    /** How far his last look around for something to do got, for the log. */
+    private String thought = "never thought";
+
+    /** Why he is or isn't working, for the log. */
+    public String describe(ServerLevel level) {
+        return "thinks again in " + thinkCooldown + (level.getGameTime() < pausedUntil ? ", told to stop" : "") + ", last thought: " + thought;
+    }
     private @Nullable String lastNote;
     /** Torches left to put down for a "light it up" request. */
     private int lightsLeft;
@@ -659,8 +666,10 @@ public final class SteveWork {
 
     /** Decides what to do next, the way a player would: the thing that unlocks the next thing. */
     private @Nullable Job choose(ServerLevel level, SteveMemory memory) {
+        thought = "nobody near";
         ServerPlayer anchor = anchor(level, memory);
         if (anchor == null) return null;
+        thought = "packing up or a request";
         boolean griefing = StoryDirector.griefingAllowed(level);
         // In the World That Left Behind he doesn't get on with his life: he does what you ask, and stays close.
         boolean dreaming = dev.leftbehind.dream.Crossing.dreaming(level);
@@ -680,10 +689,12 @@ public final class SteveWork {
             Job asked = forRequest(level, memory, anchor, griefing);
             if (asked != null) return asked;
         }
+        thought = "in the other world";
         if (dreaming) return null;
 
         // You first. What are you in the middle of?
         Company.Doing doing = Company.doing(anchor);
+        thought = "you: " + doing;
         if (doing == Company.Doing.TRAVEL || doing == Company.Doing.FIGHT) {
             // Walking somewhere, or fighting: he's with you, not picking flowers. (Food when you're hurt still comes first.)
             return chores.together().lookOutNow(level, memory, anchor);
@@ -711,8 +722,10 @@ public final class SteveWork {
         }
 
         // The things around him: beds, chests, crops, signs, note blocks, flowers, anything new. And building, when asked.
+        thought = "chores and building";
         Job chore = chores.choose(level, memory, anchor);
         if (chore != null) return chore;
+        thought = "nothing to build (" + chores.build().progress() + ")";
 
         // At night, the dark around you gets smaller.
         if (level.isDarkOutside() || anchor.getY() < 50) {
@@ -751,8 +764,10 @@ public final class SteveWork {
 
         // From here it's his own road through the game: better tools, a furnace, food, torches, iron, a bed, a house,
         // armour, diamonds. It doesn't run out. See SteveGoals.
+        thought = "his own goals";
         Job next = goals.next(level, memory, anchor);
         if (next != null) return next;
+        thought = "nothing left to do";
 
         // Ores he can see, best first.
         if (stonePick) {
