@@ -54,9 +54,39 @@ MOODS = {
 PLAIN = {"rana": 0.62}
 
 
+# Said the way people say it, whatever the subtitle spells out.
+SHORT = [
+    (r"\b(I) am\b(?=\s\w)", r"\1'm"), (r"\b(you|we|they) are\b(?=\s\w)", r"\1're"),
+    (r"\b(do|does|did|is|are|was|were|have|has|had|would|could|should) not\b", r"\1n't"),
+    (r"\bcan ?not\b", "can't"), (r"\bwill not\b", "won't"), (r"\b(I|you|he|she|it|we|they) will\b(?=\s\w)", r"\1'll"),
+]
+NAMES = {"I", "Steve", "Herobrine", "Rana", "Alex", "Black", "Beast"}
+
+
+def flowing(s):
+    """Written lines are full of full stops, and stopping at every one of them is what sounds read out. People run a
+    short sentence into the one next to it: "Hey. You're back." is said "Hey, you're back." One at a time, though."""
+    for a, b in SHORT:
+        s = re.sub(a, b, s)
+    parts = re.split(r"(?<=[.])\s+", s)
+    out, joined = parts[0], False
+    for part in parts[1:]:
+        last = re.split(r"[.!?]\s+", out)[-1]
+        short = len(part.split()) <= 4 or len(last.split()) <= 2
+        if short and not joined and out.endswith(".") and not out.endswith("..") and part[0] != "." and len(last.split()) < 14:
+            first = re.split(r"[ ,.!?']", part)[0]
+            out = out[:-1] + ", " + (part if first in NAMES else part[0].lower() + part[1:])
+            joined = True
+        else:
+            out += " " + part
+            joined = False
+    return out
+
+
 def spoken(text):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
-    s = mv.spoken_text(text)
+    s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
+    s = flowing(s)
     s = re.sub(r"^\.\.\.\s*", "", s)
     s = s.replace("...", ", ").replace(" ,", ",").replace(",,", ",")
     s = re.sub(r"\s+", " ", s).strip(" ,")

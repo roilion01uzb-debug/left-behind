@@ -1,5 +1,37 @@
 {
+"alex/0a56dc05": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/0ada1650": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/159d86a9": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/621f1fa0": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/68e69d37": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
 "alex/7c0d756e": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/8cfea3a3": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/93701511": {
+"heard": 1.0,
+"made": "213b991c calm"
+},
+"alex/e49c647d": {
 "heard": 1.0,
 "made": "213b991c calm"
 },
@@ -7,11 +39,87 @@
 "heard": 1.0,
 "made": "213b991c calm"
 },
+"beast_boy/05e57ab9": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/0fa22541": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/161412ab": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/193c0170": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/20d960d5": {
+"heard": 0.99,
+"made": "ebfd49bf calm"
+},
+"beast_boy/39990c46": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/72a45399": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/769a8338": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
 "beast_boy/7bc8404f": {
 "heard": 1.0,
 "made": "ebfd49bf calm"
 },
+"beast_boy/891d044f": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/8b52387f": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/ad7a5a6a": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/b5fa0992": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/d3eeab64": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/db111988": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/dbc62d37": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/e6862ffb": {
+"heard": 0.99,
+"made": "ebfd49bf calm"
+},
+"beast_boy/ef26f46d": {
+"heard": 0.97,
+"made": "ebfd49bf calm"
+},
 "beast_boy/f46af5b9": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy/fb5f33e8": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy_p/104d5d1f": {
 "heard": 1.0,
 "made": "ebfd49bf calm"
 },
@@ -19,12 +127,96 @@
 "heard": 1.0,
 "made": "ebfd49bf calm"
 },
+"beast_boy_p/991331f8": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy_p/bc5aaadd": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
+"beast_boy_p/c3735e5d": {
+"heard": 1.0,
+"made": "ebfd49bf calm"
+},
 "beast_boy_p/cc8b540c": {
 "heard": 1.0,
 "made": "ebfd49bf calm"
 },
+"black_steve/0fbcf971": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/16c56149": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/220ca857": {
+"heard": 0.96,
+"made": "1e802727 calm"
+},
+"black_steve/2fc70aa3": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/3c4601a5": {
+"heard": 0.97,
+"made": "1e802727 calm"
+},
 "black_steve/54933631": {
 "heard": 0.97,
+"made": "1e802727 calm"
+},
+"black_steve/5501a602": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/58d67bdc": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/5b19ff8c": {
+"heard": 0.98,
+"made": "1e802727 calm"
+},
+"black_steve/79e2d961": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/94394f01": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/951e9022": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/9fa5ead9": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/aabe28ba": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/bcdea686": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/e23dff3c": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/f56ae5b9": {
+"heard": 0.95,
+"made": "1e802727 calm"
+},
+"black_steve/f6a0d2e3": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"black_steve/fb410b96": {
+"heard": 0.95,
 "made": "1e802727 calm"
 },
 "black_steve/fc143b97": {
@@ -39,7 +231,39 @@
 "heard": 1.0,
 "made": "1e802727 calm"
 },
+"black_steve_p/ad810a9b": {
+"heard": 1.0,
+"made": "1e802727 calm"
+},
+"cartographer/08de3a9b": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
 "cartographer/1709f088": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/2c7902c1": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/42d9e2db": {
+"heard": 0.95,
+"made": "148f4533 calm"
+},
+"cartographer/4b038350": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/8bccec50": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/90fc5333": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/ab33f504": {
 "heard": 1.0,
 "made": "148f4533 calm"
 },
@@ -47,7 +271,47 @@
 "heard": 0.98,
 "made": "148f4533 calm"
 },
+"cartographer/ad011b39": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/b102f553": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/bd7a215c": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/c924b1cb": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/db1d1a90": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/e0db8dc1": {
+"heard": 0.97,
+"made": "148f4533 calm"
+},
+"cartographer/ec4c0412": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/f2f36004": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer/fbe55c97": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
 "cartographer_p/8d511112": {
+"heard": 1.0,
+"made": "148f4533 calm"
+},
+"cartographer_p/be69b852": {
 "heard": 1.0,
 "made": "148f4533 calm"
 },

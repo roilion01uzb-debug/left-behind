@@ -172,7 +172,7 @@ NOT_LINES |= {
     "A bridge, half built. Someone shouting to hold the door.", "A boy with a notebook, drawing a man on a hill.",
     "Roses by a well. Somebody waiting.", "A world, going quiet. Then another one.",
 }
-HEROBRINE_SOURCES = {"entity/Herobrine.java", "story/Dialogue.java", "story/Stalker.java", "story/Structures.java", "story/HerobrineMind.java"}
+HEROBRINE_SOURCES = {"story/Freed.java", "entity/Herobrine.java", "story/Dialogue.java", "story/Stalker.java", "story/Structures.java", "story/HerobrineMind.java"}
 # Lines from these files take this context's mood (Steve talking quietly to someone on a hill, or half asleep).
 FILE_CONTEXT = {"story/Scenes.java": "scene", "entity/SteveWork.java": "work", "talk/Mind.java": "work",
                 "entity/SteveBuild.java": "work", "entity/SteveChores.java": "work",
