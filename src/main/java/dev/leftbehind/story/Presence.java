@@ -72,7 +72,7 @@ public final class Presence {
                 SENT.put(id, now);
                 Fx.presence(player, now);
             }
-            if (now < 0.25f) continue;
+            if (now < 0.25f || Tunnels.active(player)) continue;
             long next = NEXT.computeIfAbsent(id, k -> time + 20 * 20);
             if (time < next) continue;
             RandomSource random = level.getRandom();
@@ -93,7 +93,8 @@ public final class Presence {
         if (memory.sanity < 40f) v += 0.1f;
         int act = memory.act();
         float cap = act == 1 ? 0.45f : act == 2 ? 0.65f : act == 3 ? 0.85f : 1f;
-        return Mth.clamp(v, 0f, cap);
+        // Somebody walking behind you in a tunnel has its own, stronger version of this (Tunnels, Dread.presence).
+        return Tunnels.active(player) ? 0f : Mth.clamp(v, 0f, cap);
     }
 
     /** 0 in the open, 1 deep in the trees: logs and leaves around you, and leaves over your head. */
@@ -120,7 +121,7 @@ public final class Presence {
         String what;
         if (forest > 0.3f && roll < 30) what = twig(level, player, random) ? "twig" : null;
         else if (forest > 0.3f && roll < 55) what = shake(level, player, random) ? "shake" : null;
-        else if (act >= 2 && roll < 70) what = Haunt.force(level, player, "footsteps") ? "steps" : null;
+        else if (act >= 2 && roll < 70 && Notice.get(player) >= Notice.Level.FOLLOWING.from) what = Haunt.force(level, player, "footsteps") ? "steps" : null;
         else if (now > 0.55f && roll < 80) what = breath(player) ? "breath" : null;
         else if (act >= 2 && now > 0.45f && roll < 92) what = edge(player, random) ? "edge" : null;
         else if (act >= 3 && now > 0.65f && forest > 0.3f && memory.cooldown("presence_figure", level.getGameTime(), 20 * 60 * 8)) {
@@ -195,7 +196,7 @@ public final class Presence {
             if (Math.abs(y - player.getBlockY()) > 6) continue;
             BlockPos feet = new BlockPos(x, y, z);
             if (!level.getBlockState(feet).isAir() || !level.getBlockState(feet.above()).isAir()) continue;
-            float face = (float) Math.toDegrees(Math.atan2(player.getX() - (x + 0.5), -(player.getZ() - (z + 0.5))));
+            float face = (float) Math.toDegrees(Math.atan2(x + 0.5 - player.getX(), player.getZ() - (z + 0.5)));
             ServerPlayNetworking.send(player, new HallucinationPayload(HallucinationPayload.HIM, HallucinationPayload.SHY, x + 0.5, y, z + 0.5,
                     face, 20 * 10));
             return true;

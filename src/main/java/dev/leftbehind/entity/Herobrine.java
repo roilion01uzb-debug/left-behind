@@ -1,9 +1,11 @@
 package dev.leftbehind.entity;
 
+import dev.dread.api.Dread;
 import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModDamage;
 import dev.leftbehind.registry.ModSounds;
+import dev.leftbehind.story.HerobrineMind;
 import dev.leftbehind.story.Dialogue;
 import dev.leftbehind.story.Journal;
 import dev.leftbehind.story.Progress;
@@ -11,6 +13,7 @@ import dev.leftbehind.story.Relics;
 import dev.leftbehind.story.Sense;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
+import dev.leftbehind.story.StoryLog;
 import java.util.UUID;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -55,6 +58,8 @@ public class Herobrine extends PathfinderMob {
     private int contactTicks;
     private boolean breachDone;
     private int huntTicks;
+    /** How long he stares at you before he comes. */
+    private int stareTicks = 50;
     /** The hunt: where he last saw you, how long neither of you has seen the other, and whether he's lost you. */
     private @Nullable Vec3 lastSeen;
     private int unseen;
@@ -150,6 +155,7 @@ public class Herobrine extends PathfinderMob {
         }
         if (source.getEntity() instanceof ServerPlayer player && mode != Mode.HUNT) {
             Fx.burst(this, net.minecraft.core.particles.ParticleTypes.SMOKE, 12);
+            dev.leftbehind.story.Notice.raise(player, 40f, dev.leftbehind.story.Notice.Why.HIT);
             if (StoryDirector.huntAllowed(level)) startHunt(level, player);
             else vanish(level, true);
         }
@@ -174,7 +180,7 @@ public class Herobrine extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!(level() instanceof ServerLevel) || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT) return InteractionResult.PASS;
+        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT || gone()) return InteractionResult.PASS;
         if (mode == Mode.GUIDE) {
             vanish(serverPlayer.level(), false);
             return InteractionResult.SUCCESS_SERVER;
@@ -188,7 +194,7 @@ public class Herobrine extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel level) || !isAlive()) return;
+        if (!(level() instanceof ServerLevel level) || !isAlive() || leaving) return;
         switch (mode) {
             case HUNT -> huntTick(level);
             case WATCH_PLAYER -> watchPlayerTick(level);
@@ -207,7 +213,7 @@ public class Herobrine extends PathfinderMob {
             return;
         }
         ServerPlayer watcher = tickCount % 5 == 0 ? senseTick(level) : null;
-        if (isRemoved() || mode != Mode.WATCH_STEVE) return;
+        if (gone() || mode != Mode.WATCH_STEVE) return;
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (watcher != null) {
             // Someone is staring at him. He looks back, and for a moment he forgets about Steve.
@@ -245,13 +251,17 @@ public class Herobrine extends PathfinderMob {
             return;
         }
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        if (warning > 0) {
+            if (tickCount >= warning) vanish(level, false);
+            return;
+        }
         double dist = target.distanceTo(this);
         boolean looked = isLookedAtBy(target, dist);
         if (glimpse) {
             // You saw something. Look properly, or walk over, and there's nothing there.
             if (looked) lookedTicks++;
             if (lookedTicks > 12 || dist < 24) {
-                if (isMasked()) dev.leftbehind.story.Haunt.afterOtherSteve(level, target);
+                if (isMasked()) dev.leftbehind.story.Haunt.afterOtherSteve(level, target, dist < 24);
                 else dev.leftbehind.story.Stalker.afterGlimpse(level, target);
                 discard();
             }
@@ -328,10 +338,10 @@ public class Herobrine extends PathfinderMob {
                 Progress.grant(player, "watched");
                 Fx.soundTo(player, ModSounds.PRESENCE, SoundSource.HOSTILE, 0.8f, 1.0f);
             }
+            if (before < 30f && now >= 30f) dev.leftbehind.story.Notice.raise(player, 8f, dev.leftbehind.story.Notice.Why.LOOKED);
             if (before < 30f && now >= 30f && !whispered) {
                 whispered = true;
-                whisper(player, random.nextInt(4) == 0 ? pick("you are not the first one he followed", "he is mine", "look away", "it remembers because i let it", "stop")
-                        : dev.leftbehind.story.HerobrineMind.whisperFor(level, player));
+                whisper(player, HerobrineMind.whisperFor(level, player));
             }
             if (before < 50f && now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
                 // Too early in the story. He decides you are not worth it yet.
@@ -377,16 +387,27 @@ public class Herobrine extends PathfinderMob {
         targetId = player.getUUID();
         huntTicks = 0;
         blinkCooldown = 60;
+        getNavigation().stop();
         lastSeen = player.position();
         unseen = 0;
         searching = false;
         this.entityData.set(DATA_HUNTING, true);
         Sense.set(player, 100f);
         Fx.dread(player, 1.0f);
-        Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
-        Fx.eyes(player, 16);
-        Fx.darkness(player, 120);
-        Fx.title(player, Component.empty(), Component.literal("He sees you.").withStyle(ChatFormatting.WHITE), 0, 50, 20);
+        // He's had enough. The stare holds you where you are: a drone, his screech, lightning that blinds everything but him.
+        // He comes when it ends.
+        if (Dread.hasClient(player)) {
+            if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+            lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+            stareTicks = Dread.stare(player, this, 0);
+        } else {
+            stareTicks = 50;
+            Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
+            Fx.eyes(player, 16);
+            Fx.darkness(player, 120);
+            Fx.title(player, Component.empty(), Component.literal("He sees you.").withStyle(ChatFormatting.WHITE), 0, 50, 20);
+        }
+        whisper(player, HerobrineMind.huntBegins(player));
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts", 1);
         if (memory.setFlag("hunted")) Journal.unlock(level.getServer(), "note_hunt");
@@ -395,6 +416,52 @@ public class Herobrine extends PathfinderMob {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 40 * 40) {
             SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Don't let him touch you!", "Why did you LOOK at him?!");
+        }
+    }
+
+    /**
+     * He has noticed you, but it's too early in the story for a hunt. He steps in front of you and lets you see what he
+     * is, the drone, the lightning and all, and then he's gone.
+     */
+    public void warn(ServerLevel level, ServerPlayer player) {
+        watchPlayer(player, 200);
+        breachDone = true; // no walking up to him, and no talking to him
+        if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
+        int ticks = 60;
+        if (Dread.hasClient(player)) {
+            ticks = Dread.stare(player, this, 0);
+        } else {
+            Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
+            Fx.eyes(player, 16);
+        }
+        warning = tickCount + ticks;
+        lifetime = warning + 20;
+        whisper(player, HerobrineMind.warns(player));
+        StoryLog.beat(level.getServer(), player, "warned");
+    }
+
+    /** When the warning is over, in his own ticks. 0 if this isn't one. */
+    private int warning;
+
+    /** He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. */
+    private void comeInFront(ServerLevel level, ServerPlayer player) {
+        Vec3 look = player.getViewVector(1f);
+        double base = Math.atan2(look.z, look.x);
+        for (double d : new double[]{8, 9, 7, 10, 6, 11}) {
+            for (double off : new double[]{0, 0.25, -0.25, 0.5, -0.5}) {
+                BlockPos at = BlockPos.containing(player.getX() + Math.cos(base + off) * d, player.getY(), player.getZ() + Math.sin(base + off) * d);
+                for (int dy = 1; dy >= -3; dy--) {
+                    BlockPos feet = at.above(dy);
+                    if (!level.getBlockState(feet.below()).isSolid() || !level.getBlockState(feet).getCollisionShape(level, feet).isEmpty()
+                            || !level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) continue;
+                    Vec3 old = position();
+                    snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, getYRot(), 0f);
+                    if (player.hasLineOfSight(this)) return;
+                    snapTo(old.x, old.y, old.z, getYRot(), 0f);
+                    break;
+                }
+            }
         }
     }
 
@@ -410,8 +477,13 @@ public class Herobrine extends PathfinderMob {
         }
         huntTicks++;
         Sense.set(target, 100f);
+        if (taking > 0) {
+            taking(level, target);
+            return;
+        }
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
-        if (huntTicks < 50) return; // He lets you understand what is about to happen.
+        if (huntTicks < stareTicks) return; // He lets you understand what is about to happen.
+        if (huntTicks == stareTicks) Dread.animate(this, Dread.LUNGE);
         double gap = target.distanceTo(this);
         // Your heart: faster the closer he is. His steps: heavy, quick, always the same distance apart.
         int beat = gap < 8 ? 9 : gap < 16 ? 13 : gap < 28 ? 18 : 26;
@@ -431,8 +503,8 @@ public class Herobrine extends PathfinderMob {
                 Fx.soundTo(target, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.1f);
                 Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
                 Fx.dread(target, 1.0f);
-                whisper(target, "there you are.");
-                huntTicks = Math.max(huntTicks, 60);
+                whisper(target, HerobrineMind.found(target));
+                Dread.animate(this, Dread.HEAD_SNAP);
             }
         } else {
             unseen++;
@@ -441,14 +513,14 @@ public class Herobrine extends PathfinderMob {
             searching = true;
             Fx.stopSound(target, ModSounds.CHASE);
             Fx.dread(target, 0.55f);
-            whisper(target, "where did you go.");
+            whisper(target, HerobrineMind.lostSight(target));
             getNavigation().stop();
         }
         if (searching) {
             search(level, target);
             return;
         }
-        if (huntTicks % 250 == 50) Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
+        if ((huntTicks - stareTicks) % 250 == 1) Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
         if (huntTicks % 40 == 0) Fx.shake(target, gap < 10 ? 30 : 15);
         if (huntTicks % 100 == 75) Fx.soundTo(target, Fx.behind(target, 2.5), ModSounds.BREATH, SoundSource.HOSTILE, 0.9f, 1.0f);
 
@@ -465,6 +537,7 @@ public class Herobrine extends PathfinderMob {
                 Fx.dread(target, 0f);
                 Progress.grant(target, "saved");
                 memory.relationship(target.getUUID()).addTrust(5f);
+                dev.leftbehind.story.Notice.huntOver(target, true);
                 StoryDirector.memoryBreach(level, steve, this);
                 vanish(level, false);
                 return;
@@ -474,7 +547,8 @@ public class Herobrine extends PathfinderMob {
         double dist = target.distanceTo(this);
         boolean late = huntTicks > 900;
         if (dist < 2.3 && (late || hasLineOfSight(target))) {
-            remove(level, target);
+            if (Dread.hasClient(target)) take(level, target);
+            else remove(level, target);
             return;
         }
         // He runs at you while he can see you; out of sight, he runs to where you were.
@@ -510,19 +584,21 @@ public class Herobrine extends PathfinderMob {
             setYRot(getYRot() + 60f + random.nextInt(120));
             setYHeadRot(getYRot());
         }
-        if (huntTicks % 100 == 40) whisper(target, random.nextBoolean() ? "i can hear you." : "come out.");
+        if (huntTicks % 100 == 40) whisper(target, HerobrineMind.searching(target));
         if (unseen > 20 * 20) lose(level, target);
     }
 
     /** You hid well enough. He's gone, for now. */
     private void lose(ServerLevel level, ServerPlayer target) {
+        Dread.stop(target);
         Fx.stopSound(target, ModSounds.CHASE);
         Sense.set(target, 0f);
         Fx.dread(target, 0f);
-        whisper(target, "next time.");
+        whisper(target, HerobrineMind.givesUp(target));
         Fx.title(target, Component.empty(), Component.literal("He lost you.").withStyle(ChatFormatting.GRAY), 10, 50, 30);
         SteveMemory memory = SteveMemory.get(level.getServer());
         memory.addCounter("hunts_escaped", 1);
+        dev.leftbehind.story.Notice.huntOver(target, true);
         dev.leftbehind.story.StoryLog.beat(level.getServer(), target, "escaped");
         dev.leftbehind.LeftBehind.LOGGER.info("Hunt: {} hid until he lost them", target.getName().getString());
         vanish(level, false);
@@ -554,7 +630,45 @@ public class Herobrine extends PathfinderMob {
         return false;
     }
 
-    /** He reaches you. */
+    /** How long until he has you. */
+    private int taking;
+
+    /** He has hold of them. */
+    public boolean taking() {
+        return taking > 0;
+    }
+
+    /** He reaches you: face to face, his hand coming up, and nothing you do is quite fast enough. */
+    private void take(ServerLevel level, ServerPlayer target) {
+        taking = 18;
+        getNavigation().stop();
+        Fx.stopSound(target, ModSounds.CHASE);
+        whisper(target, HerobrineMind.takes(target));
+        Vec3 look = target.getViewVector(1f).multiply(1, 0, 1);
+        Vec3 face = look.lengthSqr() < 0.01 ? position() : target.position().add(look.normalize().scale(1.3));
+        BlockPos feet = BlockPos.containing(face.x, target.getY() + 0.1, face.z);
+        if (level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() && level.getBlockState(feet.above()).getCollisionShape(level, feet.above()).isEmpty()) {
+            snapTo(face.x, target.getY(), face.z, getYRot(), 0f);
+        }
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        target.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 20, 6, true, false, false));
+        Dread.shadow(this, 40);
+        Dread.animate(this, Dread.REACH);
+        Dread.frames(target, 18);
+        Fx.soundTo(target, position(), ModSounds.BREATH, SoundSource.HOSTILE, 1.0f, 0.7f);
+    }
+
+    private void taking(ServerLevel level, ServerPlayer target) {
+        lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, target.getEyePosition());
+        if (--taking > 0) return;
+        // Something threw you clear (a pearl, a fall, a friend): he has to come after you again.
+        if (distanceToSqr(target) > 5 * 5) {
+            whisper(target, HerobrineMind.found(target));
+            return;
+        }
+        remove(level, target);
+    }
+
     private void remove(ServerLevel level, ServerPlayer target) {
         SteveMemory memory = SteveMemory.get(level.getServer());
         Fx.stopSound(target, ModSounds.CHASE);
@@ -567,9 +681,11 @@ public class Herobrine extends PathfinderMob {
             vanish(level, false);
             return;
         }
+        if (!Dread.hasClient(target)) whisper(target, HerobrineMind.takes(target));
         Fx.soundTo(target, ModSounds.KILL, SoundSource.HOSTILE, 1.0f, 1.0f);
-        Fx.eyes(target, 30);
+        if (!Dread.hasClient(target)) Fx.eyes(target, 30);
         Fx.blackout(target, 80);
+        Dread.bolt(target, target.position(), true);
         LightningBolt bolt = net.minecraft.world.entity.EntityTypes.LIGHTNING_BOLT.create(level, EntitySpawnReason.EVENT);
         if (bolt != null) {
             bolt.snapTo(target.getX(), target.getY(), target.getZ(), 0f, 0f);
@@ -578,16 +694,32 @@ public class Herobrine extends PathfinderMob {
         }
         target.hurtServer(level, ModDamage.removed(level, this), Float.MAX_VALUE);
         memory.addCounter("removed", 1);
+        dev.leftbehind.story.Notice.huntOver(target, false);
         Progress.grant(target, "removed");
         vanish(level, false);
     }
 
     public void vanish(@Nullable ServerLevel level, boolean leaveMark) {
-        if (level != null && !isRemoved()) {
+        if (gone()) return;
+        if (level != null) {
             Fx.vanishPuff(this);
             Fx.sound(this, ModSounds.VANISH, SoundSource.HOSTILE, 0.7f, 1.0f);
             if (leaveMark && random.nextInt(3) == 0) Relics.leaveMark(level, blockPosition());
         }
-        discard();
+        leave();
+    }
+
+    /** On his way out: still to be seen for a moment, but he does nothing any more and counts as gone. */
+    private boolean leaving;
+
+    public boolean gone() {
+        return leaving || isRemoved();
+    }
+
+    /** His neck snaps, he smears and he isn't there (players without the mod just see him go). */
+    private void leave() {
+        leaving = true;
+        entityData.set(DATA_HUNTING, false);
+        Dread.vanish(this);
     }
 }

@@ -1,0 +1,38 @@
+plugins {
+    id 'net.fabricmc.fabric-loom'
+}
+
+// Dread: a small effects and animation library for horror mods (screen effects, the stare, lightning, presence,
+// keyframe animations for humanoid models). It does nothing by itself; a mod calls dev.dread.api.Dread.
+version = project.dread_version
+group = rootProject.maven_group
+
+base { archivesName = 'dread' }
+
+loom {
+    splitEnvironmentSourceSets()
+    mods {
+        "dread" {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${rootProject.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${rootProject.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${rootProject.fabric_api_version}"
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}
+
+tasks.withType(JavaCompile).configureEach { it.options.release = 25 }
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
+}

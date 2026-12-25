@@ -18,19 +18,31 @@ import net.minecraft.resources.Identifier;
  * @param focus    an entry to open straight away, or "" for the first page
  * @param ids      unlocked entries, oldest first
  * @param seen     how many of those this player saw last time (the rest are new)
- * @param overview where things stand, the crossings, what to have ready
+ * @param now      the one thing to do next, and how Steve is
+ * @param notice   how much Herobrine has noticed this player, 0 to 100, for the bar
+ * @param him      the same in words: how close he is, why, and what helps
+ * @param happened what has happened lately, newest first, with why and what the player did about it
+ * @param rules    what to do about each kind of thing that has happened to them so far
  * @param steve    what he wears and carries, what he's doing, how far along he is
+ * @param crossings the crossings so far and what to have ready for the next one
  */
-public record JournalPayload(String focus, List<String> ids, int seen, List<Component> overview, List<Component> steve)
+public record JournalPayload(String focus, List<String> ids, int seen, List<Component> now, int notice, List<Component> him,
+                             List<Component> happened, List<Component> rules, List<Component> steve, List<Component> crossings)
         implements CustomPacketPayload {
     public static final CustomPacketPayload.Type<JournalPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "journal"));
+    private static final StreamCodec<RegistryFriendlyByteBuf, List<Component>> LINES = ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list());
     public static final StreamCodec<RegistryFriendlyByteBuf, JournalPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.STRING_UTF8, JournalPayload::focus,
             ByteBufCodecs.STRING_UTF8.apply(ByteBufCodecs.list()), JournalPayload::ids,
             ByteBufCodecs.VAR_INT, JournalPayload::seen,
-            ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), JournalPayload::overview,
-            ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list()), JournalPayload::steve,
+            LINES, JournalPayload::now,
+            ByteBufCodecs.VAR_INT, JournalPayload::notice,
+            LINES, JournalPayload::him,
+            LINES, JournalPayload::happened,
+            LINES, JournalPayload::rules,
+            LINES, JournalPayload::steve,
+            LINES, JournalPayload::crossings,
             JournalPayload::new);
 
     @Override

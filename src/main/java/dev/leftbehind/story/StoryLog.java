@@ -1,7 +1,6 @@
 package dev.leftbehind.story;
 
 import dev.leftbehind.entity.OriginalSteve;
-import dev.leftbehind.memory.SanityStage;
 import dev.leftbehind.memory.SteveMemory;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -43,14 +42,16 @@ public final class StoryLog {
             Map.entry("breach", "I looked at him. I'm sorry. When I look at him I lose the night. If I do things... it isn't me."),
             Map.entry("morning_after", "Something happened last night. I don't remember it. The world does. Look around."),
             Map.entry("hunt", "He came for you. Not me. You. That's new. That means it's ending soon."),
-            Map.entry("footsteps", "Those were your footsteps. Then they weren't. He walks where you walk."),
-            Map.entry("reset", "Did everything flicker? That's how it starts. That's how it started last time. The world forgets."),
-            Map.entry("echo", "That was my voice. Out there. I said that before. He keeps the things I said."),
-            Map.entry("other_steve", "That wasn't me. ...was it? There's only one of me. There's only supposed to be one."),
-            Map.entry("animals", "The animals all looked the same way. Animals know before we do."),
-            Map.entry("sign_words", "Those are your words. You said that to me. He was listening."),
+            Map.entry("footsteps", "Those were your footsteps. Then they weren't. Next time, turn around. He hates it when you turn around."),
+            Map.entry("reset", "Did everything flicker? That's the world forgetting. Put something down when it does that. A block. Anything. Make it remember you."),
+            Map.entry("echo", "That was my voice out there. But I'm right here. Don't ever follow it. If I'm not in front of you, it isn't me."),
+            Map.entry("other_steve", "That wasn't me. ...was it? No. If you see me far away and I don't wave, don't come over."),
+            Map.entry("animals", "The animals all looked the same way. When they do that, look where they're looking. He doesn't like being found."),
+            Map.entry("sign_words", "Those are your words. You said that to me, and he was listening. Break the sign. Don't leave it up."),
             Map.entry("lost_time", "You stopped. For a moment you just stopped. Where did you go?"),
-            Map.entry("door", "Your door was open. You closed it. I saw you close it."));
+            Map.entry("door", "Your door was open. You closed it, I saw you. If it opens again, go and shut it yourself. Don't wait for it to shut."),
+            Map.entry("warned", "He stood right in front of you and he let you go. He won't always. Stay close to me at night. Please."),
+            Map.entry("tunnel", "Down there he walks when you walk. If you turn around and walk at him, he goes. He doesn't like being looked for."));
 
     // not spoken (tools/make_voice.py skips everything from here to "spoken again")
     /** One line for the journal, per kind of event. */
@@ -63,6 +64,7 @@ public final class StoryLog {
             Map.entry("box_open", "You opened the box."),
             Map.entry("torch_out", "Torches went out behind you."),
             Map.entry("cave", "Someone had been in the cave before you."),
+            Map.entry("tunnel", "He walked behind you in the tunnels, and put out your lights."),
             Map.entry("ghost", "One of the others who stayed appeared, and faded."),
             Map.entry("breach", "Steve met Herobrine's eyes and lost the night."),
             Map.entry("morning_after", "Steve woke up and didn't remember what he did."),
@@ -75,6 +77,7 @@ public final class StoryLog {
             Map.entry("sign_words", "A sign appeared with your own words on it."),
             Map.entry("lost_time", "You lost a few seconds, and found yourself back where you had been."),
             Map.entry("door", "Your door opened by itself."),
+            Map.entry("warned", "Herobrine stepped in front of you, let you see him, and let you go."),
             Map.entry("built", "Steve built a house."),
             Map.entry("steve_home", "Steve built a house of his own, near yours."),
             Map.entry("shown_house", "Steve walked you over to show you his house."),
@@ -126,13 +129,50 @@ public final class StoryLog {
             Map.entry("ending_left_behind", "You walked away. Steve stayed behind to wait."),
             Map.entry("ending_nothing_left", "You helped him end it. There was nothing left."));
 
+    /** What you did about it, and what came of it: "+" for the thing that helps, "-" for the thing that doesn't. */
+    private static final Map<String, String> OUTCOME = Map.ofEntries(
+            Map.entry("footsteps+", "You turned around, and they stopped."),
+            Map.entry("footsteps-", "You kept walking, and they got closer."),
+            Map.entry("reset+", "You put a block down, and it held."),
+            Map.entry("reset-", "It came back by itself."),
+            Map.entry("echo+", "You didn't follow it."),
+            Map.entry("echo-", "You followed it. It wasn't him."),
+            Map.entry("other_steve+", "You kept your distance, and it was gone."),
+            Map.entry("other_steve-", "You walked up to it."),
+            Map.entry("animals+", "You looked where they looked, and he left."),
+            Map.entry("animals-", "You didn't look."),
+            Map.entry("sign_words+", "You broke the sign."),
+            Map.entry("door+", "You went and shut it."),
+            Map.entry("door-", "It shut by itself, and something knocked from the inside."),
+            Map.entry("tunnel+", "You walked at him, and he went."),
+            Map.entry("tunnel-", "You kept going, and he kept up."));
+
+    /** What to do about each kind of thing, for the journal, once you've met it. */
+    private static final Map<String, String> RULE = Map.ofEntries(
+            Map.entry("footsteps", "Footsteps behind you: turn around and face them."),
+            Map.entry("tunnel", "Footsteps in a tunnel: turn around and walk at him."),
+            Map.entry("echo", "Steve's voice when Steve isn't there: don't follow it."),
+            Map.entry("other_steve", "A Steve who stands far off and doesn't move: don't walk up to him."),
+            Map.entry("animals", "Animals staring at one spot: look there too."),
+            Map.entry("reset", "The world flickers: put a block down."),
+            Map.entry("sign_words", "A sign with your words on it: break it."),
+            Map.entry("door", "A door that opens by itself: shut it yourself."),
+            Map.entry("hunt", "He's hunting you: break his line of sight, crouch, keep still. Or get to Steve."),
+            Map.entry("glimpse", "Someone far away, watching: don't stare."));
+
     // spoken again
 
     /** Something happened. Write it down, and let Steve explain it when he can. */
     public static void beat(MinecraftServer server, @Nullable ServerPlayer player, String id) {
         SteveMemory memory = SteveMemory.get(server);
         long day = server.overworld().getOverworldClockTime() / 24000L + 1;
-        String entry = day + "|" + id;
+        // With why it happened, for the things that happen because of something you did.
+        boolean answered = id.endsWith("+") || id.endsWith("-");
+        Notice.Why why = player != null && (answered || BECAUSE.contains(id)) ? Notice.why(player) : null;
+        String entry = day + "|" + id + (why == null ? "" : "@" + why);
+        if (answered) id = id.substring(0, id.length() - 1);
+        // The answer to something already written down (a sign you broke) replaces it.
+        if (answered && !memory.storyLog.isEmpty() && base(memory.storyLog.getLast()).equals(day + "|" + id)) memory.storyLog.removeLast();
         // The same thing twice on the same day is one line.
         if (memory.storyLog.isEmpty() || !memory.storyLog.getLast().equals(entry)) memory.storyLog.add(entry);
         while (memory.storyLog.size() > 60) memory.storyLog.removeFirst();
@@ -144,6 +184,15 @@ public final class StoryLog {
             if (player != null) PENDING.put(player.getUUID(), pending);
             else for (ServerPlayer p : server.getPlayerList().getPlayers()) PENDING.put(p.getUUID(), pending);
         }
+    }
+
+    private static final java.util.Set<String> BECAUSE = java.util.Set.of("hunt", "warned", "sign_words", "lost_time", "waiting");
+
+    /** A log entry without how it ended or why. */
+    private static String base(String entry) {
+        int at = entry.indexOf('@');
+        if (at >= 0) entry = entry.substring(0, at);
+        return entry.endsWith("+") || entry.endsWith("-") ? entry.substring(0, entry.length() - 1) : entry;
     }
 
     /** Once a second: Steve tells you what you saw, the first time each kind of thing happens, once he's with you. */
@@ -173,38 +222,61 @@ public final class StoryLog {
             "Steve has looked Herobrine in the eye. Now he loses nights to him. What he does then isn't him.",
             "What is left. Whatever you do now decides how this ends."};
 
-    private static final String[] ACT_NEXT = {"",
-            "Talk to him, stay near him, let him trust you. The story moves on when he knows you.",
-            "Find old places with him. Every memory he gets back brings Herobrine closer to him.",
-            "It will keep happening at night. Stay with him when it does, or keep away. Either way it adds up.",
-            "Finish the crossings. The last one goes to the middle, where the walls cross, and that is where it ends."};
-
-    /** Lines for the top of the journal. */
-    public static List<Component> wherethingsStand(MinecraftServer server) {
+    /** The first page: the one thing to do next, how Steve is, and how much Herobrine has noticed you and why. */
+    public static List<Component> now(ServerPlayer player) {
+        MinecraftServer server = player.level().getServer();
         SteveMemory memory = SteveMemory.get(server);
         List<Component> out = new ArrayList<>();
-        int act = memory.act();
-        out.add(Component.literal(Progress.actName(act)).withStyle(ChatFormatting.GOLD));
-        out.add(Component.literal(ACT_MEANING[act]));
-        SanityStage stage = memory.sanityStage();
-        out.add(Component.literal("Steve: " + stageWords(stage)).withStyle(ChatFormatting.AQUA));
+        out.add(Component.literal("What to do next").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+        for (String line : Progress.next(server, memory)) out.add(Component.literal(line));
+        out.add(Component.literal(" "));
+        String how = memory.flag("steve_gone") ? "" : " " + switch (memory.sanityStage()) {
+            case STEADY -> "He's all right.";
+            case UNEASY -> "He's uneasy. Keep him in the light.";
+            case FRAYING -> "He's seeing things. Stay close at night.";
+            case BREAKING -> "He's breaking. It isn't always him talking.";
+            case TAKEN -> "He isn't himself right now. Keep away.";
+        };
+        out.add(Component.literal(Whereabouts.of(player).text() + how).withStyle(ChatFormatting.AQUA));
+        return out;
+    }
+
+    /** What has happened, newest first: what it was, what drew it, what you did and what came of it. */
+    public static List<Component> happened(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        List<Component> out = new ArrayList<>();
+        String day = "";
+        String because = "";
         int shown = 0;
-        List<String> recent = new ArrayList<>();
-        for (int i = memory.storyLog.size() - 1; i >= 0 && shown < 6; i--) {
+        for (int i = memory.storyLog.size() - 1; i >= 0 && shown < 20; i--) {
             String[] parts = memory.storyLog.get(i).split("\\|", 2);
             if (parts.length < 2) continue;
-            String what = describe(parts[1]);
+            String what = describe(parts[1], false);
             if (what == null) continue;
-            recent.add("Day " + parts[0] + ": " + what);
+            if (!parts[0].equals(day)) {
+                because = "";
+                if (!day.isEmpty()) out.add(Component.literal(" "));
+                day = parts[0];
+                out.add(Component.literal("Day " + day).withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            } else {
+                out.add(Component.literal(" "));
+            }
+            out.add(Component.literal(what));
+            // Why, once: the same reason for five things in a row is said under the first.
+            String why = reason(parts[1]);
+            if (!why.isEmpty() && !why.equals(because)) out.add(Component.literal("Why: " + why).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
+            if (!why.isEmpty()) because = why;
             shown++;
         }
-        if (!recent.isEmpty()) {
-            out.add(Component.literal("Lately").withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC));
-            for (String line : recent) out.add(Component.literal(line).withStyle(ChatFormatting.GRAY));
-        }
-        out.add(Component.literal("What moves the story: " + ACT_NEXT[act]).withStyle(ChatFormatting.DARK_GRAY, ChatFormatting.ITALIC));
-        for (String line : Progress.missing(server, memory)) {
-            out.add(Component.literal(line).withStyle(line.startsWith("[x]") ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+        return out;
+    }
+
+    /** What you have learned to do about the things that have happened to you. */
+    public static List<Component> rules(MinecraftServer server) {
+        SteveMemory memory = SteveMemory.get(server);
+        List<Component> out = new ArrayList<>();
+        for (String id : List.of("glimpse", "footsteps", "tunnel", "animals", "echo", "other_steve", "sign_words", "door", "reset", "hunt")) {
+            if (memory.flag("explained_" + id)) out.add(Component.literal(RULE.get(id)));
         }
         return out;
     }
@@ -216,7 +288,7 @@ public final class StoryLog {
         for (int i = memory.storyLog.size() - 1; i >= 0 && out.size() < n; i--) {
             String[] parts = memory.storyLog.get(i).split("\\|", 2);
             if (parts.length < 2) continue;
-            String what = describe(parts[1]);
+            String what = describe(parts[1], true);
             if (what != null) out.add(0, "Day " + parts[0] + ": " + what);
         }
         return out;
@@ -226,7 +298,28 @@ public final class StoryLog {
         return ACT_MEANING[Math.max(1, Math.min(4, act))];
     }
 
-    private static @Nullable String describe(String id) {
+    /** One entry in plain words: what happened and what you did about it, and why if asked. */
+    private static @Nullable String describe(String id, boolean withReason) {
+        int at = id.indexOf('@');
+        String bare = at < 0 ? id : id.substring(0, at);
+        String what = plain(base(bare));
+        if (what == null) return null;
+        String why = withReason ? reason(id) : "";
+        return what + (OUTCOME.containsKey(bare) ? " " + OUTCOME.get(bare) : "") + (why.isEmpty() ? "" : " Why: " + why);
+    }
+
+    /** What drew it, or "". */
+    private static String reason(String id) {
+        int at = id.indexOf('@');
+        if (at < 0) return "";
+        try {
+            return Notice.Why.valueOf(id.substring(at + 1)).says;
+        } catch (IllegalArgumentException e) {
+            return ""; // a reason from another version
+        }
+    }
+
+    private static @Nullable String plain(String id) {
         if (SUMMARY.containsKey(id)) return SUMMARY.get(id);
         if (id.startsWith("act_")) {
             try {
@@ -244,16 +337,6 @@ public final class StoryLog {
             return e == null ? null : "You found a torn page: " + e.title() + ".";
         }
         return null;
-    }
-
-    private static String stageWords(SanityStage stage) {
-        return switch (stage) {
-            case STEADY -> "himself. Calm, curious, glad you're here.";
-            case UNEASY -> "uneasy. He hears things. Keep him in the light.";
-            case FRAYING -> "fraying. He sees things that aren't there. Stay close at night.";
-            case BREAKING -> "breaking. Someone else's words come out of his mouth.";
-            case TAKEN -> "taken. He isn't here right now.";
-        };
     }
     // spoken again
 }

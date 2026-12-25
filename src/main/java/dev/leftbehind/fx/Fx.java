@@ -1,5 +1,6 @@
 package dev.leftbehind.fx;
 
+import dev.dread.api.Dread;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -40,15 +41,31 @@ public final class Fx {
         screen(player, FxPayload.EDGE, right ? 1f : -1f);
     }
 
+    /** The world's own sounds drop away for a while: the one sign that always comes before something happens. */
+    public static void hush(ServerPlayer player, int ticks) {
+        screen(player, FxPayload.HUSH, ticks);
+    }
+
     public static void dread(ServerPlayer player, float level) {
         screen(player, FxPayload.DREAD, level);
     }
 
+    /** The picture stutters and tears for a moment. (A player with an old client gets a plain burst of static.) */
     public static void staticFlash(ServerPlayer player, int ticks) {
+        if (Dread.hasClient(player)) {
+            Dread.frames(player, Math.max(8, ticks));
+            return;
+        }
         screen(player, FxPayload.STATIC, ticks);
     }
 
+    /** For a moment something looks back: out of the dark around you, not a picture on the screen. */
     public static void eyes(ServerPlayer player, int ticks) {
+        if (Dread.hasClient(player)) {
+            Dread.presence(player, 0.95f, null);
+            Dread.frames(player, Math.max(6, ticks / 2));
+            return;
+        }
         screen(player, FxPayload.EYES, ticks);
     }
 

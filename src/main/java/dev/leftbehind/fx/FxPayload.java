@@ -35,6 +35,8 @@ public record FxPayload(int kind, float value) implements CustomPacketPayload {
     public static final int PRESENCE = 11;
     /** Something passes the edge of the screen: the value is the side (negative left, positive right). */
     public static final int EDGE = 12;
+    /** Everything goes quiet for this many ticks: the sign that something is about to happen. */
+    public static final int HUSH = 13;
 
     public static final CustomPacketPayload.Type<FxPayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "fx"));

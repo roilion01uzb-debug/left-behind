@@ -1003,5 +1003,17 @@
       "leftbehind:presence/pass_1",
       "leftbehind:presence/pass_2"
     ]
+  },
+  "haunt.hush": {
+    "subtitle": "subtitles.leftbehind.haunt.hush",
+    "sounds": [
+      "leftbehind:haunt/hush"
+    ]
+  },
+  "haunt.let_go": {
+    "subtitle": "subtitles.leftbehind.haunt.let_go",
+    "sounds": [
+      "leftbehind:haunt/let_go"
+    ]
   }
 }

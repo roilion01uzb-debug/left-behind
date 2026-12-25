@@ -30,4 +30,15 @@ public class PersonRenderState extends HumanoidRenderState {
     /** What they are saying right now, one row per line, or null. */
     public @Nullable List<Component> speech;
     public @Nullable Vec3 speechAttachment;
+    /** Dread (Herobrine only so far): the entity id and the loop his body plays, or null for no Dread animation. */
+    public int dreadId = -1;
+    public @Nullable String dreadBase;
+    /** Dread: 0 normal, 1 his corrupted dark shadow form. */
+    public float dreadShadow;
+    /** Dread: drawn alone over the blinding white, so the body is pure black and only the eyes show. */
+    public boolean dreadSilhouette;
+    /** Dread: how much the outline smears and jitters, 0 to 1. */
+    public float dreadCorruption;
+    /** Dread: 1 while fully there, falling to 0 as he vanishes. */
+    public float dreadPresent = 1.0F;
 }

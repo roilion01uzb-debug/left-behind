@@ -6,5 +6,7 @@ pluginManagement {
     }
 }
 rootProject.name = 'left-behind'
+// Dread, the effects and animation library Left Behind needs (its own mod, bundled inside the Left Behind jar).
+include 'dread'
 // The optional Claude add-on (its own jar, because the official SDK is big).
-include 'claude-addon'
+if (!System.getenv('LB_NO_ADDON')) include 'claude-addon'

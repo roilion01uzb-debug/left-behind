@@ -1,0 +1,168 @@
+package dev.dread.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.dread.DreadSounds;
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+
+/**
+ * Real-looking lightning: a jagged main channel that forks into branches, drawn as glowing ribbons that always
+ * face you (a white-hot core inside two softer glows). For its first few ticks it re-strikes along a slightly
+ * different path, like a real return stroke, then leaves a fading afterimage.
+ */
+public final class Bolts {
+    private static final List<Bolt> BOLTS = new ArrayList<>();
+    private static final RandomSource RANDOM = RandomSource.create();
+    private static final int LIFE = 14;
+    /** How long the sky and screen kick lasts after a strike, for the camera shake. */
+    private static float kick;
+
+    private Bolts() {}
+
+    private static final class Bolt {
+        final Vec3 ground;
+        final double height;
+        long seed;
+        int age;
+        final List<float[]> segments = new ArrayList<>();
+
+        Bolt(Vec3 ground) {
+            this.ground = ground;
+            this.height = 70 + RANDOM.nextInt(40);
+            this.seed = RANDOM.nextLong();
+            build();
+        }
+
+        void build() {
+            segments.clear();
+            RandomSource r = RandomSource.create(seed);
+            Vec3 top = new Vec3((r.nextDouble() - 0.5) * 24, height, (r.nextDouble() - 0.5) * 24);
+            channel(r, top, Vec3.ZERO, 7, 2.6, 1.0F, true);
+        }
+
+        /** Midpoint displacement: split the line, push the middle sideways, repeat; fork now and then. */
+        void channel(RandomSource r, Vec3 a, Vec3 b, int depth, double spread, float width, boolean trunk) {
+            if (depth == 0) {
+                segments.add(new float[] {(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z, width});
+                return;
+            }
+            double len = a.distanceTo(b);
+            Vec3 mid = a.add(b).scale(0.5).add((r.nextDouble() - 0.5) * spread * len * 0.18, (r.nextDouble() - 0.5) * len * 0.06,
+                    (r.nextDouble() - 0.5) * spread * len * 0.18);
+            channel(r, a, mid, depth - 1, spread, width, trunk);
+            channel(r, mid, b, depth - 1, spread, width * (trunk ? 0.97F : 0.9F), trunk);
+            if (depth >= 2 && depth <= 5 && r.nextFloat() < (trunk ? 0.45F : 0.2F)) {
+                Vec3 dir = b.subtract(a);
+                Vec3 end = mid.add(dir.x * 0.6 + (r.nextDouble() - 0.5) * len * 0.9, dir.y * (0.4 + r.nextDouble() * 0.5),
+                        dir.z * 0.6 + (r.nextDouble() - 0.5) * len * 0.9);
+                channel(r, mid, end, depth - 1, spread * 1.2, width * 0.45F, false);
+            }
+        }
+    }
+
+    public static void strike(Vec3 ground, boolean blinding) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        BOLTS.add(new Bolt(ground));
+        mc.level.setSkyFlashTime(2);
+        kick = 1.0F;
+        DreadSoundPlayer.at(DreadSounds.BOLT_CRACK, ground, 0.9F + RANDOM.nextFloat() * 0.2F, 3.0F);
+        DreadSoundPlayer.at(SoundEvents.LIGHTNING_BOLT_IMPACT, ground, 0.6F + RANDOM.nextFloat() * 0.2F, 1.5F);
+        DreadSoundPlayer.head(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7F + RANDOM.nextFloat() * 0.2F, 0.5F);
+        for (int i = 0; i < 24; i++) {
+            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, ground.x, ground.y + 0.1, ground.z,
+                    (RANDOM.nextDouble() - 0.5) * 1.2, RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 1.2);
+        }
+        for (int i = 0; i < 10; i++) {
+            mc.level.addParticle(ParticleTypes.LARGE_SMOKE, ground.x + (RANDOM.nextDouble() - 0.5), ground.y + 0.2, ground.z + (RANDOM.nextDouble() - 0.5),
+                    0.0, 0.05 + RANDOM.nextDouble() * 0.05, 0.0);
+        }
+        if (blinding) Stare.flash();
+    }
+
+    public static float kick() {
+        return kick;
+    }
+
+    public static void reset() {
+        BOLTS.clear();
+        kick = 0.0F;
+    }
+
+    public static void tick() {
+        kick *= 0.8F;
+        for (Iterator<Bolt> it = BOLTS.iterator(); it.hasNext(); ) {
+            Bolt b = it.next();
+            b.age++;
+            // Return strokes: the channel re-forms a little differently a few times.
+            if (b.age < 6 && b.age % 2 == 0 && !DreadConfig.reduceFlashing) {
+                b.seed = b.seed * 31 + 7;
+                b.build();
+            }
+            if (b.age >= LIFE) it.remove();
+        }
+    }
+
+    /** Called from the level render: queue every bolt's ribbons. */
+    public static void submit(LevelRenderContext context) {
+        if (BOLTS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        PoseStack pose = context.poseStack();
+        for (Bolt b : BOLTS) {
+            float life = b.age / (float) LIFE;
+            // Bright while striking; flickers on the restrokes; then the afterimage fades and cools to violet.
+            float flicker = b.age < 6 && b.age % 2 == 1 && !DreadConfig.reduceFlashing ? 0.55F : 1.0F;
+            float bright = (b.age < 4 ? 1.0F : (float) Math.pow(1.0F - life, 1.6)) * flicker;
+            if (DreadConfig.reduceFlashing) bright *= 0.7F;
+            final float glow = bright;
+            pose.pushPose();
+            pose.translate(b.ground.x - cam.x, b.ground.y - cam.y, b.ground.z - cam.z);
+            Vector3f eye = new Vector3f((float) (cam.x - b.ground.x), (float) (cam.y - b.ground.y), (float) (cam.z - b.ground.z));
+            float cool = Math.min(1.0F, life * 1.4F);
+            context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (p, buffer) -> {
+                Matrix4fc m = p.pose();
+                for (float[] s : b.segments) {
+                    ribbon(m, buffer, s, eye, 0.9F * s[6], 0.55F, 0.6F, 1.0F, 0.06F * glow);
+                    ribbon(m, buffer, s, eye, 0.3F * s[6], 0.75F - cool * 0.2F, 0.8F - cool * 0.35F, 1.0F, 0.32F * glow);
+                    ribbon(m, buffer, s, eye, 0.08F * s[6], 1.0F, 1.0F, 1.0F, 0.95F * glow);
+                }
+            });
+            pose.popPose();
+        }
+    }
+
+    private static void ribbon(Matrix4fc m, VertexConsumer buffer, float[] s, Vector3f eye, float width, float r, float g, float bl, float a) {
+        if (a <= 0.003F) return;
+        float dx = s[3] - s[0], dy = s[4] - s[1], dz = s[5] - s[2];
+        float mx = (s[0] + s[3]) * 0.5F - eye.x, my = (s[1] + s[4]) * 0.5F - eye.y, mz = (s[2] + s[5]) * 0.5F - eye.z;
+        // Side vector: across the segment and across the line of sight, so the ribbon always faces the camera.
+        float sx = dy * mz - dz * my, sy = dz * mx - dx * mz, sz = dx * my - dy * mx;
+        float len = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
+        if (len < 1.0E-5F) return;
+        float k = width / len;
+        sx *= k;
+        sy *= k;
+        sz *= k;
+        buffer.addVertex(m, s[0] - sx, s[1] - sy, s[2] - sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[0] + sx, s[1] + sy, s[2] + sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[3] + sx, s[4] + sy, s[5] + sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[3] - sx, s[4] - sy, s[5] - sz).setColor(r, g, bl, a);
+        // And the back face, in case the pipeline culls.
+        buffer.addVertex(m, s[3] - sx, s[4] - sy, s[5] - sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[3] + sx, s[4] + sy, s[5] + sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[0] + sx, s[1] + sy, s[2] + sz).setColor(r, g, bl, a);
+        buffer.addVertex(m, s[0] - sx, s[1] - sy, s[2] - sz).setColor(r, g, bl, a);
+    }
+}

@@ -138,6 +138,45 @@ public final class Progress {
         return out;
     }
 
+    /** The one thing that moves the story on from here, and how to do it. */
+    public static List<String> next(MinecraftServer server, SteveMemory memory) {
+        if (memory.steveId == null) return List.of("Wait. Someone is about to find you.");
+        if (memory.flag("steve_gone")) return List.of("Steve is gone. What's left is yours to keep.");
+        int act = memory.act();
+        if (act >= 2 && memory.flag("crossed")) {
+            dev.leftbehind.dream.Chapters.Chapter next = dev.leftbehind.dream.Chapters.current(server);
+            if (next == dev.leftbehind.dream.Chapters.Chapter.DONE) return List.of("Nothing left to do. You finished it.");
+            return List.of("Cross over again: " + next.title + ". " + next.goal, "Sleep next to Steve at night to cross. The Crossings page says what to bring.");
+        }
+        long inAct = server.overworld().getGameTime() - memory.counter("act_start");
+        int memories = memory.count("mem_");
+        int talks = 0;
+        for (Relationship r : memory.relationships.values()) talks += r.talks;
+        switch (act) {
+            case 1 -> {
+                if (talks < 3) return List.of("Talk to Steve (" + talks + " of 3 times).", "Right-click him, or type in chat near him.");
+                if (memory.highestTrust() < 35f) return List.of("Get Steve to trust you (" + Math.round(memory.highestTrust()) + " of 35).",
+                        "Give him food, work next to him, help him when he's hurt.");
+                return List.of("Spend the rest of the day with Steve.", "He's starting to know you. The story moves on by itself.");
+            }
+            case 2 -> {
+                if (memories < 3) return List.of("Help Steve remember who he was (" + memories + " of 3).",
+                        "Ask about his past, and read the torn pages.");
+                if (!memory.flag("ghost_seen")) return List.of("One of the others is close.", "Be outside with Steve after dark until you see them.");
+                if (memory.breaches < 1) return List.of("Stay near Steve at night.", "Herobrine wants Steve to look at him. Be there when it happens.");
+                return List.of("Give it a day.", "Steve needs time with what he saw.");
+            }
+            case 3 -> {
+                if (memories < 7) return List.of("Help Steve remember the rest (" + memories + " of 7).", "Ask him about the past, and take him to old places.");
+                if (memory.breaches < 3) return List.of("Get Steve through his bad nights (" + memory.breaches + " of 3).", "Stay near him after dark, and be there in the morning.");
+                return List.of(inAct > DAY ? "It's almost time." : "Give it a day.", "The end starts by itself.");
+            }
+            default -> {
+                return List.of("Fall asleep next to Steve.", "That's how you cross over to where he came from.");
+            }
+        }
+    }
+
     private static String check(boolean done, String what) {
         return (done ? "[x] " : "[ ] ") + what;
     }

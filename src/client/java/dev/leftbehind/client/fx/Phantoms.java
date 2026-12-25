@@ -1,5 +1,8 @@
 package dev.leftbehind.client.fx;
 
+import dev.dread.api.Dread;
+import dev.dread.client.api.DreadAnimations;
+import dev.dread.client.api.DreadLook;
 import dev.leftbehind.dream.Witnesses;
 import dev.leftbehind.entity.Herobrine;
 import dev.leftbehind.entity.dream.Witness;
@@ -68,11 +71,23 @@ public final class Phantoms {
         body.setYHeadRot(payload.yaw());
         body.setYBodyRot(payload.yaw());
         level.addEntity(body);
+        if ((payload.state() & HallucinationPayload.DARK) != 0) {
+            DreadLook.setShadow(body.getId(), payload.ticks());
+            DreadAnimations.play(body.getId(), Dread.STARE, 1f);
+        }
         ACTIVE.add(new Phantom(body, level.getGameTime() + payload.ticks(), payload.kind(), steady, (payload.state() & HallucinationPayload.SHY) != 0));
     }
 
+    /** Him, going: the neck snaps, the shape smears, and then he's taken away. */
+    private static final java.util.Map<LivingEntity, Long> GOING = new java.util.HashMap<>();
+
     public static void tick(Minecraft client) {
         ClientLevel level = client.level;
+        GOING.entrySet().removeIf(e -> {
+            if (level != null && e.getKey().level() == level && level.getGameTime() < e.getValue()) return false;
+            if (level != null) level.removeEntity(e.getKey().getId(), Entity.RemovalReason.DISCARDED);
+            return true;
+        });
         if (ACTIVE.isEmpty()) return;
         if (level == null || client.player == null) {
             ACTIVE.clear();
@@ -91,7 +106,12 @@ public final class Phantoms {
             int stared = looked ? STARED.merge(body.getId(), 1, Integer::sum) : STARED.getOrDefault(body.getId(), 0);
             boolean chased = !p.steady() && (d < 9 || stared > (p.shy() ? 2 : 30));
             if (level.getGameTime() > p.until() || chased || body.level() != level) {
-                vanish(level, body);
+                if (p.kind() == HallucinationPayload.HIM && !p.shy() && body.level() == level) {
+                    DreadAnimations.play(body.getId(), Dread.VANISH, 1f);
+                    GOING.put(body, level.getGameTime() + Dread.VANISH_TICKS);
+                } else {
+                    vanish(level, body);
+                }
                 STARED.remove(body.getId());
                 it.remove();
             }

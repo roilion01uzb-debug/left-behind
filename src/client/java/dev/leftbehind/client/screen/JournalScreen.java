@@ -28,6 +28,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 
 /**
  * The journal as a book: the chapters down the left page, and on the right whatever you opened, a page at a time.
+ * It opens on "Now": the one thing to do next, where Steve is, and how close Herobrine is and why. Chapters with nothing
+ * in them yet aren't listed at all.
  * Entries found since you last looked carry a red mark. Everything is written in ink on old paper, so the colours
  * the server uses on a dark background are swapped for inks that read on parchment.
  */
@@ -43,13 +45,16 @@ public class JournalScreen extends Screen {
     private static final int FADED = 0xFF7D6B55;
     private static final int MARK = 0xFF9A1E1E;
 
-    /** The chapters on the left: the overview, Steve, then each section of the journal. */
-    static final int OVERVIEW = -2;
-    static final int STEVE = -1;
+    /** The chapters on the left: the pages written fresh each time, then each section of what you have found. */
+    static final int NOW = -5;
+    static final int HAPPENED = -4;
+    static final int RULES = -3;
+    static final int STEVE = -2;
+    static final int CROSSINGS = -1;
 
     private final JournalPayload data;
     private final Set<String> fresh = new HashSet<>();
-    private int chapter = OVERVIEW;
+    private int chapter = NOW;
     private @Nullable String entry;
     private int page;
     private int pages = 1;
@@ -66,7 +71,11 @@ public class JournalScreen extends Screen {
     }
 
     /** One line on a page, maybe something to click. */
-    private record Line(FormattedCharSequence text, int color, @Nullable Runnable action) {}
+    private record Line(FormattedCharSequence text, int color, @Nullable Runnable action, boolean bar) {
+        Line(FormattedCharSequence text, int color, @Nullable Runnable action) {
+            this(text, color, action, false);
+        }
+    }
 
     public JournalScreen(JournalPayload data) {
         super(Component.literal("Journal"));
@@ -93,7 +102,7 @@ public class JournalScreen extends Screen {
         return chapter;
     }
 
-    /** Opens a chapter (OVERVIEW, STEVE, or a section's ordinal). */
+    /** Opens a chapter (NOW, HAPPENED, ... or a section's ordinal). */
     public void showChapter(int which) {
         chapter = which;
         entry = null;
@@ -155,9 +164,16 @@ public class JournalScreen extends Screen {
         y += 11;
         graphics.fill(x0 + 10, y, x1 - 10, y + 1, 0x662B1D10);
         y += 6;
-        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, OVERVIEW, "Where things stand", "", INK, true, 0);
-        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, STEVE, "Steve's own progress", "", INK, !data.steve().isEmpty(), 0);
-        y += 5;
+        y = indexLine(graphics, mouseX, mouseY, x0, x1, y, NOW, "Now", "", INK, 0);
+        if (!data.happened().isEmpty()) y = indexLine(graphics, mouseX, mouseY, x0, x1, y, HAPPENED, "What happened", "", INK, 0);
+        if (!data.rules().isEmpty()) y = indexLine(graphics, mouseX, mouseY, x0, x1, y, RULES, "What to do when...", "", INK, 0);
+        if (!data.steve().isEmpty()) y = indexLine(graphics, mouseX, mouseY, x0, x1, y, STEVE, "Steve", "", INK, 0);
+        if (!data.crossings().isEmpty()) y = indexLine(graphics, mouseX, mouseY, x0, x1, y, CROSSINGS, "The crossings", "", INK, 0);
+        if (!data.ids().isEmpty()) {
+            y += 6;
+            graphics.text(font, Component.literal("Found so far").withStyle(ChatFormatting.ITALIC), x0, y, FADED, false);
+            y += 13;
+        }
         for (Journal.Section section : Journal.Section.values()) {
             int have = 0;
             int fresh = 0;
@@ -168,10 +184,9 @@ public class JournalScreen extends Screen {
                     if (this.fresh.contains(id)) fresh++;
                 }
             }
-            y = indexLine(graphics, mouseX, mouseY, x0, x1, y, section.ordinal(), section.title, have + "/" + Journal.total(section),
-                    ink(section.color), have > 0, fresh);
+            if (have > 0) y = indexLine(graphics, mouseX, mouseY, x0, x1, y, section.ordinal(), section.title, "" + have, ink(section.color), fresh);
         }
-        String hint = fresh.isEmpty() ? "Nothing new since you last looked." : fresh.size() == 1 ? "1 new entry, marked in red." : fresh.size() + " new entries, marked in red.";
+        String hint = fresh.isEmpty() ? "Nothing new." : fresh.size() == 1 ? "1 new page, marked in red." : fresh.size() + " new pages, marked in red.";
         List<FormattedCharSequence> lines = font.split(Component.literal(hint), x1 - x0);
         int bottom = sy(LEFT[3]) - 9 - (lines.size() - 1) * 10;
         for (FormattedCharSequence line : lines) {
@@ -181,12 +196,11 @@ public class JournalScreen extends Screen {
     }
 
     private int indexLine(GuiGraphicsExtractor graphics, int mouseX, int mouseY, int x0, int x1, int y, int which, String label,
-                          String count, int color, boolean open, int fresh) {
+                          String count, int color, int fresh) {
         boolean selected = chapter == which;
-        boolean hover = open && mouseX >= x0 && mouseX < x1 && mouseY >= y - 1 && mouseY < y + 10;
+        boolean hover = mouseX >= x0 && mouseX < x1 && mouseY >= y - 1 && mouseY < y + 10;
         if (selected) graphics.fill(x0 - 3, y - 2, x1, y + 10, 0x302B1D10);
         else if (hover) graphics.fill(x0 - 3, y - 2, x1, y + 10, 0x1A2B1D10);
-        int c = open ? color : FADED;
         // On the right: how many found, and how many of those are new. The name gets what room is left.
         int right = x1 - 2;
         if (fresh > 0) {
@@ -195,17 +209,17 @@ public class JournalScreen extends Screen {
             graphics.text(font, mark, right, y, MARK, false);
             right -= 4;
         }
-        if (open && !count.isEmpty()) {
+        if (!count.isEmpty()) {
             right -= font.width(count);
-            graphics.text(font, count, right, y, c, false);
+            graphics.text(font, count, right, y, FADED, false);
             right -= 6;
         }
         String prefix = selected ? "› " : "  ";
-        String text = open ? label : "? ? ?";
+        String text = label;
         int room = right - x0 - font.width(prefix);
         if (font.width(text) > room) text = font.plainSubstrByWidth(text, Math.max(0, room - font.width("..."))) + "...";
-        graphics.text(font, prefix + text, x0, y, c, false);
-        if (open) hits.add(new Hit(x0 - 3, y - 2, x1, y + 10, () -> showChapter(which)));
+        graphics.text(font, prefix + text, x0, y, color, false);
+        hits.add(new Hit(x0 - 3, y - 2, x1, y + 10, () -> showChapter(which)));
         return y + 13;
     }
 
@@ -235,6 +249,7 @@ public class JournalScreen extends Screen {
             Line line = lines.get(i);
             boolean hover = line.action() != null && mouseX >= x0 && mouseX < x1 && mouseY >= y - 1 && mouseY < y + 9;
             if (hover) graphics.fill(x0 - 2, y - 1, x1, y + 9, 0x1A2B1D10);
+            if (line.bar()) bar(graphics, x0, x1, y);
             graphics.text(font, line.text(), x0, y, line.color(), false);
             if (line.action() != null) hits.add(new Hit(x0 - 2, y - 1, x1, y + 9, line.action()));
             y += 10;
@@ -263,6 +278,18 @@ public class JournalScreen extends Screen {
         }
     }
 
+    /** How much he has noticed you, drawn in ink: a scratched box, filled as far as it goes, with a tick at each step. */
+    private void bar(GuiGraphicsExtractor graphics, int x0, int x1, int y) {
+        int right = x1 - 4;
+        int w = right - x0;
+        graphics.fill(x0, y, right, y + 7, 0x662B1D10);
+        graphics.fill(x0 + 1, y + 1, right - 1, y + 6, 0xFFD9C7A2);
+        int n = Math.max(0, Math.min(100, data.notice()));
+        int fill = Math.round((w - 2) * n / 100f);
+        graphics.fill(x0 + 1, y + 1, x0 + 1 + fill, y + 6, n >= 70 ? MARK : n >= 45 ? 0xFF87500A : 0xFF5E4E3C);
+        for (int step : new int[]{20, 45, 70}) graphics.fill(x0 + w * step / 100, y, x0 + w * step / 100 + 1, y + 7, 0x882B1D10);
+    }
+
     private void link(GuiGraphicsExtractor graphics, int mouseX, int mouseY, String text, int x, int y, Runnable action) {
         int w = font.width(text);
         boolean hover = mouseX >= x - 3 && mouseX < x + w + 3 && mouseY >= y - 2 && mouseY < y + 10;
@@ -276,8 +303,11 @@ public class JournalScreen extends Screen {
             if (e != null) return Component.literal(e.title()).withStyle(ChatFormatting.BOLD);
         }
         return Component.literal(switch (chapter) {
-            case OVERVIEW -> "Where things stand";
-            case STEVE -> "Steve's own progress";
+            case NOW -> "Now";
+            case HAPPENED -> "What happened";
+            case RULES -> "What to do when...";
+            case STEVE -> "Steve";
+            case CROSSINGS -> "The crossings";
             default -> Journal.Section.values()[chapter].title;
         }).withStyle(ChatFormatting.BOLD);
     }
@@ -297,14 +327,25 @@ public class JournalScreen extends Screen {
             }
             return out;
         }
-        if (chapter == OVERVIEW || chapter == STEVE) {
-            // The first line of the server's text is the heading we already drew.
-            List<Component> lines = chapter == OVERVIEW ? data.overview() : data.steve();
-            for (int i = 0; i < lines.size(); i++) {
-                if (i == 0 && lines.get(i).getString().equals(heading().getString())) continue;
-                wrap(out, inked(lines.get(i)), INK, width, null);
+        if (chapter < 0) {
+            List<Component> lines = switch (chapter) {
+                case HAPPENED -> data.happened();
+                case RULES -> data.rules();
+                case STEVE -> data.steve();
+                case CROSSINGS -> data.crossings();
+                default -> data.now();
+            };
+            for (Component line : lines) {
+                wrap(out, inked(line), INK, width, null);
+                // The rules are one sentence each: air between them.
+                if (chapter == RULES) out.add(new Line(FormattedCharSequence.EMPTY, INK, null));
             }
-            if (out.isEmpty()) wrap(out, Component.literal("Nothing written yet. Meet him first."), FADED, width, null);
+            if (chapter == NOW) {
+                out.add(new Line(FormattedCharSequence.EMPTY, INK, null));
+                wrap(out, Component.literal("Herobrine").withStyle(ChatFormatting.BOLD), MARK, width, null);
+                out.add(new Line(FormattedCharSequence.EMPTY, INK, null, true));
+                for (Component line : data.him()) wrap(out, inked(line), INK, width, null);
+            }
             return out;
         }
         Journal.Section section = Journal.Section.values()[chapter];

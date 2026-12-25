@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-0.9.6.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-0.9.8.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-0.9.6.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-0.9.8.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,41 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 0.9.8: things happen for a reason
+
+- **How much he has noticed you.** Herobrine's interest in you is one meter now, and the journal shows it. It climbs when
+  you're out alone at night, underground without a light, when you stare at him, say his name or open his box. It falls when
+  you stay near Steve, keep a light on and sleep. While it's low he leaves you alone. As it climbs, things start to happen,
+  closer and more often. When it's full, he comes himself: early in the story to show you what he is, later to hunt you.
+- **What happens fits what you did.** Walk alone in the dark and something walks behind you. Build a lot and the world
+  flickers. Talk out loud and your words turn up on a sign. Go home and your door opens.
+- **It always goes quiet first.** The wind, the animals and the music drop away for a few seconds before anything happens.
+- **You can do something about it.** Turn round and the footsteps stop. Look where the animals are looking and he goes.
+  Shut the door yourself, break the sign, put a block down when the world flickers, and don't follow Steve's voice when Steve
+  isn't there. Do the right thing and he loses interest. Do the wrong thing and he gets closer.
+- **A simpler journal.** It opens on one page: what to do next, how Steve is, and how close Herobrine is, why, and what helps.
+  "What happened" lists each day in plain words, with the reason and what you did about it. "What to do when..." fills in as
+  you learn. Chapters with nothing in them aren't shown.
+
+### What's new in 0.9.7: he isn't a picture any more
+
+- **When he's had enough of you.** His meter fills, and he's standing a few steps in front of you. A drone swells, he
+  screeches, your view is pulled onto him, and lightning strikes around him: each strike blinds everything white except
+  his dark shape and his eyes. He comes for you when it stops.
+- **When he reaches you**: face to face, his hand coming up. It isn't instant any more, and a pearl or a friend can still
+  get you out of it.
+- **Somebody walks behind you in the tunnels.** After a few minutes underground you hear steps a long way back, the way you
+  came. He walks when you walk, and takes one more step after you stop. Then the torches you left go out one by one, coming
+  towards you, and he's standing where the light ends. **Turn round and walk at him** before that and he goes. (Only you see
+  it. Your torches are never really out.)
+- **He moves.** He stalks, lunges, tilts and snaps his head, and when he leaves, his neck cracks and he smears away.
+- **111 new lines for him**, about what you're doing right now: digging, building, holding a map, bleeding, standing still
+  too long. He doesn't repeat himself.
+- The flashes of static and eyes on the screen are gone. The picture itself stutters and tears instead.
+- These effects come from **Dread**, our own animation and effects library. It's inside the jar, so there's nothing extra to
+  install. Sensitive to bright flashes? Set `reduceFlashing=true` in
+  `config/dread.properties` and every flash becomes a slow fade.
 
 ### What's new in 0.9.6: Steve doesn't get lost
 
@@ -458,9 +493,9 @@ Sometimes they leave something behind.
 
 ### Effects and sound
 
-- Screen effects: dread vignette with a heartbeat pulse, static, a flash of white eyes, blackouts, camera shake.
+- Screen effects: dread vignette with a heartbeat pulse, a picture that stutters and tears, blinding lightning, blackouts, camera shake.
 - An ambience director that gets worse with each act: low drones, howling wind, knocking behind you when you are indoors,
-  footsteps in the grass, cave sounds, and later whispers and breathing right behind your shoulder, bursts of static and eyes in the dark.
+  footsteps in the grass, cave sounds, and later whispers and breathing right behind your shoulder, a picture that stutters, and something in the dark that looks back.
 - Original sounds and music, made for this mod with `tools/make_sounds.py` and `tools/make_voice.py`,
   so there is nothing borrowed in the jar. Every sound effect has a subtitle.
 

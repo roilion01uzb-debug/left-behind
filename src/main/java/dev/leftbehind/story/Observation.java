@@ -40,6 +40,7 @@ public final class Observation {
         PlayerBlockBreakEvents.AFTER.register((level, player, pos, state, blockEntity) -> {
             if (level instanceof ServerLevel server && player instanceof ServerPlayer serverPlayer) {
                 dev.leftbehind.entity.Company.broke(serverPlayer, state);
+                Haunt.broke(server, serverPlayer, pos);
                 onBreak(server, serverPlayer, state);
                 dev.leftbehind.dream.Aftermath.broke(server, serverPlayer, pos, state);
             }
@@ -68,7 +69,10 @@ public final class Observation {
                 Journal.open(serverPlayer);
             } else {
                 boolean isNew = Journal.unlock(serverPlayer.level().getServer(), tag);
-                if (isNew) stack.shrink(1);
+                if (isNew) {
+                    stack.shrink(1);
+                    Notice.raiseDaily(serverPlayer, 8f, Notice.Why.READ);
+                }
                 Journal.openEntry(serverPlayer, tag);
             }
             return InteractionResult.SUCCESS_SERVER;
@@ -156,6 +160,11 @@ public final class Observation {
             memory.observe("sleep");
             Reactions.remark(steve, "sleep", 60, "Sleep. I'll watch the door.", "Goodnight. I'll be right here. I don't have anywhere else.",
                     "You just lie down and the night goes away? That's not fair.");
+        });
+
+        EntitySleepEvents.STOP_SLEEPING.register((entity, pos) -> {
+            // Slept until morning, not just got out of bed again.
+            if (entity instanceof ServerPlayer player && player.level() instanceof ServerLevel level && level.isBrightOutside()) Notice.slept(player);
         });
 
         ServerMessageEvents.CHAT_MESSAGE.register((message, sender, params) -> dev.leftbehind.talk.Talk.hear(sender, message.signedContent()));
