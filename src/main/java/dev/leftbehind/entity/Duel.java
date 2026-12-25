@@ -54,8 +54,8 @@ public final class Duel {
     }
 
     private static final double REACH = 3.0;
-    private static final int SWORD = 13;
-    private static final int AXE = 22;
+    private static final int SWORD = 18;
+    private static final int AXE = 26;
 
     private final Herobrine him;
     private final Watcher watcher;
@@ -89,7 +89,7 @@ public final class Duel {
         this.random = him.getRandom();
         base(Attributes.MAX_HEALTH, health);
         base(Attributes.MOVEMENT_SPEED, 0.29);
-        base(Attributes.ATTACK_DAMAGE, 1.0);
+        base(Attributes.ATTACK_DAMAGE, 0.0);
         base(Attributes.ARMOR, 12.0);
         base(Attributes.KNOCKBACK_RESISTANCE, 0.3);
         him.setHealth(health);
@@ -127,10 +127,17 @@ public final class Duel {
                 : backOff > 0 ? "backing off" : target == null ? "waiting" : "fighting";
     }
 
-    /** Someone got back up, or he won a round: he takes a breath too. */
-    public void heal(float amount) {
-        if (!beaten) him.heal(amount);
+    /**
+     * He put somebody down: he takes a breath too, but never back to where he was before the last time he noticed he was
+     * losing. And he's not getting any younger: every round he wins makes him a little slower, so it always ends.
+     */
+    public void wonRound(float amount, float noHigherThan) {
+        if (beaten) return;
+        him.setHealth(Math.max(him.getHealth(), Math.min(him.getHealth() + amount, him.getMaxHealth() * noHigherThan)));
+        tired = Math.min(tired + 2, 14);
     }
+
+    private int tired;
 
     // ---- every tick --------------------------------------------------------------------------------------
 
@@ -324,10 +331,10 @@ public final class Duel {
         him.swingForAttack(InteractionHand.MAIN_HAND);
         boolean falling = !him.onGround() && him.getDeltaMovement().y < 0 && !him.isInWater();
         // A falling hit is worth half as much again, for him as for you.
-        base(Attributes.ATTACK_DAMAGE, falling ? 5.0 : 1.0);
+        base(Attributes.ATTACK_DAMAGE, falling ? 3.5 : 0.0);
         boolean hurt = him.doHurtTarget(level, target);
-        base(Attributes.ATTACK_DAMAGE, 1.0);
-        swingIn = (axe ? AXE : SWORD) + random.nextInt(4);
+        base(Attributes.ATTACK_DAMAGE, 0.0);
+        swingIn = (axe ? AXE : SWORD) + random.nextInt(6) + tired;
         if (hurt) {
             if (falling) level.sendParticles(ParticleTypes.CRIT, target.getX(), target.getY(0.6), target.getZ(), 10, 0.3, 0.4, 0.3, 0.2);
             level.playSound(null, him, falling ? SoundEvents.PLAYER_ATTACK_CRIT : SoundEvents.PLAYER_ATTACK_STRONG, SoundSource.HOSTILE, 1f, 0.9f);

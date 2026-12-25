@@ -304,11 +304,20 @@ public final class Script {
         Voice v = line.voice();
         if (v == null) return;
         Entity e = cast.speaker(v);
+        speaking = true;
         if (e != null) {
             if (v == Voice.STEVE) SteveVoice.steve(e, line.text());
             else SteveVoice.sayAs(e, v.speakerName(), v.color(), line.text(), v.key());
         } else {
             for (ServerPlayer p : cast.audience()) SteveVoice.whisperAs(p, null, v.speakerName(), v.color(), line.text(), v.key());
         }
+        speaking = false;
+    }
+
+    private static boolean speaking;
+
+    /** What's being said right now is from the script. */
+    public static boolean speaking() {
+        return speaking;
     }
 }

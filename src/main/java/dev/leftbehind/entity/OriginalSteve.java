@@ -353,7 +353,7 @@ public class OriginalSteve extends PathfinderMob {
 
     private void goDown(ServerLevel level, DamageSource source) {
         if (downTicks > 0) return;
-        downTicks = 20 * 50;
+        downTicks = 20 * (dev.leftbehind.dream.LastFight.active() ? 12 : 50);
         helpTicks = 0;
         setTarget(null);
         clearFire();
@@ -382,6 +382,11 @@ public class OriginalSteve extends PathfinderMob {
         SteveVoice.interrupt(this);
         SteveVoice.shout(this, random, "I'm hurt! I need help!", "Help! I can't get up!");
         dev.leftbehind.LeftBehind.LOGGER.info("Steve is down at {} ({})", blockPosition().toShortString(), source.getMsgId());
+    }
+
+    /** It's over (the last fight): he's on his feet again, whatever state he was in. */
+    public void backUp() {
+        if (downTicks > 0 && level() instanceof ServerLevel level) getUp(level, SteveMemory.get(level.getServer()), null);
     }
 
     private void downTick(ServerLevel level, SteveMemory memory) {

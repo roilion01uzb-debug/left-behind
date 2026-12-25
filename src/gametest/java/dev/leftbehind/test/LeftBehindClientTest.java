@@ -2552,6 +2552,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // The duel: the player fights back badly (turns to him, swings when ready) and wears something decent.
         server.runCommand("item replace entity @p armor.chest with minecraft:diamond_chestplate");
         server.runCommand("item replace entity @p armor.legs with minecraft:diamond_leggings");
+        server.runCommand("item replace entity @p armor.head with minecraft:diamond_helmet");
+        server.runCommand("item replace entity @p armor.feet with minecraft:diamond_boots");
         var seen = new java.util.TreeMap<String, Integer>();
         float lowest = 1f;
         int shots = 0;

@@ -63,6 +63,8 @@ public final class SteveVoice {
 
     private static void say(Entity speaker, String name, int color, String line, @Nullable String voiceText, @Nullable String voiceKey) {
         if (!(speaker.level() instanceof ServerLevel level) || line.isBlank()) return;
+        // In the last fight he has better things to talk about than chickens.
+        if (speaker instanceof dev.leftbehind.entity.OriginalSteve && dev.leftbehind.dream.LastFight.active() && !dev.leftbehind.dream.Script.speaking()) return;
         RECENT.addLast(name + ": " + line);
         while (RECENT.size() > 24) RECENT.pollFirst();
         int id = speaker.getId();

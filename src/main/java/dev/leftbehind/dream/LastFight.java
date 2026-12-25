@@ -83,8 +83,8 @@ public final class LastFight {
     }
 
     /** How long you have to stay at one, in ticks. Longer for someone you never set free: he has to find it by himself. */
-    private static final int STAY = 60;
-    private static final int STAY_ALONE = 120;
+    private static final int STAY = 100;
+    private static final int STAY_ALONE = 160;
     private static final double NEAR = 3.2;
 
     private static Stage stage = Stage.NONE;
@@ -166,7 +166,7 @@ public final class LastFight {
         for (ServerPlayer p : inside) {
             bar.addPlayer(p);
             Fx.title(p, Component.literal("THE LAST FIGHT").withStyle(ChatFormatting.WHITE),
-                    Component.literal("Reach the house, the tree, the bridge and the roses").withStyle(ChatFormatting.GRAY), 10, 90, 20);
+                    Component.literal("Get to the four lights").withStyle(ChatFormatting.GRAY), 10, 90, 20);
             Fx.shake(p, 30);
         }
         StoryLog.beat(server, null, "last_fight");
@@ -189,6 +189,7 @@ public final class LastFight {
             }
             case DUEL -> fight(dream, him, steve, inside, now, cast);
             case BEATEN -> {
+                if (steve != null) steve.backUp();
                 return said;
             }
             default -> { }
@@ -295,7 +296,7 @@ public final class LastFight {
     private static void found(Piece piece, ServerLevel dream, @Nullable Herobrine him, List<ServerPlayer> inside, long now) {
         FOUND.add(piece);
         // What was his goes back to Steve, and for a moment there's less of him to go after you.
-        quietUntil = now + 20 * 6;
+        quietUntil = now + 20 * 3;
         if (him != null && him.mode() == Herobrine.Mode.HUNT) him.vanish(dream, false);
         Vec3 at = piece.at();
         dream.sendParticles(ParticleTypes.END_ROD, at.x, at.y + 1, at.z, 60, 0.3, 0.8, 0.3, 0.2);
@@ -491,7 +492,7 @@ public final class LastFight {
             PROGRESS.put(lost, 0);
             Fx.title(p, Component.empty(), Component.literal(lost.title + " slipped away from him again").withStyle(ChatFormatting.GRAY), 10, 60, 20);
         } else if (stage == Stage.DUEL && duel != null) {
-            duel.heal(25f);
+            duel.wonRound(15f, heardAt);
         }
         return false;
     }
@@ -509,6 +510,13 @@ public final class LastFight {
                 if (left == 40) {
                     // On your feet next to Steve, not next to him.
                     Vec3 to = steve != null ? steve.position() : Vec3.atBottomCenterOf(Finale.MIDDLE);
+                    // (A step to the side, so the first thing you see isn't the inside of his nose.)
+                    for (int side = 0; side < 8; side++) {
+                        Vec3 at = to.add(Math.cos(side * Math.PI / 4) * 1.8, 0, Math.sin(side * Math.PI / 4) * 1.8);
+                        if (!dream.noCollision(p, p.getType().getDimensions().makeBoundingBox(at))) continue;
+                        to = at;
+                        break;
+                    }
                     p.teleportTo(to.x, to.y, to.z);
                 }
                 continue;
