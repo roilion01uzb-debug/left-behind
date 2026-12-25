@@ -38,6 +38,7 @@ public final class DreadBody {
     public float grow = 1.0F;
     public int light;
     private int overlay = OverlayTexture.NO_OVERLAY;
+    private boolean even;
 
     public DreadBody color(float r, float g, float b, float a) {
         this.red = r;
@@ -74,6 +75,12 @@ public final class DreadBody {
     /** The colour gone out of him: 0 as his skin is, 1 white. */
     public DreadBody pale(float amount) {
         this.overlay = OverlayTexture.pack(Mth.clamp(amount, 0.0F, 1.0F), false);
+        return this;
+    }
+
+    /** Lit the same from every side, as if there were nothing solid for the light to fall on. */
+    public DreadBody even() {
+        this.even = true;
         return this;
     }
 
@@ -160,7 +167,7 @@ public final class DreadBody {
             float u = Mth.lerp(b, Mth.lerp(a, v[0].u(), v[1].u()), Mth.lerp(a, v[3].u(), v[2].u()));
             float w = Mth.lerp(b, Mth.lerp(a, v[0].v(), v[1].v()), Mth.lerp(a, v[3].v(), v[2].v()));
             buffer.addVertex(p.x, p.y, p.z).setColor(red, green, blue, alpha * solid * (1.0F - loose * loose)).setUv(u, w)
-                    .setOverlay(overlay).setLight(light).setNormal(normal.x, normal.y, normal.z);
+                    .setOverlay(overlay).setLight(light).setNormal(even ? 0.0F : normal.x, even ? 1.0F : normal.y, even ? 0.0F : normal.z);
         }
     }
 

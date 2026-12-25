@@ -48,6 +48,8 @@ public class PersonRenderState extends HumanoidRenderState {
     public float dreadArms = 1.0F;
     /** Herobrine as a ghost: how high he hangs above the ground, and where he was a moment ago (for his echoes). */
     public float dreadLift;
+    /** The sky light a ghost is seen by, even where there is none. */
+    public int dreadMoon;
     public Vec3 dreadBehind = Vec3.ZERO;
     public Vec3 dreadFurtherBehind = Vec3.ZERO;
 }

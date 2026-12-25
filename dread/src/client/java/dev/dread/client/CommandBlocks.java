@@ -192,10 +192,10 @@ public final class CommandBlocks {
             pose.translate(rel.x, rel.y, rel.z);
             Vector3f right = new Vector3f(mc.gameRenderer.mainCamera().leftVector()).negate();
             Vector3f up = new Vector3f(mc.gameRenderer.mainCamera().upVector());
-            context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (p, buffer) -> {
+            Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
                 for (int k = 6; k >= 1; k--) {
                     float g = k / 6.0F;
-                    disc(p, buffer, right, up, SIZE * (0.16F + (0.9F + 1.6F * flash) * g * (0.5F + open * 0.5F)), 1.0F, 0.68F + 0.25F * flash, 0.42F + 0.5F * flash, 0.16F * glow);
+                    disc(p, buffer, right, up, SIZE * (0.16F + (0.9F + 1.6F * flash) * g * (0.5F + open * 0.5F)), 1.0F, 0.68F + 0.25F * flash, 0.42F + 0.5F * flash, 0.2F * glow);
                 }
             });
             pose.popPose();
@@ -249,15 +249,21 @@ public final class CommandBlocks {
         }
     }
 
+    /** Soft: brightest in the middle, nothing at the edge (a shader pack would show any edge there is). */
     private static void disc(PoseStack.Pose p, VertexConsumer b, Vector3f right, Vector3f up, float s, float r, float g, float bl, float a) {
-        int n = 8;
-        for (int i = 0; i < n; i += 2) {
-            float a0 = (float) (Math.PI * 2 * i / n), a1 = (float) (Math.PI * 2 * (i + 1) / n), a2 = (float) (Math.PI * 2 * (i + 2) / n);
+        int n = 16;
+        for (int i = 0; i < n; i++) {
             for (int face = 0; face < 2; face++) {
+                float from = Mth.TWO_PI * (i + face) / n, to = Mth.TWO_PI * (i + 1 - face) / n;
+                float x0 = Mth.cos(from) * s, y0 = Mth.sin(from) * s, x1 = Mth.cos(to) * s, y1 = Mth.sin(to) * s;
                 corner(p, b, right, up, 0, 0, r, g, bl, a);
-                corner(p, b, right, up, Mth.cos(face == 0 ? a0 : a2) * s, Mth.sin(face == 0 ? a0 : a2) * s, r, g, bl, a);
-                corner(p, b, right, up, Mth.cos(a1) * s, Mth.sin(a1) * s, r, g, bl, a);
-                corner(p, b, right, up, Mth.cos(face == 0 ? a2 : a0) * s, Mth.sin(face == 0 ? a2 : a0) * s, r, g, bl, a);
+                corner(p, b, right, up, 0, 0, r, g, bl, a);
+                corner(p, b, right, up, x0 * 0.45F, y0 * 0.45F, r, g, bl, a * 0.42F);
+                corner(p, b, right, up, x1 * 0.45F, y1 * 0.45F, r, g, bl, a * 0.42F);
+                corner(p, b, right, up, x1 * 0.45F, y1 * 0.45F, r, g, bl, a * 0.42F);
+                corner(p, b, right, up, x0 * 0.45F, y0 * 0.45F, r, g, bl, a * 0.42F);
+                corner(p, b, right, up, x0, y0, r, g, bl, 0.0F);
+                corner(p, b, right, up, x1, y1, r, g, bl, 0.0F);
             }
         }
     }
@@ -269,7 +275,7 @@ public final class CommandBlocks {
     /** The thread of light from the block to the letter he is on. */
     static void thread(LevelRenderContext context, Vec3 from, Vec3 to, float strength) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
-        context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(),
+        Light.draw(context.submitNodeCollector(), context.poseStack(),
                 (p, buffer) -> DreadEyes.ribbon(buffer, from.subtract(cam), to.subtract(cam), 0.012F, 0.004F, 0.35F * strength, 0.12F * strength));
     }
 }

@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -61,12 +60,15 @@ public final class Marks {
         for (Mark m : MARKS) {
             float k = Mth.clamp((m.age + partial) / m.length, 0.0F, 1.0F);
             Vec3 c = m.at.subtract(cam);
-            context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (p, buffer) -> {
-                ring(buffer, c, RADIUS, 0.07F, 0.75F * Math.min(1.0F, k * 5.0F));
-                ring(buffer, c, RADIUS, 0.4F, 0.14F);
-                float in = RADIUS * (1.0F - k * k);
-                ring(buffer, c, Math.max(0.05F, in), 0.05F, 0.9F);
-                disc(buffer, c, 0.04F + 0.22F * k * k);
+            Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
+                // A thin line round the place, its light falling inward, and a second one closing in: once it has closed, it hits.
+                float there = Math.min(1.0F, k * 5.0F);
+                ring(buffer, c, RADIUS - 0.05F, RADIUS, 0.7F * there, 0.7F * there);
+                ring(buffer, c, RADIUS * 0.45F, RADIUS - 0.05F, 0.0F, 0.1F * there);
+                float in = Math.max(0.06F, RADIUS * (1.0F - k * k));
+                ring(buffer, c, in - 0.05F, in, 0.85F, 0.85F);
+                ring(buffer, c, in, in + 0.35F, 0.12F, 0.0F);
+                ring(buffer, c, 0.0F, RADIUS * 0.5F, 0.28F * k * k, 0.0F);
                 // The leader: jagged, thin, a little lower every tick.
                 RandomSource r = RandomSource.create((long) (m.at.x * 31 + m.at.z * 17) + m.age / 2);
                 Vec3 q = c.add(0, 40, 0);
@@ -80,31 +82,20 @@ public final class Marks {
         }
     }
 
-    private static void ring(VertexConsumer b, Vec3 c, float radius, float width, float a) {
+    /** From one radius to another, and from one brightness to another. */
+    private static void ring(VertexConsumer b, Vec3 c, float from, float to, float inner, float outer) {
         int n = 40;
-        float in = Math.max(0.0F, radius - width), y = (float) c.y + 0.04F;
+        float y = (float) c.y + 0.04F;
         for (int i = 0; i < n; i++) {
             float a0 = Mth.TWO_PI * i / n, a1 = Mth.TWO_PI * (i + 1) / n;
-            float[][] v = {{Mth.cos(a0) * in, Mth.sin(a0) * in}, {Mth.cos(a0) * radius, Mth.sin(a0) * radius}, {Mth.cos(a1) * radius, Mth.sin(a1) * radius}, {Mth.cos(a1) * in, Mth.sin(a1) * in}};
-            quad(b, c, y, v, a);
-        }
-    }
-
-    private static void disc(VertexConsumer b, Vec3 c, float a) {
-        int n = 20;
-        float y = (float) c.y + 0.035F;
-        for (int i = 0; i < n; i++) {
-            float a0 = Mth.TWO_PI * i / n, a1 = Mth.TWO_PI * (i + 1) / n;
-            float[][] v = {{0, 0}, {Mth.cos(a0) * RADIUS, Mth.sin(a0) * RADIUS}, {Mth.cos(a1) * RADIUS, Mth.sin(a1) * RADIUS}, {0, 0}};
-            quad(b, c, y, v, a);
-        }
-    }
-
-    private static void quad(VertexConsumer b, Vec3 c, float y, float[][] v, float a) {
-        for (int face = 0; face < 2; face++) {
-            for (int i = 0; i < 4; i++) {
-                float[] q = v[face == 0 ? i : 3 - i];
-                b.addVertex((float) c.x + q[0], y, (float) c.z + q[1]).setColor(0.72F, 0.8F, 1.0F, a);
+            for (int face = 0; face < 2; face++) {
+                for (int j = 0; j < 4; j++) {
+                    int k = face == 0 ? j : 3 - j;
+                    float a = k < 2 ? a0 : a1;
+                    boolean out = k == 1 || k == 2;
+                    float r = out ? to : from;
+                    b.addVertex((float) c.x + Mth.cos(a) * r, y, (float) c.z + Mth.sin(a) * r).setColor(0.72F, 0.8F, 1.0F, out ? outer : inner);
+                }
             }
         }
     }

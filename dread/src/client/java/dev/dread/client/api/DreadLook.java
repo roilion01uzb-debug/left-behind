@@ -46,6 +46,11 @@ public final class DreadLook {
         return ShaderPacks.drawingShadows();
     }
 
+    /** True while a shader pack draws the world: its light is not the game's. */
+    public static boolean shaderPack() {
+        return ShaderPacks.on();
+    }
+
     /** Tell Dread how far above his feet's real place you draw him (a ghost hangs in the air), so his eyes burn where they are. */
     public static void lift(int entityId, float blocks) {
         LIFT.put(entityId, blocks);

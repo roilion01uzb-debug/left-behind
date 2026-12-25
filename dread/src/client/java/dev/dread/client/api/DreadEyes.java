@@ -2,6 +2,7 @@ package dev.dread.client.api;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.dread.client.Light;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.HashMap;
@@ -12,7 +13,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -45,7 +45,7 @@ public final class DreadEyes {
      */
     public static <S> void submit(Model<? super S> model, S state, PoseStack poseStack, OrderedSubmitNodeCollector collector, int entityId, float x, float y, float strength) {
         if (strength <= 0.01F) return;
-        collector.submitCustomGeometry(poseStack, RenderTypes.lightning(), (pose, buffer) -> {
+        Light.draw(collector, poseStack, (pose, buffer) -> {
             model.setupAnim(state);
             PoseStack stack = new PoseStack();
             stack.last().set(pose);
@@ -112,7 +112,7 @@ public final class DreadEyes {
             for (Deque<Point> line : t.eyes) {
                 if (line.size() < 2) continue;
                 Point[] p = line.toArray(new Point[0]);
-                context.submitNodeCollector().submitCustomGeometry(context.poseStack(), RenderTypes.lightning(), (pose, buffer) -> {
+                Light.draw(context.submitNodeCollector(), context.poseStack(), (pose, buffer) -> {
                     for (int i = 0; i + 1 < p.length; i++) {
                         float a0 = 1.0F - (float) ((now - p[i].time) / SECONDS), a1 = 1.0F - (float) ((now - p[i + 1].time) / SECONDS);
                         a0 = Mth.clamp(a0, 0.0F, 1.0F);

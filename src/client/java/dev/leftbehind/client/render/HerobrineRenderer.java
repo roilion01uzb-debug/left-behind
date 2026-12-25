@@ -43,6 +43,7 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
     private static final RenderType BLANK = RenderTypes.entityCutout(WHITE);
     private static final RenderType GLOW = RenderTypes.eyes(WHITE);
     private static final RenderType THIN = RenderTypes.entityTranslucentCull(SKIN);
+    private static final RenderType UNLIT = RenderTypes.eyes(SKIN);
     private static final RenderType PIECES = RenderTypes.entityTranslucent(SKIN);
 
     public HerobrineRenderer(EntityRendererProvider.Context context) {
@@ -88,6 +89,8 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
             Vec3 now = entity.getPosition(partialTicks);
             state.dreadBehind = DreadLook.behind(id, now, 5);
             state.dreadFurtherBehind = DreadLook.behind(id, now, 10);
+            // As much of the sky's light as there is moon in it: by day, in a cave, he'd shine like a lamp.
+            state.dreadMoon = Mth.clamp(entity.level().getSkyDarken() + 2, 5, 13);
         } else {
             state.dreadBase = moving ? (entity.isHunting() ? Dread.STALK : Dread.WALK) : Dread.STARE;
             state.dreadLift = 0.0F;
@@ -153,19 +156,28 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
             }
             if (ghost) {
                 if (DreadLook.shadows()) return;
-                // Cold and pale, lit from nowhere, so you can just make him out in the dark.
-                int light = LightCoordsUtil.max(lightCoords, LightCoordsUtil.pack(9, 7));
+                // Cold and pale, lit by a moon that isn't always there. A shader pack would light him warm like a torch and
+                // round like a body, so there he isn't lit at all: he is as bright as he is.
+                boolean pack = DreadLook.shaderPack();
+                RenderType thin = pack ? UNLIT : THIN;
+                int light = LightCoordsUtil.max(lightCoords, LightCoordsUtil.pack(7, state.dreadMoon));
                 float shade = Mth.lerp(dark, 1.0F, 0.06F);
                 float breathe = 0.05F * Mth.sin(t * 0.045F);
-                float pale = 0.32F * (1.0F - dark);
-                float r = 0.74F * shade, g = 0.86F * shade, b = 1.0F * shade;
-                float a = Mth.lerp(dark, 0.72F, 0.88F) + breathe;
+                float pale = 0.5F * (1.0F - dark);
+                float r = 0.5F * shade, g = 0.72F * shade, b = 1.0F * shade;
+                if (pack) {
+                    float dim = Mth.lerp((state.dreadMoon - 5) / 8.0F, 1.0F, 0.52F);
+                    r *= dim * 1.05F;
+                    g *= dim * 0.94F;
+                    b *= dim * 0.82F;
+                }
+                float a = Mth.lerp(dark, 0.7F, 0.88F) + breathe;
                 Vec3 far = state.dreadFurtherBehind.add(Mth.sin(t * 0.031F) * 0.05, 0.02, Mth.cos(t * 0.027F) * 0.05);
                 Vec3 near = state.dreadBehind.add(Mth.sin(t * 0.043F + 2.0F) * 0.035, 0.01, Mth.cos(t * 0.037F + 1.0F) * 0.035);
-                echo(model, state, poseStack, collector, light, t, pale, r, g, b, 0.15F, far, 1.05F);
-                echo(model, state, poseStack, collector, light, t, pale, r, g, b, 0.24F, near, 1.025F);
-                new DreadBody().color(r, g, b, a).pale(pale).fade(0.95F, 0.12F).waver(0.09F, t).unravel(state.dreadUnravel).light(light)
-                        .submit(model, state, poseStack, collector.order(3), THIN);
+                echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.15F, far, 1.05F);
+                echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.24F, near, 1.025F);
+                new DreadBody().color(r, g, b, a).pale(pale).even().fade(0.95F, 0.12F).waver(0.09F, t).unravel(state.dreadUnravel).light(light)
+                        .submit(model, state, poseStack, collector.order(3), thin);
                 return;
             }
             float shade = Mth.lerp(dark, 1.0F, 0.055F);
@@ -183,10 +195,10 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
             }
         }
 
-        private static void echo(PersonModel model, PersonRenderState state, PoseStack poseStack, SubmitNodeCollector collector, int light, float t, float pale,
+        private static void echo(PersonModel model, PersonRenderState state, PoseStack poseStack, SubmitNodeCollector collector, RenderType thin, int light, float t, float pale,
                                  float r, float g, float b, float a, Vec3 at, float grow) {
-            new DreadBody().color(r, g, b, a).pale(pale).fade(1.2F, 0.3F).waver(0.14F, t - 9.0F).unravel(state.dreadUnravel).light(light).at(at, grow)
-                    .submit(model, state, poseStack, collector.order(2), THIN);
+            new DreadBody().color(r, g, b, a).pale(pale).even().fade(1.2F, 0.3F).waver(0.14F, t - 9.0F).unravel(state.dreadUnravel).light(light).at(at, grow)
+                    .submit(model, state, poseStack, collector.order(2), thin);
         }
     }
 

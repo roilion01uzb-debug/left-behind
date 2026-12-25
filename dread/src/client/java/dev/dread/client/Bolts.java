@@ -8,7 +8,6 @@ import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
@@ -131,19 +130,20 @@ public final class Bolts {
             pose.translate(b.ground.x - cam.x, b.ground.y - cam.y, b.ground.z - cam.z);
             Vector3f eye = new Vector3f((float) (cam.x - b.ground.x), (float) (cam.y - b.ground.y), (float) (cam.z - b.ground.z));
             float cool = Math.min(1.0F, life * 1.4F);
-            context.submitNodeCollector().submitCustomGeometry(pose, RenderTypes.lightning(), (p, buffer) -> {
+            Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
                 Matrix4fc m = p.pose();
                 for (float[] s : b.segments) {
-                    ribbon(m, buffer, s, eye, 0.9F * s[6], 0.55F, 0.6F, 1.0F, 0.06F * glow);
-                    ribbon(m, buffer, s, eye, 0.3F * s[6], 0.75F - cool * 0.2F, 0.8F - cool * 0.35F, 1.0F, 0.32F * glow);
-                    ribbon(m, buffer, s, eye, 0.08F * s[6], 1.0F, 1.0F, 1.0F, 0.95F * glow);
+                    ribbon(m, buffer, s, eye, 1.5F * s[6], 0.55F, 0.6F, 1.0F, 0.11F * glow, true);
+                    ribbon(m, buffer, s, eye, 0.42F * s[6], 0.75F - cool * 0.2F, 0.8F - cool * 0.35F, 1.0F, 0.5F * glow, true);
+                    ribbon(m, buffer, s, eye, 0.075F * s[6], 1.0F, 1.0F, 1.0F, 0.95F * glow, false);
                 }
             });
             pose.popPose();
         }
     }
 
-    private static void ribbon(Matrix4fc m, VertexConsumer buffer, float[] s, Vector3f eye, float width, float r, float g, float bl, float a) {
+    /** @param soft as bright as it gets along its middle, and nothing at its edges */
+    private static void ribbon(Matrix4fc m, VertexConsumer buffer, float[] s, Vector3f eye, float width, float r, float g, float bl, float a, boolean soft) {
         if (a <= 0.003F) return;
         float dx = s[3] - s[0], dy = s[4] - s[1], dz = s[5] - s[2];
         float mx = (s[0] + s[3]) * 0.5F - eye.x, my = (s[1] + s[4]) * 0.5F - eye.y, mz = (s[2] + s[5]) * 0.5F - eye.z;
@@ -157,14 +157,23 @@ public final class Bolts {
         sx *= k;
         sy *= k;
         sz *= k;
-        buffer.addVertex(m, s[0] - sx, s[1] - sy, s[2] - sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[0] + sx, s[1] + sy, s[2] + sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[3] + sx, s[4] + sy, s[5] + sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[3] - sx, s[4] - sy, s[5] - sz).setColor(r, g, bl, a);
-        // And the back face, in case the pipeline culls.
-        buffer.addVertex(m, s[3] - sx, s[4] - sy, s[5] - sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[3] + sx, s[4] + sy, s[5] + sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[0] + sx, s[1] + sy, s[2] + sz).setColor(r, g, bl, a);
-        buffer.addVertex(m, s[0] - sx, s[1] - sy, s[2] - sz).setColor(r, g, bl, a);
+        if (!soft) {
+            strip(m, buffer, s, -sx, -sy, -sz, a, sx, sy, sz, a, r, g, bl);
+            return;
+        }
+        strip(m, buffer, s, -sx, -sy, -sz, 0.0F, 0.0F, 0.0F, 0.0F, a, r, g, bl);
+        strip(m, buffer, s, 0.0F, 0.0F, 0.0F, a, sx, sy, sz, 0.0F, r, g, bl);
+    }
+
+    /** From one side of the segment to the other, seen from both. */
+    private static void strip(Matrix4fc m, VertexConsumer buffer, float[] s, float x0, float y0, float z0, float a0, float x1, float y1, float z1, float a1, float r, float g, float bl) {
+        for (int face = 0; face < 2; face++) {
+            for (int i = 0; i < 4; i++) {
+                int k = face == 0 ? i : 3 - i;
+                int end = k < 2 ? 0 : 3;
+                boolean second = k == 1 || k == 2;
+                buffer.addVertex(m, s[end] + (second ? x1 : x0), s[end + 1] + (second ? y1 : y0), s[end + 2] + (second ? z1 : z0)).setColor(r, g, bl, second ? a1 : a0);
+            }
+        }
     }
 }
