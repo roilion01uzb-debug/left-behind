@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "package": "dev.dread.client.mixin",
+  "minVersion": "0.8",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CameraMixin", "GameRendererMixin", "PostPassMixin"],
+  "injectors": {"defaultRequire": 1}
+}

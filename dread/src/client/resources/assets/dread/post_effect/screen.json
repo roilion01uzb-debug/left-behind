@@ -1,0 +1,47 @@
+{
+    "targets": {
+        "swap": {}
+    },
+    "passes": [
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "dread:post/screen",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "minecraft:main",
+                    "bilinear": true
+                }
+            ],
+            "output": "swap",
+            "uniforms": {
+                "DreadFx": [
+                    { "name": "Grade", "type": "float", "value": 0.0 },
+                    { "name": "Split", "type": "float", "value": 0.0 },
+                    { "name": "Tear", "type": "float", "value": 0.0 },
+                    { "name": "Seed", "type": "float", "value": 0.0 },
+                    { "name": "Presence", "type": "float", "value": 0.0 },
+                    { "name": "PresenceSide", "type": "float", "value": 0.0 },
+                    { "name": "PresenceBehind", "type": "float", "value": 0.0 },
+                    { "name": "Pinch", "type": "float", "value": 0.0 }
+                ]
+            }
+        },
+        {
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "minecraft:post/blit",
+            "inputs": [
+                {
+                    "sampler_name": "In",
+                    "target": "swap"
+                }
+            ],
+            "uniforms": {
+                "BlitConfig": [
+                    { "name": "ColorModulate", "type": "vec4", "value": [ 1.0, 1.0, 1.0, 1.0 ] }
+                ]
+            },
+            "output": "minecraft:main"
+        }
+    ]
+}
