@@ -176,32 +176,37 @@ public final class SteveBuild {
             }
             return true;
         }
-        BlockPos origin = null;
-        for (int r = 8; r <= 22 && origin == null; r += 2) {
-            for (int k = 0; k < 12 && origin == null; k++) {
-                double angle = k * Math.PI / 6 + r;
-                int cx = (int) Math.floor(near.getX() + Math.cos(angle) * r);
-                int cz = (int) Math.floor(near.getZ() + Math.sin(angle) * r);
-                origin = fits(level, cx - 3, cz - 3, 7, 3);
-            }
-        }
-        // Nothing flat: he does what you'd do on a hill, and makes it flat.
-        Site slope = origin == null ? slope(level, near, 7, 3, 9, 34) : null;
-        if (slope != null) origin = slope.origin();
+        Site found = homeSite(level, near);
+        BlockPos origin = found == null ? null : found.origin();
         dev.leftbehind.LeftBehind.LOGGER.info("Steve looks for a place for his own house near {}: {}", near.toShortString(),
-                origin == null ? "nowhere he can level" : origin.toShortString() + (slope == null ? "" : ", on a slope, " + slope.work() + " blocks to level"));
-        if (origin == null) return false;
-        Direction front = slope != null ? slope.front() : facing(origin.offset(3, 0, 3), near);
+                found == null ? "nowhere he can level" : origin.toShortString() + (found.work() == 0 ? "" : ", on a slope, " + found.work() + " blocks to level"));
+        if (found == null) return false;
+        Direction front = found.front();
         plan = new Plan("home", origin, front, player.getUUID(), wallBlock(memory, "home"));
         blueprint(level, plan);
         SteveHome.remember(memory, origin, front);
-        if (slope != null) {
+        if (found.work() > 0) {
             SteveVoice.steve(steve, "I want a house of my own. There's no flat ground here, so I'll make some.");
         } else {
             SteveVoice.steve(steve, steve.getRandom(), "I'm going to build a house. My own. Near yours, if that's okay.",
                     "I want a place of my own. Just a small one. Next to yours.");
         }
         return true;
+    }
+
+    /** Where his own house would go: flat ground near a spot if there is any, or a slope he can level. */
+    public @Nullable Site homeSite(ServerLevel level, BlockPos near) {
+        for (int r = 8; r <= 22; r += 2) {
+            for (int k = 0; k < 12; k++) {
+                double angle = k * Math.PI / 6 + r;
+                int cx = (int) Math.floor(near.getX() + Math.cos(angle) * r);
+                int cz = (int) Math.floor(near.getZ() + Math.sin(angle) * r);
+                BlockPos origin = fits(level, cx - 3, cz - 3, 7, 3);
+                if (origin != null) return new Site(origin, facing(origin.offset(3, 0, 3), near), 0);
+            }
+        }
+        // Nothing flat: he does what you'd do on a hill, and makes it flat.
+        return slope(level, near, 7, 3, 9, 34);
     }
 
     /** The side of a house that looks at a spot. */
@@ -315,7 +320,7 @@ public final class SteveBuild {
     }
 
     /** A spot on a slope: the corner at floor height, the side the door goes on, and how much there is to dig and fill. */
-    private record Site(BlockPos origin, Direction front, int work) {}
+    public record Site(BlockPos origin, Direction front, int work) {}
 
     /** The most a slope may rise or drop across the house: higher than that and he'd be building a cellar. */
     private static final int STEEP = 3;

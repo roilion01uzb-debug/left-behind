@@ -92,6 +92,117 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
+    /**
+     * Steve's nights, in a real world (LB_QUICK=night, LB_SEED for another one): with no house to go to he makes a fire
+     * near you and sits by it, and in the morning he finds a place for his house even where nothing is flat, and builds it.
+     */
+    private static void nightRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("gamerule spawn_monsters false");
+        server.runCommand("time set 9000");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @a 50");
+        server.runCommand("execute as @a at @s run spawnpoint @s ~ ~ ~");
+        context.waitTicks(100);
+        String sites = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(level);
+            var build = steve.work().chores().build();
+            var p = me(s).blockPosition();
+            int all = 0;
+            int flat = 0;
+            int slope = 0;
+            long started = System.nanoTime();
+            StringBuilder none = new StringBuilder();
+            for (int dx = -96; dx <= 96; dx += 32) for (int dz = -96; dz <= 96; dz += 32) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, p.getX() + dx, p.getZ() + dz);
+                var at = new net.minecraft.core.BlockPos(p.getX() + dx, y, p.getZ() + dz);
+                if (!level.hasChunkAt(at)) continue;
+                all++;
+                var site = build.homeSite(level, at);
+                if (site == null) none.append(' ').append(at.toShortString()).append(';');
+                else if (site.work() == 0) flat++;
+                else slope++;
+            }
+            return all + " places looked at: flat " + flat + ", a slope he can level " + slope + ", nowhere" + none
+                    + " (" + (System.nanoTime() - started) / 1000000 / Math.max(1, all) + " ms each)";
+        });
+        log("house sites: {}", sites);
+        // Everything he'd have by the second evening, so the house is the next thing he wants. But first, a night without one.
+        server.runOnServer(s -> {
+            var memory = memory(s);
+            memory.setCounter("steve_age", 20 * 60 * 30);
+            memory.setCounter("home_tries", 4);
+            memory.setCounter("home_tried_at", s.overworld().getGameTime());
+            var w = dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work();
+            for (var st : new net.minecraft.world.item.ItemStack[]{
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_AXE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("white_bed"))), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FURNACE),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 16),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 24), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 12),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 40), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 48)}) w.give(st);
+        });
+        server.runCommand("time set 13200");
+        boolean sat = false;
+        for (int i = 0; i < 120 && !sat; i++) {
+            context.waitTicks(20);
+            sat = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().together().sitting());
+        }
+        log("a night without a house: sat by a fire {} ({})", sat, server.computeOnServer(s -> "job " + dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().jobName()));
+        // Long enough for him to say something, and to see that he stays sitting.
+        context.waitTicks(20 * 15);
+        server.runCommand("time set 12700"); // light enough for a picture
+        server.runCommand("execute at " + STEVE + " anchored eyes rotated ~40 0 run tp @a ^ ^0.6 ^4 facing entity " + STEVE + " eyes");
+        context.waitTicks(30);
+        context.takeScreenshot("110_the_fire");
+        boolean still = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
+        if (!sat || !still) throw new AssertionError("No fire for a night without a house: sat " + sat + ", still sitting " + still);
+
+        // Morning: his own house, wherever he can put one.
+        server.runCommand("time set 500");
+        server.runOnServer(s -> memory(s).setCounter("home_tries", 0));
+        boolean built = false;
+        for (int i = 0; i < 480 && !built; i++) {
+            context.waitTicks(20);
+            built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
+            if (i % 30 == 29) log("the house after {} s: {}", i + 1, server.computeOnServer(s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                return steve.work().chores().build().progress() + ", job " + steve.work().jobName() + ", he's at " + steve.blockPosition().toShortString();
+            }));
+            // By day the whole time, or he goes to sleep on it.
+            if (i % 60 == 59) server.runCommand("time set 1000");
+        }
+        String house = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var memory = memory(s);
+            var build = dev.leftbehind.story.StoryDirector.findSteve(level).work().chores().build();
+            var step = dev.leftbehind.entity.SteveHome.doorstep(level, memory);
+            boolean open = step != null && level.getBlockState(step).getCollisionShape(level, step).isEmpty()
+                    && level.getBlockState(step.above()).getCollisionShape(level, step.above()).isEmpty();
+            return "standing " + Math.round(build.homeIntact(level, memory) * 100) + "%, doorstep " + (step == null ? "none" : step.toShortString()) + " open " + open;
+        });
+        log("his house: built {}, {}", built, house);
+        server.runCommand("time set 3000");
+        server.runOnServer(s -> {
+            var memory = memory(s);
+            var c = dev.leftbehind.entity.SteveHome.center(memory);
+            var f = dev.leftbehind.entity.SteveHome.front(s.overworld(), memory);
+            if (c == null || f == null) return;
+            var from = c.relative(f, 11).relative(f.getClockWise(), 7);
+            int y = Math.max(c.getY() + 5, s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, from.getX(), from.getZ()) + 2);
+            me(s).getAbilities().flying = true;
+            me(s).onUpdateAbilities();
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + from.getX() + " " + y + " " + from.getZ() + " facing " + c.getX() + " " + (c.getY() + 1) + " " + c.getZ());
+        });
+        context.waitTicks(60);
+        context.takeScreenshot("111_the_house");
+        if (!built || !house.contains("open true")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+        log("night test done");
+    }
+
     /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
     private static void survivalRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
@@ -2894,12 +3005,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
-        if ("survival".equals(System.getenv("LB_QUICK"))) {
+        if ("survival".equals(System.getenv("LB_QUICK")) || "night".equals(System.getenv("LB_QUICK"))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
-                survivalRun(context, world.getServer());
+                if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
+                else survivalRun(context, world.getServer());
             }
             return;
         }
