@@ -1585,6 +1585,41 @@ public class LeftBehindClientTest implements FabricClientGameTest {
      * says why he's going mining and takes no for an answer, talks about his house, and stays put while he's busy
      * instead of snapping to you, then walks after you when he isn't.
      */
+    /** You're suddenly far off: he comes straight to you, on foot. */
+    private static void farRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("time set 1000");
+        context.waitTicks(60);
+        String wrong = null;
+        for (int round = 0; round < 4; round++) {
+            // Twice while he's on his way to you already, twice from standing around.
+            boolean coming = round % 2 == 0;
+            final int at = round;
+            server.runCommand("execute at @p run tp " + STEVE + " ~14 ~ ~-6");
+            if (coming) server.runOnServer(s -> steve(s).seek(me(s)));
+            context.waitTicks(coming ? 5 : 100);
+            server.runCommand("execute at " + STEVE + " run tp @p ~56 ~ ~");
+            double start = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+            if (!coming) server.runOnServer(s -> steve(s).seek(me(s)));
+            double most = start;
+            StringBuilder way = new StringBuilder();
+            double[] now = {start};
+            for (int i = 0; i < 40 && now[0] > 12; i++) {
+                context.waitTicks(10);
+                now[0] = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+                most = Math.max(most, now[0]);
+                way.append(Math.round(now[0])).append(' ');
+                if (i % 4 == 0) server.runOnServer(s -> logSteve(s, "FAR " + at));
+            }
+            log("far, round {} ({}): from {} at most {}, then {}", round, coming ? "already coming" : "standing around", Math.round(start), Math.round(most), way);
+            if (most > start + 6) wrong = "he first went the wrong way: " + way;
+            if (now[0] > 12) wrong = "he never got to you: " + way;
+        }
+        if (wrong != null) throw new AssertionError("Far off, " + wrong);
+    }
+
     private static void homeRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -3138,6 +3173,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("fight".equals(System.getenv("LB_QUICK"))) {
                 fightRun(context, server);
+                return;
+            }
+            if ("far".equals(System.getenv("LB_QUICK"))) {
+                farRun(context, server);
                 return;
             }
             if ("home".equals(System.getenv("LB_QUICK"))) {
