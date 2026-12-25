@@ -663,12 +663,19 @@ public final class SteveTogether {
         return true;
     }
 
-    /** The fire he made, if it's still there and near you both. */
+    /** The fire he made, if it's still there and near you, or one you made. */
     private @Nullable BlockPos hisFire(ServerLevel level, ServerPlayer you) {
         SteveMemory memory = SteveMemory.get(level.getServer());
-        if (!memory.flag("steve_fire")) return null;
-        BlockPos at = new BlockPos((int) memory.counter("fire_x"), (int) memory.counter("fire_y"), (int) memory.counter("fire_z"));
-        return at.distSqr(you.blockPosition()) < 14 * 14 && level.isLoaded(at) && level.getBlockState(at).is(Blocks.CAMPFIRE) ? at : null;
+        if (memory.flag("steve_fire")) {
+            BlockPos at = new BlockPos((int) memory.counter("fire_x"), (int) memory.counter("fire_y"), (int) memory.counter("fire_z"));
+            if (at.distSqr(you.blockPosition()) < 14 * 14 && level.isLoaded(at) && level.getBlockState(at).is(Blocks.CAMPFIRE)) return at;
+        }
+        // Or yours. He did ask if he could sit by it.
+        BlockPos feet = you.blockPosition();
+        return BlockPos.findClosestMatch(feet, 9, 3, p -> {
+            BlockState st = level.getBlockState(p);
+            return st.is(Blocks.CAMPFIRE) && st.getValue(net.minecraft.world.level.block.CampfireBlock.LIT);
+        }).map(BlockPos::immutable).orElse(null);
     }
 
     /** Open ground a few steps from you: flat enough to sit around, and nothing of yours in the way. */
