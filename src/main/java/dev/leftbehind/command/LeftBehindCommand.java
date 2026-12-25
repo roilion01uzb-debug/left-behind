@@ -305,6 +305,12 @@ public final class LeftBehindCommand {
                         .then(Commands.literal("status").executes(ctx -> End.finale(ctx.getSource(), "status", null)))
                         .then(Commands.literal("start").executes(ctx -> End.finale(ctx.getSource(), "start", null)))
                         .then(Commands.literal("ask").executes(ctx -> End.finale(ctx.getSource(), "ask", null)))
+                        .then(Commands.literal("fight").then(Commands.argument("part", StringArgumentType.word())
+                                .suggests((ctx, b) -> {
+                                    for (String a : new String[]{"begin", "pieces", "duel", "win"}) b.suggest(a);
+                                    return b.buildFuture();
+                                })
+                                .executes(ctx -> End.finale(ctx.getSource(), "fight", StringArgumentType.getString(ctx, "part")))))
                         .then(Commands.literal("choose").then(Commands.argument("answer", StringArgumentType.word())
                                 .suggests((ctx, b) -> {
                                     for (String a : new String[]{"stand", "share", "leave", "end_yes"}) b.suggest(a);

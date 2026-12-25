@@ -129,6 +129,12 @@ final class End {
                 if (!ok) src.sendFailure(Component.literal("Nobody is at the middle."));
                 return ok ? 1 : 0;
             }
+            case "fight" -> {
+                boolean ok = Finale.skipFight(server, answer);
+                if (ok) src.sendSuccess(() -> Component.literal(Finale.status()), false);
+                else src.sendFailure(Component.literal("Nobody is fighting him. (/leftbehind finale choose stand, as someone Steve trusts.)"));
+                return ok ? 1 : 0;
+            }
             case "choose" -> {
                 ServerPlayer p = player(src);
                 if (p == null) return 0;

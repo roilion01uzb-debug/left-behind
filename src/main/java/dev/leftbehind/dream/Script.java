@@ -15,7 +15,7 @@ import org.jspecify.annotations.Nullable;
  */
 public final class Script {
     public enum Voice {
-        STEVE, HEROBRINE, ALEX, RANA, BLACK_STEVE, BEAST_BOY;
+        STEVE, HEROBRINE, ALEX, RANA, BLACK_STEVE, BEAST_BOY, CARTOGRAPHER;
 
         public String key() {
             return name().toLowerCase(java.util.Locale.ROOT);
@@ -29,6 +29,7 @@ public final class Script {
                 case RANA -> "Rana";
                 case BLACK_STEVE -> "Black Steve";
                 case BEAST_BOY -> "Beast Boy";
+                case CARTOGRAPHER -> "The Cartographer";
             };
         }
 
@@ -40,6 +41,7 @@ public final class Script {
                 case RANA -> Witnesses.Who.RANA.color;
                 case BLACK_STEVE -> Witnesses.Who.BLACK_STEVE.color;
                 case BEAST_BOY -> Witnesses.Who.BEAST_BOY.color;
+                case CARTOGRAPHER -> Witnesses.Who.CARTOGRAPHER.color;
             };
         }
     }
@@ -94,11 +96,16 @@ public final class Script {
 
     // ---- the endings, at the middle -------------------------------------------------------------------
 
-    /** True ending, at the middle: he chooses tomorrow. */
-    public static final List<Line> TOMORROW = List.of(
+    /** You stand with him, and he chooses tomorrow. The other one won't have it (see {@link LastFight}). */
+    public static final List<Line> STANDS = List.of(
             line(Voice.STEVE, "I think... I want to see what happens tomorrow.", 40),
             line(Voice.HEROBRINE, "There is no tomorrow. There is only next time."),
-            line(Voice.STEVE, "Then I want to see what next time is like. With them."),
+            line(Voice.STEVE, "Then I want to see what next time is like. With them.", 30),
+            line(Voice.HEROBRINE, "No. I'll write this one myself.", 20),
+            cue("fight", 10));
+
+    /** True ending, once he's beaten. */
+    public static final List<Line> TOMORROW = List.of(
             line(Voice.STEVE, "I can't bring the others back. I know that now. But I'm not leaving anyone else behind.", 30),
             cue("farewells", 20),
             line(Voice.RANA, "Go on, Steve. We'll look after the roses."),
@@ -110,9 +117,6 @@ public final class Script {
 
     /** The secret ending adds one question, asked in the word a player taught him. */
     public static final List<Line> BEFORE_THE_SEED = List.of(
-            line(Voice.STEVE, "I think... I want to see what happens tomorrow.", 40),
-            line(Voice.HEROBRINE, "There is no tomorrow. There is only next time."),
-            line(Voice.STEVE, "Then I want to see what next time is like. With them.", 30),
             cue("farewells", 20),
             line(Voice.RANA, "Go on, Steve. We'll look after the roses."),
             line(Voice.BLACK_STEVE, "Go. The bridge will hold."),
@@ -123,6 +127,49 @@ public final class Script {
             line(Voice.HEROBRINE, "Who taught you that word?"),
             line(Voice.HEROBRINE, "Don't go looking for it. It isn't a place. It was counting long before I had a face.", 30),
             cue("withdraw", 120));
+
+    // ---- the last fight -----------------------------------------------------------------------------------
+
+    /** He has all of his commands, and nothing hurts him. Steve used to have something like that. */
+    public static final List<Line> FIGHT_BEGINS = List.of(
+            line(Voice.STEVE, "He writes it and it happens. You can't fight that. I could do it once. I just have to remember how.", 10),
+            line(Voice.STEVE, "The house. The tree. The bridge. The roses. There's a piece of it in each one. Go! I'll keep him looking at me."));
+
+    /** One for each piece of the old world you reach: whoever it belonged to tells him what he used to be. */
+    public static final Line WORD_ROSES = line(Voice.RANA, "You wrote these, Steve. I asked for something red, and you typed one word, and there they were.");
+    public static final Line WORD_BRIDGE = line(Voice.BLACK_STEVE, "The bridge fell and it didn't. You said a word and it stayed up. I was standing on it.");
+    public static final Line WORD_TREE = line(Voice.BEAST_BOY, "You said it was cheating. You made me promise not to tell anybody you could do it.");
+    public static final Line WORD_HOUSE = line(Voice.CARTOGRAPHER, "It is on the first map. Two people drew this world. Only one of them kept the pen.");
+    public static final Line GOT_ONE = line(Voice.STEVE, "I remember that. Keep going!");
+    public static final Line GOT_TWO = line(Voice.STEVE, "That's two. My hands feel strange.");
+    public static final Line GOT_THREE = line(Voice.STEVE, "One more. He knows. Hurry!");
+
+    /** Steve gets it back, and uses it once. */
+    public static final List<Line> POWER = List.of(
+            line(Voice.STEVE, "I remember. It was never his. It was ours.", 20),
+            line(Voice.HEROBRINE, "Put it down."),
+            line(Voice.STEVE, "One word. That's all I want. Then nobody gets to do this any more.", 10),
+            cue("deop", 70),
+            line(Voice.HEROBRINE, "What did you do?", 20),
+            line(Voice.STEVE, "You're just a player now. Like us."),
+            line(Voice.HEROBRINE, "I was better than both of you before I ever had it.", 10),
+            cue("duel", 10));
+
+    /** On his knees. */
+    public static final List<Line> BEATEN = List.of(
+            line(Voice.HEROBRINE, "Go on, then. Finish it. That's how it always goes.", 20),
+            line(Voice.STEVE, "No. That's how it starts again.", 30));
+
+    /** In the duel, when they happen. */
+    public static final List<Line> HIM_HITS = List.of(line(Voice.HEROBRINE, "Too slow."), line(Voice.HEROBRINE, "Again."), line(Voice.HEROBRINE, "You swing too early."),
+            line(Voice.HEROBRINE, "I have done this more times than you have slept."));
+    public static final List<Line> HIM_HURT = List.of(line(Voice.HEROBRINE, "Good. That one was good."), line(Voice.HEROBRINE, "I had forgotten what that feels like."),
+            line(Voice.HEROBRINE, "Is that all of it?"));
+    public static final List<Line> STEVE_CALLS = List.of(line(Voice.STEVE, "He goes left after he jumps!"), line(Voice.STEVE, "Keep your shield up!"),
+            line(Voice.STEVE, "I've got him, go!"), line(Voice.STEVE, "He's getting tired. I can see it!"));
+    public static final Line HE_EATS = line(Voice.STEVE, "He's eating! Don't let him!");
+    public static final Line HE_BLOCKS = line(Voice.STEVE, "He's hiding behind the shield. Use an axe!");
+    public static final Line YOU_FELL = line(Voice.STEVE, "Get up. Get up! I'm not doing this without you.");
 
     /** It's All a Dream: he can't get there. Not this time. */
     public static final List<Line> DREAM = List.of(
