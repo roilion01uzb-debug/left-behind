@@ -83,6 +83,8 @@ public final class CommandBlocks {
         DreadSoundPlayer.at(DreadSounds.COMMAND_SHATTER, b.pos, 1.0F, 4.0F);
         Frames.impact(3);
         DreadShake.jolt(2.0F);
+        Debris.burst(b.pos, 14, 1.2);
+        if (e != null) Cracks.star(e.position(), 3.2F);
     }
 
     static void reset() {

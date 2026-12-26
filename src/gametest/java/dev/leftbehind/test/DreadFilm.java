@@ -56,7 +56,7 @@ final class DreadFilm {
         server = s;
         dir = Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/film"));
         every = Integer.parseInt(System.getenv().getOrDefault("FILM_EVERY", "1"));
-        String parts = System.getenv().getOrDefault("FILM_PART", "abcdefg");
+        String parts = System.getenv().getOrDefault("FILM_PART", "abhcijkf");
         try {
             Files.createDirectories(dir);
         } catch (IOException e) {
@@ -88,12 +88,17 @@ final class DreadFilm {
             };
         });
         c.waitTicks(40);
-        if (parts.contains("a")) ghost();
         if (parts.contains("b")) real();
         if (parts.contains("c")) lightning();
         if (parts.contains("d")) copies();
         if (parts.contains("e")) behind();
+        if (parts.contains("h")) step();
+        if (parts.contains("i")) crack();
+        if (parts.contains("j")) storm();
+        if (parts.contains("k")) turned();
         if (parts.contains("f")) stare(false);
+        // Last: the frost he leaves on the picture stays a while.
+        if (parts.contains("a")) ghost();
         if (parts.contains("g")) stare(true);
         c.runOnClient(m -> DreadSoundPlayer.listener = null);
         // The last picture is only read back a frame or two later.
@@ -226,6 +231,63 @@ final class DreadFilm {
         scene("behind");
         int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.BEHIND, 5L, 0.0F, 0.0F, null));
         roll(runs + 60, i -> new double[] {0.5, 0.5, ease(0, 180, (i - runs - 12) / 14.0), -8 + ease(0, 8, (i - runs - 12) / 14.0)});
+    }
+
+    /** Out of one hole in the air and into another, nearer each time. */
+    private static void step() {
+        server.runCommand("time set 13000");
+        summon(2.8, 9.5, Form.REAL);
+        cut(0.5, 0.5, -10, 0);
+        hud(false);
+        scene("step");
+        double[][] steps = {{-1.6, 6.6}, {0.9, 3.7}};
+        roll(110, i -> {
+            if (i == 24 || i == 62) {
+                double[] to = steps[i == 24 ? 0 : 1];
+                server.runOnServer(s -> {
+                    Dread.stepOut(him(s));
+                    him(s).setPos(to[0], Y, to[1]);
+                });
+            }
+            return new double[] {0.5, 0.5, i < 28 ? -10 : i < 66 ? ease(-10, 14, (i - 28) / 13.0) : ease(14, -5, (i - 66) / 11.0), ease(0, 3, (i - 66) / 10.0)};
+        });
+    }
+
+    private static void crack() {
+        server.runCommand("time set 13000");
+        summon(0.5, 11.0, Form.REAL);
+        cut(0.5, 0.5, 0, -4);
+        hud(false);
+        scene("crack");
+        int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.CRACK, 5L, 0.0F, 0.0F, null));
+        // One step to the side, and see what it was that you stepped out of.
+        roll(runs + 90, i -> {
+            double aside = ease(0, 1, (i - runs - 7) / 9.0);
+            return new double[] {0.5 + 2.6 * aside, 0.5 - 0.6 * aside, 17 * aside, -4 + 15 * aside};
+        });
+    }
+
+    private static void storm() {
+        server.runCommand("time set 14500");
+        summon(3.4, 12.0, Form.REAL);
+        cut(0.5, 0.5, -13, -5);
+        hud(false);
+        scene("storm");
+        int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.STORM, 5L, 0.0F, 0.0F, null));
+        roll(runs + 125, i -> {
+            double back = Math.max(0, i - runs - 4) * 0.045;
+            return new double[] {0.5 - 0.5 * back, 0.5 - back, -13, -5 - ease(0, 13, (i - runs + 4) / 16.0)};
+        });
+    }
+
+    private static void turned() {
+        server.runCommand("time set 13000");
+        summon(0.5, 15.0, Form.REAL);
+        cut(0.5, -1.5, 150, 2);
+        hud(true);
+        scene("turned");
+        int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.TURN, 5L, 0.0F, 0.0F, null));
+        roll(runs + 55, i -> i < runs - 2 ? new double[] {0.5, -1.5, 150 + 8 * Math.sin(i * 0.05), 2} : null);
     }
 
     private static void stare(boolean turn) {

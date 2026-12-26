@@ -324,9 +324,9 @@ public final class Tunnels {
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 16 * 16) {
             if (how.equals("faced")) {
-                Reactions.remark(steve, "tunnel", 60, "You walked right at him. And he went. I never thought of that.", "That's it. That's how you do it. You don't let him stay behind you.");
+                Reactions.story(steve, "tunnel", 60, "You walked right at him. And he went. I never thought of that.", "That's it. That's how you do it. You don't let him stay behind you.");
             } else {
-                Reactions.remark(steve, "tunnel", 60, "He walks when you walk. Next time, turn around. Walk at him.", "I heard it too. Two of us, and three people walking.");
+                Reactions.story(steve, "tunnel", 60, "He walks when you walk. Next time, turn around. Walk at him.", "I heard it too. Two of us, and three people walking.");
             }
         }
     }

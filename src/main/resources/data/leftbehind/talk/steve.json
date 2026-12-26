@@ -689,6 +689,95 @@
       ]
     },
     {
+      "id": "talk_less",
+      "match": [
+        "talk too much|a lot",
+        "talking too much|a lot",
+        "talk less",
+        "talk so much",
+        "stop narrating",
+        "you are a parrot",
+        "never shut up"
+      ],
+      "replies": [
+        {
+          "say": [
+            "Do I? ...okay. I'll only say the good ones.",
+            "You're right. I was alone for a long time. It built up."
+          ],
+          "do": {
+            "action": "talk_less",
+            "end": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "talk_more",
+      "match": [
+        "you can talk",
+        "talk more",
+        "you are so quiet",
+        "you are very quiet",
+        "why are you so quiet",
+        "why are you quiet"
+      ],
+      "replies": [
+        {
+          "say": [
+            "I was saving it up. Careful what you wish for.",
+            "I thought you liked it quiet. Okay. I'll say more."
+          ],
+          "do": {
+            "action": "talk_more"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hum",
+      "match": [
+        "hum something",
+        "hum a song",
+        "hum for me",
+        "can you hum",
+        "sing something",
+        "sing a song",
+        "sing for me",
+        "can you sing"
+      ],
+      "replies": [
+        {
+          "say": [
+            "I don't do words. I'll hum it.",
+            "Okay. Don't look at me while I do it."
+          ],
+          "do": {
+            "action": "hum"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hum_stop",
+      "match": [
+        "stop humming",
+        "stop singing",
+        "no humming",
+        "do not hum"
+      ],
+      "replies": [
+        {
+          "say": [
+            "Sorry. It gets in there and it won't leave."
+          ],
+          "do": {
+            "action": "hum_stop"
+          }
+        }
+      ]
+    },
+    {
       "id": "shut_up",
       "match": [
         "shut up",

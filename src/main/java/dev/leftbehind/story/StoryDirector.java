@@ -207,6 +207,7 @@ public final class StoryDirector {
         if (!peace) Scenes.consider(level, memory, steve);
         if (Scenes.busy()) return;
         Reactions.watchPlayers(level, steve, memory);
+        Humming.second(level, steve, memory);
         steve.work().chores().together().hurry(level, memory);
         dev.leftbehind.today.Shaders.second(level, steve, memory);
         dev.leftbehind.today.Eyes.second(level, steve, memory);
@@ -218,12 +219,12 @@ public final class StoryDirector {
         if (memory.sanityStage().atMost(SanityStage.FRAYING) && random.nextInt(memory.sanity < 25f ? 300 : 600) == 0) {
             if (memory.sanity < 25f) {
                 // Breaking: someone else's words come out of his mouth, and he hears them a moment later.
-                Reactions.remark(steve, "unstable", 30, "He is mine. ...what? Did I say something?",
+                Reactions.story(steve, "unstable", 120, "He is mine. ...what? Did I say something?",
                         "Every version of him. ...sorry. I don't know where that came from.",
                         "It remembers because I let it. ...that isn't mine. That's not my sentence.",
                         "You are in the way. ...not you. I didn't mean you. I didn't mean anything.");
             } else {
-                Reactions.remark(steve, "unstable", 30, "Did you see that?", "He's here. He's always here.",
+                Reactions.story(steve, "unstable", 120, "Did you see that?", "He's here. He's always here.",
                         "Not now. I'm talking to them.", "He's standing behind the tree. ...no. Nothing. There's nothing there.",
                         "Stop whispering. I can hear you. Both of you.", "Count with me. One. Two. ...what comes after two?");
             }
@@ -899,7 +900,7 @@ public final class StoryDirector {
             SteveVoice.steve(steve, "...I know them. I know them. They used to be here.");
             Journal.unlock(level.getServer(), "mem_others");
         } else {
-            Reactions.remark(steve, "ghost", 30, name + ". That's " + name + ". Don't go near, they don't like that.",
+            Reactions.story(steve, "ghost", 30, name + ". That's " + name + ". Don't go near, they don't like that.",
                     "They still don't walk. Nobody ever taught them how.", "Do they see us? I never know if they see us.");
         }
     }

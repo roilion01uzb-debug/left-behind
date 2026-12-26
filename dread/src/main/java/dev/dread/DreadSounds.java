@@ -28,10 +28,12 @@ public final class DreadSounds {
     public static final SoundEvent PRESENCE_FAR = register("presence.far");
     /** Cloth, one step, a hand along the wall, right behind you. */
     public static final SoundEvent PRESENCE_NEAR = register("presence.near");
-    /** Somebody lets out a breath. */
-    public static final SoundEvent PRESENCE_BREATH = register("presence.breath");
-    /** People whispering in another room. */
-    public static final SoundEvent MURMUR = register("murmur");
+    /** Something knocks, from inside something thick. */
+    public static final SoundEvent PRESENCE_KNOCK = register("presence.knock");
+    /** One held note, so low and so far off that it could be the wind. It is somebody. */
+    public static final SoundEvent PRESENCE_CHANT = register("presence.chant");
+    /** Him: three slow notes under a bell, whenever he lets himself be seen. */
+    public static final SoundEvent SIGN = register("sign");
     /** The picture slips. */
     public static final SoundEvent FRAMES = register("frames");
     /** He goes, or comes. */
@@ -48,6 +50,26 @@ public final class DreadSounds {
     public static final SoundEvent COMMAND_HUM = register("command.hum");
     /** The command block breaks. */
     public static final SoundEvent COMMAND_SHATTER = register("command.shatter");
+    /** The ground comes loose round his feet. */
+    public static final SoundEvent DEBRIS_RISE = register("debris.rise");
+    /** And is thrown. */
+    public static final SoundEvent DEBRIS_THROW = register("debris.throw");
+    /** The ground splits, and the split comes toward you. */
+    public static final SoundEvent CRACK_RUN = register("crack.run");
+    /** And opens. */
+    public static final SoundEvent CRACK_OPEN = register("crack.open");
+    /** The air is torn. */
+    public static final SoundEvent RIFT_OPEN = register("rift.open");
+    /** And shuts. */
+    public static final SoundEvent RIFT_SHUT = register("rift.shut");
+    /** Something very large opens its eyes. */
+    public static final SoundEvent SKY_OPEN = register("sky.open");
+    /** Frost, growing. */
+    public static final SoundEvent FROST = register("frost");
+    /** What you see breaks. */
+    public static final SoundEvent GLASS = register("glass");
+    /** Your neck, turned for you. */
+    public static final SoundEvent TURN = register("turn");
 
     private DreadSounds() {}
 

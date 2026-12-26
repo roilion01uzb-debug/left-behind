@@ -257,7 +257,7 @@ final class Mind {
             return true;
         }
         if (thing != null && WHERE.matcher(text).find()) {
-            where(c, thing);
+            where(c, thing, text);
             return true;
         }
         if (LIGHT.matcher(text).find()) {
@@ -514,8 +514,19 @@ final class Mind {
     }
 
     /** "Where is iron?" He looks around you for real. */
-    private static void where(Talk.Ctx c, Thing thing) {
+    private static void where(Talk.Ctx c, Thing thing, String text) {
         BlockMatch match = matcherFor(thing.item);
+        // "Where are my diamonds?" In the chest he looked into with you.
+        BlockPos chest = dev.leftbehind.story.Glances.chestWith(c.level, c.memory, c.player.blockPosition(), item -> item == thing.item);
+        if (chest != null && (match == null || text.contains(" my ") || text.contains(" our ") || text.contains(" the "))) {
+            BlockPos you = c.player.blockPosition();
+            int dx = chest.getX() - you.getX(), dz = chest.getZ() - you.getZ();
+            int away = (int) Math.round(Math.sqrt(dx * dx + dz * dz));
+            c.steve.getLookControl().setLookAt(chest.getX() + 0.5, chest.getY() + 0.5, chest.getZ() + 0.5);
+            speak(c, away < 4 ? "It's in that chest, right there. I saw it." : "In your chest, about " + away + " blocks " + direction(dx, dz) + ". I saw it there.",
+                    "It's in your chest. I saw it there.");
+            return;
+        }
         if (match == null) {
             speak(c, "I don't know where " + thing.name + " comes from. Not around here.", "I don't know. Not around here.");
             return;

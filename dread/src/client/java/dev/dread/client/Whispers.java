@@ -11,12 +11,13 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 
 /**
- * What he says, close to one ear. The world drops back a little first, the way it does when you hold your breath to
+ * What he says. He doesn't whisper and he isn't at your ear: it is a low voice in a large place, slow, and it comes from
+ * roughly where he is. The world drops back a little first, the way it does when you hold your breath to
  * listen, and then it's said once and not repeated. He never says the same thing twice until he has said everything else.
  */
 public final class Whispers {
-    public static final int PRESENCE = 18;
-    public static final int GHOST = 6;
+    public static final int PRESENCE = 24;
+    public static final int GHOST = 10;
     public static final int MIND = 5;
     private static final RandomSource RANDOM = RandomSource.create();
     private static final List<Waiting> WAITING = new ArrayList<>();
@@ -24,13 +25,11 @@ public final class Whispers {
 
     private static final class Waiting {
         final String name;
-        final float side;
         final float volume;
         int in;
 
-        Waiting(String name, float side, float volume, int in) {
+        Waiting(String name, float volume, int in) {
             this.name = name;
-            this.side = side;
             this.volume = volume;
             this.in = in;
         }
@@ -45,7 +44,7 @@ public final class Whispers {
 
     public static void say(String name, float volume) {
         Hush.duck(60);
-        WAITING.add(new Waiting(name, RANDOM.nextBoolean() ? 1.0F : -1.0F, volume, 9));
+        WAITING.add(new Waiting(name, volume, 9));
     }
 
     /** Something from a group ("presence", "ghost", "mind") that he hasn't said lately. */
@@ -65,9 +64,10 @@ public final class Whispers {
             if (--w.in > 0) continue;
             WAITING.remove(w);
             Identifier id = Identifier.fromNamespaceAndPath(DreadMod.MOD_ID, "whisper." + w.name);
-            // Held to the head, so turning round doesn't move it: there is never anybody there.
+            float[] from = Presence.direction(net.minecraft.client.Minecraft.getInstance());
+            // A little to the side he is on, and never closer than across a room.
             DreadSoundPlayer.play(new SimpleSoundInstance(id, SoundSource.HOSTILE, w.volume * DreadConfig.volume,
-                    0.97F + RANDOM.nextFloat() * 0.05F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, w.side * 0.9, 0.05, 0.45, true));
+                    0.97F + RANDOM.nextFloat() * 0.05F, SoundInstance.createUnseededRandom(), false, 0, SoundInstance.Attenuation.NONE, from[0] * 1.6, 0.6, from[1] > 0.5F ? 3.0 : -3.0, true));
         }
     }
 

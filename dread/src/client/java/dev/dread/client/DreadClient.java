@@ -19,7 +19,9 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /** Dread on the client: receives effects, runs them every tick, and draws them. */
 public final class DreadClient implements ClientModInitializer {
@@ -46,6 +48,12 @@ public final class DreadClient implements ClientModInitializer {
             AirText.submit(context);
             Marks.submit(context);
             DreadEyes.trails(context);
+            Cracks.submit(context);
+            Embers.submit(context);
+            Debris.submit(context);
+            Rifts.submit(context);
+            SkyEyes.submit(context);
+            Cold.submit(context);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(DreadClient::reset));
     }
@@ -66,6 +74,10 @@ public final class DreadClient implements ClientModInitializer {
             case DreadPayload.STEP_OUT -> stepOut(p.entity());
             case DreadPayload.WHISPER -> Whispers.say(p.name());
             case DreadPayload.SHATTER -> CommandBlocks.shatter(p.entity());
+            case DreadPayload.GLASS -> Glass.crack(p.a());
+            case DreadPayload.SKY -> SkyEyes.open(Math.round(p.a()), Double.isNaN(p.x()) ? null : new Vec3(p.x(), p.y(), p.z()));
+            case DreadPayload.CRACK -> crack(p.entity(), new Vec3(p.x(), p.y(), p.z()), Math.round(p.a()));
+            case DreadPayload.TURN -> Turn.to(p.entity());
             default -> { }
         }
     }
@@ -77,6 +89,31 @@ public final class DreadClient implements ClientModInitializer {
         if (e == null) return;
         Copies.leaveBehind(e);
         DreadAnimations.play(id, Dread.ARRIVE, 1.0F);
+        // A ghost has no need of a door. All of him goes into one hole and comes out of another.
+        if (DreadLook.forms().get(id) != Form.REAL) return;
+        Rifts.open(e.position(), 14);
+        LEFT.put(id, e.position());
+    }
+
+    /** Who has just stepped out of where, until we have seen where to. */
+    private static final Map<Integer, Vec3> LEFT = new HashMap<>();
+
+    private static void arrivals(Minecraft mc) {
+        LEFT.entrySet().removeIf(left -> {
+            Entity e = mc.level.getEntity(left.getKey());
+            if (e == null) return true;
+            if (e.position().distanceToSqr(left.getValue()) < 2.0) return false;
+            // Behind him, seen from you: he comes out of it.
+            Vec3 back = mc.player == null ? Vec3.ZERO : e.position().subtract(mc.player.position()).multiply(1, 0, 1).normalize().scale(0.45);
+            Rifts.open(e.position().add(back), 26);
+            return true;
+        });
+    }
+
+    private static void crack(int who, Vec3 to, int ticks) {
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.level == null ? null : mc.level.getEntity(who);
+        if (e != null) Cracks.run(e.position(), to, ticks);
     }
 
     public static void reset() {
@@ -92,6 +129,15 @@ public final class DreadClient implements ClientModInitializer {
         Hush.reset();
         Midnight.reset();
         DreadEyes.reset();
+        Cracks.reset();
+        Embers.reset();
+        Debris.reset();
+        Rifts.reset();
+        SkyEyes.reset();
+        Cold.reset();
+        Glass.reset();
+        Turn.stop();
+        LEFT.clear();
     }
 
     private static void tick(Minecraft mc) {
@@ -114,6 +160,16 @@ public final class DreadClient implements ClientModInitializer {
         Whispers.tick();
         Hush.tick();
         Midnight.tick(mc);
+        Cracks.tick(mc);
+        Embers.tick(mc);
+        Debris.tick(mc);
+        Rifts.tick(mc);
+        SkyEyes.tick(mc);
+        Cold.tick(mc);
+        Glass.tick();
+        Turn.tick(mc);
+        arrivals(mc);
+        Sign.tick(mc);
         if (mc.level.getGameTime() % 200 == 0) DreadAnimations.cleanup();
     }
 }

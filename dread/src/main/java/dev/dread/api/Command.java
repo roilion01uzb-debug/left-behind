@@ -23,6 +23,12 @@ public enum Command {
     LIGHTS("/fill ~ ~ ~ air replace torch", "whisper.command_8", false),
     /** It is midnight, for you, for a while. */
     NIGHT("/time set midnight", "whisper.command_1", false),
+    /** The sky looks at you, and for some seconds lightning comes down all round. It is marked, it isn't aimed: find the gaps. */
+    STORM("/weather thunder", "whisper.command_11", false),
+    /** The ground splits in a straight line from him to you and past you, and then it opens. Step to the side. */
+    CRACK("/fill ~ ~-1 ~ ^ ^-1 ^20 air", "whisper.command_12", true),
+    /** Your head is turned to him, and he is nearer than he was. */
+    TURN("/rotate %s facing @s", "whisper.command_13", false),
     /** Only the death stare runs this one, but he likes to start writing it. */
     KILL("/kill %s", "whisper.command_9", true),
     /** Not his: somebody else writes this one, about him. It has to stay last, he never picks it himself. */

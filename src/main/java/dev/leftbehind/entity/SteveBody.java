@@ -138,7 +138,7 @@ public final class SteveBody {
             steve.getNavigation().stop();
             say(danger, memory);
         } else if (danger == null && before != null && before != Danger.TREADING && dangerTicks > 30) {
-            Reactions.remark(steve, "danger_over", 40, "That was close.", "Okay. Okay. I'm fine.", "I'm alright. Don't look at me like that.");
+            Reactions.remark(steve, "danger_over", 600, "That was close.", "Okay. Okay. I'm fine.", "I'm alright. Don't look at me like that.");
         }
     }
 
@@ -168,15 +168,15 @@ public final class SteveBody {
     private void say(Danger d, SteveMemory memory) {
         switch (d) {
             case TREADING -> { }
-            case CURRENT -> Reactions.remark(steve, "danger_current", 20, "Whoa! The water's pulling me!",
+            case CURRENT -> Reactions.warn(steve, "danger_current", 600, "Whoa! The water's pulling me!",
                     "Current! Hold on, I'm getting out.", "Not the water. Not down there.");
-            case DROWNING -> Reactions.remark(steve, "danger_air", 20, "Air. I need air.", "Up. Up!");
-            case FIRE -> Reactions.remark(steve, "danger_fire", 20, "Hot! Hot! Water, where's water?",
+            case DROWNING -> Reactions.warn(steve, "danger_air", 300, "Air. I need air.", "Up. Up!");
+            case FIRE -> Reactions.warn(steve, "danger_fire", 180, "Hot! Hot! Water, where's water?",
                     "I'm on fire! That's not a figure of speech!");
-            case LAVA -> Reactions.remark(steve, "danger_lava", 30, "Lava. Careful. Don't go near it.",
+            case LAVA -> Reactions.warn(steve, "danger_lava", 1200, "Lava. Careful. Don't go near it.",
                     "Back. That's lava. It doesn't give things back.");
-            case CREEPER -> Reactions.remark(steve, "danger_creeper", 20, "Creeper! Get back!", "Don't let it near the house!");
-            case STUCK -> Reactions.remark(steve, "danger_wall", 60, "I'm stuck in the wall. How did I get in the wall?");
+            case CREEPER -> Reactions.warn(steve, "danger_creeper", 180, "Creeper! Get back!", "Don't let it near the house!");
+            case STUCK -> Reactions.warn(steve, "danger_wall", 1200, "I'm stuck in the wall. How did I get in the wall?");
         }
     }
 
@@ -354,7 +354,7 @@ public final class SteveBody {
         steve.getJumpControl().jump();
         if (steve.tickCount % 20 == 0) memory.observe("did_climb");
         if (memory.setFlag("steve_climbed")) {
-            SteveVoice.steve(steve, memory.habit("saw_climb") > 0 ? "I watched you do this. Hands, feet. Hands, feet."
+            Reactions.work(steve, "climb", memory.habit("saw_climb") > 0 ? "I watched you do this. Hands, feet. Hands, feet."
                     : "Ladders. Hands, feet. Hands, feet. Don't look down.");
         }
     }
@@ -397,7 +397,7 @@ public final class SteveBody {
             return;
         }
         if (memory.setFlag("steve_swam")) {
-            SteveVoice.steve(steve, memory.habit("saw_swim") > 0 ? "Like you. Kick, and keep your head up."
+            Reactions.work(steve, "swim", memory.habit("saw_swim") > 0 ? "Like you. Kick, and keep your head up."
                     : "I don't know how to swim. I'm doing it anyway.");
         }
         if (steve.tickCount % 20 == 0) memory.observe("did_swim");
@@ -406,7 +406,7 @@ public final class SteveBody {
         ServerPlayer under = diveTarget(level);
         boolean wasDiving = diving;
         diving = under != null && danger == null && steve.getAirSupply() > steve.getMaxAirSupply() / 2;
-        if (diving && !wasDiving) Reactions.remark(steve, "dive", 60, "Going under. Wait for me.", "Down there? Okay. Okay. Deep breath.");
+        if (diving && !wasDiving) Reactions.remark(steve, "dive", 900, "Going under. Wait for me.", "Down there? Okay. Okay. Deep breath.");
         if (diving) {
             Vec3 to = under.getEyePosition().subtract(steve.getEyePosition());
             if (to.lengthSqr() > 4.0) steve.setDeltaMovement(steve.getDeltaMovement().add(to.normalize().scale(0.045)));
@@ -448,7 +448,7 @@ public final class SteveBody {
             double fell = fallFrom - steve.getY();
             fallFrom = Double.NaN;
             if (fell > 4.5 && !steve.isInWater()) {
-                Reactions.remark(steve, "fell", 30, "Ow. That was higher than it looked.", "I'm fine. My legs aren't.",
+                Reactions.quip(steve, "fell", 300, "Ow. That was higher than it looked.", "I'm fine. My legs aren't.",
                         "I meant to do that. I didn't mean to do that.");
             }
         }
@@ -469,7 +469,7 @@ public final class SteveBody {
                 level.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, food.getItem()), steve.getX(), steve.getEyeY() - 0.2, steve.getZ(), 8, 0.15, 0.1, 0.15, 0.05);
                 net.minecraft.world.food.FoodProperties props = food.get(net.minecraft.core.component.DataComponents.FOOD);
                 steve.heal(props == null ? 4f : props.nutrition() * 2f);
-                Reactions.remark(steve, "eat", 120, "Hold on. I need to eat something.", "Food. It always helps. Mostly.");
+                Reactions.work(steve, "eat", "Hold on. I need to eat something.", "Food. It always helps. Mostly.");
             }
         }
         // Rest heals, slowly, like it does for you.
@@ -481,11 +481,11 @@ public final class SteveBody {
         sinceHurt = 0;
         String type = source.getMsgId();
         if (source.getEntity() instanceof Enemy) {
-            Reactions.remark(steve, "hurt_mob", 20, "It got me!", "Ow! Get off!", "I'm hit. I'm okay. I'm hit.");
+            Reactions.warn(steve, "hurt_mob", 240, "It got me!", "Ow! Get off!", "I'm hit. I'm okay. I'm hit.");
         } else if (type.contains("cactus") || type.contains("sweetBerry")) {
-            Reactions.remark(steve, "hurt_cactus", 60, "Cactus. Of course it's cactus.", "Prickly. Everything here is prickly.");
+            Reactions.quip(steve, "hurt_cactus", 600, "Cactus. Of course it's cactus.", "Prickly. Everything here is prickly.");
         } else if (type.contains("explosion")) {
-            Reactions.remark(steve, "hurt_boom", 20, "My ears. I can't hear. I CAN'T HEAR.");
+            Reactions.warn(steve, "hurt_boom", 600, "My ears. I can't hear. I CAN'T HEAR.");
         }
     }
 

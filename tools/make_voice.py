@@ -721,6 +721,8 @@ def main():
             path = os.path.join(ASSETS, "sounds", speaker, h + ".ogg")
             if h in old.get(speaker, {}) and os.path.exists(path):
                 results.append((speaker, text, m, old[speaker][h] / 20))  # recorded before, keep it
+            elif speaker == "herobrine":
+                print(f"for make_voice_natural.py: {text}")  # his voice since 1.2 is made there
             else:
                 items.append((speaker, text, m, path))
         print(f"{len(items)} new lines to record, {len(results)} kept", flush=True)

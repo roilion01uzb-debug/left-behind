@@ -2,6 +2,7 @@ package dev.leftbehind.entity;
 
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.memory.SteveMemory;
+import dev.leftbehind.story.Manners;
 import dev.leftbehind.story.Reactions;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
@@ -318,7 +319,7 @@ public final class SteveGoals {
             if (!s.is(ItemTags.LOGS) || work.count(s.getItem()) < 2) continue;
             SteveWork.Job burn = work.smeltJob(level, memory, anchor, s.getItem(), Items.CHARCOAL);
             if (burn != null) {
-                Reactions.remark(steve, "charcoal", 1200, "No coal anywhere. I'll burn wood for it. It works the same.");
+                Reactions.work(steve, "charcoal", "No coal anywhere. I'll burn wood for it. It works the same.");
                 return burn;
             }
         }
@@ -384,18 +385,18 @@ public final class SteveGoals {
                     net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
             int tier = armorTier(on);
             if (tier >= 4 && memory.setFlag("steve_wore_diamond")) {
-                SteveVoice.steve(steve, "Diamond. I'm wearing diamonds. Don't tell anyone.");
+                Reactions.quip(steve, "wears_diamond", 5, "Diamond. I'm wearing diamonds. Don't tell anyone.");
             } else if (tier == 3 && memory.setFlag("steve_wore_iron")) {
-                SteveVoice.steve(steve, "Iron armour. I feel heavier. Safer.");
+                Reactions.work(steve, "wears_iron", "Iron armour. I feel heavier. Safer.");
             } else if (armorTier() >= 3 && tier == 3 && memory.setFlag("steve_full_iron")) {
-                SteveVoice.steve(steve, "A whole set. Look at me. Nothing's getting through this.");
+                Reactions.quip(steve, "wears_set", 5, "A whole set. Look at me. Nothing's getting through this.");
             }
         }
         ItemStack off = steve.getItemBySlot(EquipmentSlot.OFFHAND);
         if (off.isEmpty() && work.count(Items.SHIELD) > 0) {
             work.take(s -> s.is(Items.SHIELD), 1);
             steve.setItemSlot(EquipmentSlot.OFFHAND, new ItemStack(Items.SHIELD));
-            if (memory.setFlag("steve_shield")) SteveVoice.steve(steve, "A shield. For when the arrows come.");
+            if (memory.setFlag("steve_shield")) Reactions.work(steve, "shield", "A shield. For when the arrows come.");
         }
     }
 
@@ -429,7 +430,7 @@ public final class SteveGoals {
             if (done == null) continue;
             SteveWork.Job cook = work.smeltJob(level, memory, anchor, s.getItem(), done);
             if (cook != null) {
-                Reactions.remark(steve, "cook", 300, "I'll cook this. Raw is for wolves.", "Cooking. It smells like a home.");
+                Reactions.work(steve, "cook", "I'll cook this. Raw is for wolves.", "Cooking. It smells like a home.");
                 return cook;
             }
             SteveWork.Job fuel = fuel(level, memory, anchor);
@@ -456,7 +457,7 @@ public final class SteveGoals {
             Item bed = BuiltInRegistries.ITEM.getValue(Identifier.withDefaultNamespace(color + "_bed"));
             if (bed == Items.AIR) continue;
             SteveWork.Job make = work.prepareFor(level, memory, bed, anchor);
-            if (make != null) Reactions.remark(steve, "bed_make", 600, "A bed. My own bed. I'll put it somewhere safe.");
+            if (make != null) Reactions.work(steve, "bed_make", "A bed. My own bed. I'll put it somewhere safe.");
             return make;
         }
         if (level.getGameTime() < huntRest) return null;
@@ -555,8 +556,12 @@ public final class SteveGoals {
             long now = level.getGameTime();
             if (waiting == null || !waiting.what().equals(what) || now - waiting.at() > 20 * 60) {
                 proposal = new Proposal(what, depth, item, want, now, anchor.getUUID());
-                SteveVoice.steve(steve, reason(what));
-                SteveVoice.steve(steve, steve.getRandom(), "I'll dig down right here and be back before dark. Want to come? Or tell me not to.",
+                Manners.spoke(steve, Manners.Why.REMARK);
+                // The first few times he explains himself. After that you know how it goes.
+                boolean usual = memory.counter("trips_done") >= 3;
+                if (usual) SteveVoice.steve(steve, going(what));
+                else SteveVoice.steve(steve, reason(what));
+                if (!usual) SteveVoice.steve(steve, steve.getRandom(), "I'll dig down right here and be back before dark. Want to come? Or tell me not to.",
                         "I'll be back up before it gets dark. Come with me if you want. Or say no.");
                 LeftBehind.LOGGER.info("Steve wants to go on a {} trip ({}), and says so first", what, pursuing == null ? "no goal" : pursuing.what);
                 return work.new Task("about to go", null, 260, (l, m, t) -> {
@@ -581,19 +586,23 @@ public final class SteveGoals {
                 want, BuiltInRegistries.ITEM.getKey(item).getPath(), asked ? "asked" : "his own idea");
         if (asked && level.getGameTime() - lastAnnounced > 1200) {
             lastAnnounced = level.getGameTime();
-            SteveVoice.steve(steve, switch (what) {
-                case "iron" -> pick(Lines.GO_IRON);
-                case "diamonds" -> pick(Lines.GO_DIAMONDS);
-                case "treasure" -> pick(Lines.GO_TREASURE);
-                case "coal" -> "We need coal. I'll dig a little. Not far.";
-                default -> "I need stone. It's just under the grass. Always is.";
-            });
+            SteveVoice.steve(steve, going(what));
         } else if (!asked) {
             lastAnnounced = level.getGameTime();
-            SteveVoice.steve(steve, steve.getRandom(), "Okay. Going down. See you before dark.", "Here I go. Keep the light on.");
+            Reactions.work(steve, "going_down", "Okay. Going down. See you before dark.", "Here I go. Keep the light on.");
         }
         memory.observe("trip:" + what);
         return trip.job();
+    }
+
+    private String going(String what) {
+        return switch (what) {
+            case "iron" -> pick(Lines.GO_IRON);
+            case "diamonds" -> pick(Lines.GO_DIAMONDS);
+            case "treasure" -> pick(Lines.GO_TREASURE);
+            case "coal" -> "We need coal. I'll dig a little. Not far.";
+            default -> "I need stone. It's just under the grass. Always is.";
+        };
     }
 
     /** Why he wants to go down, from what he's working toward. */
@@ -640,7 +649,7 @@ public final class SteveGoals {
         if (prey == null) return null;
         final Animal target = prey;
         final Vec3[] fell = {null};
-        Reactions.remark(steve, "hunt", 900, lines);
+        Reactions.work(steve, "hunt", lines);
         return work.new Task("hunt", target.blockPosition(), 1200, (l, m, t) -> {
             if (!target.isAlive()) {
                 if (fell[0] == null) fell[0] = target.position();

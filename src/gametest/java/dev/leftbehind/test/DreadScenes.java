@@ -21,7 +21,7 @@ import org.slf4j.LoggerFactory;
  * LB_QUICK=dread: Dread's effects on Herobrine, shot by shot. The ghost and how it comes apart, all of him with his
  * command block, a command from the first letter to what it does (and every other command's effect checked), a command
  * that finds nobody, the death stare looked at and looked away from, the block breaking, and the presence in a tunnel.
- * DREAD_PART picks parts (letters: g ghost, r real, c commands, s stare, t tunnel and the rest).
+ * DREAD_PART picks parts (letters: g ghost, r real, c commands, s stare, t tunnel and the rest, n what he does to the world).
  * With LB_IRIS and DREAD_SHADER set, the same with a shader pack on.
  */
 final class DreadScenes {
@@ -56,7 +56,7 @@ final class DreadScenes {
         server.runCommand("execute at @p run fill ~6 ~ ~18 ~6 ~5 ~18 minecraft:oak_log");
         look(server, "0.5 ~ 0.5 0 0");
 
-        String parts = System.getenv("DREAD_PART") == null ? "grcst" : System.getenv("DREAD_PART");
+        String parts = System.getenv("DREAD_PART") == null ? "grcstn" : System.getenv("DREAD_PART");
         context.runOnClient(c -> c.getWindow().setWindowed(1280, 720));
         context.waitTicks(5);
         context.runOnClient(c -> c.gui.hud.toggle());
@@ -66,6 +66,7 @@ final class DreadScenes {
         if (parts.contains("c")) commands(context, server, tag);
         if (parts.contains("s")) stare(context, server, tag);
         if (parts.contains("t")) rest(context, server, tag);
+        if (parts.contains("n")) world(context, server, tag);
         LOG.info("DREAD done");
     }
 
@@ -298,6 +299,101 @@ final class DreadScenes {
         }
         context.waitTicks(40);
         server.runOnServer(s -> him(s).discard());
+    }
+
+    /** What he does to the ground, the air, the sky and what you see it through. */
+    private static void world(ClientGameTestContext context, TestServerContext server, String tag) {
+        server.runCommand("tp @p 300.5 -60 300.5 0 0");
+        server.runCommand("time set 13400");
+        context.waitTicks(40);
+        String[] trees = {"spruce", "dark_oak", "pine"};
+        int[][] at = {{-12, 14}, {-8, 22}, {9, 20}, {14, 12}, {3, 28}, {-3, 30}, {-16, 6}, {17, 24}};
+        for (int i = 0; i < at.length; i++) server.runCommand("place feature minecraft:" + trees[i % 3] + " " + (300 + at[i][0]) + " -60 " + (300 + at[i][1]));
+        summon(context, server, 9, Form.REAL);
+        int id = server.computeOnServer(s -> him(s).getId());
+        int[] ended = {-1};
+
+        // The ground comes up while he writes, and opens toward you when it runs.
+        look(server, "300.5 -60 300.5 0 6");
+        context.waitTicks(10);
+        int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.CRACK, 5L, 0.0F, 0.0F, how -> ended[0] = how.ordinal()));
+        until(context, id, runs - 6);
+        shot(context, tag + "n1_ground_comes_loose");
+        until(context, id, runs);
+        context.waitTicks(3);
+        shot(context, tag + "n2_thrown");
+        context.waitTicks(9);
+        shot(context, tag + "n3_crack_runs");
+        int cracks = context.computeOnClient(c -> dev.dread.client.Cracks.count());
+        look(server, "302.7 -60 300.5 14 12");
+        context.waitTicks(10);
+        shot(context, tag + "n4_crack_opens");
+        context.waitTicks(4);
+        shot(context, tag + "n5_crack_open");
+        context.waitTicks(40);
+        shot(context, tag + "n6_crack_cooled");
+        if (ended[0] != 0 || cracks == 0) throw new AssertionError("The ground didn't split: " + ended[0] + ", " + cracks);
+
+        // It hits whoever stands on it, and nobody who stepped aside.
+        server.runCommand("gamemode survival @p");
+        for (double aside : new double[] {0.0, 2.2}) {
+            server.runCommand("effect give @p instant_health 1 10 true");
+            look(server, "300.5 -60 300.5 0 0");
+            context.waitTicks(25);
+            float before = server.computeOnServer(s -> me(s).getHealth());
+            int in = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.CRACK, 5L, 0.0F, 0.0F, null));
+            until(context, id, in);
+            context.waitTicks(4);
+            look(server, (300.5 + aside) + " -60 300.5 0 0");
+            context.waitTicks(24);
+            if (aside == 0.0) shot(context, tag + "n7_hit_glass");
+            float after = server.computeOnServer(s -> me(s).getHealth());
+            LOG.info("DREAD crack {} aside: {} to {}", aside, before, after);
+            if (aside == 0.0 ? after >= before : after < before) throw new AssertionError("Standing " + aside + " beside the crack: " + before + " to " + after);
+            context.waitTicks(40);
+        }
+        server.runCommand("gamemode creative @p");
+
+        // The storm, and who is looking down out of it.
+        look(server, "300.5 -60 300.5 0 -16");
+        ended[0] = -1;
+        runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.STORM, 5L, 0.0F, 0.0F, how -> ended[0] = how.ordinal()));
+        until(context, id, runs);
+        for (int i = 0; i < 6; i++) {
+            context.waitTicks(i == 0 ? 12 : 9);
+            shot(context, tag + "n8_storm_" + i);
+            if (i == 1 && !context.computeOnClient(c -> dev.dread.client.SkyEyes.active())) throw new AssertionError("Nobody in the sky");
+        }
+        context.waitTicks(110);
+
+        // Your head is turned, and he is nearer. He came through a hole.
+        look(server, "300.5 -60 290.5 150 10");
+        context.waitTicks(10);
+        runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.TURN, 5L, 0.0F, 0.0F, how -> ended[0] = how.ordinal()));
+        until(context, id, runs + 4);
+        shot(context, tag + "n9_turned_a");
+        context.waitTicks(5);
+        shot(context, tag + "n9_turned_b");
+        context.waitTicks(4);
+        shot(context, tag + "n9_turned_c");
+        float yaw = context.computeOnClient(c -> net.minecraft.util.Mth.wrapDegrees(c.player.getYRot()));
+        double gap = server.computeOnServer(s -> (double) me(s).distanceTo(him(s)));
+        LOG.info("DREAD turned: yaw {}, he is {} away", yaw, gap);
+        if (Math.abs(yaw) > 20 || gap > 13) throw new AssertionError("Not turned to him: yaw " + yaw + ", gap " + gap);
+        server.runOnServer(s -> him(s).discard());
+        context.waitTicks(30);
+
+        // The ghost: mist, and the cold coming in from the edges.
+        server.runCommand("time set 18000");
+        look(server, "300.5 -60 300.5 0 4");
+        summon(context, server, 5, Form.GHOST);
+        context.waitTicks(60);
+        shot(context, tag + "n10_ghost_cold");
+        server.runOnServer(s -> him(s).discard());
+        context.waitTicks(20);
+        if (context.computeOnClient(c -> dev.dread.client.Cold.frost(1.0F)) < 0.4F) throw new AssertionError("It never got cold");
+        server.runCommand("tp @p 0.5 -60 0.5 0 0");
+        context.waitTicks(20);
     }
 
     private static void rest(ClientGameTestContext context, TestServerContext server, String tag) {

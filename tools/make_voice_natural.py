@@ -6,14 +6,18 @@ of the person with Qwen3-TTS VoiceDesign (Apache-2.0), so none of them is anybod
 line in that voice, and the line is then listened to by a speech recogniser: if the words don't match, it is recorded
 again with another seed, up to four times, and the best one is kept.
 
-Herobrine keeps his own voice (tools/make_voice.py). The two tools write the same files and index, so run
-make_voice.py first for his new lines and this one for everybody else's.
+Herobrine too, since 1.2: a deep man in a cave (Temur's pick, 2026-12-26). What Chatterbox records for him goes through
+the same tape machine as his lines in Dread: lower, a recorded throat singer saying the same words with him, the echo first
+(his_voice in dread/tools/make_sounds.py, which also downloads the singer the first time).
 
 It is slow (two to three times the length of the speech on a few CPU cores), so it saves as it goes: stop it whenever
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
 tools/voices/done.json; a line is only recorded again if its text, its mood or its speaker's reference changed.
 
   python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--lines 3]
+
+With --keep <folder>, what Herobrine's recordings were before the tape machine stays in that folder, and is used again
+the next time: change CAVE below when his_voice changes, and all his lines are done in a minute or two.
 """
 import argparse
 import difflib
@@ -33,7 +37,7 @@ import make_voice as mv  # noqa: E402
 
 VOICES = os.path.join(os.path.dirname(__file__), "voices")
 DONE = os.path.join(VOICES, "done.json")
-SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex")
+SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex", "herobrine")
 POSSESSED = "_p"  # the same person with him behind the voice: the same reference, and a second, lower voice under it
 
 # How each mood is spoken: how freely the voice moves (temperature), how loud it ends up, and what it does before the
@@ -49,6 +53,7 @@ MOODS = {
     "panic":    (1.00, -17, "[gasp]", 0.25),
     "angry":    (0.95, -17, None, 0.0),
     "cold":     (0.60, -21, None, 0.0),
+    "herobrine": (0.65, -19, None, 0.0),
 }
 
 # Steve and Rana talk like people, not like actors ("why is she forcing or pretending to talk?"): how little and how much
@@ -56,6 +61,9 @@ MOODS = {
 # These are the numbers of the samples Temur picked.
 PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
 
+
+# Which version of his_voice Herobrine's lines went through.
+CAVE = "cave2"
 
 # Said the way people say it, whatever the subtitle spells out.
 SHORT = [
@@ -86,8 +94,14 @@ def flowing(s):
     return out
 
 
-def spoken(text):
+def spoken(text, speaker=""):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
+    if speaker == "herobrine":
+        # He never hurries on to the next sentence, and he writes small; a sentence still has to look like one to be read.
+        s = re.sub(r"\s+", " ", mv.spoken_text(text).replace("...", ".")).strip(" ,.")
+        s = re.sub(r"\bi\b", "I", s)
+        s = re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), s)
+        return s if re.search(r"[.!?]$", s) else s + "."
     s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
     s = flowing(s)
     s = re.sub(r"^\.\.\.\s*", "", s)
@@ -161,7 +175,7 @@ class Booth:
         if speaker in PLAIN:
             low, high = PLAIN[speaker]
             temperature, before = min(max(temperature, low), high), None
-        want = spoken(text)
+        want = spoken(text, speaker)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
         line = f"{before} {want}" if before and rng.random() < chance else want
@@ -212,6 +226,10 @@ class Booth:
         self.sit(speaker.removesuffix(POSSESSED))
         gain = MOODS["cold" if taken else mood][1]
         want, line, temperature, seed, rng = self.plan(speaker, text, mood)
+        tape = self.tape(speaker, text)
+        if tape and os.path.exists(tape):
+            x = np.load(tape)
+            return self.finish(self.cave(x), gain, text, rng), match(want, self.hear(x))
         best = None
         for attempt in range(4):
             self.torch.manual_seed(seed + attempt)
@@ -230,9 +248,26 @@ class Booth:
         x, _ = self.librosa.effects.trim(x, top_db=42)
         if taken:
             x = self.taken(x)
+        if speaker == "herobrine":
+            if tape:
+                np.save(tape, x)
+            x = self.cave(x)
         if speaker in PLAIN:
             x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
+
+    def tape(self, speaker, text):
+        """Where Herobrine's own recording of this line is kept, if they are kept."""
+        return os.path.join(self.keep, mv.fnv(text) + ".npy") if self.keep and speaker == "herobrine" else None
+
+    def cave(self, x):
+        """Where he is when he speaks: the same place as in Dread."""
+        sys.path.insert(0, os.path.join(mv.ROOT, "dread", "tools"))
+        import make_sounds as tape
+        x = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=tape.SR)
+        x = tape.hp(x / (np.abs(x).max() + 1e-9), 60)
+        x = tape.fade(tape.his_voice(tape.fade(x, 0.01, 0.06), pace=0.88), 0.05, 0.9)
+        return self.librosa.resample(tape.norm(x, 0.85, 0.2).astype(np.float32), orig_sr=tape.SR, target_sr=self.model.sr)
 
     def taken(self, x):
         """Slower, and a second voice underneath that is lower and comes a moment late."""
@@ -269,6 +304,7 @@ def main():
     ap.add_argument("--part", default="1/1", help="which share of the work, such as 1/2 and 2/2 to record with two at once")
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--half", action="store_true", help="half precision where it doesn't matter, for a CPU with bfloat16")
+    ap.add_argument("--keep", help="a folder for Herobrine's recordings as they were before the tape machine")
     ap.add_argument("--batch", type=int, default=16, help="how many lines of the same length to start at once")
     args = ap.parse_args()
 
@@ -284,7 +320,7 @@ def main():
         if person not in refs or args.speaker and person != args.speaker:
             continue
         mood = mood if mood in MOODS else "calm"
-        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}"
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}" + (f" {CAVE}" if speaker == "herobrine" else "")
         path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
         if done.get(key, {}).get("made") == made and os.path.exists(path):
             kept += 1
@@ -301,6 +337,9 @@ def main():
     if not todo:
         return
     booth = Booth(args.model, args.threads, args.half)
+    booth.keep = args.keep
+    if args.keep:
+        os.makedirs(args.keep, exist_ok=True)
     started = time.time()
     seconds = 0.0
 
@@ -335,7 +374,8 @@ def main():
     def takes():
         for some in groups:
             ready = [None] * len(some)
-            if len(some) > 1:
+            tapes = [booth.tape(speaker, text) for speaker, text, *_ in some]
+            if len(some) > 1 and not all(t and os.path.exists(t) for t in tapes):
                 plans = [booth.plan(*item[:3]) for item in some]
                 ready = booth.ahead(some[0][0], [p[1] for p in plans], plans[0][2], plans[0][3])
             yield from zip(some, ready)

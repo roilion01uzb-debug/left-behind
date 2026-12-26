@@ -133,7 +133,7 @@ public final class Presence {
         if (memory.counter("presence_events") == 6) StoryLog.beat(level.getServer(), player, "presence");
         // Steve hears it too, if he's with you.
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 16 * 16 && random.nextInt(3) == 0) {
-            Reactions.remark(steve, "presence", 240, "Did you hear that? ...Keep walking. Don't run. Running makes it worse.",
+            Reactions.story(steve, "presence", 240, "Did you hear that? ...Keep walking. Don't run. Running makes it worse.",
                     "There's something in the trees. It's been there the whole time.", "Don't look for it. It likes it when you look for it.",
                     "It's not him. It's... the part of him that stays behind.");
         }

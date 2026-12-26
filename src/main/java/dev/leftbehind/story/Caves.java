@@ -266,7 +266,7 @@ public final class Caves {
         memory.setDirty();
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 16 * 16) {
-            Reactions.remark(steve, "cave_torches", 1200, "Those are mine. From before. I don't remember putting them there.",
+            Reactions.story(steve, "cave_torches", 1200, "Those are mine. From before. I don't remember putting them there.",
                     "Somebody lit the way. ...it was me. I think it was me. A long time ago.");
         }
         return true;

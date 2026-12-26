@@ -144,7 +144,7 @@ public final class Dread {
         if (who.level() instanceof ServerLevel) sendTracking(who, null, DreadPayload.of(DreadPayload.SHATTER, who.getId(), 0.0F));
     }
 
-    /** One whispered phrase, close to one ear. The names are the "whisper." sounds in assets/dread/sounds.json, without the prefix. */
+    /** One phrase, in his voice, from about where he is. The names are the "whisper." sounds in assets/dread/sounds.json, without the prefix. */
     public static void whisper(ServerPlayer player, String phrase) {
         sendTo(player, new DreadPayload(DreadPayload.WHISPER, -1, 0.0F, 0.0F, Double.NaN, Double.NaN, Double.NaN, phrase));
     }
@@ -157,6 +157,27 @@ public final class Dread {
     /** He comes apart where he stands and is put together somewhere else. Call it before you move him. */
     public static void stepOut(Entity who) {
         if (who.level() instanceof ServerLevel) sendTracking(who, null, DreadPayload.of(DreadPayload.STEP_OUT, who.getId(), 0.0F));
+    }
+
+    /** What this player sees breaks like a pane of glass, and mends again. {@code how} hard: 0 to 1. */
+    public static void glass(ServerPlayer player, float how) {
+        sendTo(player, DreadPayload.of(DreadPayload.GLASS, -1, how));
+    }
+
+    /** Two eyes as wide as a hill open in the sky for this many ticks, on the side where {@code from} is (null: where they are looking). */
+    public static void sky(ServerPlayer player, int ticks, @Nullable Vec3 from) {
+        sendTo(player, new DreadPayload(DreadPayload.SKY, -1, ticks, 0.0F,
+                from == null ? Double.NaN : from.x, from == null ? Double.NaN : from.y, from == null ? Double.NaN : from.z, ""));
+    }
+
+    /** The ground splits from someone's feet to a place, for everybody near, and opens after this many ticks. Only what you see: who it hurts is up to you. */
+    public static void crack(Entity who, @Nullable ServerPlayer also, Vec3 to, int ticks) {
+        sendTracking(who, also, new DreadPayload(DreadPayload.CRACK, who.getId(), ticks, 0.0F, to.x, to.y, to.z, ""));
+    }
+
+    /** This player's head is turned to someone. */
+    public static void turn(ServerPlayer player, Entity to) {
+        sendTo(player, DreadPayload.of(DreadPayload.TURN, to.getId(), 0.0F));
     }
 
     /** Stops every effect on this player at once (the stare, presence, frames). */

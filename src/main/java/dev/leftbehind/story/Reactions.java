@@ -32,70 +32,90 @@ import net.minecraft.world.phys.Vec3;
 public final class Reactions {
     private static final Map<UUID, Vec3> LAST_POSITION = new HashMap<>();
     private static final Map<UUID, Integer> STILL_SECONDS = new HashMap<>();
+    private static final Map<UUID, Float> HEALTH = new HashMap<>();
+    /** Creepers that were about to go off a second ago. */
+    private static final java.util.Set<net.minecraft.world.entity.monster.Creeper> FUSES = new java.util.HashSet<>();
 
     private Reactions() {}
 
     // ---- remarks --------------------------------------------------------------------
 
-    /**
-     * Says one of the lines, unless he said something a moment ago or has used this remark recently.
-     * Returns true if he spoke.
-     */
+    /** Something he sees and says one thing about, if he has been quiet for long enough and hasn't said it before. See Manners. */
     public static boolean remark(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
-        if (!free(steve, key, cooldownSeconds)) return false;
-        SteveVoice.steve(steve, steve.getRandom(), lines);
-        return true;
+        return Manners.speak(steve, Manners.Why.REMARK, key, cooldownSeconds, lines);
     }
 
     /** The same, with words of the moment (a name) in what's written that aren't in the recording. */
-    public static boolean remarkAs(OriginalSteve steve, String key, int cooldownSeconds, String line, String voiced) {
-        if (!free(steve, key, cooldownSeconds)) return false;
-        SteveVoice.steve(steve, line, voiced);
-        return true;
+    public static boolean remarkAs(OriginalSteve steve, String key, int cooldownSeconds, String before, String voiced, String after) {
+        return Manners.speak(steve, Manners.Why.REMARK, key, cooldownSeconds, before, after, java.util.List.of(voiced));
     }
 
-    private static boolean free(OriginalSteve steve, String key, int cooldownSeconds) {
-        SteveMemory memory = steve.memory();
-        if (memory == null) return false;
-        long time = steve.level().getGameTime();
-        if (time < memory.counter("cd_remark_any")) return false;
-        if (dev.leftbehind.talk.Talk.inConversation(time)) return false;
-        if (!memory.cooldown("remark_" + key, time, cooldownSeconds * 20L)) return false;
-        memory.setCounter("cd_remark_any", time + 70);
-        return true;
+    /** A dry word about what just happened to you. */
+    public static boolean quip(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
+        return Manners.speak(steve, Manners.Why.QUIP, key, cooldownSeconds, lines);
     }
 
+    /** Danger you may not have seen. */
+    public static boolean warn(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
+        return Manners.speak(steve, Manners.Why.WARNING, key, cooldownSeconds, lines);
+    }
+
+    /** Something you have to know, or an answer to what you just did. */
+    public static boolean tell(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
+        return Manners.speak(steve, Manners.Why.NEED, key, cooldownSeconds, lines);
+    }
+
+    /** Herobrine, or something of his. */
+    public static boolean story(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
+        return Manners.speak(steve, Manners.Why.STORY, key, cooldownSeconds, lines);
+    }
+
+    /** What he's doing himself: the first time he does it, and otherwise he just does it. */
+    public static boolean work(OriginalSteve steve, String key, String... lines) {
+        return Manners.speak(steve, Manners.Why.WORK, "work_" + key, 600, lines);
+    }
+
+    /** Nothing happened, and he says something anyway. Rare: most of the time he hums, or nothing. */
     public static void idleThought(OriginalSteve steve, SteveMemory memory, ServerLevel level) {
         boolean near = false;
-        for (ServerPlayer p : level.players()) if (p.distanceToSqr(steve) < 24 * 24) near = true;
+        for (ServerPlayer p : level.players()) if (p.distanceToSqr(steve) < 16 * 16) near = true;
         if (!near) return;
         int act = memory.act();
         SanityStage stage = memory.sanityStage();
         if (stage.atMost(SanityStage.FRAYING)) {
-            remark(steve, "idle", 60, "Who said that? ...you didn't say that. Right.", "There are two of you. No. One. One of you.",
+            story(steve, "idle", 240, "Who said that? ...you didn't say that. Right.", "There are two of you. No. One. One of you.",
                     "I keep forgetting something important.", "Was that tree there yesterday?", "He was standing right there. A moment ago.");
         } else if (stage == SanityStage.UNEASY) {
             // Uneasy: he counts, and repeats himself, and wants the lights on.
             if (level.isDarkOutside() && level.getMaxLocalRawBrightness(steve.blockPosition()) < 8
-                    && remark(steve, "lights", 300, "Can you put a torch down? Here. Right here.", "It's too dark here. He likes it dark.",
+                    && story(steve, "lights", 600, "Can you put a torch down? Here. Right here.", "It's too dark here. He likes it dark.",
                             "Leave the torches on tonight. All of them.")) {
                 return;
             }
-            remark(steve, "idle", 60, "One, two, three, four. One, two, three... four. Still four.", "This place feels familiar.",
-                    "Has this world always been here?", "I said that already, didn't I?", "I said that already, didn't I?");
-        } else if (act >= 3) {
-            remark(steve, "idle", 60, "He's not here right now. I'd know.", "I counted the chickens. One is missing. One is always missing.",
-                    "If I stand very still, the day lasts longer.");
-        } else if (act == 2) {
-            remark(steve, "idle", 60, "I keep nearly remembering something.", "*hums something old*", "There used to be more people. I think.",
-                    "Do you hear that? No. Never mind.");
+            thought(steve, "One, two, three, four. One, two, three... four. Still four.", "This place feels familiar.",
+                    "Has this world always been here?", "I said that already, didn't I?");
         } else {
-            remark(steve, "idle", 60, "*hums something old*", "Huh.", "I like it here.", "Nice clouds. They're all square. Have you noticed?");
+            // Most of the time he hums. Nothing else to add.
+            if (level.getRandom().nextInt(3) != 0) return;
+            if (act >= 3) {
+                thought(steve, "He's not here right now. I'd know.", "I counted the chickens. One is missing. One is always missing.",
+                        "If I stand very still, the day lasts longer.");
+            } else if (act == 2) {
+                thought(steve, "I keep nearly remembering something.", "There used to be more people. I think.", "Do you hear that? No. Never mind.");
+            } else {
+                thought(steve, "I like it here.", "Nice clouds. They're all square. Have you noticed?");
+            }
+            WitBook.say(steve, "thoughts", Manners.Why.THOUGHT, 600);
         }
+    }
+
+    private static void thought(OriginalSteve steve, String... lines) {
+        Manners.speak(steve, Manners.Why.THOUGHT, "idle", 600, lines);
     }
 
     /** Once a second: things he notices about players who are close to him. */
     public static void watchPlayers(ServerLevel level, OriginalSteve steve, SteveMemory memory) {
+        bang(level, steve);
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 12 * 12 || !steve.hasLineOfSight(player)) continue;
             if (memory.anger(player.getUUID()).atLeast(AngerStage.RESENTMENT)) continue;
@@ -103,6 +123,18 @@ public final class Reactions {
             Vec3 last = LAST_POSITION.put(id, player.position());
             int still = last != null && last.distanceToSqr(player.position()) < 0.01 ? STILL_SECONDS.getOrDefault(id, 0) + 1 : 0;
             STILL_SECONDS.put(id, still);
+            Glances.hands(level, steve, memory, player);
+            // You fell, and got up again.
+            float health = player.getHealth();
+            Float was = HEALTH.put(id, health);
+            if (was != null && was - health >= 5f && health > 0f && player.getLastDamageSource() != null
+                    && player.getLastDamageSource().is(net.minecraft.world.damagesource.DamageTypes.FALL)) {
+                WitBook.say(steve, "fell", Manners.Why.QUIP, 300);
+            }
+            // You got away from him, and it's over. Give it a moment.
+            long escaped = memory.counter("escaped_" + id), since = level.getGameTime() - escaped;
+            if (escaped > 0 && since > 200 && since < 20 * 90 && StoryDirector.activeHerobrine() == null
+                    && WitBook.say(steve, "after_him", Manners.Why.QUIP, 60)) memory.setCounter("escaped_" + id, 0);
             // He learns how you move by watching you do it.
             if (player.isSwimming() || (player.isInWater() && player.isSprinting())) {
                 learnMove(steve, memory, "swim", "So that's how you swim. Kick, and keep your head up.");
@@ -110,12 +142,14 @@ public final class Reactions {
                 learnMove(steve, memory, "climb", "Hands, feet. Hands, feet. I see how you do it.");
             }
             if (player.isOnFire()) {
-                remark(steve, "fire", 20, "You're on fire! Water! WATER!", "Roll! No, wait. Water!");
-            } else if (player.getHealth() < 7f && !player.isCreative()) {
-                remark(steve, "hurt", 60, "You're hurt. Eat something. Please.", "You look bad. Sit down. Do you sit down?",
+                if (!WitBook.say(steve, "on_fire", Manners.Why.QUIP, 1200)) {
+                    warn(steve, "fire", 240, "You're on fire! Water! WATER!", "Roll! No, wait. Water!");
+                }
+            } else if (player.getHealth() < 7f && !player.isCreative() && !player.isUsingItem()) {
+                warn(steve, "hurt", 420, "You're hurt. Eat something. Please.", "You look bad. Sit down. Do you sit down?",
                         "Don't die. I mean, you'd come back. But don't.");
             } else if (still == 90) {
-                remark(steve, "afk", 300, "Are you still in there?", "Hello? ...they do this sometimes. They just stop.", "I'll wait.");
+                if (!WitBook.say(steve, "afk", Manners.Why.REMARK, 300)) remark(steve, "afk", 300, "Are you still in there?", "Hello? ...they do this sometimes. They just stop.", "I'll wait.");
             } else if (player.isShiftKeyDown() && still < 2 && level.getRandom().nextInt(40) == 0) {
                 remark(steve, "sneak", 240, "Why are you walking like that? Are we hiding?", "Should I be quiet too?");
             } else if (player.isSprinting() && level.getRandom().nextInt(60) == 0) {
@@ -126,9 +160,35 @@ public final class Reactions {
         }
     }
 
+    /** A creeper went off near you, and you're both still standing. */
+    private static void bang(ServerLevel level, OriginalSteve steve) {
+        for (net.minecraft.world.entity.monster.Creeper c : FUSES) {
+            // One that was killed isn't "discarded". One that blew up is.
+            if (c.getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.DISCARDED) continue;
+            boolean built = false;
+            for (BlockPos p : BlockPos.betweenClosed(c.blockPosition().offset(-6, -2, -6), c.blockPosition().offset(6, 5, 6))) {
+                net.minecraft.world.level.block.state.BlockState s = level.getBlockState(p);
+                if (s.is(net.minecraft.tags.BlockTags.PLANKS) || s.is(net.minecraft.tags.BlockTags.DOORS)) {
+                    built = true;
+                    break;
+                }
+            }
+            if (!built || !WitBook.say(steve, "creeper_hole", Manners.Why.QUIP, 120)) WitBook.say(steve, "creeper_bang", Manners.Why.QUIP, 120);
+        }
+        FUSES.clear();
+        for (net.minecraft.world.entity.monster.Creeper c : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class,
+                steve.getBoundingBox().inflate(14), c -> c.isAlive() && (c.getSwellDir() > 0 || c.isIgnited()))) FUSES.add(c);
+    }
+
     /** He saw you move in a way he didn't know. The first time, he says so. See SteveBody#skill. */
     public static void learnMove(OriginalSteve steve, SteveMemory memory, String move, String line) {
-        if (memory.observe("saw_" + move) == 1) SteveVoice.steve(steve, line);
+        if (memory.observe("saw_" + move) == 1) remark(steve, "saw_" + move, 5, line);
+    }
+
+    private static boolean behind(ServerPlayer player, net.minecraft.world.entity.Entity thing) {
+        Vec3 to = thing.position().subtract(player.position()).multiply(1, 0, 1).normalize();
+        Vec3 look = player.getLookAngle().multiply(1, 0, 1).normalize();
+        return to.dot(look) < 0.35;
     }
 
     /** What is happening to you right now, that he can see: what's near you, where you are, what you're doing. */
@@ -144,28 +204,23 @@ public final class Reactions {
                 threat = m;
             }
         }
-        if (threat instanceof net.minecraft.world.entity.monster.Creeper) {
-            remark(steve, "creeper", 40, "Green one! Behind you! Don't let it get close!", "That one hisses. Move. MOVE.",
-                    "Not the green one. Hit it and step back. Hit and step back.");
-            return;
-        }
-        if (threat instanceof net.minecraft.world.entity.monster.skeleton.AbstractSkeleton) {
-            remark(steve, "skeleton", 60, "Arrows! Get behind something!", "The bony one. Don't stand in the open.");
-            return;
-        }
-        if (threat instanceof net.minecraft.world.entity.monster.zombie.Zombie) {
-            remark(steve, "zombie", 60, "One of the slow ones. It won't stop, though. They never stop.", "Zombie. Hit it before it hits you.");
-            return;
-        }
-        if (threat instanceof net.minecraft.world.entity.monster.spider.Spider) {
-            remark(steve, "spider", 60, "Spider. They climb. Walls don't help.", "I hate the ones with too many legs.");
+        // He tells you what you can't see. What's in front of you, you can see for yourself.
+        if (threat != null && behind(player, threat) && best < 10 * 10) {
+            if (threat instanceof net.minecraft.world.entity.monster.Creeper) {
+                warn(steve, "creeper", 120, "Green one! Behind you! Don't let it get close!", "That one hisses. Move. MOVE.");
+            } else if (threat instanceof net.minecraft.world.entity.monster.skeleton.AbstractSkeleton) {
+                warn(steve, "skeleton", 240, "Arrows! Get behind something!", "The bony one. Don't stand in the open.");
+            } else if (threat instanceof net.minecraft.world.entity.monster.zombie.Zombie || threat instanceof net.minecraft.world.entity.monster.spider.Spider) {
+                warn(steve, "behind", 240, "Behind you!");
+            }
             return;
         }
         if (threat instanceof net.minecraft.world.entity.monster.Enderman) {
-            remark(steve, "enderman", 120, "Don't look at the tall one. Same rule as him. Don't look.",
+            remark(steve, "enderman", 600, "Don't look at the tall one. Same rule as him. Don't look.",
                     "The tall one. Look at your feet. Look at your feet.");
             return;
         }
+        if (threat != null) return;
         BlockPos at = player.blockPosition();
         boolean lavaNear = false;
         for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -2, -3), at.offset(3, 1, 3))) {
@@ -175,20 +230,18 @@ public final class Reactions {
             }
         }
         if (lavaNear) {
-            remark(steve, "lava", 90, "Lava. Careful. Everything you carry goes with you.", "Slowly. Slowly near the orange.");
+            warn(steve, "lava", 1800, "Lava. Careful. Everything you carry goes with you.", "Slowly. Slowly near the orange.");
         } else if (player.isInWater() && player.getAirSupply() < player.getMaxAirSupply() / 2) {
-            remark(steve, "drowning", 20, "Up! Go up! You need air!", "Swim up! Now!");
-        } else if (player.fallDistance > 6 && !player.isCreative()) {
-            remark(steve, "falling", 20, "Watch out!", "No, no, no!");
+            warn(steve, "drowning", 60, "Up! Go up! You need air!", "Swim up! Now!");
         } else if (player.getFoodData().getFoodLevel() < 6 && !player.isCreative()) {
-            remark(steve, "hungry", 300, "You're hungry. I can tell. Eat something.", "When did you last eat? Really eat?");
+            tell(steve, "hungry", 900, "You're hungry. I can tell. Eat something.", "When did you last eat? Really eat?");
         } else if (player.getXRot() > 70f && player.getMainHandItem().is(net.minecraft.tags.ItemTags.PICKAXES) && still < 1
                 && !level.canSeeSky(at.above()) && level.getRandom().nextInt(6) == 0) {
-            remark(steve, "dig_down", 600, "Don't dig straight down. Everyone knows that. I learned it the hard way.",
+            if (!WitBook.say(steve, "dig_down", Manners.Why.QUIP, 600)) quip(steve, "dig_down", 600, "Don't dig straight down. Everyone knows that. I learned it the hard way.",
                     "Straight down? Really? There could be anything under there.");
         } else if (level.isDarkOutside() && level.canSeeSky(at.above()) && player.getArmorValue() == 0 && !player.isCreative()
                 && level.getRandom().nextInt(4) == 0) {
-            remark(steve, "no_armor", 600, "No armour, at night, out here? You're braver than me.", "We should go in. It's not safe in the open.");
+            if (!WitBook.say(steve, "no_armor", Manners.Why.REMARK, 600)) remark(steve, "no_armor", 600, "No armour, at night, out here? You're braver than me.", "We should go in. It's not safe in the open.");
         } else if (player.getY() > level.getSeaLevel() + 50 && level.canSeeSky(at.above())) {
             remark(steve, "high", 600, "You can see everything from up here. Everything can see you, too.", "Don't stand at the edge.");
         } else if (level.isThundering()) {
@@ -198,7 +251,7 @@ public final class Reactions {
         } else if (player.getMainHandItem().is(net.minecraft.world.item.Items.BOW) && player.isUsingItem()) {
             remark(steve, "bow", 300, "Breathe out, then let go. That's what I was told.", "Careful where you point that.");
         } else if (memory.act() >= 2 && level.getMaxLocalRawBrightness(at) < 4 && !level.canSeeSky(at.above())) {
-            remark(steve, "pitch_dark", 300, "I can't see you. Say something. Say anything.", "Light. Please. I need to see your face.");
+            story(steve, "pitch_dark", 600, "I can't see you. Say something. Say anything.", "Light. Please. I need to see your face.");
         }
     }
 
@@ -312,7 +365,8 @@ public final class Reactions {
             memory.addSanity(-6f);
             return say(steve, memory, r, time, "disc11", "Where did you find that? Who was running? Who was RUNNING?");
         }
-        if (stack.has(DataComponents.JUKEBOX_PLAYABLE)) return say(steve, memory, r, time, "disc", "I like this one. It sounds like before.");
+        if (stack.is(Items.MUSIC_DISC_CAT)) return say(steve, memory, r, time, "disc", "I like this one. It sounds like before.");
+        if (stack.has(DataComponents.JUKEBOX_PLAYABLE)) return WitBook.say(steve, "item_disc_new", Manners.Why.NEED, 10);
         if (stack.is(Items.FLINT_AND_STEEL) || stack.is(Items.FIRE_CHARGE)) {
             return say(steve, memory, r, time, "fire", "Careful. I've seen what that does to a house.");
         }
@@ -363,7 +417,9 @@ public final class Reactions {
         if (!memory.cooldown("item_" + key, time, 200)) return false;
         if (r.firstTime("item_" + key)) r.addTrust(1f);
         steve.getNavigation().stop();
-        SteveVoice.steve(steve, line);
+        // You've shown him this one before, and he has told you.
+        if (!Manners.said(memory, line)) SteveVoice.steve(steve, line);
+        else if (!WitBook.say(steve, "item_again", Manners.Why.NEED, 240)) Manners.gesture(steve, "nod");
         memory.setDirty();
         return true;
     }

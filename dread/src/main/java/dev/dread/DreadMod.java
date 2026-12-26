@@ -66,6 +66,14 @@ public final class DreadMod implements ModInitializer {
                     Dread.frames(c.getSource().getPlayerOrException(), 14);
                     return ok(c, "frames");
                 }))
+                .then(Commands.literal("sky").executes(c -> {
+                    Dread.sky(c.getSource().getPlayerOrException(), 130, null);
+                    return ok(c, "sky");
+                }))
+                .then(Commands.literal("glass").executes(c -> {
+                    Dread.glass(c.getSource().getPlayerOrException(), 1.0F);
+                    return ok(c, "glass");
+                }))
                 .then(Commands.literal("stop").executes(c -> {
                     Dread.stop(c.getSource().getPlayerOrException());
                     return ok(c, "stop");

@@ -5,7 +5,9 @@ import dev.dread.DreadSounds;
 import dev.dread.Script;
 import dev.dread.api.Command;
 import dev.dread.api.Dread;
+import dev.dread.api.Form;
 import dev.dread.client.api.DreadAnimations;
+import dev.dread.client.api.DreadLook;
 import dev.dread.net.DreadPayload;
 import java.util.HashMap;
 import java.util.Iterator;
@@ -70,6 +72,9 @@ public final class Casts {
         Script script = new Script(Command.of((int) p.y()), p.name(), (long) p.x(), p.a(), p.b());
         CASTS.put(p.entity(), new Cast(p.entity(), (int) p.z(), script));
         DreadAnimations.play(p.entity(), Dread.CAST, 1.0F);
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.level == null ? null : mc.level.getEntity(p.entity());
+        if (e != null && DreadLook.forms().get(p.entity()) == Form.REAL) Debris.raise(e, 18);
         DreadSoundPlayer.at(DreadSounds.COMMAND_OPEN, place(p.entity()), 0.95F + RANDOM.nextFloat() * 0.1F, 1.6F);
     }
 
@@ -82,11 +87,16 @@ public final class Casts {
         boolean me = mc.player != null && mc.player.getId() == c.target;
         Vec3 at = place(who);
         DreadAnimations.release(who, Dread.CAST);
+        Entity target = mc.level == null ? null : mc.level.getEntity(c.target);
+        if (end == Casting.End.RAN && target != null) Debris.hurl(who, target.getEyePosition());
+        else Debris.drop(who);
         switch (end) {
             case RAN -> {
                 DreadAnimations.play(who, Dread.RUN_COMMAND, 1.0F);
                 DreadSoundPlayer.at(DreadSounds.COMMAND_RUN, at, 0.95F + RANDOM.nextFloat() * 0.1F, 3.0F);
                 CommandBlocks.ran(who);
+                Entity e = mc.level == null ? null : mc.level.getEntity(who);
+                if (e != null) Cracks.star(e.position(), 2.4F);
                 if (me || mc.player != null && mc.player.position().distanceToSqr(at) < 20 * 20) {
                     Frames.impact(2);
                     DreadShake.jolt(1.0F);
@@ -97,7 +107,11 @@ public final class Casts {
                         case COPIES -> Copies.begin(who, 180);
                         case SILENCE -> Hush.silence(150);
                         case NIGHT -> Midnight.begin(20 * 45);
-                        case COME, BEHIND -> Frames.kick(12, false);
+                        case COME, TURN -> {
+                            Frames.kick(12, false);
+                            Glass.crack(0.35F);
+                        }
+                        case BEHIND -> Frames.kick(12, false);
                         default -> { }
                     }
                 }
@@ -137,6 +151,7 @@ public final class Casts {
                 }
             }
             if (c.script.runs < 0 && c.age >= c.script.length) {
+                Debris.drop(c.who);
                 DreadAnimations.release(c.who, Dread.CAST);
                 it.remove();
             } else if (c.age > c.script.length + 60) {
