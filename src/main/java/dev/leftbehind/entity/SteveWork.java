@@ -1703,7 +1703,8 @@ public final class SteveWork {
             if (state.isAir() || !match.test(level, pos, state)) continue;
             boolean nearHome = false;
             for (BlockPos home : homes) if (home.distSqr(pos) < 10 * 10) nearHome = true;
-            if (nearHome) continue;
+            // Not his own corner posts either: with leaves close by, they look just like a tree.
+            if (nearHome || steve.memory() != null && chores.build().ownHouse(steve.memory(), pos)) continue;
             best = pos.immutable();
             bestDist = d;
         }

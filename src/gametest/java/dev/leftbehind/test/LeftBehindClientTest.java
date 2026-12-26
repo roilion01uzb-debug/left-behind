@@ -278,7 +278,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         context.waitTicks(60);
         context.takeScreenshot("111_the_house");
-        if (!built || !house.contains("open true") || !house.contains("left 0,")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+        if (!built || !house.contains("open true") || !house.contains("left 0,") || !house.contains("standing 100%")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
 
         // And what you ask for: a shelter, right here, wherever this is.
         server.runCommand("time set 1000");

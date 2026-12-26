@@ -62,6 +62,8 @@ public final class SteveBuild {
         int digProgress;
         int stage;
         boolean tidied;
+        /** How often he looked for scaffolding: taking the last of it down, he sometimes needs another block to stand on. */
+        int tidyRounds;
         boolean felled;
         /** How long he has been trying to get within reach of the next block, and the ones he already gave up on once. */
         int waiting;
@@ -660,9 +662,10 @@ public final class SteveBuild {
             if (log != null) return work.fell(log, anchor, (l, q, st) -> over(p, q) && !ownLog(p, q) && SteveWork.naturalLog(l, q, st));
             p.felled = true;
         }
-        if (p.index >= p.spots.size() && !p.tidied) {
+        if (p.index >= p.spots.size() && p.tidyRounds < 3) {
             // The house is up. Now what he stood on to reach the roof comes down again.
             p.tidied = true;
+            p.tidyRounds++;
             java.util.Set<BlockPos> house = new java.util.HashSet<>();
             for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
             for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2))) {
@@ -756,6 +759,19 @@ public final class SteveBuild {
             if (st.is(BlockTags.LOGS) && !ownLog(p, q) && SteveWork.naturalLog(level, q, st) && p.missed.add(q)) return q;
         }
         return null;
+    }
+
+    /** Part of a house of his, finished or not. He doesn't take wood or stone from his own walls. */
+    boolean ownHouse(SteveMemory memory, BlockPos q) {
+        Plan p = plan != null ? plan : saved;
+        // While he's still felling the trees on the spot, a trunk where a wall goes is just a trunk.
+        if (p != null && (p == saved || p.felled)) for (Spot spot : p.spots) if (!spot.state().isAir() && spot.pos().equals(q)) return true;
+        BlockPos o = SteveHome.built(memory) ? SteveHome.origin(memory) : null;
+        if (o == null) return false;
+        int dx = q.getX() - o.getX();
+        int dy = q.getY() - o.getY();
+        int dz = q.getZ() - o.getZ();
+        return dx >= 0 && dz >= 0 && dx < SteveHome.SIZE && dz < SteveHome.SIZE && dy >= -STEEP - 1 && dy <= 5;
     }
 
     /** A log that's part of the house itself. With leaves close by, a corner of it looks just like a tree. */
