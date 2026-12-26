@@ -502,8 +502,9 @@ public class OriginalSteve extends PathfinderMob {
             // You're leaving: whatever he was doing for himself can wait. He comes with you instead of being left behind.
             if (tickCount % 20 == 0 && work.busy()) work.comeAlong(level, memory);
             // He keeps half an eye on anything that goes for someone he trusts.
-            if (tickCount % 20 == 0 && getTarget() == null) lookForThreats(level, memory);
+            if (tickCount % 20 == 0 && getTarget() == null && tickCount >= noFightUntil) lookForThreats(level, memory);
             if (getTarget() != null && (!getTarget().isAlive() || getTarget().distanceToSqr(this) > 24 * 24)) setTarget(null);
+            if (getTarget() != null && tickCount % 20 == 0 && outOfReach(getTarget())) setTarget(null);
             // In a fight he holds his sword, not his pickaxe.
             if (getTarget() != null && tickCount % 10 == 0) {
                 ItemStack weapon = work.bestWeapon();
@@ -537,6 +538,28 @@ public class OriginalSteve extends PathfinderMob {
             Reactions.remark(this, "defend", 60, "Leave them alone!", "Not this one.", "Behind you!");
             return;
         }
+    }
+
+    /** Where he last got anywhere in this fight, how many seconds ago that was, and until when he leaves fights alone. */
+    private Vec3 foughtFrom = Vec3.ZERO;
+    private int foughtFor;
+    private int noFightUntil;
+
+    /**
+     * A fight he can't get to: it's outside and he's shut in, or it's across a gap. He doesn't stand there wanting it, he
+     * does something else. And a creeper that only stood in his way is no business of his once it's gone.
+     */
+    private boolean outOfReach(LivingEntity target) {
+        if (target instanceof net.minecraft.world.entity.monster.Creeper && target.distanceToSqr(this) > 7 * 7) return true;
+        if (target.distanceToSqr(this) < 3.5 * 3.5 || position().subtract(foughtFrom).horizontalDistanceSqr() > 2 * 2) {
+            foughtFrom = position();
+            foughtFor = 0;
+            return false;
+        }
+        if (++foughtFor < 8) return false;
+        foughtFor = 0;
+        noFightUntil = tickCount + 200;
+        return true;
     }
 
     /** Not creepers (he runs from those), not endermen, and not him. */
@@ -1094,7 +1117,8 @@ public class OriginalSteve extends PathfinderMob {
         @Override
         public void start() {
             getNavigation().stop();
-            moves.reset();
+            // Shut in under water, what he has already dug stays dug.
+            if (!isInWater() || !moves.digging()) moves.reset();
         }
 
         @Override
@@ -1623,6 +1647,10 @@ public class OriginalSteve extends PathfinderMob {
     @Override
     public void setTarget(@Nullable LivingEntity target) {
         if (target instanceof Player) return;
+        if (target != null && target != getTarget()) {
+            foughtFrom = position();
+            foughtFor = 0;
+        }
         super.setTarget(target);
     }
 }
