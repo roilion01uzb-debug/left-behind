@@ -1061,12 +1061,16 @@ public final class SteveWork {
                 || st.is(BlockTags.REPLACEABLE);
     }
 
+    private static final List<Item> CHEAP = List.of(Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK, Items.COARSE_DIRT,
+            Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.DEEPSLATE, Items.BLACKSTONE, Items.SANDSTONE);
+
+    static boolean buildsWith(ItemStack stack) {
+        return CHEAP.contains(stack.getItem());
+    }
+
     /** What he builds with when he has to get up, down or across: cheap blocks first. */
     public @Nullable Item buildingBlock() {
-        for (Item item : new Item[]{Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK, Items.COARSE_DIRT, Items.STONE,
-                Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.DEEPSLATE, Items.BLACKSTONE, Items.SANDSTONE}) {
-            if (count(item) > 0) return item;
-        }
+        for (Item item : CHEAP) if (count(item) > 0) return item;
         for (int i = 0; i < stash.getContainerSize(); i++) {
             ItemStack s = stash.getItem(i);
             if (s.is(ItemTags.PLANKS) && s.getCount() > 4) return s.getItem();

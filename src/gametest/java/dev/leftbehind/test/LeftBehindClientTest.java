@@ -1668,6 +1668,103 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (wrong != null) throw new AssertionError("Far off, " + wrong);
     }
 
+    /** Up a tree, on a spire, on a ledge, down a hole, with nothing in his pockets: he always gets away from there. */
+    private static void stuckRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("time set 1000");
+        context.waitTicks(100);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        BlockPos home = server.computeOnServer(s -> me(s).blockPosition());
+
+        // He never turns up on a treetop, also when the hillside goes right up to one.
+        java.util.List<BlockPos> tops = server.computeOnServer(s -> {
+            var level = s.overworld();
+            java.util.List<BlockPos> out = new java.util.ArrayList<>();
+            for (BlockPos c : BlockPos.betweenClosed(home.offset(-44, 0, -44), home.offset(44, 0, 44))) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c.getX(), c.getZ());
+                int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                BlockPos top = new BlockPos(c.getX(), y, c.getZ());
+                if (y - ground < 4 || !dev.leftbehind.entity.SteveMoves.grown(level, top.below())) continue;
+                if (out.stream().allMatch(o -> o.distSqr(top) > 12 * 12)) out.add(top);
+            }
+            return out;
+        });
+        log("treetops around: {}", tops.size());
+        int[] arrived = server.computeOnServer(s -> {
+            var level = s.overworld();
+            int n = 0, up = 0;
+            for (BlockPos t : tops) {
+                BlockPos beside = dev.leftbehind.story.StoryDirector.surfaceNear(level, t, 4, 9);
+                if (beside == null) continue;
+                me(s).teleportTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+                for (int i = 0; i < 12; i++) {
+                    BlockPos at = dev.leftbehind.entity.Arrival.near(level, me(s), 12, 24);
+                    if (at == null) continue;
+                    n++;
+                    if (dev.leftbehind.entity.SteveMoves.grown(level, at.below())) up++;
+                }
+            }
+            return new int[]{n, up};
+        });
+        log("arrivals: {} of which in a tree {}", arrived[0], arrived[1]);
+        if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
+
+        for (int round = 0; round < 7; round++) {
+            boolean tree = round < 4;
+            if (tree && round >= tops.size()) continue;
+            String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : "hole in the ground";
+            final int r = round;
+            BlockPos top = server.computeOnServer(s -> {
+                var level = s.overworld();
+                BlockPos ground = dev.leftbehind.story.StoryDirector.surfaceNear(level, home, 4, 20);
+                BlockPos at = tree ? tops.get(r) : ground;
+                if (at == null) at = home;
+                if (r == 4) {
+                    for (int i = 0; i < 9; i++) level.setBlock(at.above(i), Blocks.STONE.defaultBlockState(), 3);
+                    at = at.above(9);
+                } else if (r == 5) {
+                    at = at.above(13);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, -1, 1))) level.setBlock(p, Blocks.DIRT.defaultBlockState(), 3);
+                } else if (r == 6) {
+                    for (int i = 1; i <= 6; i++) level.setBlock(at.below(i), Blocks.AIR.defaultBlockState(), 3);
+                    at = at.below(6);
+                }
+                BlockPos you = dev.leftbehind.story.StoryDirector.surfaceNear(level, at, 12, 18);
+                if (you != null) me(s).teleportTo(you.getX() + 0.5, you.getY(), you.getZ() + 0.5);
+                var who = steve(s);
+                who.work().cancel();
+                who.moves().reset();
+                who.work().take(st -> true, 9999);
+                who.getNavigation().stop();
+                who.setHealth(who.getMaxHealth());
+                who.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                who.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                if (r != 1 && r != 3) who.seek(me(s));
+                return at.immutable();
+            });
+            int took = -1;
+            String last = "";
+            for (int i = 0; i < 90 && took < 0; i++) {
+                context.waitTicks(20);
+                last = server.computeOnServer(s -> {
+                    var level = s.overworld();
+                    var who = steve(s);
+                    BlockPos feet = who.blockPosition();
+                    boolean offIt = who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
+                            && (r == 6 ? feet.getY() >= top.getY() + 5 : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
+                    return (offIt ? "OFF " : "") + feet.toShortString() + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
+                });
+                if (last.startsWith("OFF")) took = i + 1;
+                else if (i % 10 == 9) log("{}: after {} s at {}", what, i + 1, last);
+            }
+            log("STUCK {}: from {} {} ({})", what, top.toShortString(), took < 0 ? "NEVER" : "away in " + took + " s", last);
+            if (took < 0) wrong.add(what + ": " + last);
+        }
+        if (!wrong.isEmpty()) throw new AssertionError("He stays stuck: " + wrong);
+    }
+
     private static void homeRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -3182,12 +3279,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
-        if ("survival".equals(System.getenv("LB_QUICK")) || "night".equals(System.getenv("LB_QUICK"))) {
+        if (java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
-                if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
+                if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
+                else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
                 else survivalRun(context, world.getServer());
             }
             return;

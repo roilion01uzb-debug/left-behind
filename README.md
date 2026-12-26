@@ -76,6 +76,9 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   so he can't wall himself in any more.
 - **He builds with the wood he has.** He saws all the logs he needs in one go instead of one at a time, mixes woods if he
   has to, and makes his door from them. It was always an oak door before, so in a birch or spruce forest he never finished.
+- **He gets down from anything.** With no blocks in his pockets he could be stuck on a treetop or a ledge for good. Now he
+  jumps if it isn't far, climbs down through the tree, or digs up a bit of ground and builds with that. And he doesn't
+  turn up in treetops any more.
 - **Fixed:** "no, stay up here" when he wants to go mining always counts. If he had just asked you something, like your
   favourite food, he took it as the answer to that, and left.
 - **Fixed:** when you were suddenly far away (a teleport, a respawn, an elytra), he could run back the way he came for a

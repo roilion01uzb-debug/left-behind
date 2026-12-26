@@ -128,7 +128,7 @@ public final class SteveMoves {
 
     private boolean startPillar(ServerLevel level, SteveMemory memory, BlockPos feet) {
         if (!SteveNavigation.passable(level, feet.above(2))) return dig(level, memory, feet.above(2));
-        if (steve.work().buildingBlock() == null) return noBlocks();
+        if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, feet.relative(steve.getDirection()), 2);
         steve.getMoveControl().setWantedPosition(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.6);
         steve.getJumpControl().jump();
         pillarFrom = feet.immutable();
@@ -176,6 +176,7 @@ public final class SteveMoves {
         if (!SteveNavigation.passable(level, feet.above(2))) return dig(level, memory, feet.above(2));
         if (SteveNavigation.passable(level, front)) {
             // Nothing to step on: he builds the step.
+            if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, 2);
             return place(level, front);
         }
         if (!SteveNavigation.passable(level, front.above())) return dig(level, memory, front.above());
@@ -203,8 +204,8 @@ public final class SteveMoves {
             if (level.getFluidState(floor).is(FluidTags.LAVA) || level.getFluidState(floor.below()).is(FluidTags.LAVA)) {
                 return refuse("lava", "Lava down there. Not that way.");
             }
-            if (!place(level, floor)) return false;
-            return true;
+            if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, -2);
+            return place(level, floor);
         }
         if (memory.setFlag("steve_stairs_down")) SteveVoice.steve(steve, "Never dig straight down. Somebody taught me that. I don't remember who.");
         stepTo = front.below().immutable();
@@ -227,6 +228,7 @@ public final class SteveMoves {
         }
         if (SteveNavigation.passable(level, front.below()) && !level.getFluidState(front.below()).is(FluidTags.WATER)) {
             if (SteveNavigation.passable(level, front.below(2)) || level.getFluidState(front.below(2)).is(FluidTags.LAVA)) {
+                if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, dy);
                 // A gap. He crouches at the edge and bridges it, the way you do.
                 steve.setPose(Pose.CROUCHING);
                 steve.getLookControl().setLookAt(front.getX() + 0.5, front.getY() - 1, front.getZ() + 0.5, 30f, 90f);
@@ -251,6 +253,105 @@ public final class SteveMoves {
         double dx = to.getX() + 0.5 - steve.getX();
         double dz = to.getZ() + 0.5 - steve.getZ();
         if ((dx * dx + dz * dz < 0.3 * 0.3 && Math.abs(steve.getY() - to.getY()) < 0.6) || ++stepTicks > 40) stepTo = null;
+    }
+
+    // ---- with empty hands ------------------------------------------------------------------
+
+    /**
+     * No block to put down, so no step and no bridge. He does what you'd do: jumps if it isn't far, climbs down
+     * through the tree he's on, or digs a block out of the ground and uses that.
+     */
+    private boolean emptyHanded(ServerLevel level, SteveMemory memory, BlockPos feet, BlockPos front, int dy) {
+        boolean tree = grown(level, feet.below());
+        boolean open = SteveNavigation.passable(level, front) && SteveNavigation.passable(level, front.above());
+        BlockPos off = open && (tree || dy < 0) ? landing(level, front) : null;
+        if (off != null && off.getY() >= feet.getY()) off = null; // that's a step along, not a way down
+        BlockPos under = tree ? landing(level, feet.below()) : null;
+        if (hurt(level, feet, off) <= 0) return stepOff(off);
+        if (hurt(level, feet, under) <= 0) return startMine(level, feet.below());
+        BlockPos loose = loose(level, feet);
+        if (loose != null) return dig(level, memory, loose);
+        if (tree && towardTrunk(level, memory, feet)) return true;
+        // It's going to hurt. Better than standing up here for the rest of the day.
+        float bearable = steve.getHealth() * 0.3f;
+        if (hurt(level, feet, off) <= bearable) return stepOff(off);
+        if (hurt(level, feet, under) <= bearable) return startMine(level, feet.below());
+        // In a hole with walls he can't use: a staircase out of it.
+        if (dy >= 2) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (!SteveNavigation.passable(level, feet.relative(d))) return stairsUp(level, memory, feet, feet.relative(d));
+            }
+        }
+        // On a spire: he takes it down under himself, as long as there's more of it below.
+        if (dy < 0 && level.getBlockState(feet.below(2)).isFaceSturdy(level, feet.below(2), Direction.UP)) return dig(level, memory, feet.below());
+        return noBlocks();
+    }
+
+    /** Part of a tree that grew there. */
+    public static boolean grown(ServerLevel level, BlockPos p) {
+        BlockState st = level.getBlockState(p);
+        if (st.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT)) return !st.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+        return SteveWork.naturalLog(level, p, st) && !nearHome(level, p);
+    }
+
+    /** Where he'd come down if he went over at this block (or if it was gone from under him). Null: too deep to tell, or into something bad. */
+    private static @Nullable BlockPos landing(ServerLevel level, BlockPos from) {
+        for (int down = 0; down <= 24; down++) {
+            BlockPos p = from.below(down);
+            if (level.getFluidState(p).is(FluidTags.WATER)) return p;
+            BlockPos floor = p.below();
+            if (SteveNavigation.passable(level, floor)) continue;
+            BlockState st = level.getBlockState(floor);
+            boolean bad = level.getFluidState(floor).is(FluidTags.LAVA) || level.getBlockState(p).is(net.minecraft.tags.BlockTags.FIRE)
+                    || st.is(net.minecraft.world.level.block.Blocks.MAGMA_BLOCK) || st.is(net.minecraft.world.level.block.Blocks.CACTUS)
+                    || st.is(net.minecraft.world.level.block.Blocks.POINTED_DRIPSTONE);
+            return bad ? null : p;
+        }
+        return null;
+    }
+
+    private static float hurt(ServerLevel level, BlockPos feet, @Nullable BlockPos landing) {
+        if (landing == null) return Float.MAX_VALUE;
+        return level.getFluidState(landing).is(FluidTags.WATER) ? 0 : feet.getY() - landing.getY() - 3;
+    }
+
+    private boolean stepOff(BlockPos landing) {
+        stepTo = landing.immutable();
+        stepTicks = 0;
+        return true;
+    }
+
+    /** A block of ground next to him that he can dig up and build with. */
+    private @Nullable BlockPos loose(ServerLevel level, BlockPos feet) {
+        if (!StoryDirector.griefingAllowed(level)) return null;
+        for (int dy = 0; dy >= -1; dy--) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                BlockPos p = feet.relative(d).above(dy);
+                BlockState st = level.getBlockState(p);
+                if (st.isAir() || st.canBeReplaced() || !placed.contains(p.asLong()) && (!SteveWork.diggable(st) || nearHome(level, p))) continue;
+                ItemStack tool = steve.work().bestTool(st);
+                if (st.requiresCorrectToolForDrops() && (tool.isEmpty() || !tool.isCorrectToolForDrops(st))) continue;
+                for (ItemStack drop : Block.getDrops(st, level, p, null, steve, tool)) if (SteveWork.buildsWith(drop)) return p;
+            }
+        }
+        return null;
+    }
+
+    /** One step over the leaves to the trunk, where he can take it down log by log. */
+    private boolean towardTrunk(ServerLevel level, SteveMemory memory, BlockPos feet) {
+        BlockPos trunk = null;
+        for (BlockPos p : BlockPos.betweenClosed(feet.offset(-5, -6, -5), feet.offset(5, -1, 5))) {
+            if (!level.getBlockState(p).is(net.minecraft.tags.BlockTags.LOGS) || !grown(level, p)) continue;
+            if (trunk == null || flat(p, feet) < flat(trunk, feet)) trunk = p.immutable();
+        }
+        if (trunk == null || flat(trunk, feet) == 0) return false;
+        BlockPos front = feet.relative(Direction.getApproximateNearest(trunk.getX() - feet.getX(), 0, trunk.getZ() - feet.getZ()));
+        if (SteveNavigation.passable(level, front) && SteveNavigation.passable(level, front.below())) return false;
+        return straight(level, memory, feet, front, 0);
+    }
+
+    private static int flat(BlockPos a, BlockPos b) {
+        return (a.getX() - b.getX()) * (a.getX() - b.getX()) + (a.getZ() - b.getZ()) * (a.getZ() - b.getZ());
     }
 
     // ---- breaking and placing --------------------------------------------------------------
