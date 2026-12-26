@@ -197,7 +197,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         boolean onlyHouse = System.getenv("LB_ONLYHOUSE") != null;
         // LB_TREETOP: you spend that night up in the nearest tree.
-        if (System.getenv("LB_TREETOP") != null) log("up in a tree: {}", server.computeOnServer(s -> {
+        String up = System.getenv("LB_TREETOP") == null ? "no" : server.computeOnServer(s -> {
             var level = s.overworld();
             BlockPos at = me(s).blockPosition();
             for (int r = 2; r < 40; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
@@ -208,7 +208,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 return top.toShortString() + ", ground at " + dev.leftbehind.story.Places.groundY(level, top.getX(), top.getZ());
             }
             return "no tree";
-        }));
+        });
+        log("up in a tree: {}", up);
         if (!onlyHouse) server.runCommand("time set 13200");
         boolean sat = onlyHouse;
         for (int i = 0; i < 120 && !sat; i++) {
