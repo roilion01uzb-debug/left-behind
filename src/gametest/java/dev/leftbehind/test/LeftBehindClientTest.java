@@ -3817,8 +3817,26 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             server.runCommand("leftbehind act 3");
             server.runCommand("time set 18000");
             server.runCommand("kill @e[type=leftbehind:herobrine]");
-            server.runCommand("execute at @p run spreadplayers ~ ~-40 0 1 false @p");
-            server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0");
+            // Out in the open, 40-odd blocks off: not on top of a ruin that happens to be there, and nothing right in front of you.
+            String open = server.computeOnServer(s -> {
+                var level = s.overworld();
+                BlockPos from = me(s).blockPosition();
+                int ground = -60; // the flat test world
+                for (int r = 40; r <= 120; r += 10) for (int k = 0; k < 8; k++) {
+                    int x = from.getX() + (int) Math.round(Math.sin(k * Math.PI / 4) * r);
+                    int z = from.getZ() - (int) Math.round(Math.cos(k * Math.PI / 4) * r);
+                    boolean flat = true;
+                    for (int dx = -8; dx <= 8 && flat; dx += 2) for (int dz = -8; dz <= 24 && flat; dz += 2) {
+                        level.getChunk(x + dx >> 4, z + dz >> 4);
+                        flat = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) == ground;
+                    }
+                    if (!flat) continue;
+                    s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + ground + " " + z + " 0 0");
+                    return x + " " + ground + " " + z;
+                }
+                return "none";
+            });
+            log("open ground: {}", open);
             context.waitTicks(220); // the act card fades
             // He needs open ground 40-odd blocks ahead of you, in sight: turn until there is some (a shelter can be in the way).
             boolean other = haunt(server, "other_steve");
