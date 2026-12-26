@@ -41,10 +41,18 @@ public record DreadPayload(int kind, int entity, float a, float b, double x, dou
     public static final int MARK = 10;
     /** He comes apart where he is and stands somewhere else: entity = who. */
     public static final int STEP_OUT = 11;
-    /** A whispered phrase close to your ear: name = which. */
+    /** One phrase in his voice: name = which. */
     public static final int WHISPER = 12;
     /** His command block breaks for good: entity = who. */
     public static final int SHATTER = 13;
+    /** What you see breaks like a pane: a = how hard, 0..1. */
+    public static final int GLASS = 14;
+    /** Eyes open in the sky: a = for how many ticks, x/y/z = where he is (NaN if it doesn't matter). */
+    public static final int SKY = 15;
+    /** The ground splits from entity's feet to x/y/z, and opens after a = ticks. */
+    public static final int CRACK = 16;
+    /** Your head is turned to entity. */
+    public static final int TURN = 17;
 
     public static final Type<DreadPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("dread", "fx"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DreadPayload> CODEC = StreamCodec.of(

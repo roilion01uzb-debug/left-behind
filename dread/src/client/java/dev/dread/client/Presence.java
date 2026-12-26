@@ -14,7 +14,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * Something unseen is near. The edges darken toward where it is, and from there comes what an empty house sounds like
  * when it isn't: wind finding its way in, and at long, uneven intervals a door, a chair, a string, one step right behind
- * you, somebody whispering in another room, and then something said close to your ear. Mostly it is quiet. The picture
+ * you, one low note somebody is holding a long way off, a knock from under the ground, and then something said. Mostly it is quiet. The picture
  * slips now and then. Strong enough, in a dark place, the darkness looks back: two eyes open where it
  * stands, and close the moment you look straight at them.
  */
@@ -101,8 +101,9 @@ public final class Presence {
             Vec3 me = mc.player.getEyePosition();
             if (r < 0.5F) DreadSoundPlayer.at(DreadSounds.PRESENCE_FAR, away(me, src, 9 + RANDOM.nextInt(6)), 0.9F + RANDOM.nextFloat() * 0.15F, 0.9F + level);
             else if (r < 0.72F) DreadSoundPlayer.at(DreadSounds.PRESENCE_NEAR, behind(mc, 1.6), 0.92F + RANDOM.nextFloat() * 0.12F, 0.5F + level * 0.4F);
-            else if (r < 0.88F || level < 0.5F) DreadSoundPlayer.at(DreadSounds.MURMUR, away(me, src, 7), 0.92F + RANDOM.nextFloat() * 0.1F, 0.6F + level * 0.6F);
-            else DreadSoundPlayer.at(DreadSounds.PRESENCE_BREATH, behind(mc, 1.1), 0.9F + RANDOM.nextFloat() * 0.1F, 0.55F);
+            else if (r < 0.86F) DreadSoundPlayer.at(DreadSounds.PRESENCE_CHANT, away(me, src, 10), 0.94F + RANDOM.nextFloat() * 0.08F, 0.8F + level * 0.7F);
+            // From under your feet: whatever he is locked in, he is knocking on it.
+            else DreadSoundPlayer.at(DreadSounds.PRESENCE_KNOCK, mc.player.position().add((RANDOM.nextDouble() - 0.5) * 6, -5, (RANDOM.nextDouble() - 0.5) * 6), 0.92F + RANDOM.nextFloat() * 0.12F, 1.1F + level * 0.6F);
             // The nearer it is, the sooner; but never like a clock.
             soundIn = Math.round((170 + RANDOM.nextInt(420)) * (1.35F - level * 0.75F));
         }

@@ -2,9 +2,10 @@
 """Dread's sounds, mixed from real recordings. Nothing in here is calculated: no oscillators, no generated noise.
 
 The recordings are CC0 (public domain) clips from Freesound, as collected in the FSD50K dataset, plus Herobrine's
-whispered phrases (dread/tools/whispers/*.wav, a voice made for him, nobody's real voice). All the script does to them
-is what a tape machine and a room can do: cut, slow down, play backwards, layer, filter, and place in a real stairwell
-(the reverb is the recorded echo of a door slamming in one).
+phrases (dread/tools/lines/*.wav, a voice made for him, nobody's real voice). What the script does to them is what a
+tape machine and a room can do: cut, slow down, play backwards, layer, filter, and place in a real stairwell (the reverb
+is the recorded echo of a door slamming in one). His voice also borrows a throat singer: the shape of each word is laid
+over the singer's note. Nobody breathes and nobody whispers in here.
 
   python3 dread/tools/make_sounds.py                 everything
   python3 dread/tools/make_sounds.py screech bolt    only the sounds whose names contain these words
@@ -19,19 +20,20 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+from concurrent.futures import ProcessPoolExecutor
 from fractions import Fraction
 
 import numpy as np
 import soundfile as sf
 from scipy.ndimage import uniform_filter1d
-from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
+from scipy.signal import butter, fftconvolve, istft, resample_poly, sosfiltfilt, stft
 
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..', '..')
 DREAD = os.path.join(HERE, '..', 'src', 'client', 'resources', 'assets', 'dread', 'sounds')
 MOD = os.path.join(ROOT, 'src', 'main', 'resources', 'assets', 'leftbehind', 'sounds')
-WHISPERS = os.path.join(HERE, 'whispers')
+LINES = os.path.join(HERE, 'lines')
 CACHE = os.environ.get('DREAD_CLIPS', os.path.expanduser('~/.cache/dread-clips'))
 HUB = 'https://huggingface.co/datasets/Fhrozen/FSD50k/resolve/main/'
 USED = set()
@@ -80,11 +82,10 @@ def clip(cid, start=0.0, length=None, speed=1.0, peak=1.0, rev=False, stereo=Fal
     return x if stereo else x[:, 0]
 
 
-def said(name, speed=1.0, peak=1.0):
-    x, sr = sf.read(os.path.join(WHISPERS, name + '.wav'))
-    x = at_speed(x, sr * speed)
-    x = hp(x, 90)
-    return x / (np.abs(x).max() + 1e-9) * peak
+def said(name):
+    x, sr = sf.read(os.path.join(LINES, name + '.wav'))
+    x = hp(at_speed(x, sr), 60)
+    return x / (np.abs(x).max() + 1e-9)
 
 
 def _filt(x, f, kind, order=2):
@@ -232,6 +233,13 @@ SCREAM, SCREAM2, SHRIEK = 104031, 104030, 433735
 CLOTH = 396429
 DOOR_BIG, DOOR_METAL, DOOR_WOOD, DOOR_DRAG = 406197, 48980, 367221, 213392
 WIND_HOUSE, WIND_ROOM, WIND_WHISTLE, WIND_ALLEY = 182899, 182923, 422863, 45642
+# A man singing one note from deep in the throat, and three others holding a low note in an empty room. That is him.
+THROAT, DIDGERIDOO = 220058, 275278
+SUNG = (401003, 401002, 401007)
+SUNG_AT = {401003: 2.6, 401002: 2.1, 401007: 2.2}
+STONE, EARTH, RUMBLE, BOOM_FAR, IMPACT, BLAST, BLAST2 = 390858, 366090, 431390, 147584, 430977, 401628, 434430
+BELL_CHURCH, BELL_BONG, BOWL, THUNDER = 55044, 402382, 271370, 243780
+GATE, GATE2, BONE, BONE2 = 399453, 399449, 160828, 257926
 
 
 # ---- the death stare -------------------------------------------------------------------------------------------
@@ -307,13 +315,24 @@ def presence_bed():
     save(DREAD, 'presence_bed', norm(loop(x, 3.0), 0.6, 0.12), 4)
 
 
-def presence_breath():
-    """Somebody breathing out, close by, in no hurry. Four real breaths, a little slowed."""
-    takes = [(318090, 0.76, 1.6, 0.8), (273979, 3.15, 1.3, 0.75), (340984, 0.27, 0.7, 0.6), (273979, 1.35, 1.2, 0.8)]
-    for i, (cid, start, length, speed) in enumerate(takes, 1):
-        x = hp(clip(cid, start, length, speed), 120)
-        x = room(fade(x, 0.12, 0.35), 0.18, 0.9, 3500)
-        save(DREAD, f'presence_breath_{i}', norm(fade(x, 0.02, 0.5), 0.7, 0.16))
+def presence_knock():
+    """Somebody knocks, slowly, from inside the ground. Always the same knuckles, never the same count."""
+    for i, times in enumerate(((0.0, 0.85, 1.7), (0.0, 1.1), (0.0, 0.7, 1.4, 2.6), (0.0,)), 1):
+        layers = []
+        for k, at in enumerate(times):
+            layers.append((lp(clip(DOOR_WOOD, onset(DOOR_WOOD), 0.5, 0.5 + 0.02 * (k % 2)), 420), at, 1.0 - 0.08 * k))
+            layers.append((lp(clip(BOOM_FAR, 0.0, 1.6, 0.8), 140), at, 0.5))
+        x = room(mix(times[-1] + 1.4, *layers), 0.55, 2.2, 1100)
+        save(DREAD, f'presence_knock_{i}', norm(fade(x, 0.003, 1.2), 0.8, 0.2), 4)
+
+
+def presence_chant():
+    """Men holding one low note, half as fast as they sang it, somewhere under you. It has gone before you are sure of it."""
+    for i, (one, two, speed) in enumerate(((401003, 401007, 0.62), (401002, 401003, 0.55), (401007, 401002, 0.6), (THROAT, 401007, 0.6)), 1):
+        a = clip(one, SUNG_AT.get(one, 3.0), 4.4, speed)
+        b = clip(two, SUNG_AT.get(two, 3.0), 4.2, speed * 0.943)  # half a tone under: they don't agree
+        x = mix(7.5, (fade(a, 2.2, 2.8), 0.0, 0.8), (fade(b, 2.6, 2.6), 0.4, 0.55), (fade(lp(clip(DIDGERIDOO, 0.3, 4.4, 0.62), 300), 2.5, 2.5), 0.2, 0.25))
+        save(DREAD, f'presence_chant_{i}', norm(fade(room(lp(x, 900), 0.7, 2.5, 1300), 1.0, 2.4), 0.7, 0.13), 4)
 
 
 def presence_far():
@@ -336,26 +355,26 @@ def presence_near():
         save(DREAD, f'presence_near_{i}', norm(fade(x, 0.005, 0.5), 0.75, 0.16))
 
 
-def murmur():
-    """Several people whispering in another room, some of it backwards. There are no words to find in it."""
-    takes = [(193811, 1.0, 5.5, 0.86, False), (193810, 6.0, 5.0, 0.8, True), (193808, 3.0, 5.5, 0.84, False), (143902, 1.0, 6.0, 0.88, True), (316797, 4.0, 6.0, 0.85, False)]
-    other = [193812, 193809, 193811, 193810, 144904]
-    for i, ((cid, start, length, speed, rev), two) in enumerate(zip(takes, other), 1):
-        a = clip(cid, start, length, speed, rev=rev)
-        b = clip(two, 1.0, length, speed * 0.9, rev=not rev)
-        x = mix(length / speed, (a, 0.0, 0.8), (lp(b, 3500), 0.4, 0.4))
-        x = room(hp(fade(x, 1.4, 2.0), 150), 0.4, 1.8, 4500)
-        save(DREAD, f'murmur_{i}', norm(fade(x, 1.0, 1.8), 0.7, 0.11), 4)
-
-
 def appear():
-    """He is there / he is gone: a gust, a breath taken in, cloth."""
-    for i, (gasp, whoosh) in enumerate(((394732, 60002), (318090, 60023), (340984, 60005)), 1):
-        breath = clip(gasp, onset(gasp, 0.15), 1.3, 0.85, rev=True)
-        x = mix(1.9, (fade(hp(breath, 200), 0.5, 0.06), 0.0, 0.6), (clip(WIND_ALLEY, 2.0 + i, 1.0, 0.8), 0.2, 0.3), (clip(whoosh, 0.0, 0.4, 0.42), 0.55, 0.7),
-                (clip(CLOTH, 0.75, 0.6, 0.7), 0.5, 0.35))
+    """He is there / he is gone: a gust, cloth, and something heavy set down a long way off."""
+    for i, whoosh in enumerate((60002, 60023, 60005), 1):
+        drawn = fade(clip(SUNG[i - 1], SUNG_AT[SUNG[i - 1]], 0.8, 0.7, rev=True), 0.7, 0.05)
+        x = mix(1.9, (lp(drawn, 700), 0.0, 0.4), (clip(WIND_ALLEY, 2.0 + i, 1.0, 0.8), 0.2, 0.3), (clip(whoosh, 0.0, 0.4, 0.42), 0.55, 0.7),
+                (clip(CLOTH, 0.75, 0.6, 0.7), 0.5, 0.35), (lp(clip(BOOM_FAR, 0.0, 1.4, 1.0), 200), 0.95, 0.5))
         x = room(fade(x, 0.15, 0.4), 0.3, 1.4, 5000)
         save(DREAD, f'vanish_{i}', norm(fade(x, 0.02, 0.9), 0.7, 0.2))
+
+
+def sign():
+    """You have seen him. Always the same thing, so that one day it is enough to hear it: a church bell runs backwards into
+    nothing, and out of the nothing comes one low sung note with the ground under it."""
+    for i, (sung, bell, start) in enumerate(((401003, BELL_CHURCH, 0.0), (401002, BELL_BONG, 0.4), (401007, BELL_CHURCH, 3.0)), 1):
+        pull = fade(lp(clip(bell, start, 1.5, 0.8, rev=True), 2600), 1.2, 0.02)
+        note = clip(sung, SUNG_AT[sung], 2.8, 0.62)
+        under = clip(THROAT, 3.2, 2.6, 0.62)
+        x = mix(5.6, (pull, 0.0, 0.55), (lp(clip(BOOM_FAR, 0.0, 3.0, 0.7), 180), 1.86, 0.9), (fade(note, 0.05, 2.6), 1.9, 0.6), (fade(lp(under, 1200), 0.1, 2.4), 1.92, 0.42),
+                (fade(clip(BASS_BOWED, 3.0, 2.0, 0.5), 0.3, 2.0), 1.9, 0.2))
+        save(DREAD, f'sign_{i}', norm(fade(wide(room(soft(x, 1.2), 0.42, 2.4, 3000)[: int(6.2 * SR)]), 0.05, 2.2), 0.85, 0.22))
 
 
 def frames():
@@ -367,20 +386,158 @@ def frames():
 
 # ---- what he says ---------------------------------------------------------------------------------------------
 
-def whispers():
-    """Close to one ear, a second mouth just behind it, and the echo arriving first."""
-    for f in sorted(os.listdir(WHISPERS)):
-        if not f.endswith('.wav'):
-            continue
-        name = f[:-4]
-        x = fade(said(name), 0.02, 0.08)
-        low = fade(said(name, 0.86), 0.02, 0.08)
-        ghost = name.startswith(('ghost', 'presence'))
-        n = max(len(low), len(x)) / SR + 0.1
-        y = mix(n, (x, 0.0, 0.9), (lp(low, 4000), 0.035, 0.28))
-        y = before(y, 0.8, 0.32 if ghost else 0.16)
-        y = room(y, 0.16 if ghost else 0.1, 1.2, 5000)
-        save(DREAD, 'whisper/' + name, norm(fade(y, 0.05, 0.6), 0.8, 0.2))
+def eq(x, points):
+    """Louder and softer by pitch, as (frequency, dB) points."""
+    f, g = zip(*points)
+    fr = np.maximum(np.fft.rfftfreq(len(x), 1 / SR), 10)
+    return np.fft.irfft(np.fft.rfft(x) * 10 ** (np.interp(np.log(fr), np.log(f), g) / 20), len(x))
+
+
+def deeper(x, semitones):
+    """A bigger man at the same pace."""
+    with tempfile.TemporaryDirectory() as t:
+        a, b = os.path.join(t, 'a.wav'), os.path.join(t, 'b.wav')
+        sf.write(a, x, SR)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a, '-af', f'rubberband=pitch={2 ** (semitones / 12):.5f}:formant=shifted', b], check=True)
+        return sf.read(b)[0]
+
+
+def mouth(x, fine=44):
+    """The shape a mouth gives to a sound, without the sound."""
+    c = np.fft.irfft(np.log(np.abs(x) + 1e-7), axis=0)
+    c[fine:-fine] = 0
+    return np.exp(np.fft.rfft(c, axis=0).real)
+
+
+def spoken_by(voice, thing):
+    """The words of one recording in the throat of another."""
+    n, h = 2048, 256
+    _, _, v = stft(voice, SR, nperseg=n, noverlap=n - h)
+    _, _, t = stft(np.resize(thing, len(voice)), SR, nperseg=n, noverlap=n - h)
+    _, y = istft(t / mouth(t) * mouth(v), SR, nperseg=n, noverlap=n - h)
+    y = y[: len(voice)]
+    level = lambda z: np.sqrt(uniform_filter1d(z ** 2, 1600) + 1e-10)
+    return y * np.minimum(level(voice) / (level(y) + level(voice).max() * 0.01), 8)
+
+
+def even(x):
+    return x / (np.sqrt(np.mean(x[np.abs(x) > 0.02 * np.abs(x).max()] ** 2)) + 1e-9) * 0.12
+
+
+def scattered(x):
+    """The same words from three places at once, never quite together: he isn't standing anywhere."""
+    t = np.arange(len(x)) / SR
+    y = x.copy()
+    for late, sway, slow, level in ((0.021, 0.004, 0.31, 0.45), (0.037, 0.006, 0.23, 0.4)):
+        y += level * np.interp(np.arange(len(x)) - (late + sway * np.sin(2 * np.pi * slow * t + late * 99)) * SR, np.arange(len(x)), x, left=0)
+    return y
+
+
+CHEST = [(40, -24), (80, -6), (150, -5), (300, 0), (700, 5), (2200, 6), (4500, 1), (7000, -14), (12000, -50)]
+
+
+def his_voice(x, far=0.0):
+    """A deep man in a cave: himself, a throat singer saying the same words, and a drone under both. The echo comes first.
+    far is how much rock there is between you."""
+    x = even(eq(deeper(x, -3), CHEST))
+    singer = np.resize(loop(clip(THROAT, 1.5, 9.5), 1.5), len(x))
+    drone = np.resize(loop(clip(DIDGERIDOO, 0.3, 4.6), 0.8), len(x))
+    a = even(eq(spoken_by(x, singer), CHEST))
+    b = even(lp(spoken_by(x, drone + 0.3 * singer), 900))
+    y = mix(len(x) / SR + 0.2, (x, 0.0, 0.55), (scattered(a), 0.012, 0.75), (b, 0.03, 0.4))
+    y = before(y, 1.3, 0.45 + 0.2 * far)
+    if far:
+        y = lp(y, 3800 - 1900 * far)
+    return room(y, 0.28 + 0.24 * far, 2.4, 3800 - 1600 * far)
+
+
+def line(name):
+    far = 0.7 if name.startswith('ghost') else 0.45 if name.startswith('presence') else 0.0
+    y = norm(fade(his_voice(fade(said(name), 0.01, 0.06), far), 0.05, 0.9), 0.85, 0.2)
+    if name.startswith('mod_'):
+        save(os.path.join(MOD, 'herobrine'), 'whisper_' + name[4:], y)
+    else:
+        save(DREAD, 'whisper/' + name, y)
+
+
+def lines():
+    """What he says. Alive he is in the room with you; as a ghost there is rock in between."""
+    USED.update({str(THROAT), str(DIDGERIDOO), '372901'})
+    with ProcessPoolExecutor(4) as pool:
+        list(pool.map(line, sorted(f[:-4] for f in os.listdir(LINES) if f.endswith('.wav'))))
+
+
+# ---- what he does to the world ----------------------------------------------------------------------------------
+
+def debris():
+    """The ground lets go of itself: rock under strain, getting louder. And then all of it is thrown."""
+    for i, (at, speed) in enumerate(((0.0, 0.8), (1.0, 0.7), (0.5, 0.9)), 1):
+        earth = clip(EARTH, at, 3.0, speed)
+        x = mix(3.6, (shape(fade(earth, 0.5, 0.6), [(0, 0.25), (2.2, 1), (3.6, 0.7)]), 0.0, 0.8), (fade(clip(RUMBLE, 0.0, 2.6, 0.75), 0.6, 0.5), 0.0, 0.55),
+                (fade(clip(STONE, 0.0, 1.6, 0.6), 0.1, 0.4), 0.3, 0.4), (fade(clip(STONE, 0.2, 1.4, 0.5 + 0.06 * i), 0.1, 0.4), 1.5, 0.5), (clip(BONE, 1.4 + i, 1.2, 0.5), 0.9, 0.3))
+        save(DREAD, f'debris_rise_{i}', norm(fade(room(soft(x, 1.3), 0.25, 1.4, 3500)[: int(4 * SR)], 0.3, 0.9), 0.85, 0.22))
+    for i, (whoosh, hit) in enumerate(((60002, IMPACT), (60023, BLAST), (60005, IMPACT)), 1):
+        x = mix(3.0, (fade(clip(whoosh, 0.0, 0.4, 0.38), 0.15, 0.3), 0.0, 0.9), (fade(clip(WIND_ALLEY, 3.0, 1.0, 1.1), 0.1, 0.5), 0.05, 0.3), (clip(hit, onset(hit), 2.2, 0.85), 0.42, 0.9),
+                (clip(320167, onset(320167), 1.4, 0.6 + 0.08 * i), 0.5, 0.5), (clip(STONE, 0.0, 1.4, 0.9), 0.75, 0.35))
+        save(DREAD, f'debris_throw_{i}', norm(fade(room(soft(x, 1.5), 0.25, 1.4)[: int(3.2 * SR)], 0.01, 1.2)))
+
+
+def crack():
+    """Lake ice splitting, slowed down until it is bedrock, one break after another coming your way. Then it opens."""
+    ice = ((263905, 0.4), (177214, 1.0), (262635, 0.0), (263925, 0.4), (329744, 5.0))
+    for i in range(3):
+        layers = [(fade(clip(EARTH, 0.2 + i, 1.8, 0.95), 0.2, 0.5), 0.0, 0.7)]
+        for k in range(8):
+            cid, at = ice[(i + k * 2) % 5]
+            layers.append((clip(cid, at + 0.07 * k, 0.45, 0.34 + 0.05 * ((k + i) % 3)), 0.05 + 0.15 * k, 0.45 + 0.06 * k))
+        x = soft(mix(2.0, *layers), 1.6)
+        save(DREAD, f'crack_run_{i + 1}', norm(fade(room(x, 0.25, 1.4, 5000)[: int(2.6 * SR)], 0.004, 0.9)))
+    for i, (hit, speed) in enumerate(((BLAST, 0.8), (BLAST2, 0.85), (IMPACT, 0.7)), 1):
+        x = mix(4.0, (clip(hit, onset(hit), 2.4, speed), 0.0, 1.0), (fade(clip(EARTH, 0.0, 3.0, 0.75), 0.01, 1.5), 0.0, 0.8), (clip(DOOR_BIG, onset(DOOR_BIG), 2.0, 0.45), 0.02, 0.5),
+                (clip(320167, onset(320167), 1.4, 0.7), 0.25, 0.4), (fade(clip(THROAT, 3.0, 2.0, 0.45), 0.2, 2.5), 0.15, 0.3))
+        save(DREAD, f'crack_open_{i}', norm(fade(room(soft(x, 1.8), 0.3, 2.0)[: int(4.4 * SR)], 0.001, 1.8), 0.92))
+
+
+def rift():
+    """The air is cloth, and somebody very strong pulls it apart; behind it a cemetery gate. It shuts like a cell."""
+    for i, (gate, start, string) in enumerate(((GATE, 0.2, ICE_RIP), (GATE2, 0.0, ICE_NOWAY), (GATE, 1.2, ICE_BANSHEE)), 1):
+        x = mix(2.8, (fade(clip(CLOTH, 0.6, 0.9, 0.36), 0.05, 0.6), 0.0, 0.8), (fade(clip(gate, start, 1.6, 0.5), 0.25, 1.4), 0.1, 0.5), (fade(clip(string, onset(string), 1.4, 0.5), 0.05, 1.2), 0.08, 0.35),
+                (lp(clip(BOOM_FAR, 0.0, 2.4, 0.9), 200), 0.02, 0.7))
+        save(DREAD, f'rift_open_{i}', norm(fade(room(soft(x, 1.4), 0.35, 1.8, 6000)[: int(3.2 * SR)], 0.01, 1.2)))
+    for i, door in enumerate((DOOR_BIG, DOOR_METAL), 1):
+        x = mix(2.0, (fade(clip(CLOTH, 0.6, 0.6, 0.6, rev=True), 0.5, 0.02), 0.0, 0.7), (clip(door, onset(door), 1.0, 0.6), 0.98, 0.9))
+        save(DREAD, f'rift_shut_{i}', norm(fade(room(x, 0.35, 1.6, 5000)[: int(2.8 * SR)], 0.02, 1.0), 0.8, 0.22))
+
+
+def sky():
+    """Something up there opens its eyes: thunder that doesn't end, and under it men who have held the same note for a very long time."""
+    note = {**SUNG_AT, THROAT: 3.0}
+    for i, start in enumerate((2.0, 10.5), 1):
+        chant = [(fade(clip(c, note[c], 5.0, v), 2.0, 3.5), when, level, pan) for c, v, when, level, pan in
+                 ((401003, 0.55, 0.6, 0.5, -0.6), (401002, 0.52, 0.8, 0.45, 0.6), (401007, 0.49, 1.0, 0.45, 0.0), (THROAT, 0.5, 1.4, 0.35, 0.2))]
+        x = mix(10.5, (fade(clip(THUNDER, start, 7.0, 0.75), 0.8, 3.5), 0.0, 0.8, -0.2), (fade(clip(GONG_ROLL, 3.0, 9.0, 0.8), 2.0, 4.0), 0.0, 0.3, 0.4), (lp(clip(BLAST2, 0.0, 2.8, 0.6), 160), 1.2, 0.8), *chant, stereo=True)
+        save(DREAD, f'sky_open_{i}', norm(fade(room(soft(x, 1.2), 0.4, 2.6, 3000)[: int(11.5 * SR)], 0.4, 3.5), 0.88, 0.22))
+
+
+def frost():
+    """Ice finding its way across a window. Small, dry, and nearer than you'd like."""
+    for i, (cid, start, length, speed) in enumerate(((329744, 4.8, 1.6, 0.8), (329744, 6.2, 1.6, 0.75), (263905, 0.3, 1.2, 0.8), (177214, 0.7, 1.2, 0.8), (329744, 1.0, 1.4, 0.7)), 1):
+        x = fade(hp(clip(cid, start, length, speed), 300), 0.15, 0.6)
+        save(DREAD, f'frost_{i}', norm(fade(room(x, 0.12, 0.8, 5000), 0.02, 0.6), 0.6, 0.1), 4)
+
+
+def glass():
+    """A window with you behind it. The weight comes first, the pane goes a moment later."""
+    for i, (pane, bits) in enumerate(((389793, 389804), (430702, 173600), (401619, 389793)), 1):
+        x = mix(2.6, (lp(clip(IMPACT, onset(IMPACT), 1.4, 0.8), 400), 0.0, 0.9), (clip(pane, onset(pane, 0.2), 1.6, 0.75), 0.02, 0.8), (clip(bits, onset(bits, 0.2), 1.2, 0.6), 0.1, 0.4), (clip(377805, 0.1, 1.0, 0.6), 0.5, 0.18))
+        save(DREAD, f'glass_{i}', norm(fade(wide(room(soft(lp(x, 9000), 1.4), 0.18, 1.0)[: int(2.8 * SR)]), 0.001, 1.0), 0.85))
+
+
+def turn():
+    """Your own neck, from the inside."""
+    for i, start in enumerate((1.2, 6.2, 8.0), 1):
+        x = mix(1.6, (lp(clip(BONE, start, 1.0, 0.55), 3000), 0.0, 1.0), (lp(clip(BONE2, onset(BONE2), 0.4, 0.45), 2500), 0.35, 0.5), (fade(clip(STONE, 0.1, 1.0, 0.7), 0.1, 0.4), 0.05, 0.35), (fade(clip(SCRAPE[i - 1], 0.6, 1.0, 0.6), 0.2, 0.6), 0.0, 0.2))
+        save(DREAD, f'turn_{i}', norm(fade(wide(room(x, 0.15, 0.8, 4000)), 0.005, 0.6), 0.8, 0.22))
 
 
 # ---- the command block ----------------------------------------------------------------------------------------
@@ -433,18 +590,19 @@ def block():
 
 def mod_herobrine():
     him = os.path.join(MOD, 'herobrine')
-    # Far away he is a held string and a breath of wind.
+    # Far away he is a held string, some wind, and somebody holding a note in it.
     x = mix(11.0, (fade(lp(clip(ICE_DOOR, 1.9, 5.0, 0.5), 2200), 2.0, 4.0), 0.0, 0.5), (fade(clip(CELLO_F, 0.2, 6.0, 0.5), 3.0, 4.0), 0.5, 0.3), (fade(clip(CELLO_D, 0.2, 6.0, 0.5), 3.0, 4.0), 0.5, 0.26),
-            (fade(lp(clip(WIND_HOUSE, 0.0, 9.0, 0.8), 900), 2.0, 3.0), 0.0, 0.35), (fade(clip(193810, 6.0, 4.0, 0.8, rev=True), 1.5, 2.0), 4.0, 0.12))
+            (fade(lp(clip(WIND_HOUSE, 0.0, 9.0, 0.8), 900), 2.0, 3.0), 0.0, 0.35), (fade(lp(clip(401002, SUNG_AT[401002], 3.0, 0.6), 700), 2.0, 2.4), 3.5, 0.3))
     save(him, 'presence', norm(fade(room(x, 0.35, 2.0, 3000)[: int(11 * SR)], 0.5, 3.0), 0.75, 0.16))
     x = mix(3.2, (clip(ICE_NAILS, onset(ICE_NAILS), 2.4, 0.75), 0.0, 0.8), (clip(383664, 0.0, 3.0, 0.8), 0.0, 0.8), (clip(CELLO_HIGH, 0.3, 2.6, 0.9), 0.0, 0.45), (clip(DOOR_METAL, onset(DOOR_METAL), 1.0, 0.6), 0.0, 0.6))
     save(him, 'sting', norm(fade(room(soft(x, 1.5), 0.3, 1.6)[: int(3.2 * SR)], 0.001, 1.4)))
-    for i, (cid, start, length, speed) in enumerate(((318090, 0.76, 1.6, 0.88), (273979, 3.15, 1.3, 0.85), (340984, 0.27, 0.7, 0.66), (273979, 1.35, 1.2, 0.86)), 1):
-        x = room(fade(hp(clip(cid, start, length, speed), 120), 0.1, 0.35), 0.15, 0.8, 3500)
-        save(him, 'breath' if i == 1 else f'breath_{i}', norm(fade(x, 0.02, 0.4), 0.7, 0.16))
-    x = mix(1.6, (fade(hp(clip(394732, 0.33, 1.2, 0.9, rev=True), 200), 0.3, 0.05), 0.0, 0.6), (clip(60023, 0.0, 0.4, 0.42), 0.4, 0.7), (clip(CLOTH, 0.75, 0.6, 0.7), 0.4, 0.35))
+    # Behind you: not a breath. One low note from the back of a throat, and something heavy shifting its weight.
+    for i, (start, speed) in enumerate(((3.0, 0.62), (4.6, 0.58), (6.4, 0.66), (8.0, 0.6)), 1):
+        x = mix(2.6, (fade(lp(clip(THROAT, start, 1.3, speed), 1600), 0.25, 1.1), 0.0, 0.8), (fade(clip(STONE, 0.1 * i, 1.0, 0.55), 0.1, 0.5), 0.3, 0.3), (fade(lp(clip(DIDGERIDOO, 0.5, 1.2, 0.6), 260), 0.3, 0.9), 0.0, 0.3))
+        save(him, 'breath' if i == 1 else f'breath_{i}', norm(fade(room(x, 0.25, 1.2, 2600), 0.05, 0.9), 0.7, 0.17))
+    x = mix(1.8, (fade(lp(clip(401003, SUNG_AT[401003], 0.8, 0.7, rev=True), 700), 0.7, 0.05), 0.0, 0.35), (clip(60023, 0.0, 0.4, 0.42), 0.45, 0.7), (clip(CLOTH, 0.75, 0.6, 0.7), 0.4, 0.35), (lp(clip(BOOM_FAR, 0.0, 1.0, 1.0), 200), 0.8, 0.5))
     save(him, 'vanish', norm(fade(room(x, 0.3, 1.2, 5000), 0.02, 0.8), 0.7, 0.2))
-    x = mix(2.6, (clip(DOOR_BIG, onset(DOOR_BIG), 2.0, 0.75), 0.0, 1.0), (clip(ICE_RIP, onset(ICE_RIP), 1.6, 0.6), 0.0, 0.7), (fade(clip(340984, 0.27, 0.7, 0.6), 0.02, 0.4), 0.5, 0.4), (clip(GONG_LOW, 0.0, 3.0, 0.6), 0.0, 0.5))
+    x = mix(2.6, (clip(DOOR_BIG, onset(DOOR_BIG), 2.0, 0.75), 0.0, 1.0), (clip(ICE_RIP, onset(ICE_RIP), 1.6, 0.6), 0.0, 0.7), (clip(BONE, 1.2, 0.8, 0.5), 0.35, 0.5), (clip(GONG_LOW, 0.0, 3.0, 0.6), 0.0, 0.5))
     save(him, 'kill', norm(fade(room(soft(x, 1.6), 0.3, 1.8)[: int(2.8 * SR)], 0.001, 1.0)))
     # Steps: one shoe, stone floor, nobody hurrying.
     for i, (cid, start, length, speed) in enumerate(((422756, 0.02, 0.4, 0.8), (422762, 0.02, 0.28, 0.8), (166509, 0.0, 0.45, 0.75), (422856, 0.14, 0.5, 0.85), (422756, 0.48, 0.3, 0.75), (422856, 0.88, 0.5, 0.8)), 1):
@@ -485,14 +643,14 @@ def mod_presence():
         save(there, f'rustle_{i}', norm(fade(room(x, 0.12, 0.7, 5000), 0.02, 0.5), 0.75, 0.18))
     haunt = os.path.join(MOD, 'haunt')
     # The world holds its breath: air drawn out of the room. And lets go again.
-    x = mix(5.0, (fade(clip(GONG_LONG, 0.3, 3.2, 0.8, rev=True), 2.0, 0.05), 0.0, 0.35), (fade(lp(clip(WIND_HOUSE, 0.0, 6.0, 0.9, rev=True), 1500), 2.0, 0.3), 0.0, 0.5), (fade(hp(clip(318090, 0.8, 1.2, 0.6, rev=True), 200), 0.8, 0.1), 1.5, 0.25))
+    x = mix(5.0, (fade(clip(GONG_LONG, 0.3, 3.2, 0.8, rev=True), 2.0, 0.05), 0.0, 0.35), (fade(lp(clip(WIND_HOUSE, 0.0, 6.0, 0.9, rev=True), 1500), 2.0, 0.3), 0.0, 0.5), (fade(lp(clip(401007, SUNG_AT[401007], 1.6, 0.6, rev=True), 500), 2.0, 0.1), 1.2, 0.2))
     save(haunt, 'hush', norm(fade(x, 0.8, 0.8), 0.7, 0.16))
-    x = mix(4.0, (fade(clip(318090, 0.76, 1.6, 0.6), 0.1, 1.0), 0.0, 0.5), (fade(lp(clip(WIND_ROOM, 0.0, 3.0, 0.8), 1500), 0.3, 2.0), 0.2, 0.5), (fade(lp(clip(BASS_BOWED, 2.0, 2.0, 0.5), 300), 0.5, 2.0), 0.0, 0.3))
+    x = mix(4.0, (fade(clip(BOWL, 0.0, 4.0, 0.5), 0.05, 3.0), 0.0, 0.25), (fade(lp(clip(WIND_ROOM, 0.0, 3.0, 0.8), 1500), 0.3, 2.0), 0.2, 0.5), (fade(lp(clip(BASS_BOWED, 2.0, 2.0, 0.5), 300), 0.5, 2.0), 0.0, 0.3))
     save(haunt, 'let_go', norm(fade(room(x, 0.3, 1.4, 3500)[: int(4 * SR)], 0.05, 1.6), 0.7, 0.16))
 
 
-ALL = [stare_drone, stare_screech, stare_cut, stare_fail, bolt, presence_bed, presence_breath, presence_far, presence_near, murmur, appear, frames, whispers,
-       write, wipe, run, block, mod_herobrine, mod_presence]
+ALL = [stare_drone, stare_screech, stare_cut, stare_fail, bolt, presence_bed, presence_knock, presence_chant, presence_far, presence_near, appear, sign, frames, lines,
+       write, wipe, run, block, debris, crack, rift, sky, frost, glass, turn, mod_herobrine, mod_presence]
 
 
 def credits():

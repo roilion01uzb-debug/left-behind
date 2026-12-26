@@ -80,6 +80,7 @@ public final class Stare {
         Minecraft.getInstance().getSoundManager().stop(DreadSounds.STARE_DRONE.location(), null);
         if (gotYou) {
             DreadSoundPlayer.head(DreadSounds.STARE_CUT, 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
+            Glass.crack(form == Form.GHOST ? 0.7F : 1.0F);
             if (form != Form.GHOST) Whispers.say("command_9", 1.0F);
             afterTicks = 12;
         } else {

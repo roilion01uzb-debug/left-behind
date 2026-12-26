@@ -133,43 +133,6 @@
     ],
     "subtitle": "subtitles.dread.presence.near"
   },
-  "presence.breath": {
-    "sounds": [
-      {
-        "name": "dread:presence_breath_1"
-      },
-      {
-        "name": "dread:presence_breath_2"
-      },
-      {
-        "name": "dread:presence_breath_3"
-      },
-      {
-        "name": "dread:presence_breath_4"
-      }
-    ],
-    "subtitle": "subtitles.dread.presence.breath"
-  },
-  "murmur": {
-    "sounds": [
-      {
-        "name": "dread:murmur_1"
-      },
-      {
-        "name": "dread:murmur_2"
-      },
-      {
-        "name": "dread:murmur_3"
-      },
-      {
-        "name": "dread:murmur_4"
-      },
-      {
-        "name": "dread:murmur_5"
-      }
-    ],
-    "subtitle": "subtitles.dread.murmur"
-  },
   "frames": {
     "sounds": [
       {
@@ -289,6 +252,194 @@
       }
     ],
     "subtitle": "subtitles.dread.command.shatter"
+  },
+  "presence.knock": {
+    "sounds": [
+      {
+        "name": "dread:presence_knock_1"
+      },
+      {
+        "name": "dread:presence_knock_2"
+      },
+      {
+        "name": "dread:presence_knock_3"
+      },
+      {
+        "name": "dread:presence_knock_4"
+      }
+    ],
+    "subtitle": "subtitles.dread.presence.knock"
+  },
+  "presence.chant": {
+    "sounds": [
+      {
+        "name": "dread:presence_chant_1"
+      },
+      {
+        "name": "dread:presence_chant_2"
+      },
+      {
+        "name": "dread:presence_chant_3"
+      },
+      {
+        "name": "dread:presence_chant_4"
+      }
+    ],
+    "subtitle": "subtitles.dread.presence.chant"
+  },
+  "sign": {
+    "sounds": [
+      {
+        "name": "dread:sign_1"
+      },
+      {
+        "name": "dread:sign_2"
+      },
+      {
+        "name": "dread:sign_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.sign"
+  },
+  "debris.rise": {
+    "sounds": [
+      {
+        "name": "dread:debris_rise_1"
+      },
+      {
+        "name": "dread:debris_rise_2"
+      },
+      {
+        "name": "dread:debris_rise_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.debris.rise"
+  },
+  "debris.throw": {
+    "sounds": [
+      {
+        "name": "dread:debris_throw_1"
+      },
+      {
+        "name": "dread:debris_throw_2"
+      },
+      {
+        "name": "dread:debris_throw_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.debris.throw"
+  },
+  "crack.run": {
+    "sounds": [
+      {
+        "name": "dread:crack_run_1"
+      },
+      {
+        "name": "dread:crack_run_2"
+      },
+      {
+        "name": "dread:crack_run_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.crack.run"
+  },
+  "crack.open": {
+    "sounds": [
+      {
+        "name": "dread:crack_open_1"
+      },
+      {
+        "name": "dread:crack_open_2"
+      },
+      {
+        "name": "dread:crack_open_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.crack.open"
+  },
+  "rift.open": {
+    "sounds": [
+      {
+        "name": "dread:rift_open_1"
+      },
+      {
+        "name": "dread:rift_open_2"
+      },
+      {
+        "name": "dread:rift_open_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.rift.open"
+  },
+  "rift.shut": {
+    "sounds": [
+      {
+        "name": "dread:rift_shut_1"
+      },
+      {
+        "name": "dread:rift_shut_2"
+      }
+    ],
+    "subtitle": "subtitles.dread.rift.shut"
+  },
+  "sky.open": {
+    "sounds": [
+      {
+        "name": "dread:sky_open_1"
+      },
+      {
+        "name": "dread:sky_open_2"
+      }
+    ],
+    "subtitle": "subtitles.dread.sky.open"
+  },
+  "frost": {
+    "sounds": [
+      {
+        "name": "dread:frost_1"
+      },
+      {
+        "name": "dread:frost_2"
+      },
+      {
+        "name": "dread:frost_3"
+      },
+      {
+        "name": "dread:frost_4"
+      },
+      {
+        "name": "dread:frost_5"
+      }
+    ],
+    "subtitle": "subtitles.dread.frost"
+  },
+  "glass": {
+    "sounds": [
+      {
+        "name": "dread:glass_1"
+      },
+      {
+        "name": "dread:glass_2"
+      },
+      {
+        "name": "dread:glass_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.glass"
+  },
+  "turn": {
+    "sounds": [
+      {
+        "name": "dread:turn_1"
+      },
+      {
+        "name": "dread:turn_2"
+      },
+      {
+        "name": "dread:turn_3"
+      }
+    ],
+    "subtitle": "subtitles.dread.turn"
   },
   "whisper.presence_1": {
     "sounds": [
@@ -434,6 +585,54 @@
     ],
     "subtitle": "subtitles.dread.whisper.presence_18"
   },
+  "whisper.presence_19": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_19"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_19"
+  },
+  "whisper.presence_20": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_20"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_20"
+  },
+  "whisper.presence_21": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_21"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_21"
+  },
+  "whisper.presence_22": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_22"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_22"
+  },
+  "whisper.presence_23": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_23"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_23"
+  },
+  "whisper.presence_24": {
+    "sounds": [
+      {
+        "name": "dread:whisper/presence_24"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.presence_24"
+  },
   "whisper.command_1": {
     "sounds": [
       {
@@ -513,6 +712,30 @@
       }
     ],
     "subtitle": "subtitles.dread.whisper.command_10"
+  },
+  "whisper.command_11": {
+    "sounds": [
+      {
+        "name": "dread:whisper/command_11"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.command_11"
+  },
+  "whisper.command_12": {
+    "sounds": [
+      {
+        "name": "dread:whisper/command_12"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.command_12"
+  },
+  "whisper.command_13": {
+    "sounds": [
+      {
+        "name": "dread:whisper/command_13"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.command_13"
   },
   "whisper.mind_1": {
     "sounds": [
@@ -601,5 +824,37 @@
       }
     ],
     "subtitle": "subtitles.dread.whisper.ghost_6"
+  },
+  "whisper.ghost_7": {
+    "sounds": [
+      {
+        "name": "dread:whisper/ghost_7"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.ghost_7"
+  },
+  "whisper.ghost_8": {
+    "sounds": [
+      {
+        "name": "dread:whisper/ghost_8"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.ghost_8"
+  },
+  "whisper.ghost_9": {
+    "sounds": [
+      {
+        "name": "dread:whisper/ghost_9"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.ghost_9"
+  },
+  "whisper.ghost_10": {
+    "sounds": [
+      {
+        "name": "dread:whisper/ghost_10"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.ghost_10"
   }
 }

@@ -9,19 +9,20 @@ import org.lwjgl.system.MemoryStack;
 
 /**
  * The picture itself: one post effect (assets/dread/post_effect/screen.json) that shows you double, drains the colour,
- * closes in, darkens toward the presence, and for an impact frame leaves only black and white. It is only switched on while something is
+ * closes in, darkens toward the presence, breaks like a pane, freezes over from the edges, and for an impact frame leaves only black and white. It is only switched on while something is
  * happening, and its numbers are refreshed every frame (see PostPassMixin).
  */
 public final class DreadPost {
     public static final Identifier EFFECT = Identifier.fromNamespaceAndPath("dread", "screen");
     public static final String BLOCK = "DreadFx";
-    private static final int FLOATS = 9;
+    private static final int FLOATS = 15;
 
     private DreadPost() {}
 
     public static boolean active() {
         if (!DreadConfig.distortion) return false;
-        return Stare.active() || Stare.grade(0.0F) > 0.0F || Frames.active() || Presence.level() > 0.02F;
+        return Stare.active() || Stare.grade(0.0F) > 0.0F || Frames.active() || Presence.level() > 0.02F
+                || Glass.broken(0.0F) > 0.0F || Cold.frost(1.0F) > 0.01F;
     }
 
     /** A fresh uniform buffer with this frame's numbers. */
@@ -42,6 +43,12 @@ public final class DreadPost {
             b.putFloat(dir[1]);
             b.putFloat(pinch);
             b.putFloat((float) ((System.nanoTime() / 1.0E9) % 1000.0));
+            b.putFloat(Glass.broken(partial));
+            b.putFloat(Glass.reach(partial));
+            b.putFloat(Glass.x());
+            b.putFloat(Glass.y());
+            b.putFloat(Glass.seed());
+            b.putFloat(Cold.frost(partial));
             return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM, b.get());
         }
     }

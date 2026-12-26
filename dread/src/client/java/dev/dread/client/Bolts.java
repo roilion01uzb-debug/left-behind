@@ -84,9 +84,11 @@ public final class Bolts {
                     (RANDOM.nextDouble() - 0.5) * 1.2, RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 1.2);
         }
         for (int i = 0; i < 10; i++) {
-            mc.level.addParticle(ParticleTypes.LARGE_SMOKE, ground.x + (RANDOM.nextDouble() - 0.5), ground.y + 0.2, ground.z + (RANDOM.nextDouble() - 0.5),
-                    0.0, 0.05 + RANDOM.nextDouble() * 0.05, 0.0);
+            Embers.smoke(ground.add(RANDOM.nextDouble() - 0.5, 0.2, RANDOM.nextDouble() - 0.5), 0.0, 0.05 + RANDOM.nextDouble() * 0.05, 0.0);
         }
+        Embers.burst(ground, 22, 1.2);
+        Cracks.star(ground, 2.0F);
+        Debris.burst(ground, 9, 1.0);
         if (blinding) Stare.flash();
     }
 
@@ -150,7 +152,7 @@ public final class Bolts {
         // Side vector: across the segment and across the line of sight, so the ribbon always faces the camera.
         float sx = dy * mz - dz * my, sy = dz * mx - dx * mz, sz = dx * my - dy * mx;
         // One that lands on your head stays a line, instead of becoming a wall right in front of your eyes.
-        width *= Math.clamp((float) Math.sqrt(mx * mx + my * my + mz * mz) / 7.0F, 0.06F, 1.0F);
+        width *= Math.clamp((float) Math.sqrt(mx * mx + my * my + mz * mz) / 11.0F, 0.05F, 1.0F);
         float len = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
         if (len < 1.0E-5F) return;
         float k = width / len;
