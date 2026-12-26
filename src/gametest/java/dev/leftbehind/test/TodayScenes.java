@@ -221,6 +221,13 @@ final class TodayScenes {
         context.waitTicks(10);
         expect(context, server, "whats that thing?", say("minecraft:creaking"));
         context.takeScreenshot("200_what_is_that");
+        // The same through a window, and through something you can walk through.
+        for (String between : new String[]{"glass", "cobweb"}) {
+            server.runCommand("execute at @p run fill ~-1 ~1 ~2 ~1 ~2 ~2 minecraft:" + between);
+            context.waitTicks(10);
+            expect(context, server, "whats that?", say("minecraft:creaking"));
+        }
+        server.runCommand("execute at @p run fill ~-1 ~1 ~2 ~1 ~2 ~2 minecraft:air");
         server.runCommand("kill @e[tag=shown]");
         server.runCommand("execute at @p run fill ~-1 ~ ~3 ~1 ~2 ~3 minecraft:sulfur");
         context.waitTicks(10);
@@ -497,7 +504,7 @@ final class TodayScenes {
             if (mob) {
                 server.runCommand("summon " + shot[1] + " " + (beside.getX() + 0.5) + " " + beside.getY() + " " + (beside.getZ() + 0.5) + " {NoAI:1b,Silent:1b,Tags:[\"shown\"]}");
                 context.waitTicks(10);
-                server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing entity @e[tag=shown,limit=1] eyes");
+                server.runCommand("execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[tag=shown,limit=1] eyes");
             } else if (!shot[1].isEmpty()) hold(server, shot[1]);
             context.waitTicks(20);
             server.runOnServer(s -> {
@@ -526,6 +533,10 @@ final class TodayScenes {
                 BlockPos p = flat(level, at.getX() + dx, at.getZ() + dz);
                 if (p == null) continue;
                 s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + p.getX() + " " + p.getY() + " " + p.getZ());
+                // The reeds and the tall grass go, so there's something to see.
+                for (BlockPos q : BlockPos.betweenClosed(p.offset(-9, -2, -9), p.offset(9, 6, 9))) {
+                    if (!level.getBlockState(q).isAir() && level.getBlockState(q).getCollisionShape(level, q).isEmpty() && level.getFluidState(q).isEmpty()) level.setBlock(q, Blocks.AIR.defaultBlockState(), 2);
+                }
                 return p;
             }
         }
@@ -548,7 +559,7 @@ final class TodayScenes {
     private static void stand(ClientGameTestContext context, TestServerContext server, int away) {
         server.runOnServer(s -> LeftBehindClientTest.see(s, steve(s).position().add(0, 1.2, 0), away, Math.PI, 0));
         context.waitTicks(30);
-        server.runCommand("execute as " + STEVE + " at @s run tp @s ~ ~ ~ facing entity @p eyes");
+        server.runCommand("execute as " + STEVE + " at @s anchored eyes run tp @s ~ ~ ~ facing entity @p eyes");
         context.waitTicks(10);
     }
 

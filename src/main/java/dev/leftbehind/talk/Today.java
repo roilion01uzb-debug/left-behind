@@ -308,7 +308,10 @@ public final class Today {
         Vec3 look = c.player.getViewVector(1f);
         double far = 14;
         HitResult hit = c.player.pick(far, 1f, false);
-        if (hit.getType() == HitResult.Type.BLOCK) far = hit.getLocation().distanceTo(eye);
+        // A creature behind tall grass or a window is still what you mean, not the grass.
+        HitResult wall = c.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(far)), net.minecraft.world.level.ClipContext.Block.VISUAL,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, c.player));
+        if (wall.getType() == HitResult.Type.BLOCK) far = wall.getLocation().distanceTo(eye);
         LivingEntity seen = null;
         double nearest = far;
         for (LivingEntity e : c.level.getEntitiesOfClass(LivingEntity.class, new AABB(eye, eye.add(look.scale(far))).inflate(1.5),
