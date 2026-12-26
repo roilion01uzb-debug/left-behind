@@ -439,17 +439,17 @@ CHEST = [(40, -24), (80, -6), (150, -5), (300, 0), (700, 5), (2200, 6), (4500, 1
 
 def his_voice(x, far=0.0, pace=1.0):
     """A deep man in a cave: himself, a throat singer saying the same words, and a drone under both. The echo comes first.
-    far is how much rock there is between you."""
+    far is how much rock there is between you. His own voice is well above the rest: with less of it the words drown."""
     x = even(eq(deeper(x, -3, pace), CHEST))
     singer = np.resize(loop(clip(THROAT, 1.5, 9.5), 1.5), len(x))
     drone = np.resize(loop(clip(DIDGERIDOO, 0.3, 4.6), 0.8), len(x))
     a = even(eq(spoken_by(x, singer), CHEST))
     b = even(lp(spoken_by(x, drone + 0.3 * singer), 900))
-    y = mix(len(x) / SR + 0.2, (x, 0.0, 0.65), (scattered(a), 0.012, 0.72), (b, 0.03, 0.4))
-    y = before(y, 1.3, 0.45)
+    y = mix(len(x) / SR + 0.2, (x, 0.0, 1.0), (scattered(a), 0.012, 0.6), (b, 0.03, 0.35))
+    y = before(y, 1.3, 0.3)
     if far:
         y = lp(y, 3800 - 1900 * far)
-    return room(y, 0.28 + 0.24 * far, 2.4, 3800 - 1600 * far)
+    return room(y, 0.2 + 0.24 * far, 2.4, 3800 - 1600 * far)
 
 
 def line(name):
@@ -524,14 +524,16 @@ def frost():
     """Ice finding its way across a window. Small, dry, and nearer than you'd like."""
     for i, (cid, start, length, speed) in enumerate(((329744, 4.8, 1.6, 0.8), (329744, 6.2, 1.6, 0.75), (263905, 0.3, 1.2, 0.8), (177214, 0.7, 1.2, 0.8), (329744, 1.0, 1.4, 0.7)), 1):
         x = fade(hp(clip(cid, start, length, speed), 300), 0.15, 0.6)
-        save(DREAD, f'frost_{i}', norm(fade(room(x, 0.12, 0.8, 5000), 0.02, 0.6), 0.6, 0.1), 4)
+        save(DREAD, f'frost_{i}', norm(fade(room(x, 0.12, 0.8, 5000), 0.02, 0.6), 0.6, 0.05), 4)
 
 
 def glass():
     """A window with you behind it. The weight comes first, the pane goes a moment later."""
     for i, (pane, bits) in enumerate(((389793, 389804), (430702, 173600), (401619, 389793)), 1):
-        x = mix(2.6, (lp(clip(IMPACT, onset(IMPACT), 1.4, 0.8), 400), 0.0, 0.9), (clip(pane, onset(pane, 0.2), 1.6, 0.75), 0.02, 0.8), (clip(bits, onset(bits, 0.2), 1.2, 0.6), 0.1, 0.4), (clip(377805, 0.1, 1.0, 0.6), 0.5, 0.18))
-        save(DREAD, f'glass_{i}', norm(fade(wide(room(soft(lp(x, 9000), 1.4), 0.18, 1.0)[: int(2.8 * SR)]), 0.001, 1.0), 0.85))
+        near = hp(clip(pane, onset(pane, 0.2), 1.6, 0.95), 1500)
+        x = mix(2.6, (lp(clip(IMPACT, onset(IMPACT), 1.4, 0.8), 400), 0.0, 0.6), (clip(pane, onset(pane, 0.2), 1.6, 0.75), 0.02, 0.7),
+                (near / np.abs(near).max(), 0.02, 0.7), (hp(clip(bits, onset(bits, 0.2), 1.2, 0.8), 1200), 0.1, 0.6), (clip(377805, 0.1, 1.0, 0.6), 0.5, 0.18))
+        save(DREAD, f'glass_{i}', norm(fade(wide(room(soft(lp(x, 11000), 1.4), 0.18, 1.0)[: int(2.8 * SR)]), 0.001, 1.0), 0.85))
 
 
 def turn():

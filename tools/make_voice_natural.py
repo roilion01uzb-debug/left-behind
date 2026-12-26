@@ -15,6 +15,9 @@ you like and run it again, and it carries on where it was. What each line was re
 tools/voices/done.json; a line is only recorded again if its text, its mood or its speaker's reference changed.
 
   python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--lines 3]
+
+With --keep <folder>, what Herobrine's recordings were before the tape machine stays in that folder, and is used again
+the next time: change CAVE below when his_voice changes, and all his lines are done in a minute or two.
 """
 import argparse
 import difflib
@@ -58,6 +61,9 @@ MOODS = {
 # These are the numbers of the samples Temur picked.
 PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
 
+
+# Which version of his_voice Herobrine's lines went through.
+CAVE = "cave2"
 
 # Said the way people say it, whatever the subtitle spells out.
 SHORT = [
@@ -220,6 +226,10 @@ class Booth:
         self.sit(speaker.removesuffix(POSSESSED))
         gain = MOODS["cold" if taken else mood][1]
         want, line, temperature, seed, rng = self.plan(speaker, text, mood)
+        tape = self.tape(speaker, text)
+        if tape and os.path.exists(tape):
+            x = np.load(tape)
+            return self.finish(self.cave(x), gain, text, rng), match(want, self.hear(x))
         best = None
         for attempt in range(4):
             self.torch.manual_seed(seed + attempt)
@@ -239,10 +249,16 @@ class Booth:
         if taken:
             x = self.taken(x)
         if speaker == "herobrine":
+            if tape:
+                np.save(tape, x)
             x = self.cave(x)
         if speaker in PLAIN:
             x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
+
+    def tape(self, speaker, text):
+        """Where Herobrine's own recording of this line is kept, if they are kept."""
+        return os.path.join(self.keep, mv.fnv(text) + ".npy") if self.keep and speaker == "herobrine" else None
 
     def cave(self, x):
         """Where he is when he speaks: the same place as in Dread."""
@@ -288,6 +304,7 @@ def main():
     ap.add_argument("--part", default="1/1", help="which share of the work, such as 1/2 and 2/2 to record with two at once")
     ap.add_argument("--threads", type=int, default=3)
     ap.add_argument("--half", action="store_true", help="half precision where it doesn't matter, for a CPU with bfloat16")
+    ap.add_argument("--keep", help="a folder for Herobrine's recordings as they were before the tape machine")
     ap.add_argument("--batch", type=int, default=16, help="how many lines of the same length to start at once")
     args = ap.parse_args()
 
@@ -303,7 +320,7 @@ def main():
         if person not in refs or args.speaker and person != args.speaker:
             continue
         mood = mood if mood in MOODS else "calm"
-        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}"
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}" + (f" {CAVE}" if speaker == "herobrine" else "")
         path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
         if done.get(key, {}).get("made") == made and os.path.exists(path):
             kept += 1
@@ -320,6 +337,9 @@ def main():
     if not todo:
         return
     booth = Booth(args.model, args.threads, args.half)
+    booth.keep = args.keep
+    if args.keep:
+        os.makedirs(args.keep, exist_ok=True)
     started = time.time()
     seconds = 0.0
 
@@ -354,7 +374,8 @@ def main():
     def takes():
         for some in groups:
             ready = [None] * len(some)
-            if len(some) > 1:
+            tapes = [booth.tape(speaker, text) for speaker, text, *_ in some]
+            if len(some) > 1 and not all(t and os.path.exists(t) for t in tapes):
                 plans = [booth.plan(*item[:3]) for item in some]
                 ready = booth.ahead(some[0][0], [p[1] for p in plans], plans[0][2], plans[0][3])
             yield from zip(some, ready)
