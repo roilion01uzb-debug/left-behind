@@ -536,9 +536,9 @@ public final class SteveTogether {
                 }
                 steve.getNavigation().stop();
                 steve.getLookControl().setLookAt(you);
-                // The first times he says what he's sitting down for. Later you know.
+                // The first time he says what he's sitting down for. Later you know.
                 if (asked) SteveVoice.steve(steve, dusk ? "Okay. Just for a minute. It's nearly gone." : "Sure. Just for a minute.");
-                else Reactions.remark(steve, "sit", 5, "Sit with me a minute. The sun's going down.");
+                else if (!Manners.said(m, "Sit with me a minute. The sun's going down.")) Reactions.tell(steve, "sit", 5, "Sit with me a minute. The sun's going down.");
                 sat = true;
                 t.stage = 1;
                 t.counter = 0;

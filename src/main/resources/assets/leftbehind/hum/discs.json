@@ -1,7 +1,21 @@
 {
   "minecraft:music_disc.cat": {"from": 55.85, "to": 72.2, "low": 57, "high": 76},
   "minecraft:music_disc.creator": {"from": 33.05, "to": 46.0, "low": 62, "high": 74},
+  "minecraft:music_disc.creator_music_box": {"from": 2.4, "to": 16.6, "low": 72, "high": 83},
   "minecraft:music_disc.stal": {"from": 19.8, "to": 33.2, "low": 57, "high": 72},
-  "minecraft:music_disc.otherside": {"from": 64.6, "to": 75.0, "low": 66, "high": 79, "change": 1.6, "rest": 0.4},
-  "minecraft:music_disc.pigstep": {"from": 45.8, "to": 57.3, "low": 57, "high": 64, "change": 1.0, "rest": 0.3}
+  "minecraft:music_disc.otherside": {"from": 64.6, "to": 80.0, "low": 66, "high": 79, "change": 1.6, "rest": 0.4},
+  "minecraft:music_disc.pigstep": {"from": 45.8, "to": 63.0, "low": 57, "high": 64, "change": 1.0, "rest": 0.3},
+  "minecraft:music_disc.chirp": {"from": 68.5, "to": 84, "low": 64, "high": 77},
+  "minecraft:music_disc.strad": {"from": 7.9, "to": 20.5, "low": 57, "high": 66},
+  "minecraft:music_disc.mall": {"from": 75.3, "to": 88, "low": 67, "high": 81},
+  "minecraft:music_disc.ward": {"from": 40.9, "to": 57, "low": 67, "high": 81},
+  "minecraft:music_disc.far": {"from": 40, "to": 56, "low": 68, "high": 76},
+  "minecraft:music_disc.lava_chicken": {"from": 5.1, "to": 18.2, "low": 70, "high": 79},
+  "minecraft:music_disc.bounce": {"from": 12.7, "to": 28, "low": 57, "high": 72},
+  "minecraft:music_disc.relic": {"from": 21.7, "to": 37, "low": 64, "high": 79},
+  "minecraft:music_disc.tears": {"from": 52.7, "to": 68, "low": 64, "high": 76},
+  "minecraft:music_disc.precipice": {"from": 53, "to": 67, "low": 58, "high": 72},
+  "minecraft:music_disc.blocks": {"from": 70, "to": 86, "low": 64, "high": 81},
+  "minecraft:music_disc.mellohi": {"from": 52, "to": 66, "low": 72, "high": 80},
+  "minecraft:music_disc.wait": {"from": 154, "to": 170, "low": 66, "high": 80}
 }
