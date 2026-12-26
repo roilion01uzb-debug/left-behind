@@ -155,7 +155,7 @@
       "What's this? No, don't turn it off. I'm listening."
     ],
     "disc_learned": [
-      "Okay, I've got it. I'm going to be humming that all week. Sorry in advance.",
+      "Okay, I've got it. I'm going to be doing that all week. Sorry in advance.",
       "I think I've got that one now. Most of it. I'll make up the rest."
     ],
     "item_disc_new": [
@@ -233,13 +233,13 @@
       "Same time tomorrow, then.",
       "Still got both arms? Good. That counts as winning, with him."
     ],
-    "hum_13": [
-      "I know thirteen, too. You don't hum thirteen. It hums you."
+    "box_13": [
+      "I know thirteen, too. I tried doing that one once. Something joined in."
     ],
-    "hum_11": [
+    "box_11": [
       "That one isn't a song. That's somebody running."
     ],
-    "hum_5": [
+    "box_5": [
       "That one's in pieces. So is whoever's on it, I think."
     ]
   },

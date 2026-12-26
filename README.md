@@ -74,12 +74,13 @@ the time he's just there.
   you've dug straight down, and when a creeper has made a window.
 - **He looks at what you're holding, and into your chest while it's open.** He has opinions about hoes made of diamonds. He
   also remembers what was in there: ask "where are my diamonds?" and he'll tell you.
-- **He hums.** At first he only knows the one tune there was in his day. Play any other disc near him, for most of a minute,
-  and he learns it: the start of it at first, all of it by the third time. It works with discs from other mods, too, because the mod picks
-  the tune out of the disc in your own game. When he stops in the middle of a line, look around.
+- **He beatboxes.** With his mouth, one sound at a time: "doo doo ts, dum, k". At first he only knows the one tune there was in
+  his day. Play any other disc near him, for most of a minute, and he learns it: the start of it at first, all of it by the
+  third time. It works with discs from other mods, too, because the mod picks the tune and the beat out of the disc in your
+  own game. When he stops in the middle of it, look around.
 - **A face.** He looks at you, blinks, smiles, frowns and moves his lips to what he says, and he talks with his hands.
-- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "Hum something", "what
-  are you humming?" and "stop humming" work as well.
+- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "Drop a beat",
+  "what song is that?" and "stop beatboxing" work as well.
 
 ### Also new in 1.2: Herobrine's own voice
 

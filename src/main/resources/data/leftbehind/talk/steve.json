@@ -735,11 +735,14 @@
       ]
     },
     {
-      "id": "hum",
+      "id": "beatbox",
       "match": [
+        "beatbox",
+        "beat box",
+        "drop a beat",
+        "do the beat",
+        "make a beat",
         "hum something",
-        "hum a song",
-        "hum for me",
         "can you hum",
         "sing something",
         "sing a song",
@@ -749,22 +752,27 @@
       "replies": [
         {
           "say": [
-            "I don't do words. I'll hum it.",
-            "Okay. Don't look at me while I do it."
+            "I don't do words. I do this.",
+            "Okay. Don't look at my mouth while I do it.",
+            "Boots and cats and boots and cats. ...That's how it starts. Nobody ever told me how it ends."
           ],
           "do": {
-            "action": "hum"
+            "action": "beatbox"
           }
         }
       ]
     },
     {
-      "id": "hum_stop",
+      "id": "beatbox_stop",
       "match": [
+        "stop beatboxing",
+        "stop beat boxing",
+        "stop the beatbox",
+        "stop the beat",
         "stop humming",
         "stop singing",
-        "no humming",
-        "do not hum"
+        "no beatboxing",
+        "no more beatbox"
       ],
       "replies": [
         {
@@ -772,7 +780,7 @@
             "Sorry. It gets in there and it won't leave."
           ],
           "do": {
-            "action": "hum_stop"
+            "action": "beatbox_stop"
           }
         }
       ]

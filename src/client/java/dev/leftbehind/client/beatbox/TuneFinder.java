@@ -1,4 +1,4 @@
-package dev.leftbehind.client.hum;
+package dev.leftbehind.client.beatbox;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -25,7 +25,7 @@ import net.minecraft.util.Util;
 /**
  * Picks the tune out of a disc, by ear: the line of held notes that stands out from everything around it. It listens to the
  * disc in the player's own game, so it works for any disc from any mod, and no music comes with the mod itself. For the
- * game's own discs hum/discs.json says where the part starts that everybody knows, and how high it goes.
+ * game's own discs beatbox/discs.json says where the part starts that everybody knows, and how high it goes.
  */
 final class TuneFinder {
     private static final int RATE = 11025;
@@ -33,11 +33,11 @@ final class TuneFinder {
     private static final int FFT = 4096;
     private static final int HOP = 256;
     private static final double FRAMES = RATE / (double) HOP;
-    private static final Identifier GUIDE = Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "hum/discs.json");
+    private static final Identifier GUIDE = Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "beatbox/discs.json");
     /** Seconds of a disc nobody has written a guide for that he listens to, and how much of it he keeps. */
     private static final double LONGEST = 200, PHRASE = 16;
 
-    private static final Map<Identifier, CompletableFuture<List<Note>>> KNOWN = new ConcurrentHashMap<>();
+    private static final Map<Identifier, CompletableFuture<Tune>> KNOWN = new ConcurrentHashMap<>();
 
     /** Where to listen in a disc: seconds, lowest and highest note, and how sure he has to be to change to another note. */
     private record Guide(double from, double to, int low, int high, double change, double rest) {
@@ -51,22 +51,26 @@ final class TuneFinder {
     }
 
     /** The tune of this disc, found once and then remembered. Empty if it has none. */
-    static CompletableFuture<List<Note>> find(Identifier disc) {
+    static CompletableFuture<Tune> find(Identifier disc) {
         return KNOWN.computeIfAbsent(disc, id -> CompletableFuture.supplyAsync(() -> {
             try {
                 Minecraft client = Minecraft.getInstance();
                 WeighedSoundEvents event = client.getSoundManager().getSoundEvent(id);
                 Sound sound = event == null ? null : event.getSound(RandomSource.create(0));
-                if (sound == null) return List.of();
+                if (sound == null) return Tune.NONE;
                 ResourceManager resources = client.getResourceManager();
                 Guide guide = guide(resources, id);
-                float[] music = listen(resources, sound.getPath(), guide == null ? Guide.NONE : guide);
-                List<Note> tune = guide == null ? best(music) : line(music, guide);
-                LeftBehind.LOGGER.debug("The tune of {}: {} notes", id, tune.size());
-                return tune;
+                // Drums need the top of the sound, the tune doesn't.
+                float[] full = listen(resources, sound.getPath(), guide == null ? Guide.NONE : guide), music = resample(full, BeatFinder.RATE, RATE);
+                List<Note> notes = guide == null ? best(music) : line(music, guide);
+                if (notes.isEmpty()) return Tune.NONE;
+                double from = guide == null ? Math.max(0, notes.getFirst().start() - 0.3) : 0, to = guide == null ? from + PHRASE + 1 : guide.to - guide.from;
+                Tune.Beat beat = BeatFinder.find(Arrays.copyOfRange(full, (int) (from * BeatFinder.RATE), Math.min(full.length, (int) (to * BeatFinder.RATE))));
+                LeftBehind.LOGGER.debug("The tune of {}: {} notes, {} beats a minute", id, notes.size(), beat.tempo());
+                return new Tune(notes.stream().map(n -> new Note(n.pitch(), n.start() - from, n.end() - from)).toList(), beat);
             } catch (IOException | RuntimeException e) {
                 LeftBehind.LOGGER.warn("Steve can't make out the tune of {}: {}", id, e.toString());
-                return List.of();
+                return Tune.NONE;
             }
         }, Util.backgroundExecutor()));
     }
@@ -85,7 +89,7 @@ final class TuneFinder {
 
     // ---- hearing it --------------------------------------------------------------------------------------------
 
-    /** The part of the disc the guide points at, in one channel, slowed to the rate he listens at. */
+    /** The part of the disc the guide points at, in one channel. */
     private static float[] listen(ResourceManager resources, Identifier path, Guide guide) throws IOException {
         try (InputStream in = resources.open(path); JOrbisAudioStream disc = new JOrbisAudioStream(in)) {
             int channels = disc.getFormat().getChannels();
@@ -104,12 +108,12 @@ final class TuneFinder {
             for (int i = 0; i < mono.length; i++) {
                 for (int c = 0; c < channels; c++) mono[i] += heard.getFloat(i * channels + c) / channels;
             }
-            return resample(mono, rate);
+            return resample(mono, rate, BeatFinder.RATE);
         }
     }
 
-    private static float[] resample(float[] x, float rate) {
-        double step = rate / RATE;
+    private static float[] resample(float[] x, float rate, int wanted) {
+        double step = rate / wanted;
         int half = (int) Math.ceil(step * 12);
         float[] out = new float[(int) (x.length / step)];
         for (int i = 0; i < out.length; i++) {
@@ -244,7 +248,7 @@ final class TuneFinder {
         return best;
     }
 
-    private static void fft(double[] re, double[] im) {
+    static void fft(double[] re, double[] im) {
         int n = re.length;
         for (int i = 1, j = 0; i < n; i++) {
             int bit = n >> 1;

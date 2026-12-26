@@ -220,8 +220,8 @@ public final class Expression {
         Track t = TRACKS.computeIfAbsent(steve.getId(), k -> new Track());
         crouchBack(steve, level, t);
         if (steve.tickCount % 10 != 0) return;
-        // Humming: his head goes with the tune, a little smile, eyes half closed.
-        if (dev.leftbehind.story.Humming.active(steve)) send(steve, new FacePayload(steve.getId(), FacePayload.HUM, 0, 100, 14));
+        // Beatboxing: his head goes with the tune, a little smile, eyes half closed.
+        if (dev.leftbehind.story.Beatbox.active(steve)) send(steve, new FacePayload(steve.getId(), FacePayload.BEATBOX, 0, 100, 14));
         Emotion mood = Emotion.NEUTRAL;
         float strength = 0.0F;
         Mood m = memory.mood();

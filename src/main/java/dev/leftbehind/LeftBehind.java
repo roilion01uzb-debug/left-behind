@@ -51,7 +51,7 @@ public class LeftBehind implements ModInitializer {
         dev.leftbehind.face.Expression.register();
         PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.fx.HallucinationPayload.TYPE, dev.leftbehind.fx.HallucinationPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.story.JournalPayload.TYPE, dev.leftbehind.story.JournalPayload.CODEC);
-        PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.story.HumPayload.TYPE, dev.leftbehind.story.HumPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.story.BeatPayload.TYPE, dev.leftbehind.story.BeatPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(dev.leftbehind.today.ShaderPayload.TYPE, dev.leftbehind.today.ShaderPayload.CODEC);
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.registerGlobalReceiver(dev.leftbehind.today.ShaderPayload.TYPE,
                 (payload, context) -> dev.leftbehind.today.Shaders.receive(context.player(), payload));
@@ -65,7 +65,7 @@ public class LeftBehind implements ModInitializer {
             dev.leftbehind.today.Shaders.reset();
             dev.leftbehind.today.Lessons.reset();
             dev.leftbehind.story.Glances.reset();
-            dev.leftbehind.story.Humming.reset();
+            dev.leftbehind.story.Beatbox.reset();
             dev.leftbehind.ai.SteveAi.reload();
             if (dev.leftbehind.ai.SteveAi.enabled()) LOGGER.info("Steve's AI brain is on ({}).", dev.leftbehind.ai.SteveAi.config().provider);
         });

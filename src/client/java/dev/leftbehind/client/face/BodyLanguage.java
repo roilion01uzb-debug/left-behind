@@ -31,7 +31,7 @@ public final class BodyLanguage {
         m.head.zRot += shift * 0.035F * still;
 
         // Talking: the head goes with the words, the hands a little.
-        if (s.talking > 0.0F) {
+        if (s.talking > 0.0F && s.beat < 0.0F) {
             float t = s.talking;
             m.head.xRot += (t * 0.07F - 0.02F) + Mth.sin(age * 0.55F) * 0.025F * t;
             m.head.zRot += Mth.sin(age * 0.23F) * 0.03F;
@@ -41,11 +41,18 @@ public final class BodyLanguage {
             }
         }
 
-        if (s.humming) {
-            // Slow sway with the tune, a small nod on the beat.
-            m.head.zRot += Mth.sin(age * 0.16F) * 0.09F;
-            m.head.xRot += Math.abs(Mth.sin(age * 0.16F)) * 0.05F;
-            m.body.zRot += Mth.sin(age * 0.16F) * 0.025F * still;
+        if (s.beat >= 0.0F) {
+            // Beatboxing: his head comes down on every beat, his shoulders go along, and one hand is at his mouth.
+            float down = (1.0F - s.beat) * (1.0F - s.beat);
+            m.head.xRot += down * 0.24F - 0.04F;
+            m.head.zRot += Mth.sin(age * 0.11F) * 0.06F;
+            m.body.zRot += Mth.sin(age * 0.11F) * 0.02F * still;
+            if (still > 0.5F && s.gesture == null) {
+                m.rightArm.xRot = m.head.xRot - 1.95F + down * 0.08F;
+                m.rightArm.yRot = m.head.yRot * 0.6F - 0.62F;
+                m.rightArm.zRot = 0.0F;
+                m.leftArm.xRot -= down * 0.12F;
+            }
         }
         posture(m, s, still);
         flinch(m, s);

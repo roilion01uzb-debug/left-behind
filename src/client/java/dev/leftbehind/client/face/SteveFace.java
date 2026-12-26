@@ -39,10 +39,10 @@ public final class SteveFace {
     private int lookedAt;
     private float lastLevel;
     int lastSeen;
-    int humUntil;
+    int beatboxUntil;
 
-    public boolean humming(int age) {
-        return age < humUntil;
+    public boolean beatboxing(int age) {
+        return age < beatboxUntil;
     }
 
     /** What he shows right now, and how strongly. */
@@ -148,7 +148,7 @@ public final class SteveFace {
             s = 1.0F;
         }
         Base b = base(e, s);
-        if (humming(age) && e == Emotion.NEUTRAL) b = new Base(2, 0, 0, false, 2, Brow.NONE, Brow.NONE, Mouth.SMILE, true);
+        if (beatboxing(age) && e == Emotion.NEUTRAL) b = new Base(2, 0, 0, false, 2, Brow.NONE, Brow.NONE, Mouth.SMILE, true);
         int eyes = b.eyes;
         // Blink: half, shut, (shut), half.
         float bt = age - blinkStart + partial;

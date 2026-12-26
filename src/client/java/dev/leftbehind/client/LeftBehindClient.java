@@ -29,8 +29,8 @@ public class LeftBehindClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> context.client().execute(() -> ScreenFx.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpeechPayload.TYPE, (payload, context) -> context.client().execute(() -> SpeechClient.receive(payload)));
-        ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.story.HumPayload.TYPE,
-                (payload, context) -> context.client().execute(() -> dev.leftbehind.client.hum.Hums.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.story.BeatPayload.TYPE,
+                (payload, context) -> context.client().execute(() -> dev.leftbehind.client.beatbox.Beats.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.face.FacePayload.TYPE, (payload, context) -> context.client().execute(() -> dev.leftbehind.client.face.FaceClient.receive(payload)));
         ClientTickEvents.END_CLIENT_TICK.register(dev.leftbehind.client.face.FaceClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.fx.HallucinationPayload.TYPE,
@@ -69,7 +69,7 @@ public class LeftBehindClient implements ClientModInitializer {
             SpeechClient.reset();
             dev.leftbehind.client.fx.Phantoms.reset();
             dev.leftbehind.client.today.ShaderWatch.reset();
-            dev.leftbehind.client.hum.Hums.forget();
+            dev.leftbehind.client.beatbox.Beats.forget();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ScreenFx.tick(client);
