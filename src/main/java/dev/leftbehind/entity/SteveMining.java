@@ -366,9 +366,9 @@ public final class SteveMining {
         return true;
     }
 
-    static boolean isOre(BlockState st) {
+    public static boolean isOre(BlockState st) {
         return st.is(SteveWork.COAL) || st.is(SteveWork.IRON) || st.is(SteveWork.COPPER) || st.is(SteveWork.GOLD) || st.is(SteveWork.DIAMOND)
-                || st.is(SteveWork.EMERALD) || st.is(SteveWork.LAPIS) || st.is(SteveWork.REDSTONE);
+                || st.is(SteveWork.EMERALD) || st.is(SteveWork.LAPIS) || st.is(SteveWork.REDSTONE) || SteveGear.foreignOre(st);
     }
 
     /** A torch on the floor behind him when it gets dark, every few blocks. */

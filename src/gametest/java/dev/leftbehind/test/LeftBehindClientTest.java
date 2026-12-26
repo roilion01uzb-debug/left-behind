@@ -2614,7 +2614,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         String where = server.computeOnServer(s -> dev.leftbehind.story.Whereabouts.of(me(s)).text());
         context.runOnClient(client -> net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(
-                com.mojang.blaze3d.platform.InputConstants.KEY_K)));
+                com.mojang.blaze3d.platform.InputConstants.KEY_Y)));
         context.waitTicks(10);
         context.takeScreenshot("131_where_is_steve");
         context.runOnClient(client -> client.player.connection.sendChat("steve come here"));
@@ -3391,6 +3391,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("together".equals(System.getenv("LB_QUICK"))) {
                 togetherRun(context, server);
+                return;
+            }
+            if ("today".equals(System.getenv("LB_QUICK"))) {
+                TodayScenes.run(context, server);
                 return;
             }
             if ("dread".equals(System.getenv("LB_QUICK"))) {

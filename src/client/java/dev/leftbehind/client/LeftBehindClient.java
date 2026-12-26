@@ -40,10 +40,11 @@ public class LeftBehindClient implements ClientModInitializer {
         net.minecraft.client.KeyMapping journalKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
                 new net.minecraft.client.KeyMapping("key.leftbehind.journal", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
                         com.mojang.blaze3d.platform.InputConstants.KEY_J, keys));
-        // K asks where Steve is; crouching while you press it calls him over.
+        // Y asks where Steve is; crouching while you press it calls him over. (It was K until 1.0.1, but K turns Iris' shaders on
+        // and off. The name changed with it, so a K saved in somebody's options doesn't stay.)
         net.minecraft.client.KeyMapping whereKey = net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper.registerKeyMapping(
-                new net.minecraft.client.KeyMapping("key.leftbehind.where", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
-                        com.mojang.blaze3d.platform.InputConstants.KEY_K, keys));
+                new net.minecraft.client.KeyMapping("key.leftbehind.find", com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD,
+                        com.mojang.blaze3d.platform.InputConstants.KEY_Y, keys));
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             while (whereKey.consumeClick()) {
                 if (client.player != null && client.gui.screen() == null) {
@@ -63,12 +64,14 @@ public class LeftBehindClient implements ClientModInitializer {
             dev.leftbehind.client.fx.EndScreens.reset();
             SpeechClient.reset();
             dev.leftbehind.client.fx.Phantoms.reset();
+            dev.leftbehind.client.today.ShaderWatch.reset();
         });
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
             ScreenFx.tick(client);
             dev.leftbehind.client.fx.EndScreens.tick(client);
             SpeechClient.tick(client);
             dev.leftbehind.client.fx.Phantoms.tick(client);
+            dev.leftbehind.client.today.ShaderWatch.tick(client);
         });
         HudElementRegistry.addLast(SpeechClient.ID, SpeechClient::extract);
         HudElementRegistry.addLast(ScreenFx.ID, ScreenFx::extract);

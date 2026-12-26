@@ -541,7 +541,7 @@ public class OriginalSteve extends PathfinderMob {
 
     /** Not creepers (he runs from those), not endermen, and not him. */
     private static boolean fightable(Mob mob) {
-        return mob.isAlive() && mob instanceof Enemy && !(mob instanceof net.minecraft.world.entity.monster.Creeper)
+        return mob.isAlive() && (mob instanceof Enemy || mob.getType().getCategory() == net.minecraft.world.entity.MobCategory.MONSTER) && !(mob instanceof net.minecraft.world.entity.monster.Creeper)
                 && !(mob instanceof net.minecraft.world.entity.monster.Enderman) && !(mob instanceof Herobrine);
     }
 

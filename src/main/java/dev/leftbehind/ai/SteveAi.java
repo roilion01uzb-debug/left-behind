@@ -398,6 +398,7 @@ public final class SteveAi {
         boolean under = !level.canSeeSky(player.blockPosition().above()) && player.getY() < level.getSeaLevel() - 4;
         out.add("Place: " + biome + (under ? ", underground (y " + player.getBlockY() + ")" : "") + ". You are " + Math.round(steve.distanceTo(player))
                 + " blocks from them.");
+        out.add("The game itself: " + dev.leftbehind.talk.Today.facts(c) + ".");
         int act = m.act();
         out.add("Story: " + Progress.actName(act) + ". " + StoryLog.actMeaning(act));
         List<String> recent = StoryLog.recent(level.getServer(), 4);

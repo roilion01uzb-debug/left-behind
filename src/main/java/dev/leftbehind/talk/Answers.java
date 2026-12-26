@@ -52,6 +52,7 @@ final class Answers {
         String asked = m.group(1);
         EntityType<?> mob = creature(asked);
         if (mob != null) {
+            if (Today.about(c, mob, null)) return true;
             String name = cap(mob.getDescription().getString().toLowerCase(Locale.ROOT));
             boolean bad = mob.getCategory() == MobCategory.MONSTER;
             if (bad) say(c, "about_bad", name, "Bad news. Hit it, step back, hit it again.", "It comes for you. Keep something solid between you and it.",
@@ -62,6 +63,7 @@ final class Answers {
         Mind.Thing thing = Mind.thing(" " + asked + " ");
         if (thing == null) return false;
         Item item = thing.item();
+        if (Today.about(c, null, item)) return true;
         ItemStack stack = new ItemStack(item);
         String name = cap(thing.name());
         String recipe = SteveWork.describeRecipe(c.level, item);
@@ -87,12 +89,16 @@ final class Answers {
 
     private static @Nullable Map<String, EntityType<?>> creatures;
 
-    private static @Nullable EntityType<?> creature(String asked) {
+    static @Nullable EntityType<?> creature(String asked) {
         if (creatures == null) {
             Map<String, EntityType<?>> all = new HashMap<>();
             for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
                 if (type.getCategory() == MobCategory.MISC) continue;
-                all.put(BuiltInRegistries.ENTITY_TYPE.getKey(type).getPath().replace('_', ' '), type);
+                net.minecraft.resources.Identifier id = BuiltInRegistries.ENTITY_TYPE.getKey(type);
+                String name = id.getPath().replace('_', ' ');
+                // The game's own creature keeps its name when a mod has one that's called the same.
+                if (id.getNamespace().equals("minecraft")) all.put(name, type);
+                else all.putIfAbsent(name, type);
             }
             creatures = all;
         }

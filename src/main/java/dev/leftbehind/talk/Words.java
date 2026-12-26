@@ -11,8 +11,13 @@ import java.util.regex.Pattern;
 import org.jspecify.annotations.Nullable;
 
 /** Reading what players type: slang, contractions, names, yes and no, answers and definitions. */
-final class Words {
+public final class Words {
     private Words() {}
+
+    /** A word people use every day, so it doesn't have to mean anything special. */
+    public static boolean common(String word) {
+        return COMMON.contains(word);
+    }
 
     private static final Map<String, String> SLANG = new HashMap<>();
 

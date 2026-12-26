@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.0.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.1.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.0.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.1.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,33 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 1.1: Steve knows today's world
+
+Steve is the first one, from the beta days. Most of Minecraft came after him, but he has had a good look at it since.
+None of this needs an AI key; with one, the AI knows the same things.
+
+- **He knows which Minecraft this is.** "What version is this?", "what's new?", "do you remember 1.13?", "when was the
+  creaking added?", "what was it like in the old days?", "do you miss it?". He knows all updates from beta to today, and
+  which one every block, item and creature came with (about 1,900 of them, worked out from Mojang's own releases).
+- **"What is this?"** Look at something or hold it up and ask. He tells you what it is, what to do with it and since when
+  it's been around. If he can make it, he says what it takes.
+- **He knows you have mods.** "Which mods do I have?", "which mod is this from?", "do you like the waystones?". He knows
+  about 50 mods by name, works out what kind of thing the others are, and names the mod behind any block, item, creature,
+  place or land that isn't Minecraft's own.
+- **He deals with what mods change.** Tools, weapons, armour, food, ores and wood from other mods are judged by what they
+  do, so he uses them, mines them, saws them into planks and doesn't eat what would make him sick. If a mod changed a
+  recipe or needs its own workbench, he tells you.
+- **He learns new rules by watching.** Cut one log and the whole tree comes down? He stares, and from then on it works for
+  him too. The same with ore veins. If you take the mod out, he goes back to one block at a time.
+- **He notices new things by himself**, once each and with long pauses: the first bee, the first sulfur cave, the first
+  creature from one of your mods.
+- **He sees the light.** Turn shaders on or off (Iris) and he says something about it. He knows **Hollowlight** by name, and
+  while shaders are on he looks at things he never had: puddles, sunsets on a wall, how far a torch really reaches.
+- **"Where is Steve?" is on Y now.** It was on K, and K is Iris' own key for turning shaders on and off.
+- **Fixed:** he took copper tools and armour for iron ones, so with a copper pickaxe he went for gold and diamonds he
+  couldn't get, and never made iron. New stone (sulfur, cinnabar) counts as ground now, so he can dig through it.
+- 354 new lines, all recorded in his voice.
 
 ### What's new in 1.0.1: Steve's nights
 
@@ -162,9 +189,9 @@ descriptions, so nobody's real voice was copied.
 
 - **He's never just gone.** Go down a mine and he comes down after you. Walk off and he drops what he was doing and comes
   along. If he can't find a way, he turns up close by, out of your sight, on ground you can walk to.
-- **You can always tell where he is.** Press **K** ("Where is Steve?" in Controls), or type "steve where are you" from any
+- **You can always tell where he is.** Press **Y** ("Where is Steve?" in Controls; it was K before 1.1), or type "steve where are you" from any
   distance: "Steve is digging for iron, 40 blocks north, below you." The game also tells you when he goes off somewhere,
-  when he's hurt and when he's on his way back. Crouch and press K, or type "steve come here", and he comes.
+  when he's hurt and when he's on his way back. Crouch and press Y, or type "steve come here", and he comes.
 - **The world can't kill him.** In the overworld a creeper or a fall puts him down instead. Stand beside him and he gets up
   in a few seconds, faster if you give him food. Leave him and he gets up on his own in under a minute, and comes to find
   you. Only a player can kill him, and then he's back the next morning.
