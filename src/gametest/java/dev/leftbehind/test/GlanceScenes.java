@@ -132,7 +132,7 @@ final class GlanceScenes {
             }
             return p;
         });
-        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.4) + " " + (at.getZ() + 0.5));
+        server.runCommand("execute as @p at @s anchored eyes facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.5) + " " + (at.getZ() + 0.5) + " run tp @s ~ ~ ~ ~ ~");
         context.waitTicks(10);
         server.runOnServer(s -> me(s).gameMode.useItemOn(me(s), s.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
