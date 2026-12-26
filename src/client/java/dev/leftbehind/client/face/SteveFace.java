@@ -49,13 +49,10 @@ public final class SteveFace {
     /** Each feeling's share of how he stands, now and a tick ago. */
     private final float[] feelings = new float[Emotion.values().length], feelingsBefore = feelings.clone();
     private float talking, talkingBefore;
-    private float beatboxing, beatboxingBefore;
+    /** How much he is dancing, how many beats into it he was at danceStart, and beats in a tick. */
+    private float dancing, dancingBefore, danceBeat, danceSpeed;
+    private int danceStart, danceUntil;
     int lastSeen;
-    int beatboxUntil;
-
-    public boolean beatboxing(int age) {
-        return age < beatboxUntil;
-    }
 
     /** What he shows right now, and how strongly. */
     public Emotion emotion(int age) {
@@ -79,6 +76,18 @@ public final class SteveFace {
         gestureStart = age;
     }
 
+    /** In time with a disc: tempo beats a minute, beat how far into the dance he is right now. */
+    void dance(float tempo, float beat, int ticks, int age) {
+        float speed = tempo / 1200.0F, off = danceBeat + (age - danceStart) * danceSpeed - beat;
+        // The server counts in whole ticks. A difference that small isn't worth a jerk.
+        if (age >= danceUntil || speed != danceSpeed || Math.abs(off) > 0.12F) {
+            danceBeat = beat;
+            danceStart = age;
+            danceSpeed = speed;
+        }
+        danceUntil = age + ticks;
+    }
+
     /** The gesture playing, or null once it is over. */
     public @Nullable Gesture gesture(int age) {
         if (gesture != null && age - gestureStart > gesture.ticks) gesture = null;
@@ -89,7 +98,8 @@ public final class SteveFace {
     public void body(SteveRenderState s, int age, float partial) {
         for (int i = 0; i < feelings.length; i++) s.feelings[i] = Mth.lerp(partial, feelingsBefore[i], feelings[i]);
         s.talking = Mth.lerp(partial, talkingBefore, talking);
-        s.beatboxing = Mth.lerp(partial, beatboxingBefore, beatboxing);
+        s.dancing = Mth.lerp(partial, dancingBefore, dancing);
+        s.danceBeat = danceBeat + (age - danceStart + partial) * danceSpeed;
         s.gesture = gesture(age);
         s.gestureTime = age - gestureStart + partial;
         s.lastGestureLeft = 1.0F - s.gestureTime / HAND_OVER;
@@ -132,9 +142,9 @@ public final class SteveFace {
         System.arraycopy(feelings, 0, feelingsBefore, 0, feelings.length);
         for (int i = 0; i < feelings.length; i++) feelings[i] += ((i == e.ordinal() ? s : 0.0F) - feelings[i]) * 0.22F;
         talkingBefore = talking;
+        dancingBefore = dancing;
+        dancing += ((age < danceUntil ? 1.0F : 0.0F) - dancing) * 0.12F;
         talking += (LipSync.level(entity.getId(), 0.0F) - talking) * 0.15F;
-        beatboxingBefore = beatboxing;
-        beatboxing += ((beatboxing(age) ? 1.0F : 0.0F) - beatboxing) * 0.2F;
     }
 
     private static boolean blinks(Emotion e) {
@@ -157,7 +167,6 @@ public final class SteveFace {
             s = 1.0F;
         }
         Base b = base(e, s);
-        if (beatboxing(age) && e == Emotion.NEUTRAL) b = new Base(Brow.NONE, Brow.NONE, Line.SMILE);
 
         // Blink: shut for two ticks, three when he is tired.
         float bt = age - blinkStart + partial;

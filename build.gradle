@@ -63,7 +63,3 @@ dependencies {
     if (System.getenv('LB_IRIS')) gametestRuntimeOnly files(System.getenv('LB_IRIS').split(','))
 }
 
-jar {
-    // The recordings in this jar that other people made.
-    from('CREDITS.md') { rename { 'CREDITS_left-behind.md' } }
-}

@@ -60,7 +60,7 @@ public final class FaceClient {
                 Gesture g = Gesture.byId(p.value());
                 if (g != null) f.gesture(g, age);
             }
-            case FacePayload.BEATBOX -> f.beatboxUntil = age + p.ticks();
+            case FacePayload.DANCE -> f.dance(p.value() / 10.0F, p.strength() / 1000.0F, p.ticks(), age);
             default -> { }
         }
     }

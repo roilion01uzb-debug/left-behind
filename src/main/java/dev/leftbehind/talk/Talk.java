@@ -270,7 +270,7 @@ public final class Talk {
         if (SleepTalk.handle(c, text)) return;
         // Just back from a crossing: mostly he doesn't want to talk, and what he does say isn't up to the AI.
         if (dev.leftbehind.dream.Aftermath.hear(c.player, c.steve, text)) return;
-        // How much he talks, and his beatboxing, are yours to say: before any question of his, and before the AI.
+        // How much he talks is yours to say: before any question of his, and before the AI.
         if (aboutHisVoice(c, text)) return;
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
@@ -328,20 +328,14 @@ public final class Talk {
         else Answers.toAnything(c, text, raw);
     }
 
-    private static final Pattern WHICH_SONG = Pattern.compile(" (?:what|which|whats)\\b.*\\b(?:beatboxing|humming|singing|song|tune|disc|beat|melody) ");
+    private static final Pattern WHICH_SONG = Pattern.compile(" (?:what|which|whats)\\b.*\\b(?:song|music|tune|disc) ");
 
     private static boolean aboutHisVoice(Ctx c, String text) {
-        if (WHICH_SONG.matcher(text).find()) {
-            if (dev.leftbehind.story.Beatbox.tell(c.player)) {
-                say(c, "beatbox_what", List.of(List.of("It's written on the disc. There."), List.of("You know this one. Or you will.")));
-                return true;
-            }
-            if (text.contains("boxing ") || text.contains(" humming ") || text.contains(" singing ")) {
-                say(c, "I wasn't doing anything. ...was I?");
-                return true;
-            }
+        if (WHICH_SONG.matcher(text).find() && dev.leftbehind.story.Discs.tell(c.player)) {
+            say(c, "which_song", List.of(List.of("It's written on the disc. There.")));
+            return true;
         }
-        for (String id : List.of("talk_less", "talk_more", "beatbox_stop", "beatbox")) {
+        for (String id : List.of("talk_less", "talk_more")) {
             TalkBook.Intent intent = intentById(id);
             TalkBook.Reply reply = intent == null || score(intent, text) == 0 ? null : firstReply(c, intent.replies());
             if (reply == null) continue;
@@ -431,8 +425,6 @@ public final class Talk {
             case "jump" -> c.steve.getJumpControl().jump();
             case "talk_less" -> Manners.talkative(c.memory, 1);
             case "talk_more" -> Manners.talkative(c.memory, c.memory.counter("talk_less") > 0 ? 0 : -1);
-            case "beatbox" -> dev.leftbehind.story.Beatbox.asked(c.level, c.steve, c.memory);
-            case "beatbox_stop" -> dev.leftbehind.story.Beatbox.askedToStop(c.steve, c.memory);
             default -> { }
         }
     }

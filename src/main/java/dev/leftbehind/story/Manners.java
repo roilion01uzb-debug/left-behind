@@ -9,7 +9,7 @@ import net.minecraft.util.RandomSource;
 import org.jspecify.annotations.Nullable;
 
 /**
- * When Steve opens his mouth without being asked. He is quiet company: he looks, he nods, he beatboxes, and now and then he
+ * When Steve opens his mouth without being asked. He is quiet company: he looks, he nods, and now and then he
  * says one thing about what's in front of him. He remembers what he has already said, so he doesn't say it twice.
  * What he answers when you talk to him, and the scenes of the story, don't come through here.
  */

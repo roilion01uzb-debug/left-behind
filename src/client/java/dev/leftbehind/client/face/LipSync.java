@@ -65,19 +65,6 @@ public final class LipSync {
         if (LOUDNESS.putIfAbsent(voice, new float[0]) == null) READER.execute(() -> read(voice));
     }
 
-    /** For something that has no recording because it's made while you play: his beatboxing. */
-    public static void start(int entityId, float[] sound, int rate) {
-        int perTick = rate / 20;
-        float[] loud = new float[sound.length / perTick];
-        for (int t = 0; t < loud.length; t++) {
-            double sum = 0;
-            for (int i = 0; i < perTick; i++) sum += sound[t * perTick + i] * sound[t * perTick + i];
-            loud[t] = (float) Math.sqrt(sum / perTick);
-        }
-        LOUDNESS.put("beatbox", measured(loud));
-        SPEAKING.put(entityId, new Speaking("beatbox", " ", 1.0F, now() + SOUND_DELAY, loud.length));
-    }
-
     public static void stop(int entityId) {
         SPEAKING.remove(entityId);
     }

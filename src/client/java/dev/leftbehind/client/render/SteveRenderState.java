@@ -20,10 +20,8 @@ public class SteveRenderState extends PersonRenderState {
     public float lastGestureLeft;
     /** How much he is talking, 0 to 1, without the ups and downs of single words. */
     public float talking;
-    /** Beatboxing, 0 to 1: his head goes with it and one hand is at his mouth. */
-    public float beatboxing;
-    /** How far he is from one beat (0) to the next (1), or -1. */
-    public float beat = -1.0F;
+    /** Dancing, 0 to 1, and how many beats into it he is. */
+    public float dancing, danceBeat;
     /** Ticks into his last flinch (being hit), large when long ago. */
     public float sinceHurt = 1000.0F;
 }

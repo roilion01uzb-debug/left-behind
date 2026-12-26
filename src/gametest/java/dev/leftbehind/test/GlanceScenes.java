@@ -1,19 +1,13 @@
 package dev.leftbehind.test;
 
 import dev.leftbehind.LeftBehind;
-import dev.leftbehind.client.beatbox.Beats;
 import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.memory.SteveMemory;
-import dev.leftbehind.story.Beatbox;
+import dev.leftbehind.story.Discs;
 import dev.leftbehind.story.Manners;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
 import dev.leftbehind.story.WitBook;
-import java.io.IOException;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
@@ -35,8 +29,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What he notices (LB_QUICK=glances): what you hold, once; what's in the chest you open, and where it was when you ask; a disc
- * you play near him, which he learns and beatboxes, until somebody speaks; and that he talks too much, if you tell him so.
- * With LB_BEATS every disc in the game is beatboxed into files (beatbox_*.wav in the screenshots' folder) and nothing else is tested.
+ * you play near him, which he gets to know and then dances to, until he notices you watching; and that he talks too much, if
+ * you tell him so.
  */
 final class GlanceScenes {
     private static final List<String> WRONG = new ArrayList<>();
@@ -53,10 +47,6 @@ final class GlanceScenes {
         server.runCommand("leftbehind sanity 90");
         server.runCommand("time set 1000");
         context.waitTicks(40);
-        if (System.getenv("LB_BEATS") != null) {
-            everyDisc(context, server);
-            return;
-        }
         hands(context, server);
         chest(context, server);
         disc(context, server);
@@ -157,41 +147,36 @@ final class GlanceScenes {
         play(server, at, new ItemStack(Items.MUSIC_DISC_CREATOR));
         check(waits(context, server, 520, s -> said("disc_new")), "a disc he doesn't know -> " + heard());
         context.takeScreenshot("302_listening");
-        check(waits(context, server, 20 * 60, s -> Beatbox.repertoire(SteveMemory.get(s)).contains(creator)), "learns it -> " + heard());
+        check(server.computeOnServer(s -> Discs.dance(steve(s)) == null), "doesn't dance to it yet");
+        check(waits(context, server, 20 * 60, s -> Discs.knows(SteveMemory.get(s), creator)), "learns it -> " + heard());
+        fresh(server);
+        context.runOnClient(c -> c.player.connection.sendChat("steve what song is this?"));
+        check(waits(context, server, 100, s -> heard().contains("written on the disc")), "what song is this -> " + heard());
+        context.takeScreenshot("303_which");
+        play(server, at, ItemStack.EMPTY);
+        context.waitTicks(1000);
+        fresh(server);
+        play(server, at, new ItemStack(Items.MUSIC_DISC_CREATOR));
+        check(waits(context, server, 20 * 40, s -> Discs.dance(steve(s)) != null), "dances to one he knows");
+        for (int i = 0; i < 14; i++) {
+            if (i == 0) server.runCommand("execute as @p at @s anchored eyes facing entity " + STEVE + " eyes run tp @s ~ ~ ~ ~ ~");
+            context.waitTicks(i == 0 ? 20 : 6);
+            context.takeScreenshot("304_dancing_" + (char) ('a' + i));
+        }
+        check(waits(context, server, 20 * 20, s -> said("dance_caught")), "notices you watching -> " + heard());
+        check(waits(context, server, 40, s -> Discs.dance(steve(s)) == null), "and stops");
+        check(waits(context, server, 20 * 60, s -> Discs.dance(steve(s)) != null), "starts again later");
+        context.runOnClient(c -> c.player.connection.sendChat("steve how are you"));
+        check(waits(context, server, 100, s -> Discs.dance(steve(s)) == null), "stops when you talk to him -> " + heard());
         play(server, at, ItemStack.EMPTY);
         context.waitTicks(100);
-        fresh(server);
-        context.runOnClient(c -> c.player.connection.sendChat("steve, beatbox something"));
-        boolean beatboxes = waits(context, server, 600, s -> Beatbox.active(steve(s)));
-        boolean here = false;
-        for (int i = 0; i < 40 && !here; i++) {
-            context.waitTicks(5);
-            here = context.computeOnClient(c -> Beats.heard());
-        }
-        String which = context.computeOnClient(c -> Beats.last + ", " + Beats.lastNotes + " notes, " + Beats.lastSound.length / 24000 + " s");
-        check(beatboxes && here && which.contains("creator"), "beatboxes it -> " + which);
-        save(context, "creator");
-        for (int i = 0; i < 4; i++) {
-            server.runCommand("execute as @p at @s anchored eyes facing entity " + STEVE + " eyes run tp @s ~ ~ ~ ~ ~");
-            context.waitTicks(4);
-            context.takeScreenshot("303_beatboxing_" + i);
-        }
-        context.runOnClient(c -> c.player.connection.sendChat("what are you beatboxing?"));
-        check(waits(context, server, 100, s -> heard().contains("written on the disc") || heard().contains("You know this one")), "what are you beatboxing -> " + heard());
-        context.takeScreenshot("304_which");
-        context.waitTicks(100);
-        fresh(server);
-        context.runOnClient(c -> c.player.connection.sendChat("drop a beat"));
-        check(waits(context, server, 600, s -> Beatbox.active(steve(s))), "and again when asked");
-        context.waitTicks(60);
-        context.runOnClient(c -> c.player.connection.sendChat("steve how are you"));
-        check(waits(context, server, 100, s -> !Beatbox.active(steve(s))), "stops when you talk to him");
-        context.waitTicks(20);
-        check(!context.computeOnClient(c -> Beats.heard()), "and it's quiet here, too");
+        context.runOnClient(c -> c.player.connection.sendChat("steve can you sing?"));
+        check(waits(context, server, 100, s -> heard().contains("for the best")), "won't sing -> " + heard());
+        context.waitTicks(1000);
         // His own first disc isn't a song.
         fresh(server);
         play(server, at, new ItemStack(Items.MUSIC_DISC_13));
-        check(waits(context, server, 20 * 60, s -> said("box_13")), "thirteen -> " + heard());
+        check(waits(context, server, 20 * 60, s -> said("disc_13")), "thirteen -> " + heard());
         play(server, at, ItemStack.EMPTY);
         server.runOnServer(s -> s.overworld().removeBlock(at, false));
     }
@@ -210,45 +195,5 @@ final class GlanceScenes {
         fresh(server);
         context.runOnClient(c -> c.player.connection.sendChat("why are you so quiet?"));
         check(waits(context, server, 160, s -> SteveMemory.get(s).counter("talk_less") <= 0), "why so quiet -> " + heard());
-    }
-
-    // ---- every disc, for listening to outside the game -----------------------------------------------------------
-
-    private static void everyDisc(ClientGameTestContext context, TestServerContext server) {
-        List<Identifier> discs = server.computeOnServer(s -> s.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.JUKEBOX_SONG)
-                .listElements().map(song -> song.value().soundEvent().value().location()).toList());
-        String only = System.getenv("LB_BEATS");
-        for (Identifier disc : discs) {
-            if (!only.equals("all") && !only.contains(disc.getPath().substring(disc.getPath().lastIndexOf('.') + 1))) continue;
-            context.runOnClient(c -> Beats.last = null);
-            boolean here = false;
-            // He may have something to say in between, and then he stops.
-            for (int again = 0; again < 3 && !here; again++) {
-                server.runOnServer(s -> Beatbox.perform(s.overworld(), steve(s), SteveMemory.get(s), disc, 17));
-                for (int i = 0; i < 80 && !here; i++) {
-                    context.waitTicks(5);
-                    here = context.computeOnClient(c -> disc.equals(Beats.last));
-                }
-            }
-            LeftBehind.LOGGER.info("[glances] {}: {} notes, beatboxed {}", disc, context.computeOnClient(c -> Beats.lastNotes), here);
-            if (here) save(context, disc.getPath().substring(disc.getPath().lastIndexOf('.') + 1));
-            server.runOnServer(s -> Beatbox.stop(steve(s)));
-            context.waitTicks(10);
-        }
-    }
-
-    private static void save(ClientGameTestContext context, String name) {
-        float[] x = context.computeOnClient(c -> Beats.lastSound);
-        ByteBuffer out = ByteBuffer.allocate(44 + x.length * 2).order(ByteOrder.LITTLE_ENDIAN);
-        out.put("RIFF".getBytes()).putInt(36 + x.length * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1)
-                .putInt(24000).putInt(48000).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(x.length * 2);
-        for (float v : x) out.putShort((short) (v * 32767));
-        try {
-            Path folder = Path.of("screenshots");
-            Files.createDirectories(folder);
-            Files.write(folder.resolve("beatbox_" + name + ".wav"), out.array());
-        } catch (IOException e) {
-            LeftBehind.LOGGER.warn("[glances] {}", e.toString());
-        }
     }
 }

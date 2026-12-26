@@ -37,22 +37,14 @@ public final class BodyLanguage {
         m.head.zRot += shift * 0.035F * still;
 
         // Talking: his head goes with what he says, one hand a little.
-        float t = s.talking * (1.0F - s.beatboxing);
+        float t = s.talking;
         m.head.xRot += t * (0.05F + Mth.sin(age * 0.3F) * 0.035F);
         m.head.zRot += t * Mth.sin(age * 0.17F) * 0.05F;
         m.rightArm.xRot += t * still * (-0.2F + Mth.sin(age * 0.21F) * 0.08F);
         m.leftArm.xRot += t * still * -0.08F;
 
-        // Beatboxing: his head comes down on every beat, his shoulders go along, and one hand is at his mouth.
-        float box = s.beatboxing;
-        if (box > 0.0F) {
-            float down = s.beat < 0.0F ? 0.0F : (1.0F - s.beat) * (1.0F - s.beat);
-            m.head.xRot += (down * 0.24F - 0.04F) * box;
-            m.head.zRot += Mth.sin(age * 0.11F) * 0.06F * box;
-            m.body.zRot += Mth.sin(age * 0.11F) * 0.02F * box * still;
-            to(m.rightArm, m.head.xRot - 1.72F + down * 0.08F, m.head.yRot * 0.6F - 0.62F, 0.0F, box * still);
-            m.leftArm.xRot -= down * 0.12F * box * still;
-        }
+        float dance = smooth(s.dancing) * still;
+        if (dance > 0.0F) dance(m, s.danceBeat, dance);
 
         for (Emotion e : EMOTIONS) {
             float k = s.feelings[e.ordinal()];
@@ -62,6 +54,40 @@ public final class BodyLanguage {
         if (s.lastGesture != null) gesture(m, s.lastGesture, s.lastGestureTime, age, still, smooth(s.lastGestureLeft));
         if (s.gesture != null) gesture(m, s.gesture, s.gestureTime, age, still, 1.0F);
         fromTheHips(m, body);
+    }
+
+    /**
+     * His dance, w of it: he shifts from foot to foot on the beat, a little stiff, like someone who thinks nobody is looking.
+     * Eight beats with his fists going in front of him, eight with both arms swinging, and then once with a hand in the air.
+     */
+    private static void dance(HumanoidModel<?> m, float beat, float w) {
+        float side = Mth.sin(beat * Mth.PI), on = 0.5F + 0.5F * Mth.cos(beat * Mth.TWO_PI), up = side * side;
+        // Which of the three it is, and how far he has got into the next.
+        float part = beat / 8.0F % 3.0F;
+        int which = (int) part;
+        float next = smooth(Mth.clamp((part - which) * 8.0F - 7.3F, 0.0F, 0.7F) / 0.7F);
+        float[] share = new float[3];
+        share[which] = 1.0F - next;
+        share[(which + 1) % 3] += next;
+
+        m.root().y -= 0.5F * up * w;
+        m.rightLeg.xRot -= 0.3F * Math.max(0.0F, side) * w;
+        m.leftLeg.xRot -= 0.3F * Math.max(0.0F, -side) * w;
+        m.rightLeg.zRot += 0.05F * w;
+        m.leftLeg.zRot -= 0.05F * w;
+        m.body.zRot += 0.06F * side * w;
+        m.body.yRot += 0.14F * side * w;
+        m.head.xRot += (0.15F * on - 0.03F) * w;
+        m.head.zRot += 0.07F * side * w;
+
+        float fists = share[0] * w, swing = share[1] * w, hand = share[2] * w;
+        to(m.rightArm, -1.05F + 0.35F * side, -0.3F, 0.0F, fists);
+        to(m.leftArm, -1.05F - 0.35F * side, 0.3F, 0.0F, fists);
+        to(m.rightArm, -0.35F, 0.0F, 0.32F + 0.38F * side, swing);
+        to(m.leftArm, -0.35F, 0.0F, -0.32F + 0.38F * side, swing);
+        handUp(m, hand);
+        to(m.rightArm, -2.7F + 0.3F * on, 0.0F, -0.3F + 0.12F * side, hand);
+        to(m.leftArm, -0.25F, 0.5F, -0.5F, hand);
     }
 
     /**

@@ -74,13 +74,12 @@ the time he's just there.
   you've dug straight down, and when a creeper has made a window.
 - **He looks at what you're holding, and into your chest while it's open.** He has opinions about hoes made of diamonds. He
   also remembers what was in there: ask "where are my diamonds?" and he'll tell you.
-- **He beatboxes.** With his mouth, one sound at a time: "doo doo ts, dum, k". At first he only knows the one tune there was in
-  his day. Play any other disc near him, for most of a minute, and he learns it: the start of it at first, all of it by the
-  third time. It works with discs from other mods, too, because the mod picks the tune and the beat out of the disc in your
-  own game. When he stops in the middle of it, look around.
+- **He listens to music.** Put a disc on and he comes to know it: he has heard "cat" and "13" before, anything newer is new to
+  him, and he tells you to leave it on. Once he knows a disc, he dances to it a little, in time with it, until he notices you
+  watching.
 - **A face.** He looks at you, blinks, smiles, frowns and moves his lips to what he says, and he talks with his hands.
-- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "Drop a beat",
-  "what song is that?" and "stop beatboxing" work as well.
+- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "What song is
+  this?" works while a disc plays. Asking him to sing doesn't.
 
 ### Also new in 1.2: Herobrine's own voice
 

@@ -69,7 +69,6 @@ public final class SteveVoice {
         while (RECENT.size() > 24) RECENT.pollFirst();
         if (speaker instanceof dev.leftbehind.entity.OriginalSteve steve && voiceKey == null && "Steve".equals(name)) {
             Manners.remember(dev.leftbehind.memory.SteveMemory.get(level.getServer()), voiceText == null ? line : voiceText, level.getGameTime());
-            Beatbox.stop(steve);
         }
         int id = speaker.getId();
         Deque<Queued> queue = QUEUES.get(id);

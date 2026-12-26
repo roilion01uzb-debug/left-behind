@@ -154,9 +154,13 @@
       "I don't know this one. Leave it on.",
       "What's this? No, don't turn it off. I'm listening."
     ],
-    "disc_learned": [
-      "Okay, I've got it. I'm going to be doing that all week. Sorry in advance.",
-      "I think I've got that one now. Most of it. I'll make up the rest."
+    "disc_again": [
+      "This one. You played it before. I remember things like that."
+    ],
+    "dance_caught": [
+      "What? I wasn't doing anything.",
+      "You didn't see that.",
+      "There's something in my boot."
     ],
     "item_disc_new": [
       "I don't know this one. Put it on. I'll listen."
@@ -233,13 +237,13 @@
       "Same time tomorrow, then.",
       "Still got both arms? Good. That counts as winning, with him."
     ],
-    "box_13": [
-      "I know thirteen, too. I tried doing that one once. Something joined in."
+    "disc_13": [
+      "I know thirteen. I turned it up once, in a cave. Something turned it back down."
     ],
-    "box_11": [
+    "disc_11": [
       "That one isn't a song. That's somebody running."
     ],
-    "box_5": [
+    "disc_5": [
       "That one's in pieces. So is whoever's on it, I think."
     ]
   },

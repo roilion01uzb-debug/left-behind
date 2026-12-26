@@ -1018,14 +1018,5 @@
     "sounds": [
       "leftbehind:haunt/let_go"
     ]
-  },
-  "steve.beatbox": {
-    "subtitle": "subtitles.leftbehind.steve.beatbox",
-    "sounds": [
-      {
-        "name": "leftbehind:steve/beatbox",
-        "stream": true
-      }
-    ]
   }
 }
