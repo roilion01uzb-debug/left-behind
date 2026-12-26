@@ -696,7 +696,7 @@ public final class SteveBuild {
                 if ((itemFor(st) == need || st.is(BlockTags.PLANKS) && s.state().is(BlockTags.PLANKS)) && !done(level, p.spots.get(i))) total++;
             }
             // Out of the wood he planned with: he takes the wood he has. Nobody walks off for oak with a stack of birch on them.
-            BlockState other = p.kind.equals("shelter") && need == Items.DIRT ? atHand() : otherWood(level, p, s.state());
+            BlockState other = instead(level, p, s.state());
             if (other != null) {
                 p.spots.set(p.index, new Spot(s.pos(), other));
                 return next(level, memory, anchor);
@@ -815,6 +815,11 @@ public final class SteveBuild {
         return false;
     }
 
+    /** What he can use instead of a block he has run out of, or null. */
+    private @Nullable BlockState instead(ServerLevel level, Plan p, BlockState want) {
+        return p.kind.equals("shelter") && want.is(Blocks.DIRT) ? atHand() : otherWood(level, p, want);
+    }
+
     /** A shelter is for right now: before he digs for dirt, he uses the blocks he carries. A few stay for a furnace. */
     private @Nullable BlockState atHand() {
         if (work.count(Items.COBBLESTONE) > 8) return Blocks.COBBLESTONE.defaultBlockState();
@@ -845,13 +850,15 @@ public final class SteveBuild {
             if (block == null) continue;
             int n = work.count(planks) + 4 * (door ? work.logsFor(planks) : spareLogs(level, p, planks)) + (door && work.count(block.asItem()) > 0 ? 64 : 0);
             if (n < least) continue;
-            if (block == want.getBlock()) return null;
+            if (door && block == want.getBlock()) return null;
+            // Planks he already has come before logs he'd still have to saw.
+            if (!door && work.count(planks) > 0) n += 1000;
             if (n > most) {
                 most = n;
                 best = planks;
             }
         }
-        if (best == null) return null;
+        if (best == null || best == want.getBlock().asItem()) return null;
         if (!door) return ((BlockItem) best).getBlock().defaultBlockState();
         return doorOf(best).defaultBlockState().setValue(DoorBlock.FACING, want.getValue(DoorBlock.FACING)).setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER);
     }
@@ -896,8 +903,14 @@ public final class SteveBuild {
         skipDone(level, p);
         if (p.index >= p.spots.size()) return true;
         Spot s = p.spots.get(p.index);
+        if (itemFor(s.state()) != null && work.count(itemFor(s.state())) == 0) {
+            // Out of oak with birch in his other hand: he just goes on, he doesn't stop to think about it.
+            BlockState other = instead(level, p, s.state());
+            if (other == null || work.count(itemFor(other)) == 0) return true;
+            s = new Spot(s.pos(), other);
+            p.spots.set(p.index, s);
+        }
         Item need = itemFor(s.state());
-        if (need != null && work.count(need) == 0) return true;
         t.target(s.pos());
         // Never put a block where he (or you) is standing.
         AABB box = new AABB(s.pos());
