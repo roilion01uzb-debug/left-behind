@@ -42,6 +42,19 @@ public final class Reactions {
      * Returns true if he spoke.
      */
     public static boolean remark(OriginalSteve steve, String key, int cooldownSeconds, String... lines) {
+        if (!free(steve, key, cooldownSeconds)) return false;
+        SteveVoice.steve(steve, steve.getRandom(), lines);
+        return true;
+    }
+
+    /** The same, with words of the moment (a name) in what's written that aren't in the recording. */
+    public static boolean remarkAs(OriginalSteve steve, String key, int cooldownSeconds, String line, String voiced) {
+        if (!free(steve, key, cooldownSeconds)) return false;
+        SteveVoice.steve(steve, line, voiced);
+        return true;
+    }
+
+    private static boolean free(OriginalSteve steve, String key, int cooldownSeconds) {
         SteveMemory memory = steve.memory();
         if (memory == null) return false;
         long time = steve.level().getGameTime();
@@ -49,7 +62,6 @@ public final class Reactions {
         if (dev.leftbehind.talk.Talk.inConversation(time)) return false;
         if (!memory.cooldown("remark_" + key, time, cooldownSeconds * 20L)) return false;
         memory.setCounter("cd_remark_any", time + 70);
-        SteveVoice.steve(steve, steve.getRandom(), lines);
         return true;
     }
 

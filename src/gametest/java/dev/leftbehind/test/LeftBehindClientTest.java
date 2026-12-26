@@ -98,7 +98,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
     }
 
     /** Puts you this far from a spot, from this angle on (radians) and up to this high over the ground, wherever the view is clear. */
-    private static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
+    static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
         var level = s.overworld();
         for (int far = away; far > 2; far--) for (int h = 0; h <= up; h++) for (int k = 0; k < 24; k++) {
             double a = from + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * Math.PI / 12;
@@ -196,6 +196,20 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
         });
         boolean onlyHouse = System.getenv("LB_ONLYHOUSE") != null;
+        // LB_TREETOP: you spend that night up in the nearest tree.
+        String up = System.getenv("LB_TREETOP") == null ? "no" : server.computeOnServer(s -> {
+            var level = s.overworld();
+            BlockPos at = me(s).blockPosition();
+            for (int r = 2; r < 40; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz++) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                BlockPos top = level.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.offset(dx, 0, dz));
+                if (!level.getBlockState(top.below()).is(net.minecraft.tags.BlockTags.LEAVES)) continue;
+                me(s).teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+                return top.toShortString() + ", ground at " + dev.leftbehind.story.Places.groundY(level, top.getX(), top.getZ());
+            }
+            return "no tree";
+        });
+        log("up in a tree: {}", up);
         if (!onlyHouse) server.runCommand("time set 13200");
         boolean sat = onlyHouse;
         for (int i = 0; i < 120 && !sat; i++) {
@@ -1810,10 +1824,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
                             && (r >= 6 ? feet.getY() >= top.getY() + (r >= 9 ? 7 : 5) : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
                     // You can be lower than the hole, too: next to you is out as well.
-                    if (r == 6 && who.distanceTo(me(s)) < 8) offIt = true;
+                    if ((r == 6 || r >= 9) && who.distanceTo(me(s)) < 8) offIt = true;
+                    // And a tree at the foot of a hill has you standing higher than its top.
+                    if (tree && who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below()) && who.distanceTo(me(s)) < 8) offIt = true;
                     String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
                             .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
-                    return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
+                    return (offIt ? "OFF " : "") + feet.toShortString() + " on " + level.getBlockState(feet.below()).getBlock().getName().getString() + ", you " + Math.round(who.distanceTo(me(s))) + " away" + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
                 });
                 if (last.startsWith("OFF")) took = i + 1;
                 else if (i % (r == 8 ? 3 : 10) == (r == 8 ? 2 : 9)) log("{}: after {} s at {}", what, i + 1, last);
@@ -1905,6 +1921,27 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 server.computeOnServer(s -> steve(s).work().chores().build().progress()), server.computeOnServer(s -> steve(s).work().describe()));
         if (broken >= 0.8f) throw new AssertionError("Breaking two walls didn't count as broken: " + broken);
         if (!mending || !site.equals(mendAt) || !mended || after < 0.95f) throw new AssertionError("He didn't mend his house where it stands: " + after);
+
+        // The last hole is in the roof, and his own head is in it: he stood on two blocks to reach. He comes down and closes it.
+        long doneAgain = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        server.runOnServer(s -> {
+            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            for (int dx = 1; dx < 6; dx++) for (int y = 0; y < 3; y++) {
+                BlockPos q = site.offset(dx, y, 0);
+                if (!(s.overworld().getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) s.overworld().setBlock(q, air, 3);
+            }
+            s.overworld().setBlock(site.offset(3, 3, 3), air, 3);
+            steve(s).work().cancel();
+            steve(s).work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 32));
+            steve(s).work().chores().build().startHome(s.overworld(), memory(s), me(s), me(s).blockPosition());
+            // After he made his plan, as if he had put them there himself.
+            for (int y = 0; y < 2; y++) s.overworld().setBlock(site.offset(3, y, 3), net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 3);
+            steve(s).teleportTo(site.getX() + 3.5, site.getY() + 2, site.getZ() + 3.5);
+        });
+        boolean closed = waitFor(context, server, 20 * 60 * 3, s -> memory(s).counter("builds_done") > doneAgain);
+        String under = server.computeOnServer(s -> steve(s).blockPosition().subtract(site).toShortString() + ", roof " + s.overworld().getBlockState(site.offset(3, 3, 3)).getBlock().getName().getString());
+        log("the last hole, with his head in it: closed {} ({})", closed, under);
+        if (!closed || server.computeOnServer(s -> s.overworld().getBlockState(site.offset(3, 3, 3)).isAir())) throw new AssertionError("He stood there with his head in his own roof: " + under);
         int otherDoors = server.computeOnServer(s -> {
             int n = 0;
             for (BlockPos q : BlockPos.betweenClosed(site.offset(-48, -2, -48), site.offset(54, 4, 54))) {
@@ -2614,7 +2651,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         context.waitTicks(20);
         String where = server.computeOnServer(s -> dev.leftbehind.story.Whereabouts.of(me(s)).text());
         context.runOnClient(client -> net.minecraft.client.KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.Type.KEYBOARD.getOrCreate(
-                com.mojang.blaze3d.platform.InputConstants.KEY_K)));
+                com.mojang.blaze3d.platform.InputConstants.KEY_Y)));
         context.waitTicks(10);
         context.takeScreenshot("131_where_is_steve");
         context.runOnClient(client -> client.player.connection.sendChat("steve come here"));
@@ -3339,12 +3376,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
-        if (java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
+        boolean film = "today".equals(System.getenv("LB_QUICK")) && "film".equals(System.getenv("LB_TODAY"));
+        if (film || java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
-                if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
+                if (film) TodayScenes.film(context, world.getServer());
+                else if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
                 else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
                 else survivalRun(context, world.getServer());
             }
@@ -3391,6 +3430,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("together".equals(System.getenv("LB_QUICK"))) {
                 togetherRun(context, server);
+                return;
+            }
+            if ("today".equals(System.getenv("LB_QUICK"))) {
+                TodayScenes.run(context, server);
                 return;
             }
             if ("dread".equals(System.getenv("LB_QUICK"))) {

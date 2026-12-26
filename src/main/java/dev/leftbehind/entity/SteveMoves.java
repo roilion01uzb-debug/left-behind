@@ -54,6 +54,11 @@ public final class SteveMoves {
         return steve.tickCount - lastUsed < 10;
     }
 
+    /** He's breaking a block that's in his way. */
+    boolean digging() {
+        return mining != null;
+    }
+
     boolean wantsUp() {
         return wantsUp && active();
     }
@@ -458,6 +463,10 @@ public final class SteveMoves {
     private boolean mineTick(ServerLevel level, SteveMemory memory) {
         BlockPos p = mining;
         if (p == null) return true;
+        if (p.distToCenterSqr(steve.getEyePosition()) > 6 * 6) {
+            reset(); // something carried him off
+            return true;
+        }
         BlockState state = level.getBlockState(p);
         if (state.isAir() || !state.getFluidState().isEmpty() && state.getCollisionShape(level, p).isEmpty()) {
             mining = null;

@@ -135,6 +135,7 @@ public final class SteveGoals {
 
     /** The next step toward the first goal he can make progress on. Null if there is nothing he can do right now. */
     @Nullable SteveWork.Job next(ServerLevel level, SteveMemory memory, ServerPlayer anchor) {
+        SteveGear.learnRecipes(level);
         equip(level, memory);
         long now = level.getGameTime();
         if (trip != null && !trip.asked && !trip.finished() && level.isBrightOutside() == false) trip.dusk(level);
@@ -253,7 +254,7 @@ public final class SteveGoals {
         return startTrip(level, memory, anchor, "stone", Math.max(level.getSeaLevel() - 12, steve.getBlockY() - 8), Items.COBBLESTONE, 16);
     }
 
-    /** Best tier he has of a kind of tool: 0 none, 1 wood or gold, 2 stone, 3 iron (and copper), 4 diamond, 5 netherite. */
+    /** Best tier he has of a kind of tool: 0 none, 1 wood or gold, 2 stone or copper, 3 iron, 4 diamond, 5 netherite. */
     public int tier(String kind) {
         int best = 0;
         for (int i = 0; i < work.stash.getContainerSize(); i++) best = Math.max(best, tierOf(work.stash.getItem(i), kind));
@@ -261,14 +262,7 @@ public final class SteveGoals {
     }
 
     static int tierOf(ItemStack s, String kind) {
-        if (s.isEmpty()) return 0;
-        String id = BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
-        if (!id.endsWith("_" + kind)) return 0;
-        if (id.startsWith("netherite_")) return 5;
-        if (id.startsWith("diamond_")) return 4;
-        if (id.startsWith("iron_") || id.startsWith("copper_")) return 3;
-        if (id.startsWith("stone_")) return 2;
-        return 1;
+        return SteveGear.tierOf(s, kind);
     }
 
     private static String kindOf(Item tool) {
@@ -352,13 +346,7 @@ public final class SteveGoals {
     }
 
     static int armorTier(ItemStack s) {
-        if (s.isEmpty()) return 0;
-        String id = BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
-        if (id.startsWith("netherite_")) return 5;
-        if (id.startsWith("diamond_")) return 4;
-        if (id.startsWith("iron_") || id.startsWith("chainmail_") || id.startsWith("copper_")) return 3;
-        if (id.startsWith("golden_")) return 2;
-        return 1;
+        return SteveGear.armorTier(s);
     }
 
     static @Nullable EquipmentSlot slotOf(ItemStack s) {
@@ -369,9 +357,7 @@ public final class SteveGoals {
     }
 
     private static double armorValue(ItemStack s, EquipmentSlot slot) {
-        if (s.isEmpty()) return 0;
-        return s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).compute(Attributes.ARMOR, 0, slot)
-                + s.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY).compute(Attributes.ARMOR_TOUGHNESS, 0, slot) * 0.5;
+        return SteveGear.armorValue(s, slot);
     }
 
     /** Puts on the best armour he carries, and a shield in his other hand. Like you would, the moment you make it. */
@@ -417,8 +403,7 @@ public final class SteveGoals {
 
     /** Food he would eat (cooked, or safe raw), counted in pieces. */
     public int food() {
-        return work.count(s -> s.has(DataComponents.FOOD) && !raw(s) && !s.is(Items.ROTTEN_FLESH) && !s.is(Items.SPIDER_EYE)
-                && !s.is(Items.POISONOUS_POTATO) && !s.is(Items.PUFFERFISH) && !s.is(Items.SUSPICIOUS_STEW));
+        return work.count(s -> s.has(DataComponents.FOOD) && !raw(s) && !SteveGear.sickening(s));
     }
 
     boolean raw(ItemStack s) {
@@ -434,7 +419,7 @@ public final class SteveGoals {
         if (raw == Items.COD) return Items.COOKED_COD;
         if (raw == Items.SALMON) return Items.COOKED_SALMON;
         if (raw == Items.POTATO) return Items.BAKED_POTATO;
-        return null;
+        return SteveGear.cooked(raw);
     }
 
     private @Nullable SteveWork.Job food(ServerLevel level, SteveMemory memory, ServerPlayer anchor) {

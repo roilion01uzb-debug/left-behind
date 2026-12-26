@@ -287,8 +287,11 @@ public final class Talk {
         if (s.pendingQ != null && c.now - s.askedAt < 1600 && answer(c, text, raw)) return;
         s.pendingQ = null;
 
+        // "What is this?", which mod, which version, what's new, the light: Minecraft as it is today.
+        if (Today.answer(c, text, raw)) return;
         // Requests, questions about things and places, and yes or no to what he offered: worked out from the sentence.
         if (Mind.understand(c, text, raw)) return;
+        if (Today.known(c, text)) return;
 
         // The things he understands.
         TalkBook.Intent best = null;

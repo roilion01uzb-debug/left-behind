@@ -485,6 +485,11 @@ final class Mind {
             Map.entry(Items.LEATHER, "Cows. I don't like that part."),
             Map.entry(Items.FLINT, "Dig gravel. Sometimes it gives you flint instead."));
 
+    /** How you get a thing nobody crafts ("Diamonds are deep, near the bottom."), or null. */
+    static @Nullable String howToGet(Item item) {
+        return HOW_TO_GET.get(item);
+    }
+
     private static void howToMake(Talk.Ctx c, Thing thing) {
         String how = HOW_TO_GET.get(thing.item);
         if (how != null) {
@@ -492,7 +497,16 @@ final class Mind {
             return;
         }
         String recipe = SteveWork.describeRecipe(c.level, thing.item);
-        if (recipe == null) {
+        if (recipe != null && Today.recipeChanged(c, thing.item)) {
+            speak(c, dev.leftbehind.today.TodayBook.get().any("recipe_changed", c.random));
+        }
+        String station = recipe == null ? SteveWork.stationFor(c.level, thing.item) : null;
+        if (station != null && !station.equals("furnace")) {
+            String line = dev.leftbehind.today.TodayBook.get().any("station", c.random);
+            speak(c, cap(thing.name) + ". " + line + " A " + station + ".", line);
+        } else if (station != null) {
+            speak(c, cap(thing.name) + ". You make that in a furnace.", null);
+        } else if (recipe == null) {
             speak(c, "I don't think you make " + thing.name + ". I think you find it.", "I don't think you make that. I think you find it.");
         } else {
             speak(c, cap(thing.name) + ": " + recipe + ".", null);
@@ -580,9 +594,16 @@ final class Mind {
         Map<String, Item> map = new HashMap<>();
         for (Item item : BuiltInRegistries.ITEM) {
             Identifier id = BuiltInRegistries.ITEM.getKey(item);
-            String words = id.getPath().replace('_', ' ');
+            String words = id.getPath().replace('_', ' ').replace('/', ' ');
             if (NOT_THINGS.contains(words) || id.getPath().contains("spawn_egg") || id.getPath().contains("command")) continue;
-            map.putIfAbsent(words, item);
+            if (!dev.leftbehind.entity.SteveGear.foreign(id)) {
+                map.putIfAbsent(words, item);
+                continue;
+            }
+            // From a mod: by its name as you read it, too. A single everyday word ("guide", "rope") stays an everyday word.
+            for (String way : new String[]{words, Words.normalize(new ItemStack(item).getHoverName().getString()).strip()}) {
+                if (way.length() > 2 && !NOT_THINGS.contains(way) && !(way.indexOf(' ') < 0 && Words.common(way))) map.putIfAbsent(way, item);
+            }
         }
         map.putAll(ALIASES);
         lexicon = map;
@@ -600,7 +621,7 @@ final class Mind {
         List<String> tokens = new ArrayList<>();
         for (String t : Words.tokens(text)) tokens.add(t);
         Map<String, Item> lex = lexicon();
-        for (int len = 3; len >= 1; len--) {
+        for (int len = Math.min(5, tokens.size()); len >= 1; len--) {
             for (int i = 0; i + len <= tokens.size(); i++) {
                 StringBuilder sb = new StringBuilder();
                 for (int k = 0; k < len; k++) {

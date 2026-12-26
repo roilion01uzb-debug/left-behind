@@ -94,6 +94,36 @@ def talk_lines():
     return out
 
 
+# 1.1: what he says about today's Minecraft, mods and shaders. The mood comes from the words; these are the parts with one of their own.
+TODAY = os.path.join(os.path.dirname(TALK), "today.json")
+TODAY_CONTEXT = {"mod_see_foe": "scared", "see_new": "likes", "mod_see_friend": "likes", "miss_it": "lonely", "night": "scene", "cave": "scene",
+                 "forest": "scene", "moon": "scene", "sunset": "scene"}
+
+
+def today_lines():
+    """(text, context) for every line in today.json."""
+    data = json.load(open(TODAY))
+    out = []
+
+    def add(lines, ctx):
+        for line in [lines] if isinstance(lines, str) else lines or []:
+            out.append((line, ctx))
+
+    for update in data["updates"]:
+        add(update["say"], "")
+    for thing in data["things"]:
+        add(thing.get("see"), "")
+        add(thing.get("say"), "")
+    for mod in data["mods"]:
+        add(mod["say"], "")
+    for kind in data["kinds"].values():
+        add(kind["say"], "")
+    for pools in (data["pools"], data["shaders"]):
+        for name, lines in pools.items():
+            add(lines, TODAY_CONTEXT.get(name, ""))
+    return out
+
+
 JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryDirector.java", "story/Relics.java",
               "entity/Herobrine.java", "story/Dialogue.java", "talk/Talk.java", "story/Scenes.java", "story/Caves.java",
               # 0.6: Steve at work, what he understands, what he learns, and Herobrine learning you.
@@ -119,6 +149,8 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.9.8: Steve notices when he's noticed you, and when it goes quiet.
               "story/Notice.java", "story/Haunt.java"]
 NOT_LINES = {
+    # 1.1: a question quoted in a comment.
+    "What is this?",
     # 0.9.8: the name on a voice that isn't his.
     "Steve?",
     # 0.9.6: a message, a log line, and examples quoted in comments.
@@ -596,6 +628,8 @@ def collect():
     for text, ctx in talk_lines():
         if not re.search(r"[A-Za-z]", text):
             continue
+        lines.setdefault(("steve", text), mood(text, ctx, "steve"))
+    for text, ctx in today_lines():
         lines.setdefault(("steve", text), mood(text, ctx, "steve"))
     for speaker, text, ctx in java_lines():
         lines.setdefault((speaker, text), mood(text, ctx, speaker))
