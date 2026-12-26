@@ -687,7 +687,7 @@ public final class SteveBuild {
                 if ((itemFor(st) == need || st.is(BlockTags.PLANKS) && s.state().is(BlockTags.PLANKS)) && !done(level, p.spots.get(i))) total++;
             }
             // Out of the wood he planned with: he takes the wood he has. Nobody walks off for oak with a stack of birch on them.
-            BlockState other = otherWood(level, p, s.state());
+            BlockState other = p.kind.equals("shelter") && need == Items.DIRT ? atHand() : otherWood(level, p, s.state());
             if (other != null) {
                 p.spots.set(p.index, new Spot(s.pos(), other));
                 return next(level, memory, anchor);
@@ -778,6 +778,14 @@ public final class SteveBuild {
     private static boolean ownLog(Plan p, BlockPos q) {
         for (Spot spot : p.spots) if (spot.state().is(BlockTags.LOGS) && spot.pos().equals(q)) return true;
         return false;
+    }
+
+    /** A shelter is for right now: before he digs for dirt, he uses the blocks he carries. A few stay for a furnace. */
+    private @Nullable BlockState atHand() {
+        if (work.count(Items.COBBLESTONE) > 8) return Blocks.COBBLESTONE.defaultBlockState();
+        if (work.count(Items.COBBLED_DEEPSLATE) > 8) return Blocks.COBBLED_DEEPSLATE.defaultBlockState();
+        for (Item planks : work.woods()) if (work.count(planks) > 12 && planks instanceof BlockItem bi) return bi.getBlock().defaultBlockState();
+        return null;
     }
 
     /** The same block in a wood he has, or null if the planned one is fine (or there's nothing else either). */

@@ -217,7 +217,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runOnServer(s -> memory(s).setCounter("home_tries", 0));
         boolean built = false;
         boolean away = false;
-        for (int i = 0; i < 480 && !built; i++) {
+        // LB_ONLYSHELTER: straight to what you ask for.
+        boolean onlyShelter = System.getenv("LB_ONLYSHELTER") != null;
+        for (int i = 0; i < 480 && !built && !onlyShelter; i++) {
             context.waitTicks(20);
             built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
             final int at = i + 1;
@@ -278,7 +280,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         });
         context.waitTicks(60);
         context.takeScreenshot("111_the_house");
-        if (!built || !house.contains("open true") || !house.contains("left 0,") || !house.contains("standing 100%")) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+        if (!onlyShelter && (!built || !house.contains("open true") || !house.contains("left 0,") || !house.contains("standing 100%"))) throw new AssertionError("No house he can get into: built " + built + ", " + house);
 
         // And what you ask for: a shelter, right here, wherever this is.
         server.runCommand("time set 1000");
@@ -289,6 +291,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("execute at " + STEVE + " run tp @a ~ ~ ~");
         context.waitTicks(20);
         long before = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        long askedAt = server.computeOnServer(s -> s.overworld().getGameTime());
         boolean asked = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build()
                 .start(s.overworld(), memory(s), me(s), "shelter"));
         boolean shelter = false;
@@ -296,7 +299,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             context.waitTicks(20);
             shelter = server.computeOnServer(s -> memory(s).counter("builds_done") > before);
         }
-        log("a shelter when you ask: started {}, finished {} ({})", asked, shelter, server.computeOnServer(s ->
+        log("a shelter when you ask: started {}, finished {} after {} s ({})", asked, shelter, server.computeOnServer(s -> (s.overworld().getGameTime() - askedAt) / 20), server.computeOnServer(s ->
                 dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build().progress()));
         if (asked && !shelter) throw new AssertionError("He never finished the shelter you asked for");
         log("night test done");

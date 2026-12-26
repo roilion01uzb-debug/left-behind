@@ -1128,7 +1128,7 @@ public final class SteveWork {
         if (probe.is(ItemTags.PLANKS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need / 4 + 1), null) : null;
         if (probe.is(ItemTags.LOGS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need), null) : null;
         if (item == Items.DIRT) {
-            return griefing ? gather(level, anchor, (l, p, st) -> (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK)) && exposed(l, p), Math.min(16, need), null) : null;
+            return griefing ? gather(level, anchor, (l, p, st) -> (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK)) && exposed(l, p), Math.min(32, need), null) : null;
         }
         Job found = fetch(level, memory, anchor, item, need, griefing);
         if (found != null) return found;
@@ -1303,7 +1303,7 @@ public final class SteveWork {
             this.left = count;
             this.anchor = anchor;
             this.line = line;
-            this.limit = 1600;
+            this.limit = Math.max(1600, count * 100);
         }
 
         @Override
