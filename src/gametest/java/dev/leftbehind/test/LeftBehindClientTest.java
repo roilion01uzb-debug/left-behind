@@ -1712,12 +1712,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
 
         String only = System.getenv("LB_ONLYSTUCK");
-        for (int round = 0; round < 9; round++) {
+        for (int round = 0; round < 11; round++) {
             boolean tree = round < 4;
             if (only != null && round != Integer.parseInt(only)) continue;
             if (tree && round >= tops.size()) continue;
             String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
-                    : round == 7 ? "under a waterfall" : "a creeper in the tunnel";
+                    : round == 7 ? "under a waterfall" : round == 8 ? "a creeper in the tunnel"
+                    : round == 9 ? "a hole full of water" : "a flooded hole with a lid on it";
             final int r = round;
             BlockPos top = server.computeOnServer(s -> {
                 var level = s.overworld();
@@ -1742,6 +1743,16 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     level.setBlock(at.offset(4, 8, 0), Blocks.WATER.defaultBlockState(), 3);
                     level.setBlock(at.above(15), Blocks.GLASS.defaultBlockState(), 3);
                 }
+                if (r >= 9) {
+                    // Six deep, one wide, and water running into it from the side.
+                    at = at.above(2);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 7, 3))) {
+                        level.setBlock(p, (p.getY() < at.getY() + 7 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+                    }
+                    for (int i = 0; i < 7; i++) level.setBlock(at.above(i), Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(at.offset(1, r == 9 ? 6 : 5, 0), Blocks.WATER.defaultBlockState(), 3);
+                    if (r == 10) level.setBlock(at.above(6), Blocks.STONE.defaultBlockState(), 3);
+                }
                 if (r == 8) {
                     // A tunnel one block wide, closed behind him, a calm creeper right in front of him, and you far past it.
                     at = at.above(4);
@@ -1757,6 +1768,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 who.work().take(st -> true, 9999);
                 who.getNavigation().stop();
                 who.setHealth(who.getMaxHealth());
+                who.setAirSupply(who.getMaxAirSupply());
                 who.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 who.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                 if (r == 7) who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
@@ -1781,13 +1793,19 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 });
             }
             for (int i = 0; i < 90 && took < 0; i++) {
+                if (r >= 7 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
+                    var who = steve(s);
+                    logSteve(s, "STUCK " + what);
+                    log("   feet {} head {} air {} under {} speed {} y {}", s.overworld().getFluidState(who.blockPosition()).getAmount(),
+                            s.overworld().getFluidState(who.blockPosition().above()).getAmount(), who.getAirSupply(), who.isUnderWater(), who.getDeltaMovement(), who.getY());
+                });
                 context.waitTicks(20);
                 last = server.computeOnServer(s -> {
                     var level = s.overworld();
                     var who = steve(s);
                     BlockPos feet = who.blockPosition();
                     boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
-                            && (r >= 6 ? feet.getY() >= top.getY() + 5 : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
+                            && (r >= 6 ? feet.getY() >= top.getY() + (r >= 9 ? 7 : 5) : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
                     String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
                             .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
                     return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();

@@ -82,6 +82,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **He comes back up from the mine.** Two things could keep him down there: ankle-deep running water, which he took for a
   dangerous current, and a calm creeper in his tunnel, which he kept running from. Now he wades through the one and walks
   past the other. If it stays right in his way, he hits it and jumps back until it's gone. A hissing one he still runs from.
+- **He doesn't drown under a roof.** Under water with stone or earth over his head, he only swam against it. Now he digs
+  up through it, and if fighting the water gets him nowhere, he builds or digs his way out instead.
 - **Fixed:** "no, stay up here" when he wants to go mining always counts. If he had just asked you something, like your
   favourite food, he took it as the answer to that, and left.
 - **Fixed:** when you were suddenly far away (a teleport, a respawn, an elytra), he could run back the way he came for a

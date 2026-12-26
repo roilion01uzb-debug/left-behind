@@ -88,6 +88,8 @@ public final class SteveBody {
         Danger before = danger;
         Danger now = null;
         Vec3 out = null;
+        // The water had its chance. He's digging or building his way out of here now.
+        boolean leave = steve.tickCount < letItBe;
         if (steve.isOnFire() && !steve.isInWater()) {
             now = Danger.FIRE;
             BlockPos water = find(level, 10, p -> level.getFluidState(p).is(FluidTags.WATER));
@@ -96,11 +98,11 @@ public final class SteveBody {
             now = Danger.DROWNING;
             BlockPos land = safeLand(level, 8);
             out = land != null ? Vec3.atBottomCenterOf(land) : steve.position().add(0, 4, 0);
-        } else if (steve.isInWater() && inCurrent(level)) {
+        } else if (!leave && steve.isInWater() && inCurrent(level)) {
             now = Danger.CURRENT;
             BlockPos land = safeLand(level, 8);
             if (land != null) out = Vec3.atBottomCenterOf(land);
-        } else if (treading(level, before)) {
+        } else if (!leave && treading(level, before)) {
             now = Danger.TREADING;
             BlockPos land = safeLand(level, 12);
             if (land != null) out = Vec3.atBottomCenterOf(land);
@@ -121,6 +123,16 @@ public final class SteveBody {
         }
         danger = out == null ? null : now;
         escape = out;
+        // Swimming for the bank and never getting there (there's a wall in between): eight seconds of that is enough.
+        if (danger == Danger.CURRENT || danger == Danger.TREADING) waterFight++;
+        else if (waterFight > 0) waterFight--;
+        if (waterFight > 40) {
+            waterFight = 0;
+            letItBe = steve.tickCount + 300;
+            dangerTicks = 0;
+            danger = null;
+            escape = null;
+        }
         if (danger != null && danger != before) {
             dangerTicks = 0;
             steve.getNavigation().stop();
@@ -129,6 +141,13 @@ public final class SteveBody {
             Reactions.remark(steve, "danger_over", 40, "That was close.", "Okay. Okay. I'm fine.", "I'm alright. Don't look at me like that.");
         }
     }
+
+    /** How long the water has kept him from everything else, in fours, and until when he leaves it at that. */
+    private int waterFight;
+    /** Where he was when he last got anywhere, swimming, and when. */
+    private @Nullable Vec3 swumFrom;
+    private int swumAt;
+    private int letItBe;
 
     /** How long he has been floating with nowhere to go, in fours. */
     private int floating;
@@ -165,6 +184,16 @@ public final class SteveBody {
     void steer(ServerLevel level) {
         Vec3 to = escape;
         if (to == null) return;
+        // Stone or earth between him and the air: through it, not against it.
+        if (swumFrom == null || steve.position().distanceToSqr(swumFrom) > 0.7 * 0.7 || dangerTicks == 0) {
+            swumFrom = steve.position();
+            swumAt = steve.tickCount;
+        }
+        if (steve.isInWater() && (danger == Danger.DROWNING || steve.tickCount - swumAt > 30) && steve.memory() != null
+                && steve.moves().digUp(level, steve.memory())) {
+            steve.getJumpControl().jump();
+            return;
+        }
         boolean run = danger == Danger.CREEPER || danger == Danger.FIRE || danger == Danger.LAVA;
         steve.getMoveControl().setWantedPosition(to.x, to.y, to.z, run ? 1.35 : 1.2);
         steve.getLookControl().setLookAt(to.x, to.y + 1.0, to.z);

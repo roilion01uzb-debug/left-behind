@@ -106,6 +106,23 @@ public final class SteveMoves {
         return dig(level, memory, p);
     }
 
+    /** Out of air: a lump of earth over his head is just in the way then, wherever it is. */
+    private boolean drowning;
+
+    /** Under water with something over his head: he digs up through it. False if there's nothing there, or it won't break. */
+    boolean digUp(ServerLevel level, SteveMemory memory) {
+        BlockPos over = steve.blockPosition().above(2);
+        if (mining == null && SteveNavigation.passable(level, over)) return false;
+        lastUsed = steve.tickCount;
+        if (mining != null) return mineTick(level, memory);
+        drowning = true;
+        try {
+            return dig(level, memory, over);
+        } finally {
+            drowning = false;
+        }
+    }
+
     private boolean decide(ServerLevel level, SteveMemory memory, BlockPos goal) {
         if (!steve.onGround() && !steve.isInWater() && !steve.onClimbable()) return true; // mid-jump, mid-fall
         BlockPos feet = steve.blockPosition();
@@ -363,7 +380,7 @@ public final class SteveMoves {
             BlockPos n = p.relative(d);
             if (n.equals(steve.blockPosition()) || n.equals(steve.blockPosition().above())) continue;
             if (level.getFluidState(n).is(FluidTags.LAVA)) return refuse("lava", "Lava behind this one. Not that way.");
-            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER)) {
+            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER) && !steve.isInWater()) {
                 return refuse("water", "Water behind that. If I open it, it all comes in.");
             }
         }
@@ -371,7 +388,7 @@ public final class SteveMoves {
         boolean his = placed.contains(p.asLong())
                 // Leaves that grew on a tree (not ones somebody put there) are nobody's wall.
                 || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
-        if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p))) {
+        if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p) && !drowning)) {
             lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
                     + (nearHome(level, p) ? " near a home" : "");
             Reactions.remark(steve, "moves_wall", 40, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
