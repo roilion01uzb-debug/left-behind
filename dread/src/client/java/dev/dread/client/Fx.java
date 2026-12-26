@@ -79,10 +79,15 @@ final class Fx {
 
     /**
      * Something that burns. A shader pack takes the colour out of what is dim at night, and a fire is never that, so under one
-     * it is drawn again and again until it is as bright as fire is.
+     * it is drawn twice.
      */
     static void fire(OrderedSubmitNodeCollector to, PoseStack pose, String name, SubmitNodeCollector.CustomGeometryRenderer shape) {
-        for (int i = ShaderPacks.on() ? 3 : 1; i > 0; i--) draw(to, pose, light(name), shape);
+        for (int i = ShaderPacks.on() ? 2 : 1; i > 0; i--) draw(to, pose, light(name), shape);
+    }
+
+    /** The light of a place where something burns, and how much, from 0 to 1. */
+    static int burning(int light, float much) {
+        return LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), Math.round(15.0F * Math.clamp(much, 0.0F, 1.0F))));
     }
 
     /** How much colour makes this much light. A pack reads colours as a screen shows them, the game takes them as they are. */
@@ -153,7 +158,7 @@ final class Fx {
             a = 1.0F;
         }
         float lr = Mth.lerp(fire, r, 1.0F) * low, lg = Mth.lerp(fire, g, 0.50F) * low, lb = Mth.lerp(fire, b, 0.20F) * low;
-        int under = fire > 0.0F ? LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), Math.round(15.0F * Math.min(1.0F, fire * 2.0F)))) : light;
+        int under = fire > 0.0F ? burning(light, fire * 2.0F) : light;
         point(to, at.x - right.x - up.x, at.y - right.y - up.y, at.z - right.z - up.z, u0, v1, lr, lg, lb, a, under);
         point(to, at.x + right.x - up.x, at.y + right.y - up.y, at.z + right.z - up.z, u1, v1, lr, lg, lb, a, under);
         point(to, at.x + right.x + up.x, at.y + right.y + up.y, at.z + right.z + up.z, u1, v0, r * high, g * high, b * high, a, light);

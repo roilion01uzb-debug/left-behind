@@ -232,7 +232,7 @@ public final class Cracks {
             float age = c.age + partial;
             for (Slab s : c.slabs) slab(mc, context, pose, c, s, age, cam);
             Fx.draw(context.submitNodeCollector(), pose, Fx.matter("scorch"), (p, b) -> each(c, age, cam, (r, q, a, z) -> scorch(mc, b, r, q, a, z, cam)));
-            Fx.draw(context.submitNodeCollector().order(1), pose, Fx.solid("crack_wall"), (p, b) -> each(c, age, cam, (r, q, a, z) -> hole(mc, b, r, q, a, z, cam, -1.0F)));
+            Fx.draw(context.submitNodeCollector().order(1), pose, Fx.solid("crack_wall"), (p, b) -> each(c, age, cam, (r, q, a, z) -> hole(mc, b, r, q, a, z, cam, -c.heat(r.along, age))));
             Fx.fire(context.submitNodeCollector().order(2), pose, "crack_heat", (p, b) -> each(c, age, cam, (r, q, a, z) -> {
                 float heat = c.heat(r.along, age) * (0.93F + 0.07F * Mth.sin(age * 0.23F + r.along * 2.1F));
                 if (heat > 0.02F) hole(mc, b, r, q, a, z, cam, heat);
@@ -260,9 +260,9 @@ public final class Cracks {
         return LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(r.at.x, r.at.y + 0.5, r.at.z));
     }
 
-    /** @param heat how brightly it glows, or less than 0 for the rock itself */
+    /** @param heat how brightly it glows; or less than 0 for the rock itself, and how much that glow lights it */
     private static void hole(Minecraft mc, VertexConsumer to, Rib a, Rib b, float openA, float openB, Vec3 cam, float heat) {
-        int light = heat < 0.0F ? light(mc, a) : LightCoordsUtil.FULL_BRIGHT;
+        int light = heat >= 0.0F ? LightCoordsUtil.FULL_BRIGHT : ShaderPacks.on() ? Fx.burning(light(mc, a), -0.75F * heat) : light(mc, a);
         for (int i = 0; i < ACROSS; i++) {
             float s = (float) i / ACROSS, t = (float) (i + 1) / ACROSS;
             inside(to, a, openA, s, cam, heat, light);

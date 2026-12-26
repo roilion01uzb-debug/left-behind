@@ -166,7 +166,7 @@ void main() {
     if (Impact > 0.003) {
         vec3 soft = dim(uv, 0.012 * Impact, aspect, 6.2831853 * hash(texCoord * OutSize));
         float was = luma(soft);
-        float burns = smoothstep(0.18, 0.5, col.r - 0.75 * col.b);
+        float burns = max(smoothstep(0.18, 0.5, col.r - 0.75 * col.b), smoothstep(0.80, 0.92, luma(col)));
         col = mix(col, soft, min(1.0, Impact * 1.6) * (1.0 - 0.7 * burns));
         col = mix(col, mix(vec3(was), vec3(0.35, 0.3, 0.45) * (0.10 + 0.25 * was), 0.6), Impact * 0.85 * (1.0 - 0.9 * burns));
     }

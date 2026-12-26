@@ -57,6 +57,15 @@ public final class Bolts {
             up = side.scale(-Math.sin(lean)).add(0, Math.cos(lean), 0).scale(tall);
         }
 
+        /** One that crawls over the ground instead, from the edge of a circle in to its middle, along this heading. */
+        Shape(Vec3 middle, double heading, float radius, RandomSource random) {
+            ground = middle;
+            mirrored = random.nextBoolean();
+            photo = PHOTOS[1 + random.nextInt(PHOTOS.length - 1)];
+            up = new Vec3(Math.cos(heading), 0, Math.sin(heading)).scale(radius);
+            right = new Vec3(-Math.sin(heading), 0, Math.cos(heading)).scale(radius * photo.wide);
+        }
+
         /** Its light, from the clouds down to this far (0 to 1), given how much of it there is up there and at its lower end. */
         void draw(OrderedSubmitNodeCollector to, PoseStack pose, Vec3 cam, float down, float above, float below, float r, float g, float b) {
             if (down <= 0.0F || Math.max(above, below) <= 0.003F) return;

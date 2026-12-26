@@ -233,6 +233,8 @@ final class Fumes {
             return;
         }
         int light = p.kind.shines ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(p.pos.x, p.pos.y + 0.6, p.pos.z));
+        // The fire in it lights it. A shader pack also needs to know that, or at night it takes the colour out of the fire.
+        if (p.kind == Kind.SOOT && ShaderPacks.on()) light = Fx.burning(light, 1.7F * (1.0F - age / p.life));
         Fx.frame(b, at, right, top, frame, p.mirrored, p.r, p.g, p.b, a, light, p.kind.shines, 1.0F, ShaderPacks.on() ? Math.min(1.0F, p.under * 1.5F) : 0.0F);
     }
 }
