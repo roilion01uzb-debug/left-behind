@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 /**
  * Steve's face and body (LB_QUICK=face): every emotion close up, every gesture from a step back and measured so no arm
  * goes through his head, his mouth on the letters of a recorded line, the way lines are read, and crouching back at you.
- * LB_FACE=r,p,e,g,l,c picks parts, LB_FACE=film makes a film instead.
+ * LB_FACE=r,p,e,g,l,c picks parts, LB_FACE=film makes a film instead, LB_FACE=dance one of him dancing to a disc.
  */
 final class FaceScenes {
     private FaceScenes() {}
@@ -49,6 +49,10 @@ final class FaceScenes {
         // Let the chapter title fade first.
         context.waitTicks(220);
         String only = System.getenv().getOrDefault("LB_FACE", "r,p,e,g,l,c");
+        if (only.contains("dance")) {
+            dance(context, server);
+            return;
+        }
         if (only.contains("film")) {
             film(context, server);
             return;
@@ -240,29 +244,36 @@ final class FaceScenes {
         return new Matrix4f().translation(p.x, p.y, p.z).rotateZYX(p.zRot, p.yRot, p.xRot);
     }
 
-    // ---- a short film for Temur: FILM_DIR gets one picture per tick and voices.txt (milliseconds, recording) ----
+    // ---- a short film: FILM_DIR gets one picture per tick and voices.txt (milliseconds, recording) ----
 
     private static java.nio.file.Path dir;
     private static int frame;
     private static final List<String> VOICES = new ArrayList<>();
     private static final List<java.util.concurrent.CompletableFuture<Void>> WRITING = new ArrayList<>();
 
-    private static void film(ClientGameTestContext context, TestServerContext server) {
-        dir = java.nio.file.Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/facefilm"));
-        try {
-            java.nio.file.Files.createDirectories(dir);
-        } catch (java.io.IOException e) {
-            throw new java.io.UncheckedIOException(e);
-        }
-        server.runCommand("gamerule send_command_feedback false");
-        // Only the lines below: anything else he says would be a moving mouth without a sound.
-        server.runOnServer(s -> Manners.hush(SteveMemory.get(s), s.overworld().getGameTime(), 20 * 60 * 10));
-        context.runOnClient(m -> {
-            m.getWindow().setWindowed(1280, 720);
-            m.options.fov().set(50);
-            if (!m.gui.hud.isHidden()) m.gui.hud.toggle();
+    /** "Cat" in the jukebox behind him, and he dances. voices.txt says how far into the disc the first picture is. */
+    private static void dance(ClientGameTestContext context, TestServerContext server) {
+        set(context, server);
+        stage(context, server, 4.0, 0.0);
+        net.minecraft.core.BlockPos at = server.computeOnServer(s -> {
+            net.minecraft.core.BlockPos p = steve(s).blockPosition().offset(2, 0, 2);
+            s.overworld().setBlockAndUpdate(p, net.minecraft.world.level.block.Blocks.JUKEBOX.defaultBlockState());
+            if (s.overworld().getBlockEntity(p) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity box) {
+                box.setTheItem(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.MUSIC_DISC_CAT));
+            }
+            return p;
         });
-        context.waitTicks(20);
+        for (int i = 0; i < 60 && server.computeOnServer(s -> dev.leftbehind.story.Discs.dance(steve(s)) == null); i++) context.waitTicks(10);
+        camera(context, server, 4.0, 20, 2);
+        VOICES.add("disc " + server.computeOnServer(s -> s.overworld().getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity box
+                ? box.getSongPlayer().getTicksSinceSongStarted() * 50 : 0));
+        roll(context, 330);
+        context.waitTicks(10);
+        save();
+    }
+
+    private static void film(ClientGameTestContext context, TestServerContext server) {
+        set(context, server);
         stage(context, server, 2.9, 0.0);
         // He just stands there: breathing, blinking, glancing about.
         camera(context, server, 2.9, 0, 4);
@@ -294,6 +305,28 @@ final class FaceScenes {
             roll(context, g == null ? 60 : Math.max(55, g.ticks + 6));
         }
         context.waitTicks(10);
+        save();
+    }
+
+    private static void set(ClientGameTestContext context, TestServerContext server) {
+        dir = java.nio.file.Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/facefilm"));
+        try {
+            java.nio.file.Files.createDirectories(dir);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        server.runCommand("gamerule send_command_feedback false");
+        // Only the lines below: anything else he says would be a moving mouth without a sound.
+        server.runOnServer(s -> Manners.hush(SteveMemory.get(s), s.overworld().getGameTime(), 20 * 60 * 10));
+        context.runOnClient(m -> {
+            m.getWindow().setWindowed(1280, 720);
+            m.options.fov().set(50);
+            if (!m.gui.hud.isHidden()) m.gui.hud.toggle();
+        });
+        context.waitTicks(20);
+    }
+
+    private static void save() {
         java.util.concurrent.CompletableFuture.allOf(WRITING.toArray(new java.util.concurrent.CompletableFuture[0])).join();
         try {
             java.nio.file.Files.write(dir.resolve("voices.txt"), VOICES);
