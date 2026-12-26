@@ -1810,10 +1810,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
                             && (r >= 6 ? feet.getY() >= top.getY() + (r >= 9 ? 7 : 5) : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
                     // You can be lower than the hole, too: next to you is out as well.
-                    if (r == 6 && who.distanceTo(me(s)) < 8) offIt = true;
+                    if ((r == 6 || r >= 9) && who.distanceTo(me(s)) < 8) offIt = true;
+                    // And a tree at the foot of a hill has you standing higher than its top.
+                    if (tree && who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below()) && who.distanceTo(me(s)) < 8) offIt = true;
                     String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
                             .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
-                    return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
+                    return (offIt ? "OFF " : "") + feet.toShortString() + " on " + level.getBlockState(feet.below()).getBlock().getName().getString() + ", you " + Math.round(who.distanceTo(me(s))) + " away" + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
                 });
                 if (last.startsWith("OFF")) took = i + 1;
                 else if (i % (r == 8 ? 3 : 10) == (r == 8 ? 2 : 9)) log("{}: after {} s at {}", what, i + 1, last);

@@ -917,12 +917,18 @@ public final class SteveBuild {
         boolean blocked = s.state().isSolid() && (steve.getBoundingBox().intersects(box)
                 || !level.getEntitiesOfClass(net.minecraft.world.entity.player.Player.class, box).isEmpty());
         if (blocked) {
+            if (t.ticks() % 20 == 19 && comeDown(level, p)) return false;
             if (p.spots.size() - p.index > 1) p.spots.add(p.spots.remove(p.index));
             BlockPos out = p.center().relative(p.front, p.size());
             steve.getNavigation().moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.0);
             return t.ticks() > 200;
         }
         if (!t.walk(s.pos(), 4.2, 1.0)) {
+            // Standing on his own step with the roof closed around his head: down first.
+            if (p.waiting % 40 == 39 && comeDown(level, p)) {
+                p.waiting++;
+                return false;
+            }
             // No way to get there: he does it last, and if it still can't be done he lets it go, or he'd never be finished.
             if (++p.waiting > (p.tidied ? 200 : 600)) {
                 p.waiting = 0;
@@ -983,6 +989,25 @@ public final class SteveBuild {
         p.index++;
         milestones(p);
         return false;
+    }
+
+    /**
+     * He stood on something to reach the roof, and now the roof is closed around his head: he can't step off to any side.
+     * He takes the block out from under himself. False if that isn't what keeps him.
+     */
+    private boolean comeDown(ServerLevel level, Plan p) {
+        BlockPos head = steve.blockPosition().above();
+        BlockPos under = steve.blockPosition().below();
+        if (!steve.onGround() || under.getY() < p.origin.getY() || !over(p, under)) return false;
+        for (Direction d : Direction.Plane.HORIZONTAL) if (SteveNavigation.passable(level, head.relative(d)) && SteveNavigation.passable(level, head.below().relative(d))) return false;
+        for (Spot spot : p.spots) if (!spot.state().isAir() && spot.pos().equals(under)) return false;
+        BlockState st = level.getBlockState(under);
+        if (st.isAir() || st.hasBlockEntity() || st.getDestroySpeed(level, under) < 0) return false;
+        for (ItemStack drop : Block.getDrops(st, level, under, null, steve, work.bestTool(st))) work.give(drop);
+        level.destroyBlock(under, false, steve);
+        steve.swingArm();
+        steve.getNavigation().stop();
+        return true;
     }
 
     private void milestones(Plan p) {
