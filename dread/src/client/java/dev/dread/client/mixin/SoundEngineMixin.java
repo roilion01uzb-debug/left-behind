@@ -1,6 +1,5 @@
 package dev.dread.client.mixin;
 
-import dev.dread.DreadMod;
 import dev.dread.client.Hush;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.sounds.SoundEngine;
@@ -14,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class SoundEngineMixin {
     @Inject(method = "calculateVolume(Lnet/minecraft/client/resources/sounds/SoundInstance;)F", at = @At("RETURN"), cancellable = true)
     private void dread$hush(SoundInstance sound, CallbackInfoReturnable<Float> cir) {
-        float gain = Hush.gain();
-        if (gain < 1.0F && !DreadMod.MOD_ID.equals(sound.getIdentifier().getNamespace())) cir.setReturnValue(cir.getReturnValueF() * gain);
+        float gain = Hush.gain(sound.getIdentifier().getNamespace());
+        if (gain < 1.0F) cir.setReturnValue(cir.getReturnValueF() * gain);
     }
 }

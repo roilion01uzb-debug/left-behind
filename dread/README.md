@@ -22,19 +22,19 @@ lightning render types, and the screen effect is a vanilla post effect that runs
 
 | Effect | What the player sees and hears |
 |---|---|
-| **Commands** | The block opens around a light and chalk scratches: a real command appears above him letter by letter, always big enough to read. Now and then he writes something else first, stops, wipes it away with his palm and writes another. The one that runs has always stood there finished for at least a second. If you aren't looking at him, it types itself into your own chat line instead. When it runs: two frames of pure black and white, and it happens. If it needed to find you and you are behind something solid, it turns red: *No entity was found*. |
-| **Death stare** | Cellos swell; your eyes are drawn to his face; the world drains and narrows. His scream comes with the first of six lightning strikes. Each strike blinds the whole screen white except his black, smoking shape, his eyes, and one more piece of a command: `/kill`, and then your name. Look away or get behind something before it runs, and it finds nobody. |
+| **Commands** | The block opens around a light and chalk scratches: a real command appears above him letter by letter, always big enough to read. Now and then he writes something else first, stops, wipes it away with his palm and writes another. The one that runs has always stood there finished for at least a second. If you aren't looking at him, it types itself into your own chat line instead. When it runs: for two frames more light than you can see in, and it happens. If it needed to find you and you are behind something solid, it turns red: *No entity was found*. |
+| **Death stare** | Cellos swell; your eyes are drawn to his face; the world drains and narrows. His scream comes with the first of six lightning strikes. Each strike blinds the whole screen white except his black, smoking shape, his eyes, and one more piece of a command, and as the white fades there is a storm behind him: `/kill`, and then your name. Look away or get behind something before it runs, and it finds nobody. |
 | **Coming and going** | His skin lets go of him piece by piece from the feet up, and the eyes go last. When he steps from one place to another, what he was comes apart there while he is put together here. |
 | **Presence** | The edges darken toward where it is. What you hear is an empty house: wind, and at long uneven intervals a door, a chair, a step right behind you, somebody knocking from inside the ground, men holding one low note far below you; and sometimes the world goes quiet for a moment and he says something, low and slow, out of the rock. Strong enough, in a dark place, two eyes open in the darkness where it stands, and close when you hold their gaze. |
-| **Lightning** | Jagged, branching bolts drawn as glowing ribbons that re-strike along a slightly different path for their first ticks, then fade to a violet afterimage. Nothing burns. |
+| **Lightning** | Photographs of real lightning, stood up where it hits. It lights up two or three more times down the same way and fades to violet. The ground it hits is thrown up and glows. Nothing in the world burns. |
 | **Torn ground** | While he writes, the ground round his feet comes loose: pieces of whatever you are really standing on rise and hang about him, and when it runs they are hurled at you. |
-| **Cracks** | Where lightning hits, the ground is left split in a star, white-hot at the bottom and cooling to black. The long one runs to you from his feet and then opens. |
-| **Rips** | When all of him steps from one place to another he goes into a hole in the air and out of another one, black, with burning edges, held together by threads. |
-| **Eyes in the sky** | Two eyes as wide as a hill open above the trees, find you, blink once and close. Hills and leaves are in front of them. |
+| **Cracks** | Where lightning hits, the ground is left split in a star. The long one runs to you from his feet, and then all of it opens and throws up earth and fire. You can look down into it: rock walls, and something burning at the bottom. |
+| **Rips** | When all of him steps from one place to another he goes into a hole in the air and out of another one, with burning edges and smoke turning slowly inside. |
+| **Eyes in the sky** | The clouds draw together into a head as wide as a hill, with its eyes lighting it from inside. They find you, blink once, and it comes apart. Hills and leaves are in front of it. |
 | **Cold** | Mist lies round the ghost's feet, and as he comes close frost grows in from the edges of what you see. Round the real one it isn't cold: ash hangs in the air and falls upward. |
 | **Broken view** | What you see breaks like a window with you behind it: when his stare gets you, when he hits you, when he moves your head. |
 | **His sign** | One sound that is only his, a church bell running backwards into one low sung note, when you first see him. |
-| **Effect frames** | Seeing double for a moment, as if somebody looked through your eyes with you; and impact frames when a command runs. |
+| **Effect frames** | Seeing double for a moment, as if somebody looked through your eyes with you; and impact frames when a command runs: overexposed, smeared outward, and then your eyes have to get used to the dark again. |
 | **Shadow form** | The body sinks to near black, his shadow leans slowly out of him and settles back, smoke comes off the edges, the eyes keep burning. |
 | **Eyes** | A faint glow, and two thin lines of light in the dark when he moves or turns his head. |
 
@@ -118,8 +118,15 @@ See `HerobrineRenderer` in Left Behind for a full example.
 Nothing you hear is calculated. `tools/make_sounds.py` cuts and layers public-domain recordings (a piano with dry ice on
 its strings, gongs, cellos, a double bass, real thunder, doors, chalk, wind in a house) and plays them through the echo of
 a real stairwell. The people who recorded them are in [CREDITS.md](CREDITS.md). His lines are in `tools/lines/`: a deep
-voice designed for him, nobody's real one. The script lowers it, lets a recorded throat singer say the same words under
-it, and puts both in a cave, echo first. Nobody whispers and nobody breathes in your ear.
+voice designed for him, nobody's real one. The script lowers it, puts the same words an octave down and a little of a
+recorded throat singer under it, and roughens it slightly. He speaks close by and clearly: no echo, no whispering, no breath.
+
+## Pictures
+
+No plain colours and no square particles. `tools/fx/smoke.py` simulates hot gas and photographs it from the side (dust thrown up,
+rolling fire, smoke, mist); `tools/fx/surfaces.py` makes the split rock and the burnt earth from Poly Haven's photographs, the edge of
+the holes he walks through and his face in the storm clouds; `tools/fx/photos.py` cuts real lightning, real frost and a real broken
+screen out of photographs. `Fx` draws them: `matter` lies in the light of its place, `light` only adds to it. Both know shader packs.
 
 ## Settings (`config/dread.properties`)
 

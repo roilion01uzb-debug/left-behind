@@ -1,10 +1,13 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
-// Dread's screen effect: seeing double, impact frames, the stare's drained colours and closing in, and the presence's
+// Dread's screen effect: seeing double, impact frames (a flash too bright to see in), the stare's drained colours and closing in, and the presence's
 // heavier dark edge on the side it is on. Nothing in here tears, stutters or has scanlines: he isn't a broken screen.
 
 uniform sampler2D InSampler;
+// Both from photographs (tools/fx/photos.py), and what is in them isn't colour.
+uniform sampler2D IceSampler;    // r: how the ice is shaped, g: how thick, b: when it gets there
+uniform sampler2D GlassSampler;  // rg: which way each piece leans, b: the cracks
 
 layout(location = 0) in vec2 texCoord;
 
@@ -16,7 +19,7 @@ layout(std140) uniform SamplerInfo {
 layout(std140) uniform DreadFx {
     float Grade;          // 0..1 colour drains, shadows sink
     float Twice;          // 0..1 two pictures of the world, apart
-    float Impact;         // 0, or 1 white on black, or 2 black on white
+    float Impact;         // 1..2 an impact frame, from its first to its last moment; 1..0 your eyes recovering from it
     float Seed;           // which way they slide apart
     float Presence;       // 0..1 something unseen is near
     float PresenceSide;   // -1 left .. 1 right
@@ -47,107 +50,23 @@ float luma(vec3 c) {
     return dot(c, vec3(0.299, 0.587, 0.114));
 }
 
-vec2 hash2(vec2 p) {
-    return vec2(hash(p + 3.7), hash(p * 1.31 + 17.9));
+// The glass around the place it was hit, turned and mirrored so that it isn't the same every time.
+vec2 broken(vec2 p) {
+    float a = (hash(vec2(BrokenSeed, 4.2)) - 0.5) * 0.9;
+    p = vec2(cos(a) * p.x - sin(a) * p.y, sin(a) * p.x + cos(a) * p.y);
+    if (mod(BrokenSeed, 2.0) > 0.5) p.x = -p.x;
+    if (mod(BrokenSeed, 4.0) > 1.5) p.y = -p.y;
+    return 0.5 + p * vec2(0.52, -0.78);
 }
 
-float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
-}
-
-// The pane. Where it was hit, straight cracks run out to the frame, and between two of those it breaks straight across,
-// further apart the further out. Gives the piece's own number, how near its edge is, and which side of it you are on.
-const float SPOKES = 11.0;
-
-float spoke(float i) {
-    return (i + 0.74 * (hash(vec2(mod(i, SPOKES) + 0.5, BrokenSeed + 1.7)) - 0.5)) * 6.2831853 / SPOKES;
-}
-
-float ring(float sector, float n) {
-    return 0.026 * pow(1.72, n + 0.7 * (hash(vec2(sector + 2.3, n * 1.7 + BrokenSeed)) - 0.5));
-}
-
-// Not every piece broke across everywhere.
-bool whole(float sector, float n) {
-    return n > 0.5 && hash(vec2(sector * 3.1 + 4.7, n + BrokenSeed * 1.3)) > 0.6;
-}
-
-// Between two spokes: how far out you are, as straight lines across count it.
-float across(float r, float a, float a0, float a1, float sector) {
-    float off = a - 0.5 * (a0 + a1);
-    float lean = 0.5 * (hash(vec2(sector + 0.7, BrokenSeed + 8.0)) - 0.5);
-    return r * (cos(off) + lean * sin(off)) / cos(0.5 * (a1 - a0));
-}
-
-vec4 pane(vec2 p) {
-    float r = length(p);
-    float a = atan(p.y, p.x);
-    if (a < 0.0) a += 6.2831853;
-    float i = floor(a / 6.2831853 * SPOKES);
-    if (a < spoke(i)) i -= 1.0;
-    else if (a >= spoke(i + 1.0)) i += 1.0;
-    float a0 = spoke(i), a1 = spoke(i + 1.0);
-    float sector = mod(i, SPOKES);
-    float side = min(r * sin(a - a0), r * sin(a1 - a));
-    float u = across(r, a, a0, a1, sector);
-    // Past one of the breaks straight across, the piece behind it split once more.
-    float splits = 3.0 + floor(4.0 * hash(vec2(sector + 1.9, BrokenSeed + 3.0)));
-    float edge = u - ring(sector, splits);
-    if (edge > 0.0) {
-        float mid = mix(a0, a1, 0.35 + 0.3 * hash(vec2(sector + 7.1, BrokenSeed)));
-        side = min(side, r * sin(abs(a - mid)));
-        if (a < mid) a1 = mid;
-        else a0 = mid;
-        sector += a < mid ? 20.0 : 40.0;
-        u = across(r, a, a0, a1, sector);
-        splits = -1.0;
+// What the picture looks like out of focus.
+vec3 dim(vec2 uv, float reach, float aspect, float turn) {
+    vec3 sum = vec3(0.0);
+    for (int i = 0; i < 12; i++) {
+        float a = float(i) * 2.399963 + turn, r = sqrt((float(i) + 0.5) / 12.0) * reach;
+        sum += pic(uv + vec2(cos(a) / aspect, sin(a)) * r);
     }
-    float n = floor(log(max(u, 0.001) / 0.026) / log(1.72));
-    if (u < ring(sector, n)) n -= 1.0;
-    else if (u >= ring(sector, n + 1.0)) n += 1.0;
-    float lo = n, hi = n + 1.0;
-    for (int k = 0; k < 2; k++) {
-        if (lo != splits && whole(sector, lo)) lo -= 1.0;
-        if (hi != splits && whole(sector, hi)) hi += 1.0;
-    }
-    edge = min(abs(edge), min(u - ring(sector, lo), ring(sector, hi) - u));
-    return vec4(sector, lo, min(side, edge), side < edge ? sign(a - 0.5 * (a0 + a1)) : 1.0);
-}
-
-// Frost flowers: every crystal grows its own way from its own middle, a stem with side needles, and needles on those.
-vec2 fern(vec2 q, float scale) {
-    vec2 g = q * scale, cell = floor(g);
-    float best = 9.0, second = 9.0;
-    vec2 at = vec2(0.0), id = vec2(0.0);
-    for (int y = -1; y <= 1; y++) {
-        for (int x = -1; x <= 1; x++) {
-            vec2 c = cell + vec2(x, y);
-            vec2 d = g - c - 0.15 - 0.7 * hash2(c + scale);
-            float l = dot(d, d);
-            if (l < best) {
-                second = best;
-                best = l;
-                at = d;
-                id = c;
-            } else if (l < second) {
-                second = l;
-            }
-        }
-    }
-    float a = hash(id * 1.7 + scale) * 6.2831853;
-    vec2 l = vec2(cos(a) * at.x + sin(a) * at.y, -sin(a) * at.x + cos(a) * at.y);
-    float y = abs(l.y);
-    float s = l.x * 9.0 - y * 5.2;
-    float needle = abs(fract(s) - 0.5) * 2.0;
-    float longest = 0.25 + 0.75 * hash(vec2(floor(s), id.x * 3.0 + id.y * 7.0));
-    float one = smoothstep(0.62, 1.0, needle) * smoothstep(longest, longest * 0.3, y);
-    float t = y * 26.0 + (fract(s) - 0.5) * 5.0;
-    float small = smoothstep(0.6, 1.0, abs(fract(t) - 0.5) * 2.0) * smoothstep(0.0, 0.5, needle) * smoothstep(longest, longest * 0.3, y) * 0.45;
-    float stem = smoothstep(0.03, 0.0, y);
-    float border = smoothstep(0.05, 0.0, sqrt(second) - sqrt(best)) * 0.35;
-    return vec2(max(max(one, small), max(stem, border)), hash(id + 3.3));
+    return sum / 12.0;
 }
 
 void main() {
@@ -162,50 +81,65 @@ void main() {
     // Presence: the picture leans very slightly toward where it is, breathing.
     uv.x += PresenceSide * Presence * 0.004 * sin(Time * 0.9);
 
-    // Broken: every piece shows the world from a slightly different place.
-    float seam = 0.0, tilt = 0.0, rim = 0.0, sheen = 0.0, gone = 0.0;
+    // Broken: every piece leans its own way, and shows the world from a slightly different place.
+    vec3 split = vec3(0.0);
+    float cracks = 0.0, under = 0.0, lean = 0.0, shown = 0.0;
     if (Broken > 0.003) {
         vec2 p = (texCoord - vec2(BrokenX, BrokenY)) * vec2(aspect, 1.0);
         float r = length(p);
-        float cracked = smoothstep(BrokenReach, BrokenReach - 0.08, r);
-        vec4 piece = pane(p);
-        float own = hash(piece.xy + 5.0);
-        vec2 way = hash2(piece.xy + 5.0) - 0.5;
-        vec2 hit = vec2(BrokenX, BrokenY);
-        uv += way * 0.07 * Broken * cracked;
-        uv = mix(uv, hit + (uv - hit) * (1.0 + way.y * 0.16), Broken * cracked);
-        // A hair thin far out, crushed to white where it was hit.
-        float thin = 0.0011 + 0.0011 * smoothstep(0.5, 0.0, r);
-        float shown = cracked * min(1.0, Broken * 2.5);
-        seam = smoothstep(thin * 1.9, thin * 0.6, piece.z) * shown;
-        seam = max(seam, smoothstep(0.02, 0.004, r) * shown);
-        rim = smoothstep(thin * 7.0, thin * 1.5, piece.z) * piece.w * shown;
-        // Each piece catches some other light, and a few near the middle have fallen out.
-        float slope = dot(p, normalize(way + 0.001)) * 5.0 + own * 9.0;
-        sheen = (0.35 * own + pow(0.5 + 0.5 * sin(slope), 6.0)) * shown;
-        tilt = (own - 0.5) * shown;
-        gone = step(0.9, hash(piece.xy * 1.7 + BrokenSeed)) * step(piece.y, 2.5) * shown;
+        shown = smoothstep(BrokenReach, BrokenReach - 0.12, r);
+        vec3 piece = texture(GlassSampler, broken(p)).rgb;
+        vec2 way = (piece.rg - 0.5) * shown;
+        uv += way * vec2(1.0 / aspect, 1.0) * 0.16 * Broken;
+        float firm = shown * min(1.0, Broken * 2.0);
+        cracks = smoothstep(0.12, 0.95, piece.b) * firm;
+        // The crack has a depth: on its other side lies its shadow.
+        under = smoothstep(0.12, 0.95, texture(GlassSampler, broken(p + vec2(0.0016, 0.0024))).b) * firm;
+        lean = dot(way, vec2(0.6, 0.8)) * Broken;
+        // Along a crack light is bent far more, and red and blue part.
+        float bent = smoothstep(0.02, 0.4, cracks);
+        split = bent * vec3(0.012, 0.0, -0.012);
     }
 
-    // An impact frame: black and white, with the edges dragged out from the middle like ink lines.
-    if (Impact > 0.5) {
+    // An impact frame: for an instant far more light than an eye or a lens can take. Everything smears out from the middle,
+    // red furthest, what was bright burns out and spills over, and what stands in front of it is nothing but its shape.
+    if (Impact > 1.0) {
+        float gone = Impact - 1.0;
         vec2 d = uv - 0.5;
-        float l = 0.0;
-        for (int i = 0; i < 8; i++) l += luma(pic(0.5 + d * (1.0 - 0.018 * float(i))));
-        l /= 8.0;
+        float jitter = hash(texCoord * OutSize + Seed);
+        vec3 lit = vec3(0.0);
+        vec3 sum = vec3(0.0);
+        for (int i = 0; i < 18; i++) {
+            float t = (float(i) + jitter) / 18.0;
+            float w = 1.0 - 0.75 * t;
+            vec3 one = vec3(pic(0.5 + d * (1.0 - 0.21 * t)).r, pic(0.5 + d * (1.0 - 0.18 * t)).g, pic(0.5 + d * (1.0 - 0.15 * t)).b);
+            lit += one * w;
+            sum += w;
+        }
+        lit /= sum;
         float around = 0.0;
-        for (int i = 0; i < 12; i++) around += luma(pic(vec2(fract(float(i) * 0.618 + 0.13), (float(i) + 0.5) / 12.0)));
-        around /= 12.0;
-        float ang = atan(d.y, d.x * aspect);
-        float line = hash(vec2(floor(ang * 46.0), Seed + Impact));
-        float far = smoothstep(0.16, 0.62, length(d * vec2(aspect, 1.0)));
-        float ink = smoothstep(-0.03, 0.03, l - mix(max(around * 0.9, 0.05), line * 0.7, far * 0.65));
-        if (Impact > 1.5) ink = 1.0 - ink;
-        fragColor = vec4(vec3(ink) * vec3(0.98, 0.97, 0.94), 1.0);
+        vec3 spill = vec3(0.0);
+        for (int i = 0; i < 24; i++) {
+            float a = float(i) * 2.399963 + jitter * 6.2831853, r = sqrt((float(i) + 0.5) / 24.0);
+            around += luma(pic(vec2(fract(float(i) * 0.618 + 0.13), (float(i) + 0.5) / 24.0)));
+            vec3 near = pic(uv + vec2(cos(a) / aspect, sin(a)) * r * 0.09);
+            spill += near * smoothstep(0.0, 0.5, luma(near));
+        }
+        around = max(around / 24.0, 0.02);
+        vec3 x = mix(lit, pic(uv), 0.25) / around;
+        float bare = luma(x);
+        x = mix(vec3(bare), x, 0.22);
+        x = pow(max(x, 0.0), vec3(2.3)) * mix(1.9, 0.75, gone) * vec3(0.93, 0.97, 1.1);
+        x += spill / 24.0 / around * mix(1.3, 0.5, gone) * vec3(1.05, 0.95, 1.0);
+        vec3 shown = 1.0 - exp(-x * 0.62);
+        shown *= 1.0 - 0.45 * smoothstep(0.35, 0.95, length(d * vec2(1.25, 1.0)));
+        shown += (hash(texCoord * OutSize + Seed * 3.1) - 0.5) * 0.07;
+        fragColor = vec4(clamp(shown, 0.0, 1.0), 1.0);
         return;
     }
 
     vec3 col = pic(uv);
+    if (split.x > 0.0) col = vec3(pic(uv + split.x).r, col.g, pic(uv + split.z).b);
     if (Twice > 0.004) {
         // The second picture is a little larger, a little late, and drifts. Where they disagree it goes soft and dark.
         float a = Seed + Time * 0.7;
@@ -218,14 +152,23 @@ void main() {
     }
 
     if (Broken > 0.003) {
-        // One side of a crack catches the light and the other is dark.
-        float around = luma(pic(vec2(0.5, 0.75))) * 0.5 + 0.12;
-        col *= 1.0 + tilt * 0.4;
-        col = mix(col, vec3(0.012), gone * 0.93);
-        col += vec3(0.8, 0.88, 1.0) * sheen * around * 0.16 * (1.0 - gone);
-        col *= 1.0 - 0.45 * max(0.0, -rim);
-        col += vec3(0.8, 0.88, 1.0) * max(0.0, rim) * around * 0.3;
-        col = mix(col, vec3(0.86, 0.91, 0.97) * (0.35 + around), seam * (0.45 + 0.5 * hash(floor(texCoord * OutSize / 26.0))));
+        // A piece that leans toward the light is brighter, and shines a little. The cracks catch whatever light there is.
+        vec3 light = dim(vec2(0.5, 0.7), 0.4, aspect, 0.0);
+        float around = luma(light) + 0.05;
+        col *= 1.0 + lean * 2.2;
+        col += light * max(0.0, lean) * 0.35;
+        col *= 1.0 - 0.6 * max(0.0, under - cracks);
+        col = mix(col, light * 0.6 + vec3(0.8, 0.88, 1.0) * around * 1.5 + 0.10, min(1.0, cracks * (0.55 + cracks)));
+    }
+
+    // After an impact frame your eyes have to get used to the dark again: dim, grey, soft, a violet stain where it was bright.
+    // What burns is bright enough to be seen at once.
+    if (Impact > 0.003) {
+        vec3 soft = dim(uv, 0.012 * Impact, aspect, 6.2831853 * hash(texCoord * OutSize));
+        float was = luma(soft);
+        float burns = max(smoothstep(0.18, 0.5, col.r - 0.75 * col.b), smoothstep(0.80, 0.92, luma(col)));
+        col = mix(col, soft, min(1.0, Impact * 1.6) * (1.0 - 0.7 * burns));
+        col = mix(col, mix(vec3(was), vec3(0.35, 0.3, 0.45) * (0.10 + 0.25 * was), 0.6), Impact * 0.85 * (1.0 - 0.9 * burns));
     }
 
     // The stare: colour drains away and the shadows sink.
@@ -240,27 +183,22 @@ void main() {
     g *= 1.0 - v * Presence * (0.55 + 0.3 * PresenceBehind);
     g = mix(g, vec3(dot(g, vec3(0.333))), Presence * 0.3);
 
-    // Frost: it grows in from the edges, crystal by crystal, and what is behind it goes pale and soft.
+    // Frost: it grows in from the edges, feather by feather. You see the world through it bent and out of focus.
     if (Frost > 0.01) {
-        vec2 q = texCoord * vec2(aspect, 1.0);
-        vec2 e = min(texCoord, 1.0 - texCoord) * vec2(aspect, 1.0);
-        float corner = min(e.x, e.y) + 0.35 * max(0.0, 0.3 - max(e.x, e.y)) * -1.0;
-        vec2 warp = vec2(noise(q * 7.0), noise(q * 7.0 + 5.0)) - 0.5;
-        vec2 big = fern(q + 0.05 * warp, 7.0);
-        vec2 fine = fern(q + 0.03 * warp + 0.7, 19.0);
-        float reach = Frost * 0.30;
-        float grown = corner + 0.10 * (noise(q * 4.0) - 0.5) + 0.10 * (big.y - 0.5) + 0.03 * (fine.y - 0.5);
-        float ice = smoothstep(reach, reach * 0.1, grown);
-        float tips = smoothstep(reach * 1.2, reach * 0.7, grown);
-        float rime = 0.55 * noise(q * 90.0) + 0.45 * noise(q * 210.0);
-        vec2 o = vec2(0.008 / aspect, 0.008);
-        vec3 behind = 0.2 * (pic(uv) + pic(uv + o) + pic(uv - o) + pic(uv + vec2(o.x, -o.y)) + pic(uv + vec2(-o.x, o.y)));
-        // It has no light of its own: it shows what light there is.
-        float lit = 0.10 + 0.8 * luma(behind);
-        vec3 white = vec3(0.74, 0.85, 0.97);
-        g = mix(g, behind * 0.4 + white * lit * (0.35 + 0.55 * rime + 0.25 * fine.y), ice * 0.9);
-        g += white * lit * (big.x * (0.25 + 0.75 * rime) * tips * 0.55 + fine.x * rime * tips * 0.6);
-        g += white * lit * 2.0 * smoothstep(0.985, 1.0, hash(floor(texCoord * OutSize * 0.5))) * ice;
+        vec2 o = 1.0 / vec2(1600.0, 900.0);
+        vec3 ice = texture(IceSampler, texCoord).rgb;
+        vec2 slope = vec2(ice.r - texture(IceSampler, texCoord + vec2(o.x, 0.0)).r, ice.r - texture(IceSampler, texCoord + vec2(0.0, o.y)).r);
+        float age = Frost * 0.62 - ice.b;
+        float feather = smoothstep(-0.015, 0.05, age) * ice.g;
+        float solid = smoothstep(0.02, 0.17, age);
+        float cover = clamp(solid * (0.55 + 0.45 * ice.g) + feather * 0.75, 0.0, 1.0);
+        vec3 behind = dim(uv + slope * vec2(0.10, 0.17), 0.018, aspect, 6.2831853 * hash(texCoord * OutSize));
+        // It has no light of its own: it shows what light there is, brighter where the ice stands up to it.
+        float lit = 0.075 + luma(behind) * 1.1 + 0.12 * luma(dim(vec2(0.5, 0.6), 0.45, aspect, 0.0));
+        float shape = clamp((ice.r - 0.5) * 2.6 + dot(slope, vec2(-0.5, 1.0)) * 3.0, -0.75, 1.6);
+        vec3 rime = mix(behind, vec3(0.80, 0.89, 1.0) * lit, 0.55) * (1.0 + shape);
+        rime += vec3(0.85, 0.93, 1.0) * lit * pow(max(0.0, shape), 2.0) * 0.5;
+        g = mix(g, rime, cover * 0.94);
     }
 
     // A breath of grain, like a film that has been copied too often.

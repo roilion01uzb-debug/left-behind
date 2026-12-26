@@ -83,15 +83,17 @@ the time he's just there.
 
 ### Also new in 1.2: Herobrine's own voice
 
-- **Herobrine has a voice of his own.** A deep, calm man in a cave, with one low note under his words. All 228 of his story
-  lines and his 60 short phrases are recorded again. Nobody whispers or breathes in your ear any more.
-- **Three new commands.** `/weather thunder`: his eyes open in the sky and lightning walks about you, and the ground glows
+- **Herobrine has a voice of his own.** A deep, heavy voice with rasp in it, and no echo. All 288 of his lines are recorded
+  again, and you can hear him from far off. Everything else gets quieter while he talks.
+- **What he does looks real.** Lightning, frost, broken glass and storm clouds come from photographs, fire and smoke from
+  simulations. Lightning crawls over the ground before it strikes.
+- **Three new commands.** `/weather thunder`: he looks down out of the sky and lightning walks about you, and the ground glows
   before each strike. `/fill`: the ground splits from his feet to yours and then opens, so step to the side. `/rotate`: if
   you won't look at him, he turns your head.
-- **More to see.** Pieces of the ground hang round him while he writes. When all of him moves, he goes through a rip in the
-  air. When he gets you, your view breaks like a window. Mist and frost come with his ghost, ash with the real one.
-- **He looks for you from above.** Lose him under the open sky, and two eyes as wide as a hill open over the trees.
-- **Every effect has its own recorded sound**, and one sound is only his: a church bell running backwards.
+- **More of him.** Pieces of the ground hang round him while he writes. When all of him moves, he goes through a rip in the
+  air. When he gets you, your view breaks like a window. Mist and frost come with his ghost, ash with the real one. Lose him
+  under the open sky, and the clouds draw together into a head with two eyes.
+- **Caves sound different.** The game's cave noises are replaced by 20 of the mod's own.
 
 ### What's new in 1.1: Steve knows today's world
 

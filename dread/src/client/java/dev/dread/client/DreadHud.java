@@ -15,6 +15,12 @@ import net.minecraft.util.Mth;
 public final class DreadHud {
     public static final Identifier ID = Identifier.fromNamespaceAndPath("dread", "screen");
     private static final Identifier VIGNETTE = Identifier.fromNamespaceAndPath("dread", "textures/gui/vignette.png");
+    private static final Identifier[] STORM = {
+            Identifier.fromNamespaceAndPath("dread", "textures/gui/storm_0.png"),
+            Identifier.fromNamespaceAndPath("dread", "textures/gui/storm_1.png"),
+            Identifier.fromNamespaceAndPath("dread", "textures/gui/storm_2.png"),
+            Identifier.fromNamespaceAndPath("dread", "textures/gui/storm_3.png")
+    };
     private static final Identifier[] GRAIN = {
             Identifier.fromNamespaceAndPath("dread", "textures/gui/grain_0.png"),
             Identifier.fromNamespaceAndPath("dread", "textures/gui/grain_1.png"),
@@ -60,8 +66,21 @@ public final class DreadHud {
             float k = Stare.active() ? smooth(0.84F, 0.88F, Stare.progress(partial)) : 1.0F;
             graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(dark * (0.85F + 0.15F * k), 0.0F, 1.0F), 0x050003));
         }
+        float storm = Stare.silhouette(partial) ? Stare.storm(partial) : 0.0F;
+        if (storm > 0.01F) {
+            // Behind him there is nothing but the storm, for as long as the strike lights it.
+            float zoom = 1.04F + 0.012F * Stare.strikes() + 0.0012F * Math.min(40.0F, Stare.sinceStrike(partial));
+            int sw = Math.round(Math.max(w, h * 16.0F / 9.0F) * zoom), sh = Math.round(Math.max(h, w * 9.0F / 16.0F) * zoom);
+            boolean turned = Stare.strikes() % 2 == 0;
+            graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(storm * 1.6F, 0.0F, 1.0F), 0x020205));
+            graphics.nextStratum();
+            graphics.blit(RenderPipelines.GUI_TEXTURED, STORM[Math.floorMod(Stare.strikes(), STORM.length)], (w - sw) / 2, (h - sh) / 2, turned ? sw : 0.0F, 0.0F, sw, sh, turned ? -sw : sw, sh, sw, sh, ARGB.white(Mth.clamp(storm, 0.0F, 1.0F)));
+            graphics.nextStratum();
+        }
         if (white > 0.0F) {
-            graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(white, 0.0F, 1.0F), 0xF4F6FF));
+            // With the storm behind it, it clears sooner.
+            float veil = storm > 0.01F ? (float) Math.pow(Mth.clamp(white, 0.0F, 1.0F), 2.2) : white;
+            graphics.fill(0, 0, w, h, ARGB.color(Mth.clamp(veil, 0.0F, 1.0F), 0xF4F6FF));
         }
         if (Stare.silhouette(partial)) {
             // Each layer in its own stratum: the GUI may otherwise reorder fills and pictures within one.

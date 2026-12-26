@@ -168,7 +168,7 @@ final class DreadScenes {
         until(context, id, script.lines.get(1).typed() + 6);
         shot(context, tag + "c4_written");
         until(context, id, script.runs);
-        for (int i = 0; i < 12 && !context.computeOnClient(c -> dev.dread.client.Frames.impact() > 0.0F); i++) context.waitTicks(1);
+        for (int i = 0; i < 12 && !context.computeOnClient(c -> dev.dread.client.Frames.impact()); i++) context.waitTicks(1);
         shot(context, tag + "c5_impact_frame");
         context.waitTicks(4);
         shot(context, tag + "c6_mark");
@@ -204,7 +204,7 @@ final class DreadScenes {
                 case LIFT -> c.player.hasEffect(MobEffects.LEVITATION) ? "" : "no levitation";
                 case DARK -> c.player.hasEffect(MobEffects.BLINDNESS) ? "" : "no blindness";
                 case COPIES -> dev.dread.client.Copies.count() == 3 ? "" : dev.dread.client.Copies.count() + " copies";
-                case SILENCE -> dev.dread.client.Hush.silent() && dev.dread.client.Hush.gain() == 0.0F ? "" : "not silent: " + dev.dread.client.Hush.gain();
+                case SILENCE -> dev.dread.client.Hush.silent() && dev.dread.client.Hush.gain("minecraft") == 0.0F ? "" : "not silent: " + dev.dread.client.Hush.gain("minecraft");
                 case NIGHT -> dev.dread.client.Midnight.active() ? "" : "no midnight";
                 default -> "";
             });
@@ -397,6 +397,16 @@ final class DreadScenes {
     }
 
     private static void rest(ClientGameTestContext context, TestServerContext server, String tag) {
+        // The game's cave sounds are ours.
+        context.runOnClient(c -> {
+            var caves = c.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.withDefaultNamespace("ambient.cave"));
+            var random = net.minecraft.util.RandomSource.create();
+            java.util.Set<String> all = new java.util.TreeSet<>();
+            for (int i = 0; i < 600; i++) all.add(caves.getSound(random).getLocation().toString());
+            LOG.info("DREAD cave sounds: {}", all);
+            if (all.size() != 20 || !all.stream().allMatch(s -> s.startsWith("leftbehind:cave/"))) throw new AssertionError("Not our cave sounds: " + all);
+        });
+
         // A bolt on its own, seen from the side.
         look(server, "0.5 ~ 0.5 0 -8");
         server.runOnServer(s -> Dread.bolt(me(s), me(s).position().add(5, 0, 16), false));

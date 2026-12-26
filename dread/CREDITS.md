@@ -9,15 +9,22 @@ Freesound and collected in the FSD50K dataset. Thank you.
 | 13GPanska_Cihala_Vilem | řezání do skla 2.wav | [377805](https://freesound.org/s/377805/) |
 | Adam_N | Crack of branch 3.wav | [164472](https://freesound.org/s/164472/) |
 | Adam_N | Creak_floorboard 01.wav | [164494](https://freesound.org/s/164494/) |
+| Anthousai | water - ice - cooler - dropping a chunk of ice into cooler 01.wav | [406073](https://freesound.org/s/406073/) |
+| Anthousai | water - ice - cooler - dropping a chunk of ice into cooler 03.wav | [406071](https://freesound.org/s/406071/) |
 | AudioPapkin | Big impact.wav | [430977](https://freesound.org/s/430977/) |
+| Bini_trns | rip of a rotten bough slowly, close up, cracking, H6.wav | [354098](https://freesound.org/s/354098/) |
+| Bini_trns | rip of a rotten bough, close up, H6.wav | [354097](https://freesound.org/s/354097/) |
+| Bini_trns | splitting an old tree trunk, close up, one single crack, H6.wav | [354104](https://freesound.org/s/354104/) |
 | CaCtUs2003 | Far_Off_Boom.wav | [147584](https://freesound.org/s/147584/) |
 | EagleStealthTeam | Creaking Metal - With Metallic Reverb | [172407](https://freesound.org/s/172407/) |
+| Ephisus | Running with leather bag filled with rocks | [391882](https://freesound.org/s/391882/) |
 | FairhavenCollection | Reverberant Door Slamming | [372901](https://freesound.org/s/372901/) |
 | Glitchedtones | Twig Snap 06.wav | [322415](https://freesound.org/s/322415/) |
 | Hjaarlmarch | kargyraa Throat Singing | [220058](https://freesound.org/s/220058/) |
 | Hjkloom11 | Crumpling Leaves | [411070](https://freesound.org/s/411070/) |
 | Housed1J | Moaning Chair.aif | [175410](https://freesound.org/s/175410/) |
 | IPaddeh | Footsteps_Cave_01.wav | [422856](https://freesound.org/s/422856/) |
+| IPaddeh | Water_Spashing_One_Shot.wav | [422872](https://freesound.org/s/422872/) |
 | JarredGibb | Ice 1 | [263905](https://freesound.org/s/263905/) |
 | JarredGibb | Ice 4  - Slow | [263925](https://freesound.org/s/263925/) |
 | Kane53126 | Bones Crack.wav | [257926](https://freesound.org/s/257926/) |
@@ -45,8 +52,10 @@ Freesound and collected in the FSD50K dataset. Thank you.
 | SoundEffEcks | ClothingEquip.mp3 | [396429](https://freesound.org/s/396429/) |
 | V-ktor | explosion05.wav | [434430](https://freesound.org/s/434430/) |
 | Voices_Of_Marz | TiffanyMarzVO_Shrieker_Screeching_Screaming_Nazgul_Demon_Voice.wav | [433735](https://freesound.org/s/433735/) |
+| Vortichez | Boots gravel wind | [432686](https://freesound.org/s/432686/) |
 | Yoyodaman234 | Thunder 1 | [253953](https://freesound.org/s/253953/) |
 | Yoyodaman234 | concrete footstep 1 | [166509](https://freesound.org/s/166509/) |
+| _stubb | Thump 2 | [389630](https://freesound.org/s/389630/) |
 | adcbicycle | 38.wav | [14186](https://freesound.org/s/14186/) |
 | animationIsaac | Bone slowly being broken.wav | [160828](https://freesound.org/s/160828/) |
 | bastipictures | peal of thunder close | [243778](https://freesound.org/s/243778/) |
@@ -80,11 +89,14 @@ Freesound and collected in the FSD50K dataset. Thank you.
 | inoshirodesign | singing bowl strike sound | [271370](https://freesound.org/s/271370/) |
 | j_p_higgins | Ice Crack 1 | [262635](https://freesound.org/s/262635/) |
 | joshs | small-shot-glass-breaking.wav | [320167](https://freesound.org/s/320167/) |
+| jpdeglet69 | CaveRiver-02.mp3 | [130368](https://freesound.org/s/130368/) |
 | juanj105 | 47. Jarrón rompiendose.wav | [430702](https://freesound.org/s/430702/) |
 | krnash | Breaking Glass Window.wav | [389793](https://freesound.org/s/389793/) |
 | krnash | Shattering Glass.wav | [389804](https://freesound.org/s/389804/) |
 | kyles | door metal big heavy close kinda slam thud echo offmic.wav | [406197](https://freesound.org/s/406197/) |
 | ldezem | Chain pulley 750kg - Pulled down 1 short | [386173](https://freesound.org/s/386173/) |
+| ldezem | Forge - Adding coal shortest | [386145](https://freesound.org/s/386145/) |
+| meggiepie | Tiny Hammer on Stone.wav | [389692](https://freesound.org/s/389692/) |
 | nickyg11p | RockScrape03.wav | [390858](https://freesound.org/s/390858/) |
 | payattention | stick snap.wav | [82802](https://freesound.org/s/82802/) |
 | pjcohen | Standup_Bass_Stop_Bartok_E1.wav | [383664](https://freesound.org/s/383664/) |
@@ -95,8 +107,14 @@ Freesound and collected in the FSD50K dataset. Thank you.
 | stomachache | stringharmonics.wav | [47429](https://freesound.org/s/47429/) |
 | stomachache | whislingwind.WAV | [45642](https://freesound.org/s/45642/) |
 | stondi | Thunder at close range | [354023](https://freesound.org/s/354023/) |
-| studiomandragore | Explosion (Pas).wav | [401628](https://freesound.org/s/401628/) |
 | suonidigenova | church_bell.wav | [55044](https://freesound.org/s/55044/) |
 | toiletrolltube | kitchen window 10 - 3.2.11.wav | [182899](https://freesound.org/s/182899/) |
 | toiletrolltube | living room window 11 - 3.2.11.wav | [182923](https://freesound.org/s/182923/) |
 | worthahep88 | Stick Snap 1.wav | [319231](https://freesound.org/s/319231/) |
+
+# Pictures
+
+The rock inside the ground he splits and the burnt earth are photographs by [Poly Haven](https://polyhaven.com) (CC0): cliff_side,
+mud_cracked_dry_03, dark_rock_02 and burned_ground_01. The lightning, the frost and the broken glass are CC0 photographs from Wikimedia Commons,
+found in [PD12M](https://huggingface.co/datasets/Spawning/PD12M); which ones is written in tools/fx/photos.py. The smoke and the fire are
+simulated (tools/fx/smoke.py). Thank you.

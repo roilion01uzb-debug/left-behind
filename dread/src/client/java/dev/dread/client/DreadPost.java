@@ -36,7 +36,7 @@ public final class DreadPost {
             Std140Builder b = Std140Builder.onStack(stack, FLOATS * 4);
             b.putFloat(Stare.grade(partial));
             b.putFloat(twice);
-            b.putFloat(Frames.impact());
+            b.putFloat(Frames.blind(partial));
             b.putFloat(Frames.seed());
             b.putFloat(Presence.level());
             b.putFloat(dir[0]);

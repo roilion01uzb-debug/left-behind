@@ -11,6 +11,20 @@
                     "sampler_name": "In",
                     "target": "minecraft:main",
                     "bilinear": true
+                },
+                {
+                    "sampler_name": "Ice",
+                    "location": "dread:frost",
+                    "width": 1600,
+                    "height": 900,
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Glass",
+                    "location": "dread:glass",
+                    "width": 1920,
+                    "height": 1280,
+                    "bilinear": true
                 }
             ],
             "output": "swap",

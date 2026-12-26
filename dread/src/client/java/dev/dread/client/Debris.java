@@ -8,13 +8,7 @@ import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.block.BlockModelRenderState;
-import net.minecraft.client.renderer.block.BlockModelResolver;
-import net.minecraft.client.renderer.block.model.BlockDisplayContext;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -28,14 +22,14 @@ import net.minecraft.world.phys.Vec3;
  * hits the ground, they fly out of it. They are made of whatever the ground there is made of, and nothing in the world is touched.
  */
 public final class Debris {
-    private static final int MOST = 160;
+    private static final int MOST = 320;
     private static final List<Piece> PIECES = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
-    private static final BlockDisplayContext CONTEXT = BlockDisplayContext.create();
 
     private static final class Piece {
         final BlockState state;
-        final BlockModelRenderState model = new BlockModelRenderState();
+        final Rocks.Skin skin;
+        final Rocks.Shape shape = Rocks.shape(RANDOM, false);
         final float size;
         /** Whose it is while it hangs in the air, or -1 once it only falls. */
         int who;
@@ -43,13 +37,14 @@ public final class Debris {
         final int wait;
         Vec3 pos, posO;
         Vec3 speed = Vec3.ZERO;
-        float turn, turnO, spin;
+        float turn, turnO, spin, pitch, pitchO;
         final float tip;
         int age;
         int landed = -1;
 
-        Piece(BlockState state, Vec3 pos, float size, int who, double angle, double radius, double height, int wait) {
+        Piece(BlockState state, Rocks.Skin skin, Vec3 pos, float size, int who, double angle, double radius, double height, int wait) {
             this.state = state;
+            this.skin = skin;
             this.pos = pos;
             this.posO = pos;
             this.size = size;
@@ -62,6 +57,8 @@ public final class Debris {
             this.turnO = turn;
             this.spin = (RANDOM.nextFloat() - 0.5F) * 6.0F;
             this.tip = RANDOM.nextFloat() * 360.0F;
+            this.pitch = who < 0 ? tip : 0.0F;
+            this.pitchO = pitch;
         }
     }
 
@@ -78,9 +75,12 @@ public final class Debris {
             Vec3 at = who.position().add(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
             BlockPos ground = Ground.block(mc, at, 3);
             if (ground == null) continue;
-            float size = 0.16F + RANDOM.nextFloat() * RANDOM.nextFloat() * 0.36F;
+            BlockState state = mc.level.getBlockState(ground);
+            Rocks.Skin skin = Rocks.skin(mc, state, ground);
+            if (skin == null) continue;
+            float size = 0.2F + RANDOM.nextFloat() * RANDOM.nextFloat() * 0.62F;
             Vec3 from = new Vec3(at.x, Ground.top(mc, ground) - size * 0.5, at.z);
-            PIECES.add(new Piece(mc.level.getBlockState(ground), from, size, who.getId(), angle, radius, 0.35 + RANDOM.nextDouble() * 1.9, RANDOM.nextInt(14)));
+            PIECES.add(new Piece(state, skin, from, size, who.getId(), angle, radius, 0.35 + RANDOM.nextDouble() * 1.9, RANDOM.nextInt(14)));
             any = true;
         }
         if (any) DreadSoundPlayer.at(DreadSounds.DEBRIS_RISE, who.position(), 0.92F + RANDOM.nextFloat() * 0.14F, 1.8F);
@@ -116,19 +116,27 @@ public final class Debris {
         BlockPos ground = Ground.block(mc, at, 3);
         if (ground == null) return;
         BlockState state = mc.level.getBlockState(ground);
+        Rocks.Skin skin = Rocks.skin(mc, state, ground);
+        if (skin == null) return;
         double top = Ground.top(mc, ground);
         for (int i = 0; i < count && PIECES.size() < MOST; i++) {
             double a = RANDOM.nextDouble() * Math.PI * 2, r = RANDOM.nextDouble() * 0.7;
-            Piece p = new Piece(state, new Vec3(at.x + Math.cos(a) * r, top, at.z + Math.sin(a) * r), 0.09F + RANDOM.nextFloat() * RANDOM.nextFloat() * 0.3F, -1, 0, 0, 0, 0);
+            Piece p = new Piece(state, skin, new Vec3(at.x + Math.cos(a) * r, top, at.z + Math.sin(a) * r), 0.08F + RANDOM.nextFloat() * RANDOM.nextFloat() * 0.42F, -1, 0, 0, 0, 0);
             double out = power * (0.08 + RANDOM.nextDouble() * 0.2);
             p.speed = new Vec3(Math.cos(a) * out, power * (0.22 + RANDOM.nextDouble() * 0.36), Math.sin(a) * out);
             p.spin = (RANDOM.nextFloat() - 0.5F) * 50.0F;
             PIECES.add(p);
         }
-        for (int i = 0; i < count * 2; i++) {
-            mc.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), at.x + (RANDOM.nextDouble() - 0.5) * 1.4, top + 0.1, at.z + (RANDOM.nextDouble() - 0.5) * 1.4,
-                    0, 0.2 + RANDOM.nextDouble() * 0.3, 0);
-        }
+        // And crumbs of it, which are soon gone.
+        for (int i = 0; i < count * 2 && PIECES.size() < MOST; i++) crumb(state, skin, new Vec3(at.x + (RANDOM.nextDouble() - 0.5) * 1.2, top, at.z + (RANDOM.nextDouble() - 0.5) * 1.2), power);
+    }
+
+    private static void crumb(BlockState state, Rocks.Skin skin, Vec3 at, double power) {
+        Piece p = new Piece(state, skin, at, 0.03F + RANDOM.nextFloat() * 0.06F, -1, 0, 0, 0, 0);
+        double a = RANDOM.nextDouble() * Math.PI * 2, out = power * RANDOM.nextDouble() * 0.2;
+        p.speed = new Vec3(Math.cos(a) * out, power * (0.12 + RANDOM.nextDouble() * 0.4), Math.sin(a) * out);
+        p.spin = (RANDOM.nextFloat() - 0.5F) * 80.0F;
+        PIECES.add(p);
     }
 
     public static int count() {
@@ -144,6 +152,7 @@ public final class Debris {
             Piece p = it.next();
             p.posO = p.pos;
             p.turnO = p.turn;
+            p.pitchO = p.pitch;
             p.age++;
             if (p.who >= 0) {
                 Entity e = mc.level.getEntity(p.who);
@@ -153,7 +162,7 @@ public final class Debris {
                 }
                 if (p.age < p.wait) continue;
                 if (p.age == p.wait) {
-                    mc.level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, p.state), p.pos.x, p.pos.y + p.size, p.pos.z, 0, 0.1, 0);
+Fumes.puff(p.pos.add(0, p.size, 0), 0.2F + p.size);
                 }
                 // Up slowly at first, as if something held it by a thread; then round him, never at rest.
                 float t = p.age - p.wait;
@@ -163,20 +172,23 @@ public final class Debris {
                 Vec3 want = e.position().add(Math.cos(a) * r, p.height * up + 0.07 * Math.sin(t * 0.09 + p.tip), Math.sin(a) * r);
                 p.pos = p.pos.add(want.subtract(p.pos).scale(t < 6 ? 0.12 : 0.22));
                 p.turn += p.spin * up;
+                p.pitch = up * 20.0F * Mth.sin(t * 0.045F + p.tip);
                 continue;
             }
             if (p.landed >= 0) {
-                if (++p.landed > 26) it.remove();
+                if (++p.landed > 60) it.remove();
                 continue;
             }
             p.speed = p.speed.multiply(0.98, 0.98, 0.98).add(0, -0.05, 0);
             Vec3 next = p.pos.add(p.speed);
             p.turn += p.spin;
+            p.pitch += p.spin * 0.7F;
             BlockPos in = BlockPos.containing(next);
             var shape = mc.level.getBlockState(in).getCollisionShape(mc.level, in);
             if (p.speed.y < 0 && !shape.isEmpty() && next.y - in.getY() < shape.max(net.minecraft.core.Direction.Axis.Y) + p.size * 0.3) {
                 p.pos = new Vec3(next.x, in.getY() + shape.max(net.minecraft.core.Direction.Axis.Y) + p.size * 0.3, next.z);
                 p.landed = 0;
+                if (p.size > 0.2F) Fumes.puff(p.pos, 0.3F + p.size);
                 if (p.size > 0.24F && RANDOM.nextInt(3) == 0) DreadSoundPlayer.at(p.state.getSoundType().getHitSound(), p.pos, 0.6F + RANDOM.nextFloat() * 0.2F, 0.5F);
             } else {
                 p.pos = next;
@@ -191,21 +203,19 @@ public final class Debris {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
-        BlockModelResolver resolver = new BlockModelResolver(mc.getModelManager());
         for (Piece p : PIECES) {
             if (p.who >= 0 && p.age < p.wait) continue;
             Vec3 at = p.posO.lerp(p.pos, partial);
-            if (p.model.isEmpty()) resolver.update(p.model, p.state, CONTEXT);
-            float size = p.size * (p.landed < 0 ? 1.0F : Mth.clamp(1.0F - (p.landed + partial - 14.0F) / 12.0F, 0.0F, 1.0F));
+            float size = p.size * (p.landed < 0 ? 1.0F : Mth.clamp(1.0F - (p.landed + partial - 46.0F) / 14.0F, 0.0F, 1.0F));
             if (size <= 0.01F) continue;
             pose.pushPose();
             pose.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
             pose.rotate(Axis.YP, Mth.lerp(partial, p.turnO, p.turn) * Mth.DEG_TO_RAD);
-            pose.rotate(Axis.XP, (p.tip + Mth.lerp(partial, p.turnO, p.turn) * 0.7F) * Mth.DEG_TO_RAD);
+            // What hangs in the air keeps its surface up, more or less; what is thrown tumbles.
+            pose.rotate(Axis.XP, Mth.lerp(partial, p.pitchO, p.pitch) * Mth.DEG_TO_RAD);
             pose.scale(size, size, size);
-            pose.translate(-0.5F, -0.5F, -0.5F);
             int light = LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(at.x, at.y + 0.4, at.z));
-            p.model.submit(pose, context.submitNodeCollector(), light, OverlayTexture.NO_OVERLAY, 0);
+            Rocks.submit(context.submitNodeCollector(), pose, p.shape, p.skin, light, 0.95F);
             pose.popPose();
         }
     }
