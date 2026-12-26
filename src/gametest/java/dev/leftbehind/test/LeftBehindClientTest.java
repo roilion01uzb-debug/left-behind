@@ -3576,6 +3576,11 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             if (!gotLogs) throw new AssertionError("Steve chopped but never handed over the logs");
 
             // He watches you make something new, learns the recipe, and offers. Say yes and he makes one, from scratch.
+            // (He doesn't offer in the middle of saying something else.)
+            waitFor(context, server, 1200, s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                return steve != null && dev.leftbehind.story.Manners.free(steve);
+            });
             server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^4 facing entity " + STEVE + " eyes");
             context.waitTicks(10);
             server.runOnServer(s -> {
