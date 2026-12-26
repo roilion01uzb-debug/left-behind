@@ -178,6 +178,12 @@ public final class Manners {
         memory.setCounter("hush_until", 0);
     }
 
+    /** For tests of what he says, not of how often: the silence between two remarks is always over. */
+    public static void eager(SteveMemory memory) {
+        memory.setCounter("remarked_at", 0);
+        memory.setCounter("hush_until", 0);
+    }
+
     /** For tests: as if he had never said a word. */
     public static void forget(SteveMemory memory) {
         memory.counters.keySet().removeIf(key -> key.startsWith("said:"));

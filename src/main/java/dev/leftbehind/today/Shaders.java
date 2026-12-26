@@ -124,14 +124,15 @@ public final class Shaders {
             }
             if (s.on && now >= memory.counter("cd_light_look") && level.getRandom().nextInt(12) == 0) {
                 String look = look(level, player, s);
-                if (look != null && say(steve, look, 1500)) memory.setCounter("cd_light_look", now + 20 * 1500);
+                if (look != null && Reactions.remark(steve, "light_" + look, 1500, TodayBook.get().pool("shaders." + look).toArray(new String[0]))) memory.setCounter("cd_light_look", now + 20 * 1500);
             }
         }
     }
 
+    /** You just changed the light of the whole world: that's worth a word soon, or none at all. */
     private static boolean say(OriginalSteve steve, String key, int cooldownSeconds) {
         List<String> lines = TodayBook.get().pool("shaders." + key);
-        return !lines.isEmpty() && Reactions.quip(steve, "light_" + key, cooldownSeconds, lines.toArray(new String[0]));
+        return !lines.isEmpty() && Reactions.story(steve, "light_" + key, cooldownSeconds, lines.toArray(new String[0]));
     }
 
     /** What there is to see in this light, right here, right now. */

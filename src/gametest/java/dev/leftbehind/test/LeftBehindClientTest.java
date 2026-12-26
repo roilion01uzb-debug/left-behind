@@ -2153,7 +2153,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("execute at @p run fill ~-20 ~ ~-20 ~20 ~3 ~20 minecraft:air replace minecraft:oak_planks");
         server.runCommand("execute at @p run tp " + STEVE + " ~2 ~ ~");
         server.runCommand("time set 11700");
-        server.runOnServer(s -> dev.leftbehind.story.Manners.rested(memory(s)));
         boolean asked = waitFor(context, server, 20 * 60, s -> said("sun's going down"));
         boolean sat = waitFor(context, server, 20 * 20, s -> steve(s).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
         boolean memory = waitFor(context, server, 20 * 20, s -> said("count the colours") || said("forget a little") || said("doesn't know what it wants")
@@ -3374,6 +3373,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // How often he talks is what "company" looks at. The others look at what he says.
+        if (!"company".equals(System.getenv("LB_QUICK"))) {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+                if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
+            });
+        }
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
