@@ -48,7 +48,7 @@ public final class BodyLanguage {
             m.head.zRot += Mth.sin(age * 0.11F) * 0.06F;
             m.body.zRot += Mth.sin(age * 0.11F) * 0.02F * still;
             if (still > 0.5F && s.gesture == null) {
-                m.rightArm.xRot = m.head.xRot - 1.95F + down * 0.08F;
+                m.rightArm.xRot = m.head.xRot - 1.72F + down * 0.08F;
                 m.rightArm.yRot = m.head.yRot * 0.6F - 0.62F;
                 m.rightArm.zRot = 0.0F;
                 m.leftArm.xRot -= down * 0.12F;
