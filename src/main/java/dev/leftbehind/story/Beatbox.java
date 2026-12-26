@@ -200,8 +200,8 @@ public final class Beatbox {
             steve.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5);
         }
         long ear = memory.addCounter("beatbox_ear", 1);
-        if (ear == 6 && !knows) WitBook.say(steve, "disc_new", Manners.Why.QUIP, 120);
-        if (ear == 25 && unsung != null) WitBook.say(steve, unsung, Manners.Why.QUIP, 120);
+        if (ear >= 6 && ear <= 25 && !knows) WitBook.say(steve, "disc_new", Manners.Why.QUIP, 120);
+        if (ear >= 25 && ear <= 50 && unsung != null) WitBook.say(steve, unsung, Manners.Why.QUIP, 120);
         if (ear % 15 == 10 && unsung == null) Manners.gesture(steve, "nod");
         if (his || ear != Math.min(LISTEN, Math.max(10, (int) song.lengthInSeconds() * 2 / 3))) return;
         int times = memory.observe(KNOWN + id);

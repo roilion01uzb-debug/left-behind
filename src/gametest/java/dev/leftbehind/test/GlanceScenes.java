@@ -155,7 +155,7 @@ final class GlanceScenes {
             return p;
         });
         play(server, at, new ItemStack(Items.MUSIC_DISC_CREATOR));
-        check(waits(context, server, 300, s -> said("disc_new")), "a disc he doesn't know -> " + heard());
+        check(waits(context, server, 520, s -> said("disc_new")), "a disc he doesn't know -> " + heard());
         context.takeScreenshot("302_listening");
         check(waits(context, server, 20 * 60, s -> Beatbox.repertoire(SteveMemory.get(s)).contains(creator)), "learns it -> " + heard());
         play(server, at, ItemStack.EMPTY);
@@ -187,7 +187,7 @@ final class GlanceScenes {
         // His own first disc isn't a song.
         fresh(server);
         play(server, at, new ItemStack(Items.MUSIC_DISC_13));
-        check(waits(context, server, 20 * 40, s -> said("box_13")), "thirteen -> " + heard());
+        check(waits(context, server, 20 * 60, s -> said("box_13")), "thirteen -> " + heard());
         play(server, at, ItemStack.EMPTY);
         server.runOnServer(s -> s.overworld().removeBlock(at, false));
     }
