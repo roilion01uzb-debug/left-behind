@@ -316,6 +316,7 @@ final class TodayScenes {
             SteveVoice.reset();
             SteveVoice.RECENT.clear();
             dev.leftbehind.talk.Talk.reset();
+            dev.leftbehind.story.Manners.rested(SteveMemory.get(s));
         });
         quiet(server, false);
         server.runOnServer(s -> SteveMemory.get(s).setCounter("cd_today_muse", s.overworld().getGameTime() + 72000));

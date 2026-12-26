@@ -72,6 +72,8 @@ final class CompanyScenes {
             s.overworld().setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
             SteveVoice.RECENT.clear();
         });
+        // Nobody looks at the pictures: a small view makes the afternoon pass faster.
+        context.runOnClient(c -> c.options.renderDistance().set(2));
         int total = 1200 * Integer.parseInt(System.getenv().getOrDefault("LB_COMPANY_MINUTES", "15"));
         ServerTickEvents.END_SERVER_TICK.register(CompanyScenes::second);
         tick = 0;

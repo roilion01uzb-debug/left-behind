@@ -49,6 +49,9 @@ public final class Manners {
     /** In the story he may repeat himself sooner, but not in the same evening. */
     private static final long STALE = 20L * 60 * 90;
 
+    /** Even what you have to know, you have heard for a while. Only a warning is as good the second time. */
+    private static final long HEARD = 20L * 60 * 40;
+
     /** What he does instead of talking: "nod", "look", "shrug", "point", "laugh", "shake", "think". Connected by the part that moves him. */
     public static BiConsumer<OriginalSteve, String> gestures = (steve, what) -> { };
 
@@ -78,7 +81,7 @@ public final class Manners {
     static boolean moment(SteveMemory memory, Why why, long now) {
         if (why != Why.WARNING && dev.leftbehind.talk.Talk.inConversation(now)) return false;
         long since = now - memory.counter("spoke_at");
-        if (memory.counter("spoke_at") > 0 && since < (why == Why.WARNING ? 30 : 70)) return false;
+        if (memory.counter("spoke_at") > 0 && since < (why == Why.WARNING ? 30 : 20 * 8)) return false;
         if (why.share == 0f) return true;
         if (now < memory.counter("hush_until") && why != Why.STORY) return false;
         if (why != Why.STORY && memory.counter("spoke_at") > 0 && since < 20 * 25) return false;
@@ -133,8 +136,8 @@ public final class Manners {
         }
         String line = freshest(memory, random, lines);
         long last = memory.counter(mark(line));
-        if (last == 0 || why.share == 0f) return line;
-        return now - last > (why == Why.STORY ? STALE : FORGOTTEN) ? line : null;
+        if (last == 0 || why == Why.WARNING) return line;
+        return now - last > (why == Why.NEED ? HEARD : why == Why.STORY ? STALE : FORGOTTEN) ? line : null;
     }
 
     /** One he hasn't said yet, or else the one he said longest ago. */

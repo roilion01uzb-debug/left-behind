@@ -146,7 +146,7 @@ public final class Reactions {
                     warn(steve, "fire", 240, "You're on fire! Water! WATER!", "Roll! No, wait. Water!");
                 }
             } else if (player.getHealth() < 7f && !player.isCreative() && !player.isUsingItem()) {
-                warn(steve, "hurt", 420, "You're hurt. Eat something. Please.", "You look bad. Sit down. Do you sit down?",
+                tell(steve, "hurt", 420, "You're hurt. Eat something. Please.", "You look bad. Sit down. Do you sit down?",
                         "Don't die. I mean, you'd come back. But don't.");
             } else if (still == 90) {
                 if (!WitBook.say(steve, "afk", Manners.Why.REMARK, 300)) remark(steve, "afk", 300, "Are you still in there?", "Hello? ...they do this sometimes. They just stop.", "I'll wait.");

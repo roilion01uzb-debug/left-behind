@@ -258,7 +258,7 @@ public final class Notice {
             Haunt.hush(player, 110);
             OriginalSteve steve = StoryDirector.findSteve(level);
             if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 24 * 24) {
-                Reactions.tell(steve, "hush_full", 300, "It's quiet. He's coming. He's coming right now.", "No birds. Get behind me. Now.");
+                Reactions.warn(steve, "hush_full", 300, "It's quiet. He's coming. He's coming right now.", "No birds. Get behind me. Now.");
             }
             return;
         }
