@@ -112,26 +112,34 @@ public final class Cold {
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         Vector3f right = new Vector3f(mc.gameRenderer.mainCamera().leftVector()).negate();
         PoseStack pose = context.poseStack();
+        boolean pack = ShaderPacks.on();
         Light.draw(context.submitNodeCollector(), pose, (p, b) -> {
             for (Puff m : MIST) {
                 float t = (m.age + partial) / m.life;
-                float a = 0.034F * (float) Math.sin(Math.PI * Math.min(1.0F, t)) * (ShaderPacks.on() ? 2.2F : 1.0F);
+                float a = 0.034F * (float) Math.sin(Math.PI * Math.min(1.0F, t)) * (pack ? 2.6F : 1.2F);
                 if (a <= 0.002F) continue;
-                puff(b, m.posO.lerp(m.pos, partial).subtract(cam), right, m.size * (0.7F + t), m.size * (0.2F + 0.14F * t), a);
+                float wide = pack ? 1.7F : 1.3F;
+                puff(b, m.posO.lerp(m.pos, partial).subtract(cam), right, m.size * (0.7F + t) * wide, m.size * (0.2F + 0.14F * t) * wide, a, pack ? 5 : 2);
             }
         });
     }
 
-    /** A low soft cloud: brightest in the middle, nothing at its edge. */
-    private static void puff(VertexConsumer b, Vec3 c, Vector3f right, float w, float h, float a) {
-        int n = 12;
-        for (int i = 0; i < n; i++) {
-            for (int face = 0; face < 2; face++) {
-                float from = Mth.TWO_PI * (i + face) / n, to = Mth.TWO_PI * (i + 1 - face) / n;
-                point(b, c, right, 0, 0, a);
-                point(b, c, right, 0, 0, a);
-                point(b, c, right, Mth.cos(from) * w, Mth.sin(from) * h, 0.0F);
-                point(b, c, right, Mth.cos(to) * w, Mth.sin(to) * h, 0.0F);
+    /**
+     * A low soft cloud: brightest in the middle, nothing at its edge. A pack brightens what is almost dark, and then a cloud
+     * that thins out evenly gets a rim like a plate; steeper thins it out faster.
+     */
+    private static void puff(VertexConsumer b, Vec3 c, Vector3f right, float w, float h, float a, int steeper) {
+        int n = 12, rings = 5;
+        for (int ring = 0; ring < rings; ring++) {
+            float in = (float) ring / rings, out = (ring + 1.0F) / rings;
+            float inner = a * (float) Math.pow(1.0F - in * in, steeper), outer = a * (float) Math.pow(1.0F - out * out, steeper);
+            for (int i = 0; i < n; i++) {
+                float from = Mth.TWO_PI * i / n, to = Mth.TWO_PI * (i + 1) / n;
+                float x0 = Mth.cos(from) * w, y0 = Mth.sin(from) * h, x1 = Mth.cos(to) * w, y1 = Mth.sin(to) * h;
+                point(b, c, right, x0 * in, y0 * in, inner);
+                point(b, c, right, x0 * out, y0 * out, outer);
+                point(b, c, right, x1 * out, y1 * out, outer);
+                point(b, c, right, x1 * in, y1 * in, inner);
             }
         }
     }
