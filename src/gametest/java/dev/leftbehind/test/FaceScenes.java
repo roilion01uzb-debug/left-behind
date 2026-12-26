@@ -264,7 +264,7 @@ final class FaceScenes {
             return p;
         });
         for (int i = 0; i < 60 && server.computeOnServer(s -> dev.leftbehind.story.Discs.dance(steve(s)) == null); i++) context.waitTicks(10);
-        camera(context, server, 4.0, 20, 2);
+        camera(context, server, 5.2, 20, -7);
         VOICES.add("disc " + server.computeOnServer(s -> s.overworld().getBlockEntity(at) instanceof net.minecraft.world.level.block.entity.JukeboxBlockEntity box
                 ? box.getSongPlayer().getTicksSinceSongStarted() * 50 : 0));
         roll(context, 330);
