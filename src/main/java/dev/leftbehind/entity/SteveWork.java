@@ -1189,6 +1189,8 @@ public final class SteveWork {
         private @Nullable BlockPos walkingTo;
         private double best;
         private int sinceBetter;
+        /** How often his own way there (digging, climbing, bridging) was refused since he last got any closer. */
+        int refused;
 
         boolean walkTo(BlockPos pos, double reach, double speed) {
             // Like a player: what counts is how far it is from his eyes (he can reach up a tree trunk).
@@ -1206,9 +1208,11 @@ public final class SteveWork {
                 walkingTo = pos.immutable();
                 best = d;
                 sinceBetter = 0;
+                refused = 0;
             } else if (d < best - 0.7) {
                 best = d;
                 sinceBetter = 0;
+                refused = 0;
             } else if (++sinceBetter > 120 && stuck <= 60) {
                 stuck = 61;
                 sinceBetter = 0;
@@ -1224,6 +1228,7 @@ public final class SteveWork {
                             Math.max(-4, Math.min(4, pos.getZ() - feet.getZ())));
                 }
                 if (steve.moves().toward(level, steve.memory(), aim)) return false;
+                refused++;
                 stuck = 0;
             }
             if (steve.getNavigation().isDone() || ticks % 40 == 0) {
@@ -1322,8 +1327,10 @@ public final class SteveWork {
                 SteveVoice.steve(steve, line);
             }
             if (!walkTo(pos, 4.2, 1.0)) {
-                if (ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
-                    unreachable.add(pos.asLong());
+                if (refused >= 4 || ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
+                    // The whole trunk: the next log up is just as far out of reach.
+                    for (int dy = -4; dy <= 4; dy++) unreachable.add(pos.offset(0, dy, 0).asLong());
+                    refused = 0;
                     return next(level);
                 }
                 return false;

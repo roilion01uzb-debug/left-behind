@@ -662,6 +662,15 @@ public final class SteveBuild {
             if (log != null) return work.fell(log, anchor, (l, q, st) -> over(p, q) && !ownLog(p, q) && SteveWork.naturalLog(l, q, st));
             p.felled = true;
         }
+        // Something of his in the doorway (a step he stood on for the roof): out first, or he can't get out for more wood.
+        if (p.index < p.spots.size() && !p.spots.get(p.index).state().isAir()) {
+            for (int y = 1; y >= 0; y--) {
+                BlockPos q = door(p.origin, p.size(), p.front).above(y);
+                BlockState st = level.getBlockState(q);
+                if (st.isAir() || st.canBeReplaced() || st.getBlock() instanceof DoorBlock || !p.missed.add(q)) continue;
+                p.spots.add(p.index, new Spot(q, Blocks.AIR.defaultBlockState()));
+            }
+        }
         if (p.index >= p.spots.size() && p.tidyRounds < 3) {
             // The house is up. Now what he stood on to reach the roof comes down again.
             p.tidied = true;
@@ -759,6 +768,32 @@ public final class SteveBuild {
             if (st.is(BlockTags.LOGS) && !ownLog(p, q) && SteveWork.naturalLog(level, q, st) && p.missed.add(q)) return q;
         }
         return null;
+    }
+
+    /** Where the door goes: the middle of the front wall. */
+    private static BlockPos door(BlockPos o, int size, Direction front) {
+        int m = size / 2;
+        return switch (front) {
+            case WEST -> o.offset(0, 0, m);
+            case EAST -> o.offset(size - 1, 0, m);
+            case NORTH -> o.offset(m, 0, 0);
+            default -> o.offset(m, 0, size - 1);
+        };
+    }
+
+    /** The door of what he's building or of his house, and the step in front of it, two high. */
+    boolean doorway(SteveMemory memory, BlockPos q) {
+        Plan p = plan != null ? plan : saved;
+        if (p != null && doorway(p.origin, p.size(), p.front, q)) return true;
+        BlockPos o = SteveHome.built(memory) ? SteveHome.origin(memory) : null;
+        return o != null && steve.level() instanceof ServerLevel level && level.hasChunkAt(o) && doorway(o, SteveHome.SIZE, SteveHome.front(level, memory), q);
+    }
+
+    private static boolean doorway(BlockPos o, int size, @Nullable Direction front, BlockPos q) {
+        if (front == null) return false;
+        BlockPos door = door(o, size, front);
+        BlockPos step = door.relative(front);
+        return q.equals(door) || q.equals(door.above()) || q.equals(step) || q.equals(step.above());
     }
 
     /** Part of a house of his, finished or not. He doesn't take wood or stone from his own walls. */

@@ -217,6 +217,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runOnServer(s -> memory(s).setCounter("home_tries", 0));
         boolean built = false;
         boolean away = false;
+        boolean blocked = false;
         // LB_ONLYSHELTER: straight to what you ask for.
         boolean onlyShelter = System.getenv("LB_ONLYSHELTER") != null;
         for (int i = 0; i < 480 && !built && !onlyShelter; i++) {
@@ -236,6 +237,21 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     log("you go to {}, {}, {}, 30 blocks from his house", x, y, z);
                     return true;
                 }
+                return true;
+            });
+            // LB_BLOCKDOOR: something in his doorway while the walls go up, and he still needs wood from outside.
+            if (System.getenv("LB_BLOCKDOOR") != null && !blocked) blocked = server.computeOnServer(s -> {
+                var level = s.overworld();
+                var memory = memory(s);
+                var o = dev.leftbehind.entity.SteveHome.origin(memory);
+                var f = dev.leftbehind.entity.SteveHome.front(level, memory);
+                var c = dev.leftbehind.entity.SteveHome.center(memory);
+                if (o == null || c == null) return false;
+                int walls = 0;
+                for (var q : BlockPos.betweenClosed(o.above(), o.offset(6, 1, 6))) if (level.getBlockState(q).is(net.minecraft.tags.BlockTags.PLANKS)) walls++;
+                if (walls < 14) return false;
+                level.setBlock(c.relative(f, 3).above(), Blocks.DIRT.defaultBlockState(), 3);
+                log("his doorway is blocked at {}", c.relative(f, 3).above().toShortString());
                 return true;
             });
             if (i % 15 == 14) server.runOnServer(s -> {

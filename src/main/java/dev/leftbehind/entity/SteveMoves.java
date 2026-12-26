@@ -321,6 +321,11 @@ public final class SteveMoves {
     private boolean place(ServerLevel level, BlockPos p) {
         Item item = steve.work().buildingBlock();
         if (item == null) return noBlocks();
+        // Not in his own doorway: he'd wall himself in.
+        if (steve.memory() != null && steve.work().chores().build().doorway(steve.memory(), p)) {
+            lastRefusal = "his doorway";
+            return false;
+        }
         BlockState state = ((BlockItem) item).getBlock().defaultBlockState();
         steve.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(item));
         steve.getLookControl().setLookAt(Vec3.atCenterOf(p));
