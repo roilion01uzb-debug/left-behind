@@ -89,7 +89,8 @@ None of this needs an AI key; with one, the AI knows the same things.
 - **Fixed:** told to stay and then asked to get something, he said yes and went on standing there. Now he goes.
 - **Fixed:** when you're badly hurt he brings you food right away, instead of finishing what he was saying first.
 - **Fixed:** he doesn't stand there wanting a fight he can't get to, he doesn't close the roof around his own head any more,
-  and his front door faces open ground, not a tree.
+  and his front door faces open ground, not a tree. Shut in under water he digs himself out in seconds. If you spend the
+  night up in a tree, he makes his fire under it.
 - About 360 new lines, all recorded in his voice.
 
 ### What's new in 1.0.1: Steve's nights
