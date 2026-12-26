@@ -72,7 +72,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **He makes a fire.** When it gets dark and he has no house to go to, he makes a campfire near you and sits by it,
   or by yours.
 - **He finishes what he builds.** He stays at the site instead of walking over to you between two blocks, skips a block he
-  can't reach instead of getting stuck on it, and takes his scaffolding down at the end.
+  can't reach instead of getting stuck on it, and takes his scaffolding down at the end. He keeps his own doorway clear,
+  so he can't wall himself in any more.
 - **He builds with the wood he has.** He saws all the logs he needs in one go instead of one at a time, mixes woods if he
   has to, and makes his door from them. It was always an oak door before, so in a birch or spruce forest he never finished.
 - **Fixed:** "no, stay up here" when he wants to go mining always counts. If he had just asked you something, like your
