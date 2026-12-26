@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.18
+# Hollowlight Shaders v0.19
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,7 +7,7 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.18.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+2. Put `Hollowlight-v0.19.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
 3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
    lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
    your game (`/hollowlight capture`, see below). Needs Fabric API.
@@ -107,36 +107,38 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
 
-## Painted 2D clouds (v0.18)
-*Atmosphere > Cloud style > Painted*. The old 2D style drew the 3D clouds' shapes flat, and that looked bad. These are
-their own kind of cloud, the ones that really are flat: a high sheet of small sheep clouds (altocumulus), under thin
-combed cirrus. *3D* stays the default.
-- **How they were painted.** Not by hand and not copied from a photo. A small model of the air turning over in a thin
-  layer (the Swift-Hohenberg equation, which is also used to study real cloud fields) decides where the sheet breaks
-  into cloudlets, ranks and gaps. Eddies of every size tear the edges. Then sunlight is traced through the droplets
-  of that sheet, tens of bounces for every point, once from high up, once from low on each of the four sides, and once
-  from under the horizon. The cirrus is ice falling out of small tufts and combed out by the wind into long bent hairs.
-- **They are lit live.** The picture holds how the clouds answer to light, not a color. So they have grey middles and
-  bright edges at noon, a bright side toward a low sun, orange undersides at sunset, dark shapes against the glow
-  after it, silver edges around the moon, and a hint of mother of pearl in thin cloud near the sun. Moon phases and
-  the blood moon count too.
-- **They are not a flat sticker.** The sheet is drawn as a relief, so toward the horizon you see the cloudlets' sides,
-  and it bends down to the horizon as a real sky does.
-- **Every Minecraft day has a different sky**: more or fewer clouds, hooked mares' tails or combed veils, another part
-  of the picture. It drifts slowly and changes from one day to the next without a jump. Rain closes it to a grey sheet.
-- **Everything that belongs to them matches**: their shadows on the ground, the sunbeams, and their mirror image in water.
-- *Cloud amount*, *Cloud opacity*, *Cloud height* (twice the number: these are high clouds) and *Cloud quality* (how
-  tall and rounded the cloudlets are) work for them too.
-- **High clouds (cirrus) are painted now** and also float above the 3D clouds, where they are on again by default.
-  *Atmosphere > High clouds* turns them off. The noise streaks of v0.16 are gone.
-- Both painters are in `tools/clouds/`.
+## A whole new 2D sky (v0.19)
+*Atmosphere > Cloud style > 2D*. v0.18's painted clouds were hundreds of small, equal, flat white chips, and that is not
+what a beautiful sky looks like. They are gone. In their place is a complete 2D sky: clouds, sky colors and horizon.
+*3D* stays the default and is unchanged.
+- **The clouds are real.** They come from photos of whole skies, taken apart into two things: how much cloud is in front of
+  the blue, and how strongly each part of a cloud answers to light. The photo's own sun, blue and colors are taken out.
+  So you get big heaped clouds with bright tops and grey bases, torn edges, and calm sky between them.
+- **They are lit live** by the game's sun, moon and sky: white at noon, orange and peach at sunset, dark shapes against the
+  glow after it, silver by moonlight. Moon phases and the blood moon count too.
+- **Four different skies**, one for each day in turn. The clouds drift slowly. Around midnight they melt away and leave
+  the stars alone for a while, then the next day's clouds form.
+- **Rain has a storm sky of its own**, dark and torn, from a real one. It draws over the clouds as the rain comes in.
+- **The sky colors are new for this style**: a deeper blue overhead that pales toward the horizon, and a warmer sunset.
+- **What belongs to them matches**: a cloud in front of the sun dims the land, sunbeams come past its edges, and water
+  mirrors them.
+- *Cloud amount* works for it (more puts the clouds of a second sky behind the first) and so does *Cloud opacity*. *Cloud
+  quality*, *Cloud height* and *High clouds* are only for the 3D style.
+- It is a picture of a sky far away, so you can't fly up to these clouds or look down on them. For that, use 3D.
 
-**Speed.** I have no graphics card to test on, so I can't say which style is faster on yours. For each pixel of sky,
-Painted reads its pictures 17 to 28 times on High and the 3D clouds read theirs 27 to 38 times, which speaks for Painted. On
-my test computer, which draws everything with the processor and does the work of both sides of every choice, it was the other
-way round: a middle frame took 631 ms with Painted and 575 ms with 3D. Try both and look at your FPS, or run
-`/hollowlight bench` once with each. The painted cirrus above the 3D clouds made a frame about 6% longer there; *High
-clouds* off takes that back.
+**Speed.** The 2D sky is the faster style. It reads its picture once for each pixel of sky, where the 3D clouds read theirs 27 to
+38 times on High. On my test computer a middle frame took 411 ms with 2D and 509 ms with 3D, about a fifth less. That
+computer has no graphics card, so I can't say how much you gain on yours: try both and look at your FPS, or run
+`/hollowlight bench` once with each.
+
+**Credits.** The sky photos are from [Poly Haven](https://polyhaven.com) and free for any use (CC0): Kloofendal 48d Partly
+Cloudy, Rural Asphalt Road, Clarens Midday, Ingwe Beach Sunny and Overcast Soil, by Greg Zaal, Jarod Guest, Alexander Scholten, Dimitrios Savva, Dario Barresi, Jenelle van Heerden and Sergej Majboroda. The scripts that take
+them apart are in `tools/sky/`.
+
+## Painted cirrus (v0.18)
+Thin cirrus floats far above the 3D clouds: ice that falls out of small tufts and is combed out by the wind into long bent
+hairs. *Atmosphere > High clouds* turns it off. (v0.18 also had a Painted cloud style; v0.19's 2D sky replaces it.) The
+cirrus painter is in `tools/clouds/`.
 
 ## No more rings and lines on open ground (v0.18)
 Temur asked to check for bugs that keep coming back. Two were found and fixed, both of the "faint lines" kind:
@@ -163,7 +165,7 @@ From Temur's notes on v0.16.
   shading and by the pack's, which left a smudged dark line: now the darker of the two counts. Shade under trees is
   also less spread out, so you can tell the leaves in it. *High* now uses a 2560 shadow map (2048 before) and
   *Ultra* 4096; if that costs too much on your PC, set *Shadows > Shadow resolution* back to 2048.
-- The 2D (Fast) cloud style was taken out in this version; v0.18 brings a new, painted one.
+- The 2D (Fast) cloud style was taken out in this version; v0.19 has a new 2D sky.
 - **A new sun and moon** (*Atmosphere > Sun and moon*: Hollowlight or Game, *Sun size*, *Moon size*).
   - The **sun** is round, a little dimmer and redder toward its rim (as a ball of gas is), and pale gold high up.
     Low in the sky the air takes out its blue and green and presses it slightly flat, so it goes down orange.
@@ -799,11 +801,11 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
   pattern that each pixel averages away over its own surface: smooth, no dots, never across an edge.
 - **Colored light (v0.15) is found once per frame for the whole area**, not per pixel: the shadow pass marks the light sources in a 3D grid around you, one small compute pass spreads the light one step, and each lit pixel reads the grid (8 reads) only where the game's block light reaches it.
 - **Clouds are traced at half resolution** (a pass of their own before the lighting, a quarter of the pixels), stopping at the first solid thing, from baked noise (a 2D cloud map and, since v0.8, a small 3D noise volume): a few texture reads per step, and only the cloud map where the sky is clear. Since v0.8.1 every pixel samples at the same distances from the eye, so there's nothing to blur or dither away. They go over the sky in the lighting pass and over land after the fog, so a far hill's fog never swallows a cloud in front of it.
-- **The painted clouds (v0.18)** are pictures, so they are drawn for every pixel of sky, not at half resolution: about 17
-  to 28 reads of the picture per pixel of sky on High (the 3D clouds need 27 to 38), none below the horizon. The ray
-  takes a closer look where it goes into and out of a cloud, and skips ahead in clear sky and deep inside.
-  The pictures carry their own smaller sizes, because Iris makes none for a pack's pictures. They are only loaded when
-  the style (or High clouds) is on. The cirrus is one or two reads.
+- **The 2D sky (v0.19)** is two pictures of 2560x2560 (two skies in each) and one for the storm, drawn for every pixel of sky: one
+  read per pixel, two in rain or with *Cloud amount* above the middle. They take about 70 MB of video memory, and are only
+  loaded with this style.
+- **The cirrus above the 3D clouds** is one or two reads per pixel. Its picture carries its own smaller sizes, because Iris
+  makes none for a pack's pictures.
 - The sunbeams are 20 reads of the cloud
   picture along the line to the sun, in the half-resolution bloom pass.
 - **Soft shadows and corner shading share one smoothing step (v0.17).** Both are worked out with a 4x4 ordered pattern in
@@ -811,7 +813,15 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.18)
+## Testing done (v0.6 to v0.19)
+**v0.19** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 with the 2D sky: noon, afternoon, sunset toward
+the sun and away from it, dusk, moonlight, over water and in rain. In the test renderer: 90 frames over the day, weather and
+places without one broken number, no jump at midnight, from one day to the next or when Iris restarts its clock, and the land
+getting darker when a cloud passes the sun. All 111 settings combinations compile (9213 programs).
+The finished zip was loaded in the game with both cloud styles and measured with `/hollowlight bench quick` at 1920x1080 on High: a
+middle frame took 509 ms with 3D and 411 ms with 2D. The test computer has no graphics card, so only the difference between the two
+means something, and on a real one it will not be the same.
+
 **v0.18** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 with both cloud styles: the sky at noon, in
 the afternoon, at sunset and by moonlight, toward the low sun, from under water, shades in the pit and under trees, the
 hand and a tool, twilight, a cave pool, and low sun on open ground next to v0.17. In the test renderer: 90 frames
@@ -1029,6 +1039,12 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.19** (a whole new 2D sky)
+- New: *Atmosphere > Cloud style > 2D*: four real skies that take turns by day, a storm sky for rain, and sky colors of its
+  own, lit live by the sun and moon, with matching sunbeams, cloud shade and water reflections.
+- Removed: v0.18's Painted cloud style, which this replaces.
+- Everything else is as in v0.18. The companion mod stays at 0.4.0.
+
 **v0.18** (painted 2D clouds, clean open ground)
 - New: *Atmosphere > Cloud style* 3D / Painted. Painted is a high sheet of sheep clouds under combed cirrus, made from
   traced sunlight and lit live, with matching shadows, sunbeams and water reflections, and a different sky every day.
