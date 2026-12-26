@@ -28,11 +28,12 @@ public final class FaceClient {
     private static final class Painted {
         final Identifier id;
         final DynamicTexture texture;
-        long key = Long.MIN_VALUE;
+        int key = -1;
 
-        Painted(int entityId) {
+        Painted(int entityId, FacePainter painter) {
             id = Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "face/" + entityId);
-            texture = new DynamicTexture(() -> "Left Behind face " + entityId, 16, 16, false);
+            texture = new DynamicTexture(() -> "Left Behind face " + entityId, painter.size(), painter.size(), false);
+            painter.whole(texture.getPixels());
             Minecraft.getInstance().getTextureManager().register(id, texture);
         }
     }
@@ -85,12 +86,12 @@ public final class FaceClient {
         }
     }
 
-    /** The texture with this face painted on it, or null if the skin couldn't be read (then the skin's own face shows). */
+    /** His skin with this face painted on it, or null if the skin couldn't be read (then he wears it as it is). */
     public static @Nullable Identifier texture(int entityId, FaceFrame frame) {
         FacePainter painter = painter();
         if (painter == null) return null;
-        Painted p = TEXTURES.computeIfAbsent(entityId, Painted::new);
-        long key = frame.key();
+        Painted p = TEXTURES.computeIfAbsent(entityId, id -> new Painted(id, painter));
+        int key = frame.key();
         if (key != p.key) {
             NativeImage pixels = p.texture.getPixels();
             if (pixels == null) return null;
@@ -104,15 +105,7 @@ public final class FaceClient {
     private static @Nullable FacePainter painter() {
         if (painter != null || painterFailed) return painter;
         try (InputStream in = Minecraft.getInstance().getResourceManager().open(SKIN); NativeImage skin = NativeImage.read(in)) {
-            int scale = skin.getWidth() / 64;
-            int[] face = new int[64];
-            for (int y = 0; y < 8; y++) {
-                for (int x = 0; x < 8; x++) {
-                    // A higher resolution skin: take the middle of each of its pixels.
-                    face[y * 8 + x] = skin.getPixel((8 + x) * scale + scale / 2, (8 + y) * scale + scale / 2);
-                }
-            }
-            painter = new FacePainter(face);
+            painter = new FacePainter(skin);
         } catch (Exception e) {
             painterFailed = true;
             LeftBehind.LOGGER.warn("Couldn't read Steve's skin for his face", e);

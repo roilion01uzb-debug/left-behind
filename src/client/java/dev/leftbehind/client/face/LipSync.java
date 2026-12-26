@@ -1,9 +1,17 @@
 package dev.leftbehind.client.face;
 
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import dev.leftbehind.LeftBehind;
+import dev.leftbehind.client.face.FaceFrame.Lips;
+import dev.leftbehind.talk.VoiceIndex;
 import it.unimi.dsi.fastutil.floats.FloatArrayList;
 import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
@@ -15,12 +23,22 @@ import net.minecraft.server.packs.resources.Resource;
 import org.jspecify.annotations.Nullable;
 
 /**
- * How open someone's mouth is while they talk. With a recording, it follows how loud the recording is, tick by tick
- * (read from the .ogg itself, so a voice recorded again lines up by itself). Without one, it follows the letters as
- * they are typed out above his head.
+ * The shape of someone's mouth while they talk. For most recordings it is known letter by letter (mouth.json, made by
+ * tools/make_mouth.py): lips together on m, b and p, round on o and w, shut between the words. A recording that isn't in
+ * there goes by how loud it is, read from the .ogg itself. Without a recording it follows the letters as they are typed
+ * out above his head.
  */
 public final class LipSync {
-    /** Loudness per tick, 0 to 1, by sound name ("steve.1a2b3c4d"). */
+    /** Shapes to a tick in mouth.json (one every 25 milliseconds). */
+    private static final int PER_TICK = 2;
+    /** From asking for a sound to hearing it, about 40 milliseconds. */
+    private static final float SOUND_DELAY = 0.8F;
+
+    private static final Identifier MOUTHS = Identifier.fromNamespaceAndPath("leftbehind_voice", "mouth.json");
+    /** The shapes of each recording, as digits, by sound name ("steve.1a2b3c4d"). Null until read. */
+    private static volatile @Nullable Map<String, String> shapes;
+    private static boolean asked;
+    /** Loudness per tick, 0 to 1, by sound name. */
     private static final Map<String, float[]> LOUDNESS = new ConcurrentHashMap<>();
     private static final ExecutorService READER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, "Left Behind lip sync");
@@ -28,7 +46,7 @@ public final class LipSync {
         return t;
     });
 
-    private record Speaking(@Nullable String voice, String text, float typing, int start) {}
+    private record Speaking(@Nullable String voice, String text, float typing, float start, float ticks) {}
 
     private static final Map<Integer, Speaking> SPEAKING = new ConcurrentHashMap<>();
     private static int age;
@@ -38,61 +56,108 @@ public final class LipSync {
     /** From SpeechClient, when a line starts. voice may be "" for none; typing is letters per tick. */
     public static void start(int entityId, String voice, String text, float typing) {
         if (entityId < 0) return;
-        String v = voice == null || voice.isEmpty() ? null : voice;
-        SPEAKING.put(entityId, new Speaking(v, text, typing, age));
-        if (v != null && !LOUDNESS.containsKey(v)) {
-            LOUDNESS.put(v, new float[0]);
-            READER.execute(() -> read(v));
+        float now = age + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        if (voice == null || voice.isEmpty()) {
+            SPEAKING.put(entityId, new Speaking(null, text, typing, now, (text.length() + 1) / typing));
+            return;
         }
-    }
-
-    public static void stop(int entityId) {
-        SPEAKING.remove(entityId);
+        SPEAKING.put(entityId, new Speaking(voice, text, typing, now + SOUND_DELAY, VoiceIndex.ticks(voice)));
+        if (LOUDNESS.putIfAbsent(voice, new float[0]) == null) READER.execute(() -> read(voice));
     }
 
     public static void tick() {
         age++;
+        // Before he says his first word, so that one is right too.
+        if (!asked) {
+            asked = true;
+            READER.execute(LipSync::readShapes);
+        }
+        SPEAKING.values().removeIf(s -> age > s.start + s.ticks + 2);
     }
 
-    /** 0 (closed) to 1 (as loud as it gets), at partialTick into this tick. */
-    public static float level(int entityId, float partialTick) {
+    /** How far into what he is saying he is, in ticks, or -1 when he isn't talking. */
+    public static float time(int entityId, float partialTick) {
         Speaking s = SPEAKING.get(entityId);
-        if (s == null) return 0.0F;
-        float t = age - s.start + partialTick;
-        if (s.voice != null) {
-            float[] loud = LOUDNESS.get(s.voice);
-            if (loud != null && loud.length > 0) {
-                if (t >= loud.length + 2) {
-                    SPEAKING.remove(entityId);
-                    return 0.0F;
-                }
-                int i = (int) t;
-                float a = i < loud.length ? loud[i] : 0.0F, b = i + 1 < loud.length ? loud[i + 1] : 0.0F;
-                return a + (b - a) * (t - i);
-            }
-        }
-        return fromLetters(entityId, s, t);
+        float t = s == null ? -1.0F : age + partialTick - s.start;
+        return s == null || t < 0 || t > s.ticks ? -1.0F : t;
     }
 
-    public static boolean speaking(int entityId) {
-        return SPEAKING.containsKey(entityId);
+    /** The recording he is talking with, or null. */
+    public static @Nullable String voice(int entityId) {
+        Speaking s = SPEAKING.get(entityId);
+        return s == null ? null : s.voice;
     }
 
-    /** No recording: open on vowels, closed on spaces and stops, as the letters come out. */
-    private static float fromLetters(int entityId, Speaking s, float t) {
-        float at = t * s.typing;
-        if (at >= s.text.length() + 1) {
-            SPEAKING.remove(entityId);
-            return 0.0F;
+    /** His mouth, partialTick into this tick. */
+    public static Lips lips(int entityId, float partialTick) {
+        float t = time(entityId, partialTick);
+        if (t < 0) return Lips.SHUT;
+        Speaking s = SPEAKING.get(entityId);
+        if (s.voice == null) return fromLetters(s, t);
+        String known = shapesOf(s.voice);
+        if (known != null) {
+            int i = (int) (t * PER_TICK);
+            return i < known.length() ? Lips.byId(known.charAt(i) - '0') : Lips.SHUT;
         }
-        int i = Math.min((int) at, s.text.length() - 1);
-        if (i < 0) return 0.0F;
+        float loud = loudness(s.voice, t);
+        return loud > 0.7F ? Lips.WIDE : loud > 0.4F ? Lips.OPEN : loud > 0.12F ? Lips.SMALL : Lips.SHUT;
+    }
+
+    /** 0 (silent) to 1 (as loud as this line gets), partialTick into this tick. */
+    public static float level(int entityId, float partialTick) {
+        float t = time(entityId, partialTick);
+        if (t < 0) return 0.0F;
+        Speaking s = SPEAKING.get(entityId);
+        if (s.voice != null) return loudness(s.voice, t);
+        return fromLetters(s, t) == Lips.SHUT ? 0.0F : 0.6F;
+    }
+
+    private static float loudness(String voice, float t) {
+        float[] loud = LOUDNESS.get(voice);
+        if (loud == null || loud.length == 0) return 0.0F;
+        // Each number is for a whole tick, so it is truest in the middle of it.
+        float at = Math.max(0.0F, t - 0.5F);
+        int i = (int) at;
+        float a = i < loud.length ? loud[i] : 0.0F, b = i + 1 < loud.length ? loud[i + 1] : 0.0F;
+        return a + (b - a) * (at - i);
+    }
+
+    /** What mouth.json says about a recording, or null. */
+    public static @Nullable String shapesOf(String voice) {
+        Map<String, String> all = shapes;
+        return all == null ? null : all.get(voice);
+    }
+
+    /** No recording: open on vowels, shut on spaces and on m, b and p, as the letters come out. */
+    private static Lips fromLetters(Speaking s, float t) {
+        int i = (int) (t * s.typing);
+        if (i >= s.text.length()) return Lips.SHUT;
         char c = Character.toLowerCase(s.text.charAt(i));
-        if (c == ' ' || c == '.' || c == ',' || c == '!' || c == '?' || c == '-') return 0.0F;
-        if ("aoe".indexOf(c) >= 0) return 0.8F;
-        if ("iuy".indexOf(c) >= 0) return 0.5F;
-        if ("mbp".indexOf(c) >= 0) return 0.0F;
-        return 0.25F;
+        if (!Character.isLetterOrDigit(c) || "mbp".indexOf(c) >= 0) return Lips.SHUT;
+        if (c == 'a') return Lips.WIDE;
+        if ("ouw".indexOf(c) >= 0) return Lips.ROUND;
+        return c == 'e' || c == 'i' ? Lips.OPEN : Lips.SMALL;
+    }
+
+    private static void readShapes() {
+        Map<String, String> all = new HashMap<>();
+        int old = 0;
+        try (InputStream in = Minecraft.getInstance().getResourceManager().open(MOUTHS)) {
+            JsonObject root = JsonParser.parseReader(new InputStreamReader(in, StandardCharsets.UTF_8)).getAsJsonObject();
+            for (Map.Entry<String, JsonElement> speaker : root.entrySet()) {
+                for (Map.Entry<String, JsonElement> line : speaker.getValue().getAsJsonObject().entrySet()) {
+                    String voice = speaker.getKey() + "." + line.getKey();
+                    String[] parts = line.getValue().getAsString().split(":", 2);
+                    // Recorded again since: these are the shapes of the old recording.
+                    if (parts.length == 2 && Integer.parseInt(parts[0]) == VoiceIndex.ticks(voice)) all.put(voice, parts[1]);
+                    else old++;
+                }
+            }
+            LeftBehind.LOGGER.info("Mouth shapes for {} recordings ({} out of date)", all.size(), old);
+        } catch (Exception e) {
+            LeftBehind.LOGGER.warn("Couldn't read the mouth shapes; mouths go by loudness", e);
+        }
+        shapes = all;
     }
 
     private static void read(String voice) {

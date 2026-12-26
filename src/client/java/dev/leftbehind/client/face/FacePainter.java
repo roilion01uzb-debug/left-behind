@@ -2,99 +2,136 @@ package dev.leftbehind.client.face;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.leftbehind.client.face.FaceFrame.Brow;
-import dev.leftbehind.client.face.FaceFrame.Mouth;
+import dev.leftbehind.client.face.FaceFrame.Line;
+import java.util.Arrays;
 
 /**
- * Paints Steve's face from the skin the game uses, one whole skin pixel at a time and never anything finer: smaller
- * detail than the rest of his head looked wrong on him. Eyes shut or look aside, the mouth opens while he talks, and a
- * mood is a shade on a pixel or two. The rest of what he feels is in how he stands (see {@link BodyLanguage}).
+ * Paints Steve's face into a copy of the skin the game uses, one whole skin pixel at a time and never anything finer:
+ * smaller detail than the rest of his head looked wrong on him. His eyes shut or look aside, his mouth takes the shape
+ * of what he says, and a mood is a shade on a pixel or two. The rest of what he feels is in how he stands (see
+ * {@link BodyLanguage}). At rest the copy is exactly the skin.
  *
- * <p>On the 8 by 8 face: eyes on row 4 (white at x 1 and 6, pupils at 2 and 5), nose on row 5, mouth on row 6, beard below.
+ * <p>On the 8 by 8 face: eyes on row 4 (white at x 1 and 6, pupils at 2 and 5), nose on row 5, lips on row 6 at x 3
+ * and 4, beard around and below them.
  */
 public final class FacePainter {
-    /** The face as the skin has it, doubled. */
-    private final int[] base = new int[256];
-    private final int lid, crease, white, iris, mouthDark, lip, beard;
+    /** The whole skin, ARGB, row by row. */
+    private final int[] skin;
+    private final int size;
+    /** Real pixels to a skin pixel: 1, or more in a high resolution pack. */
+    private final int scale;
+    private final int lid, crease, white, iris, dark, lip, beard, inside;
 
-    /** face: the 8 by 8 front of the head from the skin, ARGB, row by row. */
-    public FacePainter(int[] face) {
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) base[y * 16 + x] = face[(y / 2) * 8 + x / 2];
+    public FacePainter(NativeImage image) {
+        if (image.getWidth() != image.getHeight() || image.getWidth() % 64 != 0) {
+            throw new IllegalArgumentException("not a player skin: " + image.getWidth() + "x" + image.getHeight());
         }
-        int skin = face[4 * 8 + 3];
-        white = face[4 * 8 + 1];
-        iris = face[4 * 8 + 2];
-        mouthDark = face[6 * 8 + 5];
-        lip = face[6 * 8 + 3];
-        beard = face[6 * 8 + 1];
-        lid = mix(skin, mouthDark, 0.28F);
-        crease = mix(skin, mix(face[0], mouthDark, 0.5F), 0.62F);
+        size = image.getWidth();
+        scale = size / 64;
+        skin = image.getPixels();
+        int cheek = cell(3, 4);
+        white = cell(1, 4);
+        iris = cell(2, 4);
+        dark = cell(5, 6);
+        lip = cell(3, 6);
+        beard = cell(1, 6);
+        lid = mix(cheek, dark, 0.5F);
+        crease = mix(cheek, mix(cell(0, 0), dark, 0.5F), 0.62F);
+        inside = mix(dark, 0xFF000000, 0.6F);
+    }
+
+    public int size() {
+        return size;
+    }
+
+    /** The colour in the middle of one of the 64 pixels of the face. */
+    private int cell(int x, int y) {
+        return skin[((8 + y) * scale + scale / 2) * size + (8 + x) * scale + scale / 2];
+    }
+
+    /** Everything that isn't the face: once for each new texture. */
+    public void whole(NativeImage out) {
+        for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) out.setPixel(x, y, skin[y * size + x]);
     }
 
     public void paint(FaceFrame f, NativeImage out) {
-        int[] px = pixels(f);
-        for (int y = 0; y < 16; y++) {
-            for (int x = 0; x < 16; x++) out.setPixel(x, y, px[y * 16 + x]);
+        int[] cells = cells(f);
+        for (int cy = 0; cy < 8; cy++) {
+            for (int cx = 0; cx < 8; cx++) {
+                int c = cells[cy * 8 + cx];
+                for (int y = (8 + cy) * scale; y < (9 + cy) * scale; y++) {
+                    for (int x = (8 + cx) * scale; x < (9 + cx) * scale; x++) out.setPixel(x, y, c == 0 ? skin[y * size + x] : c);
+                }
+            }
         }
     }
 
-    /** The face for this frame, 16 by 16 ARGB (every skin pixel doubled). */
-    public int[] pixels(FaceFrame f) {
+    /** What this frame changes: a colour for each of the 64 pixels of the face, or 0 to leave the skin alone. */
+    public int[] cells(FaceFrame f) {
         int[] p = new int[64];
-        for (int i = 0; i < 64; i++) p[i] = base[(i / 8) * 2 * 16 + (i % 8) * 2];
-        // Eyes: shut is a lid, otherwise the pupil sits on one side of the eye or the other.
-        boolean shut = f.eyes() <= 1;
+        Arrays.fill(p, 0);
         for (int side = 0; side < 2; side++) {
-            int white = side == 0 ? 1 : 6, inner = side == 0 ? 2 : 5;
-            if (shut) {
-                p[4 * 8 + white] = lid;
+            int outer = side == 0 ? 1 : 6, inner = side == 0 ? 2 : 5;
+            if (f.shut()) {
+                p[4 * 8 + outer] = lid;
                 p[4 * 8 + inner] = lid;
-            } else {
-                boolean outer = side == 0 ? f.lookX() <= -2 : f.lookX() >= 2;
-                p[4 * 8 + white] = outer ? this.iris : this.white;
-                p[4 * 8 + inner] = outer ? this.white : this.iris;
+            } else if (side == 0 ? f.look() < 0 : f.look() > 0) {
+                p[4 * 8 + outer] = iris;
+                p[4 * 8 + inner] = white;
             }
-            // Brow: a shade on the pixel over the eye, nothing more.
             Brow b = side == 0 ? f.browL() : f.browR();
             switch (b) {
-                case ANGRY -> p[3 * 8 + inner] = mix(p[3 * 8 + inner], crease, 0.7F);
-                case SAD -> p[3 * 8 + white] = mix(p[3 * 8 + white], crease, 0.55F);
+                case ANGRY -> shade(p, inner, 3, 0.7F);
+                case SAD -> shade(p, outer, 3, 0.55F);
                 case LOW -> {
-                    p[3 * 8 + white] = mix(p[3 * 8 + white], crease, 0.4F);
-                    p[3 * 8 + inner] = mix(p[3 * 8 + inner], crease, 0.4F);
+                    shade(p, outer, 3, 0.4F);
+                    shade(p, inner, 3, 0.4F);
                 }
                 default -> { }
             }
         }
-        Mouth m = f.mouth();
-        int open = f.open();
-        if (open > 0) {
-            p[6 * 8 + 3] = mouthDark;
-            p[6 * 8 + 4] = mouthDark;
-            if (open >= 2) {
-                p[7 * 8 + 3] = lip;
-                p[7 * 8 + 4] = lip;
+        switch (f.line()) {
+            case SMILE -> {
+                shade(p, 2, 5, 0.55F);
+                shade(p, 5, 5, 0.55F);
             }
-            if (open >= 3) {
-                p[6 * 8 + 2] = mix(beard, mouthDark, 0.6F);
-                p[6 * 8 + 5] = mix(beard, mouthDark, 0.6F);
+            case SMIRK -> shade(p, 5, 5, 0.55F);
+            case FROWN -> {
+                p[7 * 8 + 1] = mix(cell(1, 7), dark, 0.5F);
+                p[7 * 8 + 6] = mix(cell(6, 7), dark, 0.5F);
             }
-        } else if (m == Mouth.GRIMACE || m == Mouth.TIGHT) {
-            p[6 * 8 + 3] = mouthDark;
-            p[6 * 8 + 4] = mouthDark;
+            case TIGHT -> p[6 * 8 + 3] = p[6 * 8 + 4] = mix(lip, dark, 0.6F);
+            default -> { }
         }
-        if (m == Mouth.SMILE || m == Mouth.GRIN) {
-            p[5 * 8 + 2] = mix(p[5 * 8 + 2], crease, 0.55F);
-            p[5 * 8 + 5] = mix(p[5 * 8 + 5], crease, 0.55F);
-        } else if (m == Mouth.SMIRK) {
-            p[5 * 8 + 5] = mix(p[5 * 8 + 5], crease, 0.55F);
-        } else if (m == Mouth.FROWN) {
-            p[7 * 8 + 1] = mix(p[7 * 8 + 1], mouthDark, 0.5F);
-            p[7 * 8 + 6] = mix(p[7 * 8 + 6], mouthDark, 0.5F);
+        // Each step opens further than the one before: open is the lower lip a pixel down with the dark of his mouth above
+        // it, small is half way there, wide is the corners too. Round is a small dark hole with the corners drawn in.
+        switch (f.lips()) {
+            case SMALL -> {
+                for (int x = 3; x <= 4; x++) {
+                    p[6 * 8 + x] = mix(lip, inside, 0.6F);
+                    p[7 * 8 + x] = mix(cell(x, 7), lip, 0.5F);
+                }
+            }
+            case OPEN -> {
+                p[6 * 8 + 3] = p[6 * 8 + 4] = inside;
+                p[7 * 8 + 3] = p[7 * 8 + 4] = lip;
+            }
+            case WIDE -> {
+                for (int x = 2; x <= 5; x++) p[6 * 8 + x] = inside;
+                p[7 * 8 + 3] = p[7 * 8 + 4] = lip;
+            }
+            case ROUND -> {
+                p[6 * 8 + 3] = p[6 * 8 + 4] = inside;
+                p[6 * 8 + 2] = mix(cell(2, 6), beard, 0.6F);
+                p[6 * 8 + 5] = mix(cell(5, 6), beard, 0.6F);
+            }
+            default -> { }
         }
-        int[] px = new int[256];
-        for (int y = 0; y < 16; y++) for (int x = 0; x < 16; x++) px[y * 16 + x] = p[(y / 2) * 8 + x / 2] | 0xFF000000;
-        return px;
+        return p;
+    }
+
+    private void shade(int[] p, int x, int y, float t) {
+        p[y * 8 + x] = mix(cell(x, y), crease, t);
     }
 
     static int mix(int a, int b, float t) {

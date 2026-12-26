@@ -3,10 +3,14 @@ package dev.leftbehind.test;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.client.face.FaceClient;
 import dev.leftbehind.client.face.LipSync;
+import dev.leftbehind.client.render.SteveModel;
+import dev.leftbehind.client.render.SteveRenderState;
 import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.face.Emotion;
 import dev.leftbehind.face.Expression;
 import dev.leftbehind.face.Gesture;
+import dev.leftbehind.memory.SteveMemory;
+import dev.leftbehind.story.Manners;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
 import dev.leftbehind.talk.VoiceIndex;
@@ -15,11 +19,16 @@ import java.util.List;
 import net.fabricmc.fabric.api.client.gametest.v1.context.ClientGameTestContext;
 import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.client.gametest.v1.screenshot.TestScreenshotOptions;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.server.MinecraftServer;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 /**
- * Steve's face and body (LB_QUICK=face): every emotion close up, every gesture from a step back, his mouth moving with a
- * recorded line, the way lines are read, and crouching back at you. LB_FACE=e,g,l,r,c picks parts.
+ * Steve's face and body (LB_QUICK=face): every emotion close up, every gesture from a step back and measured so no arm
+ * goes through his head, his mouth on the letters of a recorded line, the way lines are read, and crouching back at you.
+ * LB_FACE=r,p,e,g,l,c picks parts, LB_FACE=film makes a film instead.
  */
 final class FaceScenes {
     private FaceScenes() {}
@@ -39,12 +48,13 @@ final class FaceScenes {
         server.runCommand("leftbehind sanity 90");
         // Let the chapter title fade first.
         context.waitTicks(220);
-        String only = System.getenv().getOrDefault("LB_FACE", "r,e,g,l,c");
+        String only = System.getenv().getOrDefault("LB_FACE", "r,p,e,g,l,c");
         if (only.contains("film")) {
             film(context, server);
             return;
         }
         if (only.contains("r")) reading();
+        if (only.contains("p")) poses(context);
         if (only.contains("e")) emotions(context, server);
         if (only.contains("g")) gestures(context, server);
         if (only.contains("l")) lips(context, server);
@@ -101,7 +111,7 @@ final class FaceScenes {
             server.runOnServer(s -> Expression.feel(steve(s), e, 1.0F, 400));
             context.waitTicks(8);
             boolean painted = context.computeOnClient(c -> {
-                int id = c.level.getEntitiesOfClass(OriginalSteve.class, c.player.getBoundingBox().inflate(8)).getFirst().getId();
+                int id = shown(c).getId();
                 return FaceClient.face(id).emotion(FaceClient.age()) == e;
             });
             check(painted, "client shows " + e);
@@ -123,35 +133,114 @@ final class FaceScenes {
 
     private static void lips(ClientGameTestContext context, TestServerContext server) {
         stage(context, server, 1.6, 0.0);
-        // A line he has a recording of.
-        String line = server.computeOnServer(s -> {
-            for (String l : new String[] {"Hello.", "Hey.", "Yeah.", "Okay.", "Thanks.", "Hi.", "Hello!", "Hey!"}) {
-                if (!VoiceIndex.sound(VoiceIndex.STEVE, l).isEmpty()) return l;
+        // Every recording of his should have its shapes, or his mouth only goes by how loud it is.
+        int[] known = context.computeOnClient(c -> {
+            int all = 0, have = 0;
+            for (String voice : VoiceIndex.sounds(VoiceIndex.STEVE)) {
+                all++;
+                if (LipSync.shapesOf(voice) != null) have++;
             }
-            return null;
+            return new int[] {all, have};
         });
-        check(line != null, "found a recorded line: " + line);
-        if (line == null) return;
+        check(known[1] > known[0] * 0.98, "mouth shapes for " + known[1] + " of " + known[0] + " recordings (tools/make_mouth.py makes the rest)");
+
+        String line = "Hey. It's you.";
+        String voice = VoiceIndex.sound(VoiceIndex.STEVE, line);
+        String shapes = context.computeOnClient(c -> LipSync.shapesOf(voice));
+        check(shapes != null, "shapes for \"" + line + "\": " + shapes);
+        if (shapes == null) return;
         server.runOnServer(s -> {
             SteveVoice.reset();
             SteveVoice.steve(steve(s), line);
         });
-        float max = 0;
-        int open = 0;
-        for (int i = 0; i < 40; i++) {
+        StringBuilder seen = new StringBuilder(), wanted = new StringBuilder();
+        int openInSilence = 0;
+        for (int i = 0; i < VoiceIndex.ticks(voice) + 12; i++) {
             context.waitTicks(1);
-            float level = context.computeOnClient(c -> {
-                int id = c.level.getEntitiesOfClass(OriginalSteve.class, c.player.getBoundingBox().inflate(8)).getFirst().getId();
-                return LipSync.level(id, 0.0F);
+            float[] now = context.computeOnClient(c -> {
+                int id = shown(c).getId();
+                return new float[] {LipSync.time(id, 0.0F), LipSync.lips(id, 0.0F).ordinal()};
             });
-            max = Math.max(max, level);
-            if (level > 0.3F) open++;
-            if (i == 8) context.takeScreenshot(TestScreenshotOptions.of("lips_talking"));
+            if (now[0] < 0) {
+                if (now[1] != 0) openInSilence++;
+                continue;
+            }
+            seen.append((int) now[1]);
+            int at = (int) (now[0] * 2);
+            wanted.append(at < shapes.length() ? shapes.charAt(at) : '0');
+            if (now[1] > 0 && seen.length() % 4 == 0) context.takeScreenshot(TestScreenshotOptions.of("lips_" + seen.length() + "_" + (int) now[1]));
         }
-        check(max > 0.6F && open >= 3, "mouth follows the recording (loudest " + max + ", open " + open + " ticks)");
+        check(openInSilence == 0, "mouth shut before and after he talks");
+        check(seen.toString().contentEquals(wanted) && seen.chars().distinct().count() >= 3, "his mouth goes " + seen + " (wanted " + wanted + ")");
     }
 
-    // ---- a short film for Temur: FILM_DIR gets one picture per tick and voices.txt (frame, recording) ----
+    private static OriginalSteve shown(net.minecraft.client.Minecraft c) {
+        return c.level.getEntitiesOfClass(OriginalSteve.class, c.player.getBoundingBox().inflate(12)).getFirst();
+    }
+
+    // ---- arms through heads -----------------------------------------------------------------
+
+    /** Plays every gesture on the bare model and measures how deep an arm gets into his head or his other arm. */
+    private static void poses(ClientGameTestContext context) {
+        context.runOnClient(c -> {
+            SteveModel m = new SteveModel(c.getEntityModels().bakeLayer(ModelLayers.PLAYER));
+            for (Gesture g : Gesture.values()) {
+                float head = 0, arms = 0;
+                for (float yaw = -45; yaw <= 45; yaw += 45) {
+                    for (float pitch = -30; pitch <= 30; pitch += 30) {
+                        for (int t = 0; t <= g.ticks; t += 2) {
+                            SteveRenderState s = new SteveRenderState();
+                            s.yRot = yaw;
+                            s.xRot = pitch;
+                            s.ageInTicks = 100 + t;
+                            s.gesture = g;
+                            s.gestureTime = t;
+                            m.setupAnim(s);
+                            float right = depth(m.rightArm, -3, m.head), left = depth(m.leftArm, -1, m.head);
+                            arms = Math.max(arms, depthInArm(m.rightArm, m.leftArm));
+                            // A turned head's corner is in his shoulder anyway, as with every player: only count what the gesture adds.
+                            s.gesture = null;
+                            m.setupAnim(s);
+                            head = Math.max(head, Math.max(right - depth(m.rightArm, -3, m.head), left - depth(m.leftArm, -1, m.head)));
+                        }
+                    }
+                }
+                // A raised shoulder under his chin is about 1; a hand on his face goes a little further.
+                float most = g == Gesture.FACEPALM ? 2.4F : 1.5F;
+                check(head < most && arms < 1.2F, String.format(java.util.Locale.ROOT, "%s: arm %.1f into his head, %.1f into the other arm", g, head, arms));
+            }
+        });
+    }
+
+    /** How far inside the head the 4 by 12 by 4 arm gets, in pixels; x is where its box starts. */
+    private static float depth(ModelPart arm, float x, ModelPart head) {
+        return inside(arm, x, head, -4, -8, -4, 4, 0, 4);
+    }
+
+    private static float depthInArm(ModelPart arm, ModelPart other) {
+        return inside(arm, -3, other, -1, -2, -2, 3, 10, 2);
+    }
+
+    private static float inside(ModelPart arm, float x, ModelPart box, float x0, float y0, float z0, float x1, float y1, float z1) {
+        Matrix4f m = at(box).invert().mul(at(arm));
+        float deepest = 0;
+        for (int i = 0; i <= 8; i++) {
+            for (int j = 0; j <= 16; j++) {
+                for (int k = 0; k <= 8; k++) {
+                    Vector3f p = m.transformPosition(new Vector3f(x + i * 0.5F, -2 + j * 0.75F, -2 + k * 0.5F));
+                    float in = Math.min(Math.min(Math.min(p.x - x0, x1 - p.x), Math.min(p.y - y0, y1 - p.y)), Math.min(p.z - z0, z1 - p.z));
+                    deepest = Math.max(deepest, in);
+                }
+            }
+        }
+        return deepest;
+    }
+
+    private static Matrix4f at(ModelPart p) {
+        return new Matrix4f().translation(p.x, p.y, p.z).rotateZYX(p.zRot, p.yRot, p.xRot);
+    }
+
+    // ---- a short film for Temur: FILM_DIR gets one picture per tick and voices.txt (milliseconds, recording) ----
 
     private static java.nio.file.Path dir;
     private static int frame;
@@ -166,6 +255,8 @@ final class FaceScenes {
             throw new java.io.UncheckedIOException(e);
         }
         server.runCommand("gamerule send_command_feedback false");
+        // Only the lines below: anything else he says would be a moving mouth without a sound.
+        server.runOnServer(s -> Manners.hush(SteveMemory.get(s), s.overworld().getGameTime(), 20 * 60 * 10));
         context.runOnClient(m -> {
             m.getWindow().setWindowed(1280, 720);
             m.options.fov().set(50);
@@ -173,27 +264,34 @@ final class FaceScenes {
         });
         context.waitTicks(20);
         stage(context, server, 2.9, 0.0);
-        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ ~-4");
-        // He just stands there: breathing, blinking, glancing about, then the "hm?" when you keep looking at him.
-        roll(context, 70);
-        line(context, server, "Hey. It's you.", null, Gesture.WAVE);
+        // He just stands there: breathing, blinking, glancing about.
+        camera(context, server, 2.9, 0, 4);
+        roll(context, 40);
+        // His mouth, from close by, then from the side.
+        camera(context, server, 1.7, 0, 3);
+        line(context, server, "Hey. It's you.", null, null);
         line(context, server, "Hey. Sleep okay? I slept great.", Emotion.HAPPY, null);
-        line(context, server, "I don't know. I just know it's true.", null, Gesture.SHRUG);
-        line(context, server, "Behind you. ...sorry. That sounded worse than I meant.", Emotion.AFRAID, Gesture.GLANCE_BACK);
-        line(context, server, "No. No, no, no. Not that. Not near the house.", Emotion.ANGRY, Gesture.SHAKE_HEAD);
+        line(context, server, "Behind you. ...sorry. That sounded worse than I meant.", null, null);
+        camera(context, server, 1.7, 40, 3);
+        line(context, server, "No. No, no, no. Not that. Not near the house.", Emotion.ANGRY, null);
         line(context, server, "Thank you. For letting me say it.", Emotion.SAD, null);
-        // Without words.
+        // From a step back.
+        camera(context, server, 2.9, 0, 4);
+        line(context, server, "Hey. It's you.", null, Gesture.WAVE);
+        line(context, server, "I don't know. I just know it's true.", null, Gesture.SHRUG);
+        // Without words, and one running into the next.
         for (Object[] beat : new Object[][] {
-                {Emotion.SMUG, Gesture.CROSS_ARMS}, {Emotion.THINKING, Gesture.THINK}, {Emotion.DEADPAN, Gesture.FACEPALM},
-                {Emotion.AMUSED, Gesture.LAUGH}, {Emotion.SURPRISED, Gesture.HANDS_UP}, {Emotion.CURIOUS, Gesture.LEAN_IN},
-                {Emotion.TIRED, Gesture.STRETCH}, {Emotion.POSSESSED, null}}) {
+                {Emotion.SMUG, Gesture.CROSS_ARMS, 25}, {Emotion.THINKING, Gesture.THINK, -25}, {Emotion.DEADPAN, Gesture.FACEPALM, 25},
+                {Emotion.AMUSED, Gesture.LAUGH, -25}, {Emotion.SURPRISED, Gesture.HANDS_UP, 0}, {Emotion.HAPPY, Gesture.CHEER, 25},
+                {Emotion.CURIOUS, Gesture.LEAN_IN, 70}, {Emotion.TIRED, Gesture.STRETCH, 0}, {Emotion.PAIN, null, 25}}) {
             Emotion e = (Emotion) beat[0];
             Gesture g = (Gesture) beat[1];
+            camera(context, server, 2.9, (Integer) beat[2], 0);
             server.runOnServer(s -> {
-                Expression.feel(steve(s), e, 1.0F, 70);
+                Expression.feel(steve(s), e, 1.0F, 50);
                 if (g != null) Expression.gesture(steve(s), g, true);
             });
-            roll(context, g == null ? 80 : Math.max(55, g.ticks + 10));
+            roll(context, g == null ? 60 : Math.max(55, g.ticks + 6));
         }
         context.waitTicks(10);
         java.util.concurrent.CompletableFuture.allOf(WRITING.toArray(new java.util.concurrent.CompletableFuture[0])).join();
@@ -204,17 +302,31 @@ final class FaceScenes {
         }
     }
 
+    /** Moves you around him: angle 0 is in front of him, 90 beside him; you look up degrees above his eyes. */
+    private static void camera(ClientGameTestContext context, TestServerContext server, double distance, double angle, double up) {
+        double a = Math.toRadians(angle);
+        server.runCommand(String.format(java.util.Locale.ROOT, "execute at %s run tp @p ~%.3f ~ ~%.3f", STEVE, Math.sin(a) * distance, -Math.cos(a) * distance));
+        server.runCommand("execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing entity " + STEVE + " eyes");
+        if (up != 0) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ ~" + -up);
+        context.waitTicks(4);
+    }
+
     private static void line(ClientGameTestContext context, TestServerContext server, String line, Emotion feel, Gesture gesture) {
         String voice = VoiceIndex.sound(VoiceIndex.STEVE, line);
         int ticks = VoiceIndex.ticks(voice);
-        VOICES.add(frame + " " + voice);
         server.runOnServer(s -> {
             SteveVoice.reset();
             SteveVoice.steve(steve(s), line);
-            if (feel != null) Expression.feel(steve(s), feel, 1.0F, ticks + 30);
+            if (feel != null) Expression.feel(steve(s), feel, 1.0F, ticks + 10);
             if (gesture != null) Expression.gesture(steve(s), gesture, true);
         });
-        roll(context, Math.max(40, ticks + 24));
+        int heard = VOICES.size();
+        for (int i = 0; i < Math.max(40, ticks + 20); i++) {
+            roll(context, 1);
+            // The picture just taken shows him this far into the line, so that is where the sound goes.
+            float t = context.computeOnClient(c -> LipSync.time(shown(c).getId(), c.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+            if (t >= 0 && VOICES.size() == heard) VOICES.add(Math.round((frame - 1 - t) * 50) + " " + voice);
+        }
     }
 
     private static void roll(ClientGameTestContext context, int ticks) {
@@ -248,7 +360,7 @@ final class FaceScenes {
         for (int i = 0; i < 20 && !back; i++) {
             context.waitTicks(2);
             back = context.computeOnClient(c -> {
-                int id = c.level.getEntitiesOfClass(OriginalSteve.class, c.player.getBoundingBox().inflate(8)).getFirst().getId();
+                int id = shown(c).getId();
                 return FaceClient.face(id).gesture(FaceClient.age()) == Gesture.CROUCH_BACK;
             });
         }

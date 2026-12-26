@@ -4,6 +4,10 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import dev.leftbehind.client.talk.SpeechBubble;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.leftbehind.client.face.BodyLanguage;
+import dev.leftbehind.client.face.FaceClient;
+import dev.leftbehind.client.face.FaceFrame;
+import dev.leftbehind.client.face.SteveFace;
 import dev.leftbehind.entity.OriginalSteve;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -20,8 +24,6 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         this.addLayer(new net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer<>(this,
                 net.minecraft.client.renderer.entity.ArmorModelSet.bake(ModelLayers.PLAYER_ARMOR, context.getModelSet(), SteveModel::new),
                 context.getEquipmentRenderer()));
-        // His face, alive: drawn over the skin's own.
-        this.addLayer(new dev.leftbehind.client.face.FaceLayer(this));
     }
 
     @Override
@@ -47,26 +49,21 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
 
     /** His face and body language for this frame. */
     private static void face(OriginalSteve entity, SteveRenderState s, float partial) {
-        int age = dev.leftbehind.client.face.FaceClient.age();
-        dev.leftbehind.client.face.SteveFace face = dev.leftbehind.client.face.FaceClient.face(entity.getId());
+        int age = FaceClient.age();
+        SteveFace face = FaceClient.face(entity.getId());
         boolean hurt = entity.hurtTime > 0 && entity.isAlive();
         s.sinceHurt = hurt ? 10 - entity.hurtTime + partial : 1000.0F;
-        s.emotion = face.emotion(age);
-        s.emotionStrength = face.strength(age);
-        s.gesture = face.gesture(age);
-        s.gestureTime = face.gestureTime(age, partial);
-        s.humming = face.humming(age);
-        s.talking = dev.leftbehind.client.face.LipSync.level(entity.getId(), partial);
+        face.body(s, age, partial);
         float headYaw = net.minecraft.util.Mth.rotLerp(partial, entity.yHeadRotO, entity.yHeadRot);
-        dev.leftbehind.client.face.FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.getViewXRot(partial),
-                entity.isSleeping() || !entity.isAlive(), hurt);
-        s.faceTexture = dev.leftbehind.client.face.FaceClient.texture(entity.getId(), frame);
-        if (dev.leftbehind.client.face.BodyLanguage.crouchedBack(s)) s.isCrouching = true;
+        FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.isSleeping() || !entity.isAlive(), hurt);
+        s.faceTexture = FaceClient.texture(entity.getId(), frame);
+        if (BodyLanguage.crouchedBack(s)) s.isCrouching = true;
     }
 
     @Override
     public Identifier getTextureLocation(PersonRenderState state) {
-        return STEVE;
+        // His own skin, with his face as it is right now.
+        return state instanceof SteveRenderState s && s.faceTexture != null ? s.faceTexture : STEVE;
     }
 
     @Override

@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.Nullable;
 
@@ -19,7 +20,7 @@ public final class VoiceIndex {
     public static final String STEVE = "steve";
     public static final String HEROBRINE = "herobrine";
 
-    private static @Nullable Map<String, Map<String, Integer>> index;
+    private static volatile @Nullable Map<String, Map<String, Integer>> index;
 
     private VoiceIndex() {}
 
@@ -61,6 +62,11 @@ public final class VoiceIndex {
         String h = hash(text);
         Map<String, Integer> lines = index().get(speaker);
         return lines != null && lines.containsKey(h) ? speaker + "." + h : "";
+    }
+
+    /** The sound names of everything this one has recorded. */
+    public static List<String> sounds(String speaker) {
+        return index().getOrDefault(speaker, Map.of()).keySet().stream().map(h -> speaker + "." + h).toList();
     }
 
     /** Length of a recording in ticks, or 0. */
