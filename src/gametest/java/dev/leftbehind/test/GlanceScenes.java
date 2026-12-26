@@ -171,7 +171,11 @@ final class GlanceScenes {
         String which = context.computeOnClient(c -> Beats.last + ", " + Beats.lastNotes + " notes, " + Beats.lastSound.length / 24000 + " s");
         check(beatboxes && here && which.contains("creator"), "beatboxes it -> " + which);
         save(context, "creator");
-        context.takeScreenshot("303_humming");
+        for (int i = 0; i < 4; i++) {
+            server.runCommand("execute as @p at @s anchored eyes facing entity " + STEVE + " eyes run tp @s ~ ~ ~ ~ ~");
+            context.waitTicks(4);
+            context.takeScreenshot("303_beatboxing_" + i);
+        }
         context.runOnClient(c -> c.player.connection.sendChat("what are you beatboxing?"));
         check(waits(context, server, 100, s -> heard().contains("written on the disc") || heard().contains("You know this one")), "what are you beatboxing -> " + heard());
         context.takeScreenshot("304_which");
