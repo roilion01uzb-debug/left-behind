@@ -116,10 +116,10 @@ public final class Cold {
         Light.draw(context.submitNodeCollector(), pose, (p, b) -> {
             for (Puff m : MIST) {
                 float t = (m.age + partial) / m.life;
-                float a = 0.034F * (float) Math.sin(Math.PI * Math.min(1.0F, t)) * (pack ? 2.6F : 1.2F);
-                if (a <= 0.002F) continue;
-                float wide = pack ? 1.7F : 1.3F;
-                puff(b, m.posO.lerp(m.pos, partial).subtract(cam), right, m.size * (0.7F + t) * wide, m.size * (0.2F + 0.14F * t) * wide, a, pack ? 5 : 2);
+                float a = 0.034F * (float) Math.sin(Math.PI * Math.min(1.0F, t)) * (pack ? 0.24F : 1.2F);
+                if (a <= 0.0002F) continue;
+                float wide = pack ? 1.8F : 1.3F, high = m.size * (0.2F + 0.14F * t) * wide;
+                puff(b, m.posO.lerp(m.pos, partial).subtract(cam).add(0, high * 0.4, 0), right, m.size * (0.7F + t) * wide, high, a, pack ? 5 : 2);
             }
         });
     }
@@ -129,7 +129,7 @@ public final class Cold {
      * that thins out evenly gets a rim like a plate; steeper thins it out faster.
      */
     private static void puff(VertexConsumer b, Vec3 c, Vector3f right, float w, float h, float a, int steeper) {
-        int n = 12, rings = 5;
+        int n = 12, rings = 7;
         for (int ring = 0; ring < rings; ring++) {
             float in = (float) ring / rings, out = (ring + 1.0F) / rings;
             float inner = a * (float) Math.pow(1.0F - in * in, steeper), outer = a * (float) Math.pow(1.0F - out * out, steeper);
@@ -145,6 +145,14 @@ public final class Cold {
     }
 
     private static void point(VertexConsumer b, Vec3 c, Vector3f right, float x, float y, float a) {
-        b.addVertex((float) c.x + right.x * x, (float) c.y + y, (float) c.z + right.z * x).setColor(0.7F, 0.84F, 1.0F, a);
+        b.addVertex((float) c.x + right.x * x, (float) c.y + y, (float) c.z + right.z * x);
+        if (ShaderPacks.on()) {
+            // A pack leaves out whatever is thinner than a tenth, which cuts a rim into anything soft. So the light is laid on
+            // whole and its colour darkened instead, and a pack reads colours as a screen shows them.
+            float k = (float) Math.pow(a, 1.0 / 2.2);
+            b.setColor(0.7F * k, 0.84F * k, k, 1.0F);
+        } else {
+            b.setColor(0.7F, 0.84F, 1.0F, a);
+        }
     }
 }
