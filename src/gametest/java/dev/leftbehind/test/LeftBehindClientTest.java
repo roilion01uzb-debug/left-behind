@@ -1712,12 +1712,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
 
         String only = System.getenv("LB_ONLYSTUCK");
-        for (int round = 0; round < 8; round++) {
+        for (int round = 0; round < 9; round++) {
             boolean tree = round < 4;
             if (only != null && round != Integer.parseInt(only)) continue;
             if (tree && round >= tops.size()) continue;
             String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
-                    : "under a waterfall";
+                    : round == 7 ? "under a waterfall" : "a creeper in the tunnel";
             final int r = round;
             BlockPos top = server.computeOnServer(s -> {
                 var level = s.overworld();
@@ -1742,7 +1742,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     level.setBlock(at.offset(4, 8, 0), Blocks.WATER.defaultBlockState(), 3);
                     level.setBlock(at.above(15), Blocks.GLASS.defaultBlockState(), 3);
                 }
-                BlockPos you = dev.leftbehind.story.StoryDirector.surfaceNear(level, at, 12, 18);
+                if (r == 8) {
+                    // A tunnel one block wide, closed behind him, a calm creeper right in front of him, and you far past it.
+                    at = at.above(4);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(12, 2, 2))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+                    for (BlockPos p : BlockPos.betweenClosed(at, at.offset(12, 1, 0))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                }
+                BlockPos you = dev.leftbehind.story.StoryDirector.surfaceNear(level, r == 8 ? at.offset(26, 0, 0) : at, r == 8 ? 0 : 12, r == 8 ? 6 : 18);
                 if (r == 7) you = at.above(16);
                 if (you != null) me(s).teleportTo(you.getX() + 0.5, you.getY(), you.getZ() + 0.5);
                 var who = steve(s);
@@ -1754,17 +1760,23 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 who.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 who.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
                 if (r == 7) who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
-                if (r != 1 && r != 3 && r != 7) who.seek(me(s));
+                if (r == 8) {
+                    who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+                    net.minecraft.world.entity.EntityTypes.CREEPER.spawn(level, at.offset(2, 0, 0), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                }
+                if (r == 7) who.orderStay();
+                else if (r != 1 && r != 3) who.seek(me(s));
                 return at.immutable();
             });
             int took = -1;
             String last = "";
             if (r == 7) {
                 // Give the water time to spread first.
-                waitFor(context, server, 20 * 30, s -> s.overworld().getFluidState(top).getAmount() > 0);
+                if (!waitFor(context, server, 20 * 30, s -> s.overworld().getFluidState(top).getAmount() > 0)) wrong.add("no water in the waterfall case");
                 server.runOnServer(s -> {
                     log("water where he stands: {}", s.overworld().getFluidState(top).getAmount());
                     steve(s).teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+                    steve(s).orderNothing();
                     steve(s).seek(me(s));
                 });
             }
@@ -1774,12 +1786,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     var level = s.overworld();
                     var who = steve(s);
                     BlockPos feet = who.blockPosition();
-                    boolean offIt = who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
+                    boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
                             && (r >= 6 ? feet.getY() >= top.getY() + 5 : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
-                    return (offIt ? "OFF " : "") + feet.toShortString() + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
+                    String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
+                            .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
+                    return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
                 });
                 if (last.startsWith("OFF")) took = i + 1;
-                else if (i % 10 == 9) log("{}: after {} s at {}", what, i + 1, last);
+                else if (i % (r == 8 ? 3 : 10) == (r == 8 ? 2 : 9)) log("{}: after {} s at {}", what, i + 1, last);
             }
             log("STUCK {}: from {} {} ({})", what, top.toShortString(), took < 0 ? "NEVER" : "away in " + took + " s", last);
             if (took < 0) wrong.add(what + ": " + last);

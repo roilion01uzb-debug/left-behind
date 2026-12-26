@@ -453,7 +453,7 @@ public final class SteveMoves {
         return false;
     }
 
-    private static boolean nearHome(ServerLevel level, BlockPos p) {
+    static boolean nearHome(ServerLevel level, BlockPos p) {
         for (ServerPlayer player : level.players()) {
             BlockPos home = StoryDirector.homeOf(player, level);
             if (home != null && home.distSqr(p) < 10 * 10) return true;

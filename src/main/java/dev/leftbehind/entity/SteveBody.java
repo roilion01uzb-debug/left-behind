@@ -70,7 +70,10 @@ public final class SteveBody {
 
     /** Every tick, on the server, while he is himself. */
     void tick(ServerLevel level, SteveMemory memory) {
-        if (steve.tickCount % 4 == 0) sense(level, memory);
+        if (steve.tickCount % 4 == 0) {
+            sense(level, memory);
+            crowd(level);
+        }
         if (danger != null) dangerTicks++;
         climb(level, memory);
         swim(level, memory);
@@ -240,10 +243,29 @@ public final class SteveBody {
         return null;
     }
 
+    /** One that's about to go off, or is after somebody. A calm one in a cave is no reason to run: he'd never get past it. */
     private @Nullable Creeper hissing(ServerLevel level) {
         List<Creeper> creepers = level.getEntitiesOfClass(Creeper.class, steve.getBoundingBox().inflate(6.0),
-                c -> c.isAlive() && (c.getSwellDir() > 0 || c.distanceToSqr(steve) < 3 * 3));
+                c -> c.isAlive() && (c.getSwellDir() > 0 || c.isIgnited() || c.getTarget() != null && c.distanceToSqr(steve) < 3 * 3));
         return creepers.isEmpty() ? null : creepers.getFirst();
+    }
+
+    /** How long a calm creeper has been standing right in front of him, in fours. */
+    private int crowded;
+
+    /** It stays in his way, down in some cave: he hits it and jumps back, until it's gone. Not with you or your house around. */
+    private void crowd(ServerLevel level) {
+        Creeper close = null;
+        for (Creeper c : level.getEntitiesOfClass(Creeper.class, steve.getBoundingBox().inflate(1.6), Creeper::isAlive)) close = c;
+        if (close == null || danger != null || steve.getTarget() != null) {
+            crowded = 0;
+            return;
+        }
+        if (++crowded < 15 || steve.work().bestWeapon().isEmpty() || steve.getHealth() < steve.getMaxHealth() * 0.6f) return;
+        ServerPlayer near = steve.nearestPlayer(level);
+        if (near != null && near.distanceToSqr(steve) < 14 * 14 || SteveMoves.nearHome(level, steve.blockPosition())) return;
+        crowded = 0;
+        steve.setTarget(close);
     }
 
     private Vec3 away(Vec3 from, double distance) {
