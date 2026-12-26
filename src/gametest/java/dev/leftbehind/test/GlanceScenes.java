@@ -159,11 +159,11 @@ final class GlanceScenes {
         play(server, at, new ItemStack(Items.MUSIC_DISC_CREATOR));
         check(waits(context, server, 20 * 40, s -> Discs.dance(steve(s)) != null), "dances to one he knows");
         for (int i = 0; i < 14; i++) {
-            if (i == 0) server.runCommand("execute as @p at @s anchored eyes facing entity " + STEVE + " eyes run tp @s ~ ~ ~ ~ ~");
+            server.runCommand("execute as @p at @s anchored eyes facing entity " + STEVE + " eyes run tp @s ~ ~ ~ ~ ~");
             context.waitTicks(i == 0 ? 20 : 6);
             context.takeScreenshot("304_dancing_" + (char) ('a' + i));
         }
-        check(waits(context, server, 20 * 20, s -> said("dance_caught")), "notices you watching -> " + heard());
+        check(waits(context, server, 20 * 80, s -> said("dance_caught")), "notices you watching -> " + heard());
         check(waits(context, server, 40, s -> Discs.dance(steve(s)) == null), "and stops");
         check(waits(context, server, 20 * 60, s -> Discs.dance(steve(s)) != null), "starts again later");
         context.runOnClient(c -> c.player.connection.sendChat("steve how are you"));

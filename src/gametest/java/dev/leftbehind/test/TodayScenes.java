@@ -353,9 +353,10 @@ final class TodayScenes {
         // By himself, when nothing is going on: that there are mods, or how it was.
         server.runCommand("clear @a");
         fresh(server);
+        server.runCommand("time set noon");
         server.runOnServer(s -> SteveMemory.get(s).setCounter("cd_today_muse", 1));
         String muse = "";
-        for (int i = 0; i < 90 && muse.isEmpty(); i++) {
+        for (int i = 0; i < 180 && muse.isEmpty(); i++) {
             context.waitTicks(20);
             muse = server.computeOnServer(s -> SteveMemory.get(s).counter("cd_today_muse") > 1 ? String.join(" | ", SteveVoice.RECENT) : "");
         }

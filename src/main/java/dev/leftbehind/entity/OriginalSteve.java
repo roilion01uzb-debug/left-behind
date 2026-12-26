@@ -205,7 +205,21 @@ public class OriginalSteve extends PathfinderMob {
         this.goalSelector.addGoal(7, new WorkGoal());
         this.goalSelector.addGoal(8, new FollowPlayerGoal());
         this.goalSelector.addGoal(9, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !dancing() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !dancing() && super.canContinueToUse();
+            }
+
+            private boolean dancing() {
+                return dev.leftbehind.story.Discs.dance(OriginalSteve.this) != null;
+            }
+        });
         this.goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(12, new RandomLookAroundGoal(this));
     }
