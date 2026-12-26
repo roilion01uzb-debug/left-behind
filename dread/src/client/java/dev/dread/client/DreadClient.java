@@ -50,10 +50,11 @@ public final class DreadClient implements ClientModInitializer {
             DreadEyes.trails(context);
             Cracks.submit(context);
             Embers.submit(context);
+            Fumes.submit(context);
             Debris.submit(context);
             Rifts.submit(context);
             SkyEyes.submit(context);
-            Cold.submit(context);
+            Ash.submit(context);
         });
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(DreadClient::reset));
     }
@@ -131,6 +132,8 @@ public final class DreadClient implements ClientModInitializer {
         DreadEyes.reset();
         Cracks.reset();
         Embers.reset();
+        Fumes.reset();
+        Ash.reset();
         Debris.reset();
         Rifts.reset();
         SkyEyes.reset();
@@ -162,6 +165,8 @@ public final class DreadClient implements ClientModInitializer {
         Midnight.tick(mc);
         Cracks.tick(mc);
         Embers.tick(mc);
+        Fumes.tick(mc);
+        Ash.tick();
         Debris.tick(mc);
         Rifts.tick(mc);
         SkyEyes.tick(mc);

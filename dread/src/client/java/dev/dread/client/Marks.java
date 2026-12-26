@@ -7,15 +7,14 @@ import java.util.ArrayList;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Where lightning is about to land. A ring as wide as the blow lies on the ground, a second one closes in on the middle,
- * and when they would meet, it hits. A hair of light already hangs in the air above it, the way the leader comes down
- * before the bolt.
+ * Where lightning is about to land. The ground there is charged: small arcs crawl over it in a ring as wide as the blow, the
+ * ring closes in on the middle, and when it has closed, it hits. A hair of light already feels its way down from the
+ * clouds, the way the leader comes before the bolt.
  */
 public final class Marks {
     private static final float RADIUS = 2.3F;
@@ -47,7 +46,7 @@ public final class Marks {
         for (Mark m : List.copyOf(MARKS)) {
             if (++m.age > m.length + 1) MARKS.remove(m);
             double a = RANDOM.nextDouble() * Math.PI * 2, r = RADIUS * Math.sqrt(RANDOM.nextDouble());
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, m.at.x + Math.cos(a) * r, m.at.y + 0.1, m.at.z + Math.sin(a) * r, 0, 0.12, 0);
+            if (RANDOM.nextInt(2) == 0) Embers.sparks(m.at.add(Math.cos(a) * r, 0.05, Math.sin(a) * r), 1, 0.35);
         }
     }
 
@@ -60,43 +59,52 @@ public final class Marks {
         for (Mark m : MARKS) {
             float k = Mth.clamp((m.age + partial) / m.length, 0.0F, 1.0F);
             Vec3 c = m.at.subtract(cam);
-            Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
-                // A thin line round the place, its light falling inward, and a second one closing in: once it has closed, it hits.
-                float there = Math.min(1.0F, k * 5.0F);
-                ring(buffer, c, RADIUS - 0.05F, RADIUS, 0.7F * there, 0.7F * there);
-                ring(buffer, c, RADIUS * 0.45F, RADIUS - 0.05F, 0.0F, 0.1F * there);
-                float in = Math.max(0.06F, RADIUS * (1.0F - k * k));
-                ring(buffer, c, in - 0.05F, in, 0.85F, 0.85F);
-                ring(buffer, c, in, in + 0.35F, 0.12F, 0.0F);
-                ring(buffer, c, 0.0F, RADIUS * 0.5F, 0.28F * k * k, 0.0F);
-                // The leader: jagged, thin, a little lower every tick.
-                RandomSource r = RandomSource.create((long) (m.at.x * 31 + m.at.z * 17) + m.age / 2);
-                Vec3 q = c.add(0, 40, 0);
-                double low = 40.0 * (1.0 - k);
-                while (q.y > c.y + low) {
-                    Vec3 next = new Vec3(c.x + (r.nextDouble() - 0.5) * 0.9, q.y - 2.5, c.z + (r.nextDouble() - 0.5) * 0.9);
-                    DreadEyes.ribbon(buffer, q, next, 0.02F, 0.02F, 0.1F + 0.25F * k, 0.1F + 0.25F * k);
+            float there = Math.min(1.0F, k * 5.0F), in = Math.max(0.15F, RADIUS * (1.0F - k * k));
+            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("flare"), (p, b) -> Fx.flat(b, c.add(0, 0.03, 0), RADIUS * (1.7F - 0.5F * k), 0.5F, 0.6F, 1.0F, (0.12F + 0.8F * k * k * k) * there));
+            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("beam"), (p, b) -> {
+                // Never the same for longer than two ticks.
+                RandomSource r = RandomSource.create((long) (m.at.x * 31 + m.at.z * 17) + m.age / 2 * 7919L);
+                ring(b, r, c, RADIUS, 0.55F * there);
+                ring(b, r, c, in, (0.6F + 0.4F * k) * there);
+                for (int i = 0; i < 3 + 5 * k; i++) {
+                    double a = r.nextDouble() * Math.PI * 2, e = a + (r.nextDouble() - 0.5) * 1.6;
+                    arc(b, r, c.add(Math.cos(a) * RADIUS, 0.05, Math.sin(a) * RADIUS), c.add(Math.cos(e) * in * 0.6, 0.05, Math.sin(e) * in * 0.6), 0.35F + 0.5F * r.nextFloat());
+                }
+                // The leader, a little lower every tick.
+                Vec3 q = c.add((r.nextDouble() - 0.5) * 3, 40, (r.nextDouble() - 0.5) * 3);
+                double low = c.y + 40.0 * (1.0 - k);
+                while (q.y > low) {
+                    double left = (q.y - c.y) / 40.0;
+                    Vec3 next = new Vec3(Mth.lerp(0.12, q.x, c.x) + (r.nextDouble() - 0.5) * 0.7 * left, q.y - 0.5 - r.nextDouble() * 0.6, Mth.lerp(0.12, q.z, c.z) + (r.nextDouble() - 0.5) * 0.7 * left);
+                    float wide = 0.45F * Mth.clamp((float) q.length() / 12.0F, 0.1F, 1.0F);
+                    Fx.beam(b, q, next, wide, wide, 0.66F, 0.72F, 1.0F, 0.16F + 0.4F * k, 0.16F + 0.4F * k);
                     q = next;
                 }
             });
         }
     }
 
-    /** From one radius to another, and from one brightness to another. */
-    private static void ring(VertexConsumer b, Vec3 c, float from, float to, float inner, float outer) {
-        int n = 40;
-        float y = (float) c.y + 0.04F;
-        for (int i = 0; i < n; i++) {
-            float a0 = Mth.TWO_PI * i / n, a1 = Mth.TWO_PI * (i + 1) / n;
-            for (int face = 0; face < 2; face++) {
-                for (int j = 0; j < 4; j++) {
-                    int k = face == 0 ? j : 3 - j;
-                    float a = k < 2 ? a0 : a1;
-                    boolean out = k == 1 || k == 2;
-                    float r = out ? to : from;
-                    b.addVertex((float) c.x + Mth.cos(a) * r, y, (float) c.z + Mth.sin(a) * r).setColor(0.72F, 0.8F, 1.0F, out ? outer : inner);
-                }
-            }
+    /** Arcs jumping along a circle. */
+    private static void ring(VertexConsumer b, RandomSource r, Vec3 c, float radius, float much) {
+        int n = Math.max(5, Math.round(radius * 9.0F));
+        Vec3 last = null, first = null;
+        for (int i = 0; i <= n; i++) {
+            double a = Math.PI * 2 * i / n, off = radius * (1.0 + (r.nextDouble() - 0.5) * 0.16);
+            Vec3 at = i == n ? first : c.add(Math.cos(a) * off, 0.04 + r.nextDouble() * r.nextDouble() * 0.16, Math.sin(a) * off);
+            if (last == null) first = at;
+            else if (r.nextInt(6) > 0) Fx.beam(b, last, at, 0.16F, 0.16F, 0.66F, 0.74F, 1.0F, much * (0.4F + 0.6F * r.nextFloat()), much * (0.4F + 0.6F * r.nextFloat()));
+            last = at;
+        }
+    }
+
+    private static void arc(VertexConsumer b, RandomSource r, Vec3 from, Vec3 to, float much) {
+        int n = 7;
+        Vec3 last = from;
+        for (int i = 1; i <= n; i++) {
+            double t = (double) i / n, wild = Math.sin(Math.PI * t) * 0.34;
+            Vec3 at = from.lerp(to, t).add((r.nextDouble() - 0.5) * wild, r.nextDouble() * wild * 0.7, (r.nextDouble() - 0.5) * wild);
+            Fx.beam(b, last, at, 0.13F, 0.13F, 0.66F, 0.74F, 1.0F, much, i == n ? 0.0F : much);
+            last = at;
         }
     }
 }

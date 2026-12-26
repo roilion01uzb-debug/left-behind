@@ -8,65 +8,83 @@ import java.util.Iterator;
 import java.util.List;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4fc;
-import org.joml.Vector3f;
 
 /**
- * Real-looking lightning: a jagged main channel that forks into branches, drawn as glowing ribbons that always
- * face you (a white-hot core inside two softer glows). For its first few ticks it re-strikes along a slightly
- * different path, like a real return stroke, then leaves a fading afterimage.
+ * Lightning as a camera sees it: one hair-thin channel, far too bright, that bends at every scale at once, with side branches
+ * that never reach the ground and are fainter the further they get. It lights up two or three more times along the same way,
+ * and is gone in half a second. Where it hits, the ground is thrown up and burns.
  */
 public final class Bolts {
     private static final List<Bolt> BOLTS = new ArrayList<>();
     private static final RandomSource RANDOM = RandomSource.create();
-    private static final int LIFE = 14;
+    private static final int LIFE = 13;
+    /** How bright it is, tick by tick: the strike, and then two more down the same channel. */
+    private static final float[] BRIGHT = {1.0F, 0.72F, 0.2F, 0.85F, 0.42F, 0.13F, 0.55F, 0.3F, 0.18F, 0.11F, 0.06F, 0.03F, 0.01F};
     /** How long the sky and screen kick lasts after a strike, for the camera shake. */
     private static float kick;
 
     private Bolts() {}
 
+    /** One line of it, from above to below: where it goes, and how much light goes through each point. */
+    private record Channel(Vec3[] points, float[] strength, boolean main) {}
+
     private static final class Bolt {
         final Vec3 ground;
-        final double height;
-        long seed;
         int age;
-        final List<float[]> segments = new ArrayList<>();
+        final List<Channel> channels = new ArrayList<>();
 
         Bolt(Vec3 ground) {
             this.ground = ground;
-            this.height = 70 + RANDOM.nextInt(40);
-            this.seed = RANDOM.nextLong();
-            build();
+            RandomSource r = RandomSource.create(RANDOM.nextLong());
+            double height = 75 + r.nextInt(40), a = r.nextDouble() * Math.PI * 2, lean = 6 + r.nextDouble() * 16;
+            Vec3[] main = bent(r, new Vec3(Math.cos(a) * lean, height, Math.sin(a) * lean), Vec3.ZERO, 9, 0.105);
+            channels.add(new Channel(main, fading(r, main.length, 1.0F, 1.0F), true));
+            // Branches leave it on the way down, more of them high up, and always go down and away.
+            for (int i = 12; i < main.length - 40; i += 9 + r.nextInt(26)) branch(r, main[i], main[i].subtract(main[Math.max(0, i - 12)]), height * (0.08 + 0.3 * r.nextDouble() * r.nextDouble()), 0.42F, 2);
         }
 
-        void build() {
-            segments.clear();
-            RandomSource r = RandomSource.create(seed);
-            Vec3 top = new Vec3((r.nextDouble() - 0.5) * 24, height, (r.nextDouble() - 0.5) * 24);
-            channel(r, top, Vec3.ZERO, 7, 2.6, 1.0F, true);
+        private void branch(RandomSource r, Vec3 from, Vec3 way, double length, float strength, int more) {
+            double turn = r.nextDouble() * Math.PI * 2, out = 0.5 + r.nextDouble() * 0.9;
+            Vec3 d = way.normalize().add(Math.cos(turn) * out, -0.15, Math.sin(turn) * out).normalize();
+            if (d.y > -0.1) d = new Vec3(d.x, -0.1 - r.nextDouble() * 0.3, d.z).normalize();
+            Vec3 to = from.add(d.scale(length));
+            if (to.y < 5.0) return;
+            int deep = Mth.clamp((int) Math.round(Math.log(length / 0.28) / Math.log(2)), 3, 7);
+            Vec3[] points = bent(r, from, to, deep, 0.13);
+            channels.add(new Channel(points, fading(r, points.length, strength, 0.0F), false));
+            for (int i = points.length / 6; more > 0 && i < points.length - 3; i += 6 + r.nextInt(22)) {
+                branch(r, points[i], points[i].subtract(points[Math.max(0, i - 5)]), length * (0.15 + 0.4 * r.nextDouble()), strength * (1.0F - (float) i / points.length) * 0.7F, more - 1);
+            }
         }
 
-        /** Midpoint displacement: split the line, push the middle sideways, repeat; fork now and then. */
-        void channel(RandomSource r, Vec3 a, Vec3 b, int depth, double spread, float width, boolean trunk) {
-            if (depth == 0) {
-                segments.add(new float[] {(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z, width});
-                return;
+        /** The middle of every stretch is pushed aside, and then the middle of every half, and so on. */
+        private static Vec3[] bent(RandomSource r, Vec3 a, Vec3 b, int deep, double much) {
+            int n = 1 << deep;
+            Vec3[] p = new Vec3[n + 1];
+            p[0] = a;
+            p[n] = b;
+            for (int step = n; step > 1; step /= 2) {
+                for (int i = step / 2; i < n; i += step) {
+                    Vec3 u = p[i - step / 2], v = p[i + step / 2];
+                    double by = u.distanceTo(v) * much;
+                    p[i] = u.add(v).scale(0.5).add((r.nextDouble() - 0.5) * 2 * by, (r.nextDouble() - 0.5) * by * 0.7, (r.nextDouble() - 0.5) * 2 * by);
+                }
             }
-            double len = a.distanceTo(b);
-            Vec3 mid = a.add(b).scale(0.5).add((r.nextDouble() - 0.5) * spread * len * 0.18, (r.nextDouble() - 0.5) * len * 0.06,
-                    (r.nextDouble() - 0.5) * spread * len * 0.18);
-            channel(r, a, mid, depth - 1, spread, width, trunk);
-            channel(r, mid, b, depth - 1, spread, width * (trunk ? 0.97F : 0.9F), trunk);
-            if (depth >= 2 && depth <= 5 && r.nextFloat() < (trunk ? 0.45F : 0.2F)) {
-                Vec3 dir = b.subtract(a);
-                Vec3 end = mid.add(dir.x * 0.6 + (r.nextDouble() - 0.5) * len * 0.9, dir.y * (0.4 + r.nextDouble() * 0.5),
-                        dir.z * 0.6 + (r.nextDouble() - 0.5) * len * 0.9);
-                channel(r, mid, end, depth - 1, spread * 1.2, width * 0.45F, false);
+            return p;
+        }
+
+        private static float[] fading(RandomSource r, int count, float from, float to) {
+            float[] s = new float[count];
+            float uneven = 0.0F;
+            for (int i = 0; i < count; i++) {
+                uneven = uneven * 0.8F + (r.nextFloat() - 0.5F) * 0.22F;
+                s[i] = Mth.lerp((float) Math.pow((float) i / (count - 1), 0.8), from, to) * (1.0F + uneven);
             }
+            return s;
         }
     }
 
@@ -79,16 +97,13 @@ public final class Bolts {
         DreadSoundPlayer.at(DreadSounds.BOLT_CRACK, ground, 0.9F + RANDOM.nextFloat() * 0.2F, 3.0F);
         DreadSoundPlayer.at(SoundEvents.LIGHTNING_BOLT_IMPACT, ground, 0.6F + RANDOM.nextFloat() * 0.2F, 1.5F);
         DreadSoundPlayer.head(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.7F + RANDOM.nextFloat() * 0.2F, 0.5F);
-        for (int i = 0; i < 24; i++) {
-            mc.level.addParticle(ParticleTypes.ELECTRIC_SPARK, ground.x, ground.y + 0.1, ground.z,
-                    (RANDOM.nextDouble() - 0.5) * 1.2, RANDOM.nextDouble() * 0.8, (RANDOM.nextDouble() - 0.5) * 1.2);
-        }
-        for (int i = 0; i < 10; i++) {
-            Embers.smoke(ground.add(RANDOM.nextDouble() - 0.5, 0.2, RANDOM.nextDouble() - 0.5), 0.0, 0.05 + RANDOM.nextDouble() * 0.05, 0.0);
-        }
-        Embers.burst(ground, 22, 1.2);
+        Fumes.fire(ground.add(0, -0.1, 0), 1.0F, 0);
+        Fumes.burst(ground, 1.15F);
+        for (int i = 0; i < 3; i++) Fumes.wisp(ground.add((RANDOM.nextDouble() - 0.5) * 1.2, -0.05, (RANDOM.nextDouble() - 0.5) * 1.2), 0.7F + RANDOM.nextFloat() * 0.5F, 70 + RANDOM.nextInt(60), 0.4F, 0.3F, 10 + i * 6);
+        Embers.burst(ground, 26, 1.35);
+        Embers.sparks(ground, 22, 1.6);
         Cracks.star(ground, 2.0F);
-        Debris.burst(ground, 9, 1.0);
+        Debris.burst(ground, 11, 1.1);
         if (blinding) Stare.flash();
     }
 
@@ -106,76 +121,65 @@ public final class Bolts {
         for (Iterator<Bolt> it = BOLTS.iterator(); it.hasNext(); ) {
             Bolt b = it.next();
             b.age++;
-            // Return strokes: the channel re-forms a little differently a few times.
-            if (b.age < 6 && b.age % 2 == 0 && !DreadConfig.reduceFlashing) {
-                b.seed = b.seed * 31 + 7;
-                b.build();
-            }
             if (b.age >= LIFE) it.remove();
         }
     }
 
-    /** Called from the level render: queue every bolt's ribbons. */
     public static void submit(LevelRenderContext context) {
-        if (BOLTS.isEmpty()) return;
+        if (BOLTS.isEmpty() || ShaderPacks.drawingShadows()) return;
         Minecraft mc = Minecraft.getInstance();
-        Vec3 cam = mc.gameRenderer.mainCamera().position();
+        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        var camera = mc.gameRenderer.mainCamera();
+        Vec3 cam = camera.position(), left = new Vec3(camera.leftVector()), up = new Vec3(camera.upVector());
         PoseStack pose = context.poseStack();
         for (Bolt b : BOLTS) {
-            float life = b.age / (float) LIFE;
-            // Bright while striking; flickers on the restrokes; then the afterimage fades and cools to violet.
-            float flicker = b.age < 6 && b.age % 2 == 1 && !DreadConfig.reduceFlashing ? 0.55F : 1.0F;
-            float bright = (b.age < 4 ? 1.0F : (float) Math.pow(1.0F - life, 1.6)) * flicker;
-            if (DreadConfig.reduceFlashing) bright *= 0.7F;
-            final float glow = bright;
-            pose.pushPose();
-            pose.translate(b.ground.x - cam.x, b.ground.y - cam.y, b.ground.z - cam.z);
-            Vector3f eye = new Vector3f((float) (cam.x - b.ground.x), (float) (cam.y - b.ground.y), (float) (cam.z - b.ground.z));
-            float cool = Math.min(1.0F, life * 1.4F);
-            Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
-                Matrix4fc m = p.pose();
-                for (float[] s : b.segments) {
-                    ribbon(m, buffer, s, eye, 1.5F * s[6], 0.55F, 0.6F, 1.0F, 0.11F * glow, true);
-                    ribbon(m, buffer, s, eye, 0.42F * s[6], 0.75F - cool * 0.2F, 0.8F - cool * 0.35F, 1.0F, 0.5F * glow, true);
-                    ribbon(m, buffer, s, eye, 0.075F * s[6], 1.0F, 1.0F, 1.0F, 0.95F * glow, false);
+            float bright = DreadConfig.reduceFlashing ? 0.7F * (1.0F - (b.age + partial) / LIFE) : BRIGHT[Math.min(b.age, BRIGHT.length - 1)];
+            Vec3 at = b.ground.subtract(cam);
+            // First the air around it, then the channel itself, which cools from white to violet as it dies.
+            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("beam"), (p, buffer) -> {
+                for (Channel c : b.channels) {
+                    line(buffer, c, at, c.main ? 7.0F : 3.0F, 0.42F, 0.46F, 1.0F, 0.2F * bright, 8);
+                    line(buffer, c, at, c.main ? 1.9F : 1.1F, 0.62F + 0.3F * bright, 0.62F + 0.33F * bright, 1.0F, 1.0F * bright, 1);
+                    if (c.main) line(buffer, c, at, 0.75F, 1.0F, 1.0F, 1.0F, 1.2F * bright, 1);
                 }
             });
-            pose.popPose();
+            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("flare"), (p, buffer) -> {
+                Vec3 foot = at.add(0, 0.35, 0);
+                float size = 5.5F * (0.5F + 0.5F * bright) * Mth.clamp((float) foot.length() / 7.0F, 0.1F, 1.0F);
+                Vec3 r = left.scale(-size), t = up.scale(size);
+                Fx.glow(buffer, foot.subtract(r).subtract(t), 0, 1, 0.8F, 0.85F, 1.0F, bright);
+                Fx.glow(buffer, foot.add(r).subtract(t), 1, 1, 0.8F, 0.85F, 1.0F, bright);
+                Fx.glow(buffer, foot.add(r).add(t), 1, 0, 0.8F, 0.85F, 1.0F, bright);
+                Fx.glow(buffer, foot.subtract(r).add(t), 0, 0, 0.8F, 0.85F, 1.0F, bright);
+            });
         }
     }
 
-    /** @param soft as bright as it gets along its middle, and nothing at its edges */
-    private static void ribbon(Matrix4fc m, VertexConsumer buffer, float[] s, Vector3f eye, float width, float r, float g, float bl, float a, boolean soft) {
-        if (a <= 0.003F) return;
-        float dx = s[3] - s[0], dy = s[4] - s[1], dz = s[5] - s[2];
-        float mx = (s[0] + s[3]) * 0.5F - eye.x, my = (s[1] + s[4]) * 0.5F - eye.y, mz = (s[2] + s[5]) * 0.5F - eye.z;
-        // Side vector: across the segment and across the line of sight, so the ribbon always faces the camera.
-        float sx = dy * mz - dz * my, sy = dz * mx - dx * mz, sz = dx * my - dy * mx;
-        // One that lands on your head stays a line, instead of becoming a wall right in front of your eyes.
-        width *= Math.clamp((float) Math.sqrt(mx * mx + my * my + mz * mz) / 11.0F, 0.05F, 1.0F);
-        float len = (float) Math.sqrt(sx * sx + sy * sy + sz * sz);
-        if (len < 1.0E-5F) return;
-        float k = width / len;
-        sx *= k;
-        sy *= k;
-        sz *= k;
-        if (!soft) {
-            strip(m, buffer, s, -sx, -sy, -sz, a, sx, sy, sz, a, r, g, bl);
-            return;
-        }
-        strip(m, buffer, s, -sx, -sy, -sz, 0.0F, 0.0F, 0.0F, 0.0F, a, r, g, bl);
-        strip(m, buffer, s, 0.0F, 0.0F, 0.0F, a, sx, sy, sz, 0.0F, r, g, bl);
-    }
-
-    /** From one side of the segment to the other, seen from both. */
-    private static void strip(Matrix4fc m, VertexConsumer buffer, float[] s, float x0, float y0, float z0, float a0, float x1, float y1, float z1, float a1, float r, float g, float bl) {
-        for (int face = 0; face < 2; face++) {
-            for (int i = 0; i < 4; i++) {
-                int k = face == 0 ? i : 3 - i;
-                int end = k < 2 ? 0 : 3;
-                boolean second = k == 1 || k == 2;
-                buffer.addVertex(m, s[end] + (second ? x1 : x0), s[end + 1] + (second ? y1 : y0), s[end + 2] + (second ? z1 : z0)).setColor(r, g, bl, second ? a1 : a0);
+    /** One unbroken band along the channel that always shows you its flat side. every: only every so many points, for the soft parts. */
+    private static void line(VertexConsumer to, Channel c, Vec3 at, float width, float r, float g, float b, float much, int every) {
+        if (much <= 0.004F) return;
+        Vec3 last = null, lastSide = null;
+        float lastStrength = 0.0F;
+        int end = c.points.length - 1;
+        for (int i = 0; i <= end; i = i == end ? end + 1 : Math.min(end, i + every)) {
+            // The wider it is, the less it follows every little bend, or it would fold over itself.
+            int soft = every * 2 + (width > 1.0F ? 3 : 1);
+            Vec3 p = c.points[i].add(at), along = c.points[Math.min(end, i + soft)].subtract(c.points[Math.max(0, i - soft)]), side = along.cross(p);
+            // One that comes down on your head stays a line, instead of becoming a wall right in front of your eyes.
+            double thin = Math.clamp(p.length() / 11.0, 0.05, 1.0);
+            side = side.lengthSqr() < 1.0E-8 ? new Vec3(1, 0, 0) : side.normalize().scale(width * thin * (c.main ? 1.0 : 0.4 + 0.6 * Math.min(1.0F, c.strength[i] * 2.4F)));
+            if (lastSide != null && side.dot(lastSide) < 0) side = side.scale(-1);
+            // Up there it comes out of the cloud.
+            float strength = c.strength[i] * (c.main ? Math.min(1.0F, i / 60.0F) : 1.0F);
+            if (last != null) {
+                Fx.glow(to, last.subtract(lastSide), 0.0F, 0.5F, r, g, b, much * lastStrength);
+                Fx.glow(to, last.add(lastSide), 1.0F, 0.5F, r, g, b, much * lastStrength);
+                Fx.glow(to, p.add(side), 1.0F, 0.5F, r, g, b, much * strength);
+                Fx.glow(to, p.subtract(side), 0.0F, 0.5F, r, g, b, much * strength);
             }
+            last = p;
+            lastSide = side;
+            lastStrength = strength;
         }
     }
 }

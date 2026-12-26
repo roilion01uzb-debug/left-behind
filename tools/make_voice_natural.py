@@ -6,9 +6,9 @@ of the person with Qwen3-TTS VoiceDesign (Apache-2.0), so none of them is anybod
 line in that voice, and the line is then listened to by a speech recogniser: if the words don't match, it is recorded
 again with another seed, up to four times, and the best one is kept.
 
-Herobrine too, since 1.2: a deep man in a cave (Temur's pick, 2026-12-26). What Chatterbox records for him goes through
-the same tape machine as his lines in Dread: lower, a recorded throat singer saying the same words with him, the echo first
-(his_voice in dread/tools/make_sounds.py, which also downloads the singer the first time).
+Herobrine too, since 1.2: a deep, rough man, close by and without any echo (Temur's pick, 2026-12-26). What Chatterbox
+records for him goes through the same tape machine as his lines in Dread: lower, with a bigger chest and a recorded throat
+singer exactly under his words (his_voice in dread/tools/make_sounds.py, which also downloads the singer the first time).
 
 It is slow (two to three times the length of the speech on a few CPU cores), so it saves as it goes: stop it whenever
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
@@ -17,7 +17,7 @@ tools/voices/done.json; a line is only recorded again if its text, its mood or i
   python3 tools/make_voice_natural.py --model <chatterbox-turbo folder> [--speaker steve] [--minutes 60] [--lines 3]
 
 With --keep <folder>, what Herobrine's recordings were before the tape machine stays in that folder, and is used again
-the next time: change CAVE below when his_voice changes, and all his lines are done in a minute or two.
+the next time: change HIS below when his_voice changes, and all his lines are done in a minute or two.
 """
 import argparse
 import difflib
@@ -63,7 +63,7 @@ PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
 
 
 # Which version of his_voice Herobrine's lines went through.
-CAVE = "cave2"
+HIS = "rasp1"
 
 # Said the way people say it, whatever the subtitle spells out.
 SHORT = [
@@ -229,7 +229,7 @@ class Booth:
         tape = self.tape(speaker, text)
         if tape and os.path.exists(tape):
             x = np.load(tape)
-            return self.finish(self.cave(x), gain, text, rng), match(want, self.hear(x))
+            return self.finish(self.his(x), gain, text, rng), match(want, self.hear(x))
         best = None
         for attempt in range(4):
             self.torch.manual_seed(seed + attempt)
@@ -251,7 +251,7 @@ class Booth:
         if speaker == "herobrine":
             if tape:
                 np.save(tape, x)
-            x = self.cave(x)
+            x = self.his(x)
         if speaker in PLAIN:
             x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
@@ -260,14 +260,14 @@ class Booth:
         """Where Herobrine's own recording of this line is kept, if they are kept."""
         return os.path.join(self.keep, mv.fnv(text) + ".npy") if self.keep and speaker == "herobrine" else None
 
-    def cave(self, x):
-        """Where he is when he speaks: the same place as in Dread."""
+    def his(self, x):
+        """The same voice as in Dread."""
         sys.path.insert(0, os.path.join(mv.ROOT, "dread", "tools"))
         import make_sounds as tape
         x = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=tape.SR)
         x = tape.hp(x / (np.abs(x).max() + 1e-9), 60)
-        x = tape.fade(tape.his_voice(tape.fade(x, 0.01, 0.06), pace=0.88), 0.05, 0.9)
-        return self.librosa.resample(tape.norm(x, 0.85, 0.2).astype(np.float32), orig_sr=tape.SR, target_sr=self.model.sr)
+        x = tape.his_voice(tape.fade(x, 0.01, 0.06))
+        return self.librosa.resample(tape.norm(x, 0.88, 0.2).astype(np.float32), orig_sr=tape.SR, target_sr=self.model.sr)
 
     def taken(self, x):
         """Slower, and a second voice underneath that is lower and comes a moment late."""
@@ -320,7 +320,7 @@ def main():
         if person not in refs or args.speaker and person != args.speaker:
             continue
         mood = mood if mood in MOODS else "calm"
-        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}" + (f" {CAVE}" if speaker == "herobrine" else "")
+        key, made = f"{speaker}/{mv.fnv(text)}", f"{refs[person]} {mood}" + (f" {HIS}" if speaker == "herobrine" else "")
         path = os.path.join(mv.ASSETS, "sounds", speaker, mv.fnv(text) + ".ogg")
         if done.get(key, {}).get("made") == made and os.path.exists(path):
             kept += 1
