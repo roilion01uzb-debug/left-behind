@@ -495,7 +495,8 @@ public final class StoryDirector {
             if (!level.hasChunkAt(new BlockPos(x, 0, z))) continue;
             int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             BlockState below = level.getBlockState(new BlockPos(x, y - 1, z));
-            if (below.getFluidState().isEmpty() && !below.isAir()) return new BlockPos(x, y, z);
+            // The top of a trunk doesn't count: that's inside the leaves.
+            if (below.getFluidState().isEmpty() && !below.isAir() && !below.is(net.minecraft.tags.BlockTags.LOGS)) return new BlockPos(x, y, z);
         }
         return null;
     }

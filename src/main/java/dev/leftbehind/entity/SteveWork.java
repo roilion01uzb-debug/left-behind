@@ -97,6 +97,13 @@ public final class SteveWork {
     private @Nullable Offer offer;
     /** Told to stop working until then (game time). */
     private long pausedUntil;
+    /** How far his last look around for something to do got, for the log. */
+    private String thought = "never thought";
+
+    /** Why he is or isn't working, for the log. */
+    public String describe(ServerLevel level) {
+        return "thinks again in " + thinkCooldown + (level.getGameTime() < pausedUntil ? ", told to stop" : "") + ", last thought: " + thought;
+    }
     private @Nullable String lastNote;
     /** Torches left to put down for a "light it up" request. */
     private int lightsLeft;
@@ -659,8 +666,10 @@ public final class SteveWork {
 
     /** Decides what to do next, the way a player would: the thing that unlocks the next thing. */
     private @Nullable Job choose(ServerLevel level, SteveMemory memory) {
+        thought = "nobody near";
         ServerPlayer anchor = anchor(level, memory);
         if (anchor == null) return null;
+        thought = "packing up or a request";
         boolean griefing = StoryDirector.griefingAllowed(level);
         // In the World That Left Behind he doesn't get on with his life: he does what you ask, and stays close.
         boolean dreaming = dev.leftbehind.dream.Crossing.dreaming(level);
@@ -680,10 +689,12 @@ public final class SteveWork {
             Job asked = forRequest(level, memory, anchor, griefing);
             if (asked != null) return asked;
         }
+        thought = "in the other world";
         if (dreaming) return null;
 
         // You first. What are you in the middle of?
         Company.Doing doing = Company.doing(anchor);
+        thought = "you: " + doing;
         if (doing == Company.Doing.TRAVEL || doing == Company.Doing.FIGHT) {
             // Walking somewhere, or fighting: he's with you, not picking flowers. (Food when you're hurt still comes first.)
             return chores.together().lookOutNow(level, memory, anchor);
@@ -711,8 +722,10 @@ public final class SteveWork {
         }
 
         // The things around him: beds, chests, crops, signs, note blocks, flowers, anything new. And building, when asked.
+        thought = "chores and building";
         Job chore = chores.choose(level, memory, anchor);
         if (chore != null) return chore;
+        thought = "nothing to build (" + chores.build().progress() + ")";
 
         // At night, the dark around you gets smaller.
         if (level.isDarkOutside() || anchor.getY() < 50) {
@@ -751,8 +764,10 @@ public final class SteveWork {
 
         // From here it's his own road through the game: better tools, a furnace, food, torches, iron, a bed, a house,
         // armour, diamonds. It doesn't run out. See SteveGoals.
+        thought = "his own goals";
         Job next = goals.next(level, memory, anchor);
         if (next != null) return next;
+        thought = "nothing left to do";
 
         // Ores he can see, best first.
         if (stonePick) {
@@ -1046,12 +1061,16 @@ public final class SteveWork {
                 || st.is(BlockTags.REPLACEABLE);
     }
 
+    private static final List<Item> CHEAP = List.of(Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK, Items.COARSE_DIRT,
+            Items.STONE, Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.DEEPSLATE, Items.BLACKSTONE, Items.SANDSTONE);
+
+    static boolean buildsWith(ItemStack stack) {
+        return CHEAP.contains(stack.getItem());
+    }
+
     /** What he builds with when he has to get up, down or across: cheap blocks first. */
     public @Nullable Item buildingBlock() {
-        for (Item item : new Item[]{Items.DIRT, Items.COBBLESTONE, Items.COBBLED_DEEPSLATE, Items.NETHERRACK, Items.COARSE_DIRT, Items.STONE,
-                Items.ANDESITE, Items.DIORITE, Items.GRANITE, Items.TUFF, Items.DEEPSLATE, Items.BLACKSTONE, Items.SANDSTONE}) {
-            if (count(item) > 0) return item;
-        }
+        for (Item item : CHEAP) if (count(item) > 0) return item;
         for (int i = 0; i < stash.getContainerSize(); i++) {
             ItemStack s = stash.getItem(i);
             if (s.is(ItemTags.PLANKS) && s.getCount() > 4) return s.getItem();
@@ -1110,18 +1129,38 @@ public final class SteveWork {
     @Nullable Job obtain(ServerLevel level, SteveMemory memory, ServerPlayer anchor, Item item, int need) {
         boolean griefing = StoryDirector.griefingAllowed(level);
         ItemStack probe = new ItemStack(item);
-        if (probe.is(ItemTags.PLANKS)) {
-            if (count(s -> s.is(ItemTags.LOGS)) > 0) return new Craft(plankFor(), anchor);
-            return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need / 4 + 1), null) : null;
-        }
+        if (probe.is(ItemTags.PLANKS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need / 4 + 1), null) : null;
         if (probe.is(ItemTags.LOGS)) return griefing ? gather(level, anchor, SteveWork::naturalLog, Math.min(16, need), null) : null;
         if (item == Items.DIRT) {
-            return griefing ? gather(level, anchor, (l, p, st) -> (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK)) && exposed(l, p), Math.min(16, need), null) : null;
+            return griefing ? gather(level, anchor, (l, p, st) -> (st.is(Blocks.DIRT) || st.is(Blocks.GRASS_BLOCK)) && exposed(l, p), Math.min(32, need), null) : null;
         }
         Job found = fetch(level, memory, anchor, item, need, griefing);
         if (found != null) return found;
         if (craftable(level, item)) return prepare(level, memory, item, anchor, griefing, 0);
         return null;
+    }
+
+    /** Turns a number of logs into planks, one after the other, like anyone does before they start building. */
+    Job planks(Item planks, int logs, ServerPlayer anchor) {
+        Craft job = new Craft(planks, anchor);
+        job.times = Math.max(1, logs);
+        return job;
+    }
+
+    /** The logs he carries that make these planks. */
+    int logsFor(Item planks) {
+        return count(s -> s.is(ItemTags.LOGS) && planksFrom(s) == planks);
+    }
+
+    /** Every kind of planks he has or could make from his logs. */
+    java.util.Set<Item> woods() {
+        java.util.Set<Item> out = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < stash.getContainerSize(); i++) {
+            ItemStack s = stash.getItem(i);
+            Item planks = s.is(ItemTags.PLANKS) ? s.getItem() : s.is(ItemTags.LOGS) ? planksFrom(s) : null;
+            if (planks != null) out.add(planks);
+        }
+        return out;
     }
 
     /** The planks he would make from the logs he has (oak if he has none). */
@@ -1154,6 +1193,8 @@ public final class SteveWork {
         private @Nullable BlockPos walkingTo;
         private double best;
         private int sinceBetter;
+        /** How often his own way there (digging, climbing, bridging) was refused since he last got any closer. */
+        int refused;
 
         boolean walkTo(BlockPos pos, double reach, double speed) {
             // Like a player: what counts is how far it is from his eyes (he can reach up a tree trunk).
@@ -1171,9 +1212,11 @@ public final class SteveWork {
                 walkingTo = pos.immutable();
                 best = d;
                 sinceBetter = 0;
+                refused = 0;
             } else if (d < best - 0.7) {
                 best = d;
                 sinceBetter = 0;
+                refused = 0;
             } else if (++sinceBetter > 120 && stuck <= 60) {
                 stuck = 61;
                 sinceBetter = 0;
@@ -1189,6 +1232,7 @@ public final class SteveWork {
                             Math.max(-4, Math.min(4, pos.getZ() - feet.getZ())));
                 }
                 if (steve.moves().toward(level, steve.memory(), aim)) return false;
+                refused++;
                 stuck = 0;
             }
             if (steve.getNavigation().isDone() || ticks % 40 == 0) {
@@ -1268,7 +1312,7 @@ public final class SteveWork {
             this.left = count;
             this.anchor = anchor;
             this.line = line;
-            this.limit = 1600;
+            this.limit = Math.max(1600, count * 100);
         }
 
         @Override
@@ -1287,8 +1331,10 @@ public final class SteveWork {
                 SteveVoice.steve(steve, line);
             }
             if (!walkTo(pos, 4.2, 1.0)) {
-                if (ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
-                    unreachable.add(pos.asLong());
+                if (refused >= 4 || ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
+                    // The whole trunk: the next log up is just as far out of reach.
+                    for (int dy = -4; dy <= 4; dy++) unreachable.add(pos.offset(0, dy, 0).asLong());
+                    refused = 0;
                     return next(level);
                 }
                 return false;
@@ -1326,11 +1372,18 @@ public final class SteveWork {
         }
     }
 
+    /** Fells one tree, starting at this log: every log the match takes, as long as he can get to them. */
+    Job fell(BlockPos log, ServerPlayer anchor, BlockMatch match) {
+        return new Gather(log, match, 24, anchor, null);
+    }
+
     /** Crafts something, at a table if it needs one. */
     class Craft extends Job {
         private final Item item;
         private final ServerPlayer anchor;
         private int swings;
+        /** How often he makes it before he gets up. */
+        private int times = 1;
 
         Craft(Item item, ServerPlayer anchor) {
             this.item = item;
@@ -1370,7 +1423,9 @@ public final class SteveWork {
             if (made.isEmpty()) return true;
             level.playSound(null, steve.blockPosition(), net.minecraft.sounds.SoundEvents.WOOD_PLACE, SoundSource.NEUTRAL, 0.5f, 1.3f);
             onCrafted(level, memory, made, anchor);
-            return true;
+            // The next one goes quicker: his hands are already at it.
+            swings = 6;
+            return --times <= 0;
         }
     }
 
@@ -1609,14 +1664,18 @@ public final class SteveWork {
     /** The player he works for: whoever he trusts most nearby, or anyone close. */
     @Nullable ServerPlayer anchor(ServerLevel level, SteveMemory memory) {
         ServerPlayer best = null;
-        double bestScore = -1;
+        // Trust only decides between players. It used to start at -1 here, so with 20 trust he put everything down as soon
+        // as you were 21 blocks away.
+        double bestScore = Double.NEGATIVE_INFINITY;
+        // In the middle of building he doesn't stop because you went for a walk.
+        int reach = chores.build().site() != null ? 128 : 48;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive()) continue;
             double dx = player.getX() - steve.getX();
             double dz = player.getZ() - steve.getZ();
             double d = dx * dx + dz * dz;
             // Sideways distance: on a mining trip he is far below you, and still with you.
-            if (d > 48 * 48) continue;
+            if (d > reach * reach) continue;
             if (memory.anger(player.getUUID()).atLeast(dev.leftbehind.memory.AngerStage.RESENTMENT)) continue;
             double score = memory.trust(player.getUUID()) - Math.sqrt(d);
             if (score > bestScore) {
@@ -1640,19 +1699,23 @@ public final class SteveWork {
             BlockPos home = StoryDirector.homeOf(p, level);
             if (home != null) homes.add(home);
         }
+        // While he's building, what he needs comes from around the site, wherever you are.
+        BlockPos site = chores.build().site();
+        BlockPos middle = site != null ? site : anchor.blockPosition();
         BlockPos best = null;
         double bestDist = Double.MAX_VALUE;
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -6, -radius), origin.offset(radius, 8, radius))) {
             double d = pos.distSqr(origin);
             if (d >= bestDist || unreachable.contains(pos.asLong())) continue;
-            int ax = pos.getX() - anchor.getBlockX();
-            int az = pos.getZ() - anchor.getBlockZ();
+            int ax = pos.getX() - middle.getX();
+            int az = pos.getZ() - middle.getZ();
             if (ax * ax + az * az > 36 * 36) continue;
             BlockState state = level.getBlockState(pos);
             if (state.isAir() || !match.test(level, pos, state)) continue;
             boolean nearHome = false;
             for (BlockPos home : homes) if (home.distSqr(pos) < 10 * 10) nearHome = true;
-            if (nearHome) continue;
+            // Not his own corner posts either: with leaves close by, they look just like a tree.
+            if (nearHome || steve.memory() != null && chores.build().ownHouse(steve.memory(), pos)) continue;
             best = pos.immutable();
             bestDist = d;
         }
@@ -1731,13 +1794,18 @@ public final class SteveWork {
     private Item plankFor() {
         for (int i = 0; i < stash.getContainerSize(); i++) {
             ItemStack s = stash.getItem(i);
-            if (!s.is(ItemTags.LOGS)) continue;
-            Identifier id = BuiltInRegistries.ITEM.getKey(s.getItem());
-            String wood = id.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "").replace("_stem", "").replace("_hyphae", "");
-            Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), wood + "_planks"));
-            if (planks != Items.AIR) return planks;
+            Item planks = s.is(ItemTags.LOGS) ? planksFrom(s) : null;
+            if (planks != null) return planks;
         }
         return Items.OAK_PLANKS;
+    }
+
+    /** What a log is sawn into. */
+    private static @Nullable Item planksFrom(ItemStack log) {
+        Identifier id = BuiltInRegistries.ITEM.getKey(log.getItem());
+        String wood = id.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "").replace("_stem", "").replace("_hyphae", "");
+        Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), wood + "_planks"));
+        return planks == Items.AIR ? null : planks;
     }
 
     private String pick(String[] lines) {

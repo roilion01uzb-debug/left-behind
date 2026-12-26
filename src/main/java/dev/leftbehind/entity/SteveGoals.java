@@ -204,7 +204,9 @@ public final class SteveGoals {
             case IRON_SWORD -> tier("sword") >= 3;
             case BED -> work.count(s -> s.is(ItemTags.BEDS)) > 0 || memory.flag("steve_bed");
             case HOME -> SteveHome.built(memory) ? homeStanding(level, memory)
-                    : SteveHome.origin(memory) == null && memory.counter("home_tries") >= 4;
+                    // Tried a few times and there's nowhere: he lets it go for the day, not for good. You may have moved.
+                    : SteveHome.origin(memory) == null && memory.counter("home_tries") >= 4
+                            && level.getGameTime() - memory.counter("home_tried_at") < 24000;
             case SHIELD -> work.count(Items.SHIELD) > 0 || steve.getItemBySlot(EquipmentSlot.OFFHAND).is(Items.SHIELD);
             case IRON_ARMOR -> armorTier() >= 3;
             case DIAMOND_PICKAXE -> tier("pickaxe") >= 4;
@@ -509,6 +511,7 @@ public final class SteveGoals {
         else return null;
         if (!memory.cooldown("home_try", level.getGameTime(), 6000)) return null;
         memory.addCounter("home_tries", 1);
+        memory.setCounter("home_tried_at", level.getGameTime());
         if (!build.startHome(level, memory, anchor, near)) return null;
         return build.next(level, memory, anchor);
     }

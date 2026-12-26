@@ -88,6 +88,7 @@ public final class StoryLog {
             Map.entry("shown_view", "Steve took you up a hill to look at everything."),
             Map.entry("hide_and_seek", "You played hide and seek with Steve."),
             Map.entry("sunset", "You sat with Steve and watched the sun go down."),
+            Map.entry("night_fire", "It got dark and there was no house to go to, so Steve made a fire and sat up with you."),
             Map.entry("presence", "Something kept pace with you in the trees. You never saw it."),
             Map.entry("escaped", "Herobrine hunted you, and you hid until he lost you."),
             Map.entry("tune", "Steve played the tune he half remembers."),

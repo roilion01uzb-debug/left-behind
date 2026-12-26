@@ -31,7 +31,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("time set noon");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
         if (System.getenv("LB_RESPAWN") != null) {
             // Like the full test: he has things with him, you go somewhere new, and he is summoned again.
@@ -92,13 +91,242 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 steve.getYRot(), steve.getYHeadRot(), steve.yBodyRot, steve.zza, steve.xxa, near);
     }
 
+    /** Puts you this far from Steve, where nothing is in the way, looking at him. */
+    private static void seeSteve(net.minecraft.server.MinecraftServer s, int away) {
+        var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+        if (steve != null) see(s, steve.position().add(0, 0.8, 0), away, 0, 3);
+    }
+
+    /** Puts you this far from a spot, from this angle on (radians) and up to this high over the ground, wherever the view is clear. */
+    private static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
+        var level = s.overworld();
+        for (int far = away; far > 2; far--) for (int h = 0; h <= up; h++) for (int k = 0; k < 24; k++) {
+            double a = from + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * Math.PI / 12;
+            int x = (int) Math.floor(to.x + Math.cos(a) * far);
+            int z = (int) Math.floor(to.z + Math.sin(a) * far);
+            int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) + h;
+            var feet = new net.minecraft.core.BlockPos(x, y, z);
+            if (!level.getBlockState(feet).getCollisionShape(level, feet).isEmpty() || !level.getBlockState(feet.above()).isAir()) continue;
+            var eye = new net.minecraft.world.phys.Vec3(x + 0.5, y + 1.62, z + 0.5);
+            var hit = level.clip(new net.minecraft.world.level.ClipContext(eye, to, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                    net.minecraft.world.level.ClipContext.Fluid.ANY, me(s)));
+            if (hit.getType() != net.minecraft.world.phys.HitResult.Type.MISS && hit.getLocation().distanceToSqr(to) > 1) continue;
+            me(s).getAbilities().flying = h > 0;
+            me(s).onUpdateAbilities();
+            s.getCommands().performPrefixedCommand(s.createCommandSourceStack(),
+                    "tp @a " + (x + 0.5) + " " + y + " " + (z + 0.5) + " facing " + to.x + " " + to.y + " " + to.z);
+            return;
+        }
+    }
+
+    /**
+     * Steve's nights, in a real world (LB_QUICK=night, LB_SEED for another one): with no house to go to he makes a fire
+     * near you and sits by it, and in the morning he finds a place for his house even where nothing is flat, and builds it.
+     */
+    private static void nightRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("gamerule spawn_monsters false");
+        server.runCommand("time set 9000");
+        // LB_BIOME: straight to the nearest forest (or whatever) instead of wherever the world starts.
+        String biome = System.getenv("LB_BIOME");
+        if (biome != null) {
+            log("the nearest {}: {}", biome, server.computeOnServer(s -> {
+                var level = s.overworld();
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, net.minecraft.resources.Identifier.withDefaultNamespace(biome));
+                var found = level.findClosestBiome3d(b -> b.is(key), me(s).blockPosition(), 6400, 32, 64);
+                if (found == null) return "none";
+                var at = found.getFirst();
+                // A way in from the edge.
+                int x = at.getX() + Integer.signum(at.getX() - me(s).getBlockX()) * 40;
+                int z = at.getZ() + Integer.signum(at.getZ() - me(s).getBlockZ()) * 40;
+                level.getChunk(x >> 4, z >> 4);
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + y + " " + z);
+                return x + " " + y + " " + z;
+            }));
+            context.waitTicks(300);
+        }
+        // Trust stays where it starts (20): he works for you all the same.
+        server.runCommand("leftbehind summon");
+        server.runCommand("execute as @a at @s run spawnpoint @s ~ ~ ~");
+        context.waitTicks(100);
+        String sites = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var steve = dev.leftbehind.story.StoryDirector.findSteve(level);
+            var build = steve.work().chores().build();
+            var p = me(s).blockPosition();
+            int all = 0;
+            int flat = 0;
+            int slope = 0;
+            long started = System.nanoTime();
+            StringBuilder none = new StringBuilder();
+            for (int dx = -96; dx <= 96; dx += 32) for (int dz = -96; dz <= 96; dz += 32) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR, p.getX() + dx, p.getZ() + dz);
+                var at = new net.minecraft.core.BlockPos(p.getX() + dx, y, p.getZ() + dz);
+                if (!level.hasChunkAt(at)) continue;
+                all++;
+                var site = build.homeSite(level, at);
+                if (site == null) none.append(' ').append(at.toShortString()).append(';');
+                else if (site.work() == 0 && site.trees() == 0) flat++;
+                else slope++;
+            }
+            return all + " places looked at: flat " + flat + ", a slope he can level " + slope + ", nowhere" + none
+                    + " (" + (System.nanoTime() - started) / 1000000 / Math.max(1, all) + " ms each)";
+        });
+        log("house sites: {}", sites);
+        // Everything he'd have by the second evening, so the house is the next thing he wants. But first, a night without one.
+        server.runOnServer(s -> {
+            var memory = memory(s);
+            memory.setCounter("steve_age", 20 * 60 * 30);
+            memory.setCounter("home_tries", 4);
+            memory.setCounter("home_tried_at", s.overworld().getGameTime());
+            var w = dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work();
+            for (var st : new net.minecraft.world.item.ItemStack[]{
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_SWORD),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_AXE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.SHIELD),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.withDefaultNamespace("white_bed"))), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FURNACE),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.CRAFTING_TABLE), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COOKED_BEEF, 16),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.TORCH, 24), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COAL, 12),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_LOG, 40), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64),
+                    new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 64), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 48)}) {
+                // LB_NOWOOD: he has to build with what grows here.
+                if (System.getenv("LB_NOWOOD") != null && (st.is(net.minecraft.tags.ItemTags.LOGS) || st.is(net.minecraft.tags.ItemTags.PLANKS))) continue;
+                w.give(st);
+            }
+        });
+        boolean onlyHouse = System.getenv("LB_ONLYHOUSE") != null;
+        if (!onlyHouse) server.runCommand("time set 13200");
+        boolean sat = onlyHouse;
+        for (int i = 0; i < 120 && !sat; i++) {
+            context.waitTicks(20);
+            sat = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().together().sitting());
+        }
+        log("a night without a house: sat by a fire {} ({})", sat, server.computeOnServer(s -> "job " + dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().jobName()));
+        // Long enough for him to say something, and to see that he stays sitting.
+        if (!onlyHouse) context.waitTicks(20 * 15);
+        server.runCommand("time set 12850"); // light enough for a picture
+        server.runOnServer(s -> seeSteve(s, 5));
+        context.waitTicks(30);
+        context.takeScreenshot("110_the_fire");
+        boolean still = onlyHouse || server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
+        if (!sat || !still) throw new AssertionError("No fire for a night without a house: sat " + sat + ", still sitting " + still);
+
+        // Morning: his own house, wherever he can put one.
+        server.runCommand("time set 500");
+        server.runOnServer(s -> memory(s).setCounter("home_tries", 0));
+        boolean built = false;
+        boolean away = false;
+        boolean blocked = false;
+        // LB_ONLYSHELTER: straight to what you ask for.
+        boolean onlyShelter = System.getenv("LB_ONLYSHELTER") != null;
+        for (int i = 0; i < 480 && !built && !onlyShelter; i++) {
+            context.waitTicks(20);
+            built = server.computeOnServer(s -> dev.leftbehind.entity.SteveHome.built(memory(s)));
+            final int at = i + 1;
+            // You find something to do a little way off. He finishes his house all the same.
+            if (!away) away = server.computeOnServer(s -> {
+                var o = dev.leftbehind.entity.SteveHome.origin(memory(s));
+                if (o == null) return false;
+                for (int k = 0; k < 16; k++) {
+                    int x = o.getX() + (int) Math.round(Math.cos(k * Math.PI / 8) * 30);
+                    int z = o.getZ() + (int) Math.round(Math.sin(k * Math.PI / 8) * 30);
+                    int y = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+                    if (!s.overworld().getFluidState(new net.minecraft.core.BlockPos(x, y - 1, z)).isEmpty()) continue;
+                    s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + y + " " + z);
+                    log("you go to {}, {}, {}, 30 blocks from his house", x, y, z);
+                    return true;
+                }
+                return true;
+            });
+            // LB_BLOCKDOOR: something in his doorway while the walls go up, and he still needs wood from outside.
+            if (System.getenv("LB_BLOCKDOOR") != null && !blocked) blocked = server.computeOnServer(s -> {
+                var level = s.overworld();
+                var memory = memory(s);
+                var o = dev.leftbehind.entity.SteveHome.origin(memory);
+                var f = dev.leftbehind.entity.SteveHome.front(level, memory);
+                var c = dev.leftbehind.entity.SteveHome.center(memory);
+                if (o == null || c == null) return false;
+                int walls = 0;
+                for (var q : BlockPos.betweenClosed(o.above(), o.offset(6, 1, 6))) if (level.getBlockState(q).is(net.minecraft.tags.BlockTags.PLANKS)) walls++;
+                if (walls < 14) return false;
+                level.setBlock(c.relative(f, 3).above(), Blocks.DIRT.defaultBlockState(), 3);
+                log("his doorway is blocked at {}", c.relative(f, 3).above().toShortString());
+                return true;
+            });
+            if (i % 15 == 14) server.runOnServer(s -> {
+                logSteve(s, "NIGHT s=" + at);
+                log("NIGHT s={} work {}, scene {}, episode {}, you {} at {}", at,
+                        dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().describe(s.overworld()), dev.leftbehind.story.Scenes.busy(), memory(s).mood().inEpisode(),
+                        dev.leftbehind.entity.Company.doing(me(s)), me(s).blockPosition().toShortString());
+            });
+            if (i % 30 == 29) log("the house after {} s: {}", i + 1, server.computeOnServer(s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                return steve.work().chores().build().progress() + ", job " + steve.work().jobName() + ", he's at " + steve.blockPosition().toShortString();
+            }));
+            // By day the whole time, or he goes to sleep on it.
+            if (i % 60 == 59) server.runCommand("time set 1000");
+        }
+        String house = server.computeOnServer(s -> {
+            var level = s.overworld();
+            var memory = memory(s);
+            var build = dev.leftbehind.story.StoryDirector.findSteve(level).work().chores().build();
+            var step = dev.leftbehind.entity.SteveHome.doorstep(level, memory);
+            boolean open = step != null && level.getBlockState(step).getCollisionShape(level, step).isEmpty()
+                    && level.getBlockState(step.above()).getCollisionShape(level, step.above()).isEmpty();
+            // Nothing of his scaffolding left against the walls.
+            int left = 0;
+            var o = dev.leftbehind.entity.SteveHome.origin(memory);
+            if (o != null) for (var q : net.minecraft.core.BlockPos.betweenClosed(o.offset(-2, 1, -2), o.offset(8, 6, 8))) {
+                boolean outside = q.getX() < o.getX() || q.getX() > o.getX() + 6 || q.getZ() < o.getZ() || q.getZ() > o.getZ() + 6 || q.getY() > o.getY() + 3;
+                if (outside && level.getBlockState(q).is(net.minecraft.world.level.block.Blocks.COBBLESTONE)) left++;
+            }
+            return "scaffolding left " + left + ", standing " + Math.round(build.homeIntact(level, memory) * 100) + "%, doorstep " + (step == null ? "none" : step.toShortString()) + " open " + open;
+        });
+        log("his house: built {}, {}", built, house);
+        server.runCommand("time set 3000");
+        server.runOnServer(s -> {
+            var memory = memory(s);
+            var c = dev.leftbehind.entity.SteveHome.center(memory);
+            var f = dev.leftbehind.entity.SteveHome.front(s.overworld(), memory);
+            if (c == null || f == null) return;
+            // The front and a side, with the ground it stands on.
+            var corner = c.relative(f, 3).relative(f.getClockWise(), 3);
+            see(s, net.minecraft.world.phys.Vec3.atCenterOf(corner), 9, Math.atan2(corner.getZ() - c.getZ(), corner.getX() - c.getX()), 4);
+        });
+        context.waitTicks(60);
+        context.takeScreenshot("111_the_house");
+        if (!onlyShelter && (!built || !house.contains("open true") || !house.contains("left 0,") || !house.contains("standing 100%"))) throw new AssertionError("No house he can get into: built " + built + ", " + house);
+
+        // And what you ask for: a shelter, right here, wherever this is.
+        server.runCommand("time set 1000");
+        server.runOnServer(s -> {
+            me(s).getAbilities().flying = false;
+            me(s).onUpdateAbilities();
+        });
+        server.runCommand("execute at " + STEVE + " run tp @a ~ ~ ~");
+        context.waitTicks(20);
+        long before = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        long askedAt = server.computeOnServer(s -> s.overworld().getGameTime());
+        boolean asked = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build()
+                .start(s.overworld(), memory(s), me(s), "shelter"));
+        boolean shelter = false;
+        for (int i = 0; i < 150 && asked && !shelter; i++) {
+            context.waitTicks(20);
+            shelter = server.computeOnServer(s -> memory(s).counter("builds_done") > before);
+        }
+        log("a shelter when you ask: started {}, finished {} after {} s ({})", asked, shelter, server.computeOnServer(s -> (s.overworld().getGameTime() - askedAt) / 20), server.computeOnServer(s ->
+                dev.leftbehind.story.StoryDirector.findSteve(s.overworld()).work().chores().build().progress()));
+        if (asked && !shelter) throw new AssertionError("He never finished the shelter you asked for");
+        log("night test done");
+    }
+
     /** Steve on his own for a while, fast-forwarded, logging how far he gets (LB_QUICK=survival). */
     private static void survivalRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("time set 1000");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("leftbehind summon");
-        server.runCommand("leftbehind trust @a 50");
         context.waitTicks(20);
         server.runOnServer(s -> dev.leftbehind.memory.SteveMemory.get(s).setCounter("steve_age", 20 * 60 * 4));
         // The player's home: where they respawn (Steve builds his own house near it).
@@ -1380,6 +1608,223 @@ public class LeftBehindClientTest implements FabricClientGameTest {
      * says why he's going mining and takes no for an answer, talks about his house, and stays put while he's busy
      * instead of snapping to you, then walks after you when he isn't.
      */
+    /** You're suddenly far off: he comes straight to you, on foot. */
+    private static void farRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("time set 1000");
+        context.waitTicks(60);
+        String wrong = null;
+        for (int round = 0; round < 4; round++) {
+            // Twice while he's on his way to you already, twice from standing around.
+            boolean coming = round % 2 == 0;
+            final int at = round;
+            server.runCommand("execute at @p run tp " + STEVE + " ~14 ~ ~-6");
+            if (coming) server.runOnServer(s -> steve(s).seek(me(s)));
+            context.waitTicks(coming ? 5 : 100);
+            server.runCommand("execute at " + STEVE + " run tp @p ~56 ~ ~");
+            double start = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+            if (!coming) server.runOnServer(s -> steve(s).seek(me(s)));
+            double most = start;
+            StringBuilder way = new StringBuilder();
+            double[] now = {start};
+            for (int i = 0; i < 40 && now[0] > 12; i++) {
+                context.waitTicks(10);
+                now[0] = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+                most = Math.max(most, now[0]);
+                way.append(Math.round(now[0])).append(' ');
+                if (i % 4 == 0) server.runOnServer(s -> logSteve(s, "FAR " + at));
+            }
+            log("far, round {} ({}): from {} at most {}, then {}", round, coming ? "already coming" : "standing around", Math.round(start), Math.round(most), way);
+            if (most > start + 6) wrong = "he first went the wrong way: " + way;
+            if (now[0] > 12) wrong = "he never got to you: " + way;
+        }
+        // Way too far to walk with his ground asleep: he's put near you, and you're off again right after.
+        server.runCommand("leftbehind trust @p 60");
+        server.runOnServer(s -> steve(s).orderStay());
+        BlockPos stayed = server.computeOnServer(s -> steve(s).blockPosition());
+        server.runCommand("forceload add " + stayed.getX() + " " + stayed.getZ());
+        server.runCommand("execute at " + STEVE + " run tp @p ~120 ~ ~");
+        context.waitTicks(100);
+        server.runOnServer(s -> steve(s).orderNothing());
+        boolean came = waitFor(context, server, 20 * 120, s -> steve(s).distanceTo(me(s)) < 40);
+        server.runCommand("forceload remove all");
+        server.runCommand("execute at " + STEVE + " run tp @p ~56 ~ ~");
+        StringBuilder after = new StringBuilder();
+        double worst = 0;
+        double gap = 99;
+        for (int i = 0; i < 60 && gap > 12; i++) {
+            String step = server.computeOnServer(s -> steve(s).blockPosition().getX() + "/" + me(s).blockPosition().getX() + (steve(s).seeking() ? "s" : "") + (steve(s).atHome() ? "h" : "")
+                    + String.valueOf(steve(s).work().jobName()).replace("null", "")
+                    + (steve(s).getNavigation().getTargetPos() == null ? "" : ">" + steve(s).getNavigation().getTargetPos().getX()));
+            after.append(step).append(' ');
+            context.waitTicks(10);
+            gap = server.computeOnServer(s -> (double) steve(s).distanceTo(me(s)));
+            worst = Math.max(worst, gap);
+        }
+        log("fetched and off again: came {}, at most {}, he/you: {}", came, Math.round(worst), after);
+        if (!came || gap > 12 || worst > 64) wrong = "after being fetched: at most " + Math.round(worst) + " away";
+        if (wrong != null) throw new AssertionError("Far off, " + wrong);
+    }
+
+    /** Up a tree, on a spire, on a ledge, down a hole, with nothing in his pockets: he always gets away from there. */
+    private static void stuckRun(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("time set 1000");
+        context.waitTicks(100);
+        java.util.List<String> wrong = new java.util.ArrayList<>();
+        BlockPos home = server.computeOnServer(s -> me(s).blockPosition());
+
+        // He never turns up on a treetop, also when the hillside goes right up to one.
+        java.util.List<BlockPos> tops = server.computeOnServer(s -> {
+            var level = s.overworld();
+            java.util.List<BlockPos> out = new java.util.ArrayList<>();
+            for (BlockPos c : BlockPos.betweenClosed(home.offset(-44, 0, -44), home.offset(44, 0, 44))) {
+                int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, c.getX(), c.getZ());
+                int ground = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, c.getX(), c.getZ());
+                BlockPos top = new BlockPos(c.getX(), y, c.getZ());
+                if (y - ground < 4 || !dev.leftbehind.entity.SteveMoves.grown(level, top.below())) continue;
+                if (out.stream().allMatch(o -> o.distSqr(top) > 12 * 12)) out.add(top);
+            }
+            return out;
+        });
+        log("treetops around: {}", tops.size());
+        int[] arrived = server.computeOnServer(s -> {
+            var level = s.overworld();
+            int n = 0, up = 0;
+            for (BlockPos t : tops) {
+                BlockPos beside = dev.leftbehind.story.StoryDirector.surfaceNear(level, t, 4, 9);
+                if (beside == null) continue;
+                me(s).teleportTo(beside.getX() + 0.5, beside.getY(), beside.getZ() + 0.5);
+                for (int i = 0; i < 12; i++) {
+                    BlockPos at = dev.leftbehind.entity.Arrival.near(level, me(s), 12, 24);
+                    if (at == null) continue;
+                    n++;
+                    if (dev.leftbehind.entity.SteveMoves.grown(level, at.below())) up++;
+                }
+            }
+            return new int[]{n, up};
+        });
+        log("arrivals: {} of which in a tree {}", arrived[0], arrived[1]);
+        if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
+
+        String only = System.getenv("LB_ONLYSTUCK");
+        // LB_REPEAT: the same places again, each time somewhere else.
+        int repeat = Integer.parseInt(System.getenv().getOrDefault("LB_REPEAT", "1"));
+        for (int n = 0; n < 11 * repeat; n++) {
+            int round = n % 11;
+            boolean tree = round < 4;
+            if (only != null && round != Integer.parseInt(only)) continue;
+            if (tree && round >= tops.size()) continue;
+            String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
+                    : round == 7 ? "under a waterfall" : round == 8 ? "a creeper in the tunnel"
+                    : round == 9 ? "a hole full of water" : "a flooded hole with a lid on it";
+            final int r = round;
+            BlockPos top = server.computeOnServer(s -> {
+                var level = s.overworld();
+                BlockPos ground = dev.leftbehind.story.StoryDirector.surfaceNear(level, home, 4, 20);
+                BlockPos at = tree ? tops.get(r) : ground;
+                if (at == null) at = home;
+                if (r == 4) {
+                    for (int i = 0; i < 9; i++) level.setBlock(at.above(i), Blocks.STONE.defaultBlockState(), 3);
+                    at = at.above(9);
+                } else if (r == 5) {
+                    at = at.above(13);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, -1, -1), at.offset(1, -1, 1))) level.setBlock(p, Blocks.DIRT.defaultBlockState(), 3);
+                } else if (r == 6) {
+                    for (int i = 1; i <= 6; i++) level.setBlock(at.below(i), Blocks.AIR.defaultBlockState(), 3);
+                    at = at.below(6);
+                } else if (r == 7) {
+                    // Ankle-deep running water all around him, and you straight above.
+                    at = at.above(6);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-9, -1, -9), at.offset(9, 18, 9))) {
+                        level.setBlock(p, (p.getY() < at.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+                    }
+                    level.setBlock(at.offset(4, 8, 0), Blocks.WATER.defaultBlockState(), 3);
+                    level.setBlock(at.above(15), Blocks.GLASS.defaultBlockState(), 3);
+                }
+                if (r >= 9) {
+                    // Six deep, one wide, and water running into it from the side.
+                    at = at.above(2);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 7, 3))) {
+                        level.setBlock(p, (p.getY() < at.getY() + 7 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+                    }
+                    for (int i = 0; i < 7; i++) level.setBlock(at.above(i), Blocks.AIR.defaultBlockState(), 3);
+                    level.setBlock(at.offset(1, r == 9 ? 6 : 5, 0), Blocks.WATER.defaultBlockState(), 3);
+                    if (r == 10) level.setBlock(at.above(6), Blocks.STONE.defaultBlockState(), 3);
+                }
+                if (r == 8) {
+                    // A tunnel one block wide, closed behind him, a calm creeper right in front of him, and you far past it.
+                    at = at.above(4);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-2, -1, -2), at.offset(12, 2, 2))) level.setBlock(p, Blocks.STONE.defaultBlockState(), 3);
+                    for (BlockPos p : BlockPos.betweenClosed(at, at.offset(12, 1, 0))) level.setBlock(p, Blocks.AIR.defaultBlockState(), 3);
+                }
+                BlockPos you = dev.leftbehind.story.StoryDirector.surfaceNear(level, r == 8 ? at.offset(26, 0, 0) : at, r == 8 ? 0 : 12, r == 8 ? 6 : 18);
+                if (r == 7) you = at.above(16);
+                if (you != null) me(s).teleportTo(you.getX() + 0.5, you.getY(), you.getZ() + 0.5);
+                var who = steve(s);
+                who.work().cancel();
+                who.moves().reset();
+                who.work().take(st -> true, 9999);
+                who.getNavigation().stop();
+                who.setHealth(who.getMaxHealth());
+                who.setAirSupply(who.getMaxAirSupply());
+                who.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+                who.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+                if (r == 7) who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
+                if (r == 8) {
+                    who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_SWORD));
+                    net.minecraft.world.entity.EntityTypes.CREEPER.spawn(level, at.offset(2, 0, 0), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                }
+                if (r == 7) who.orderStay();
+                else if (r != 1 && r != 3) who.seek(me(s));
+                return at.immutable();
+            });
+            int took = -1;
+            String last = "";
+            if (r == 7) {
+                // Give the water time to spread first.
+                if (!waitFor(context, server, 20 * 30, s -> s.overworld().getFluidState(top).getAmount() > 0)) wrong.add("no water in the waterfall case");
+                server.runOnServer(s -> {
+                    log("water where he stands: {}", s.overworld().getFluidState(top).getAmount());
+                    steve(s).teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+                    steve(s).orderNothing();
+                    steve(s).seek(me(s));
+                });
+            }
+            for (int i = 0; i < (r == 6 ? 180 : 90) && took < 0; i++) {
+                if (r >= 6 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
+                    var who = steve(s);
+                    logSteve(s, "STUCK " + what);
+                    log("   feet {} head {} air {} under {} speed {} y {}", s.overworld().getFluidState(who.blockPosition()).getAmount(),
+                            s.overworld().getFluidState(who.blockPosition().above()).getAmount(), who.getAirSupply(), who.isUnderWater(), who.getDeltaMovement(), who.getY());
+                });
+                context.waitTicks(20);
+                last = server.computeOnServer(s -> {
+                    var level = s.overworld();
+                    var who = steve(s);
+                    BlockPos feet = who.blockPosition();
+                    boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
+                            && (r >= 6 ? feet.getY() >= top.getY() + (r >= 9 ? 7 : 5) : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
+                    // You can be lower than the hole, too: next to you is out as well.
+                    if (r == 6 && who.distanceTo(me(s)) < 8) offIt = true;
+                    String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
+                            .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
+                    return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
+                });
+                if (last.startsWith("OFF")) took = i + 1;
+                else if (i % (r == 8 ? 3 : 10) == (r == 8 ? 2 : 9)) log("{}: after {} s at {}", what, i + 1, last);
+            }
+            log("STUCK {}: from {} {} ({})", what, top.toShortString(), took < 0 ? "NEVER" : "away in " + took + " s", last);
+            if (took < 0) wrong.add(what + ": " + last);
+            if (r == 7) context.takeScreenshot("stuck_water");
+        }
+        if (!wrong.isEmpty()) throw new AssertionError("He stays stuck: " + wrong);
+    }
+
     private static void homeRun(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
@@ -2891,12 +3336,17 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
-        if ("survival".equals(System.getenv("LB_QUICK"))) {
+        // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
+        // test then waits on frames and takes twice as long.
+        context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
+        if (java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
-                survivalRun(context, world.getServer());
+                if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
+                else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
+                else survivalRun(context, world.getServer());
             }
             return;
         }
@@ -2929,6 +3379,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("fight".equals(System.getenv("LB_QUICK"))) {
                 fightRun(context, server);
+                return;
+            }
+            if ("far".equals(System.getenv("LB_QUICK"))) {
+                farRun(context, server);
                 return;
             }
             if ("home".equals(System.getenv("LB_QUICK"))) {
@@ -2975,7 +3429,6 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 server.runCommand("time set noon");
                 server.runCommand("leftbehind settings hunt false");
                 server.runCommand("leftbehind summon");
-                server.runCommand("leftbehind trust @a 50");
                 context.waitTicks(40);
                 aiCheck(context, server);
                 return;
@@ -3538,8 +3991,26 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             server.runCommand("leftbehind act 3");
             server.runCommand("time set 18000");
             server.runCommand("kill @e[type=leftbehind:herobrine]");
-            server.runCommand("execute at @p run spreadplayers ~ ~-40 0 1 false @p");
-            server.runCommand("execute as @a at @s run tp @s ~ ~ ~ 0 0");
+            // Out in the open, 40-odd blocks off: not on top of a ruin that happens to be there, and nothing right in front of you.
+            String open = server.computeOnServer(s -> {
+                var level = s.overworld();
+                BlockPos from = me(s).blockPosition();
+                int ground = -60; // the flat test world
+                for (int r = 40; r <= 120; r += 10) for (int k = 0; k < 8; k++) {
+                    int x = from.getX() + (int) Math.round(Math.sin(k * Math.PI / 4) * r);
+                    int z = from.getZ() - (int) Math.round(Math.cos(k * Math.PI / 4) * r);
+                    boolean flat = true;
+                    for (int dx = -8; dx <= 8 && flat; dx += 2) for (int dz = -8; dz <= 24 && flat; dz += 2) {
+                        level.getChunk(x + dx >> 4, z + dz >> 4);
+                        flat = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz) == ground;
+                    }
+                    if (!flat) continue;
+                    s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + x + " " + ground + " " + z + " 0 0");
+                    return x + " " + ground + " " + z;
+                }
+                return "none";
+            });
+            log("open ground: {}", open);
             context.waitTicks(220); // the act card fades
             // He needs open ground 40-odd blocks ahead of you, in sight: turn until there is some (a shelter can be in the way).
             boolean other = haunt(server, "other_steve");

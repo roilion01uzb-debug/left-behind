@@ -1423,6 +1423,8 @@ public class OriginalSteve extends PathfinderMob {
             }
             target = best;
             if (target == null) return false;
+            // Between two blocks of a house he's building he stays where he is, unless you're off somewhere.
+            if (work.chores().build().onSite() && !(target instanceof ServerPlayer p && Company.doing(p) == Company.Doing.TRAVEL)) return false;
             // Closer when you're on the move or down in the dark; more room when you've settled somewhere.
             double room = target instanceof ServerPlayer p && (Company.doing(p) == Company.Doing.TRAVEL || Company.doing(p) == Company.Doing.MINE
                     || Company.underground(p)) ? 5 : 9;
@@ -1450,7 +1452,7 @@ public class OriginalSteve extends PathfinderMob {
             boolean flying = target instanceof Player p && (p.getAbilities().flying || p.isFallFlying());
             // Far off (looking for you): too far to plan the whole way, so a stretch at a time, toward you.
             if (distanceToSqr(target) > 40 * 40) {
-                if (tickCount % 20 == 0 && (getNavigation().isDone() || tickCount % 100 == 0)) {
+                if (tickCount % 20 == 0 && (getNavigation().isDone() || tickCount % 100 == 0) || tickCount % 5 == 0 && leadsAway(target)) {
                     Vec3 dir = target.position().subtract(position()).multiply(1, 0, 1).normalize();
                     int x = (int) Math.floor(getX() + dir.x * 24);
                     int z = (int) Math.floor(getZ() + dir.z * 24);
@@ -1471,6 +1473,17 @@ public class OriginalSteve extends PathfinderMob {
             if (noWay >= 40 && distanceToSqr(target) < 28 * 28 && level() instanceof ServerLevel level && memory() != null) {
                 if (!moves.toward(level, memory(), target.blockPosition())) noWay = 0;
             }
+        }
+
+        /** The way he's on ends further from them than where he is now: they turned round, or jumped somewhere else. */
+        private boolean leadsAway(Player player) {
+            BlockPos end = getNavigation().getTargetPos();
+            if (end == null || getNavigation().isDone()) return false;
+            double dx = end.getX() + 0.5 - player.getX();
+            double dz = end.getZ() + 0.5 - player.getZ();
+            double mx = getX() - player.getX();
+            double mz = getZ() - player.getZ();
+            return dx * dx + dz * dz > mx * mx + mz * mz;
         }
 
         /** He walks when you're close, jogs when you're ahead, and runs when he's losing you. */

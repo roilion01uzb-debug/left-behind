@@ -70,7 +70,10 @@ public final class SteveBody {
 
     /** Every tick, on the server, while he is himself. */
     void tick(ServerLevel level, SteveMemory memory) {
-        if (steve.tickCount % 4 == 0) sense(level, memory);
+        if (steve.tickCount % 4 == 0) {
+            sense(level, memory);
+            crowd(level);
+        }
         if (danger != null) dangerTicks++;
         climb(level, memory);
         swim(level, memory);
@@ -85,6 +88,8 @@ public final class SteveBody {
         Danger before = danger;
         Danger now = null;
         Vec3 out = null;
+        // The water had its chance. He's digging or building his way out of here now.
+        boolean leave = steve.tickCount < letItBe;
         if (steve.isOnFire() && !steve.isInWater()) {
             now = Danger.FIRE;
             BlockPos water = find(level, 10, p -> level.getFluidState(p).is(FluidTags.WATER));
@@ -93,11 +98,11 @@ public final class SteveBody {
             now = Danger.DROWNING;
             BlockPos land = safeLand(level, 8);
             out = land != null ? Vec3.atBottomCenterOf(land) : steve.position().add(0, 4, 0);
-        } else if (steve.isInWater() && inCurrent(level)) {
+        } else if (!leave && steve.isInWater() && inCurrent(level)) {
             now = Danger.CURRENT;
             BlockPos land = safeLand(level, 8);
             if (land != null) out = Vec3.atBottomCenterOf(land);
-        } else if (treading(level, before)) {
+        } else if (!leave && treading(level, before)) {
             now = Danger.TREADING;
             BlockPos land = safeLand(level, 12);
             if (land != null) out = Vec3.atBottomCenterOf(land);
@@ -118,6 +123,16 @@ public final class SteveBody {
         }
         danger = out == null ? null : now;
         escape = out;
+        // Swimming for the bank and never getting there (there's a wall in between): eight seconds of that is enough.
+        if (danger == Danger.CURRENT || danger == Danger.TREADING) waterFight++;
+        else if (waterFight > 0) waterFight--;
+        if (waterFight > 40) {
+            waterFight = 0;
+            letItBe = steve.tickCount + 300;
+            dangerTicks = 0;
+            danger = null;
+            escape = null;
+        }
         if (danger != null && danger != before) {
             dangerTicks = 0;
             steve.getNavigation().stop();
@@ -127,12 +142,19 @@ public final class SteveBody {
         }
     }
 
+    /** How long the water has kept him from everything else, in fours, and until when he leaves it at that. */
+    private int waterFight;
+    /** Where he was when he last got anywhere, swimming, and when. */
+    private @Nullable Vec3 swumFrom;
+    private int swumAt;
+    private int letItBe;
+
     /** How long he has been floating with nowhere to go, in fours. */
     private int floating;
 
     /** Nobody stands around in deep water. If he isn't swimming somewhere and you're not in there with him, he gets out. */
     private boolean treading(ServerLevel level, @Nullable Danger before) {
-        if (!steve.isInWater() || diving) {
+        if (!steve.isInWater() || diving || wading(level)) {
             floating = 0;
             return false;
         }
@@ -162,6 +184,16 @@ public final class SteveBody {
     void steer(ServerLevel level) {
         Vec3 to = escape;
         if (to == null) return;
+        // Stone or earth between him and the air: through it, not against it.
+        if (swumFrom == null || steve.position().distanceToSqr(swumFrom) > 0.7 * 0.7 || dangerTicks == 0) {
+            swumFrom = steve.position();
+            swumAt = steve.tickCount;
+        }
+        if (steve.isInWater() && (danger == Danger.DROWNING || steve.tickCount - swumAt > 30) && steve.memory() != null
+                && steve.moves().digUp(level, steve.memory())) {
+            steve.getJumpControl().jump();
+            return;
+        }
         boolean run = danger == Danger.CREEPER || danger == Danger.FIRE || danger == Danger.LAVA;
         steve.getMoveControl().setWantedPosition(to.x, to.y, to.z, run ? 1.35 : 1.2);
         steve.getLookControl().setLookAt(to.x, to.y + 1.0, to.z);
@@ -176,10 +208,21 @@ public final class SteveBody {
         steve.setSprinting(run || steve.isInWater());
     }
 
+    /** Water he can stand in: one deep, with ground under it. He walks through that, or builds up out of it, like you. */
+    private boolean wading(ServerLevel level) {
+        BlockPos at = steve.blockPosition();
+        // Hopping in it, his feet are just above the water for a moment.
+        if (level.getFluidState(at).isEmpty() && level.getFluidState(at.below()).is(FluidTags.WATER)) at = at.below();
+        return level.getFluidState(at).is(FluidTags.WATER) && !level.getFluidState(at.above()).is(FluidTags.WATER)
+                && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP);
+    }
+
     private boolean inCurrent(ServerLevel level) {
         BlockPos at = steve.blockPosition();
         FluidState fluid = level.getFluidState(at);
-        if (fluid.is(FluidTags.WATER) && !fluid.isSource() && fluid.getFlow(level, at).lengthSqr() > 0.0001) return true;
+        boolean wading = wading(level);
+        if (wading && steve.moves().active()) return false; // he's building or digging his way out of it already
+        if (!wading && fluid.is(FluidTags.WATER) && !fluid.isSource() && fluid.getFlow(level, at).lengthSqr() > 0.0001) return true;
         // Still water, but the edge he's floating towards drops into a waterfall.
         for (Direction d : Direction.Plane.HORIZONTAL) {
             if (SteveNavigation.currentOverDrop(level, at.relative(d))) return true;
@@ -229,10 +272,29 @@ public final class SteveBody {
         return null;
     }
 
+    /** One that's about to go off, or is after somebody. A calm one in a cave is no reason to run: he'd never get past it. */
     private @Nullable Creeper hissing(ServerLevel level) {
         List<Creeper> creepers = level.getEntitiesOfClass(Creeper.class, steve.getBoundingBox().inflate(6.0),
-                c -> c.isAlive() && (c.getSwellDir() > 0 || c.distanceToSqr(steve) < 3 * 3));
+                c -> c.isAlive() && (c.getSwellDir() > 0 || c.isIgnited() || c.getTarget() != null && c.distanceToSqr(steve) < 3 * 3));
         return creepers.isEmpty() ? null : creepers.getFirst();
+    }
+
+    /** How long a calm creeper has been standing right in front of him, in fours. */
+    private int crowded;
+
+    /** It stays in his way, down in some cave: he hits it and jumps back, until it's gone. Not with you or your house around. */
+    private void crowd(ServerLevel level) {
+        Creeper close = null;
+        for (Creeper c : level.getEntitiesOfClass(Creeper.class, steve.getBoundingBox().inflate(1.6), Creeper::isAlive)) close = c;
+        if (close == null || danger != null || steve.getTarget() != null) {
+            crowded = 0;
+            return;
+        }
+        if (++crowded < 15 || steve.work().bestWeapon().isEmpty() || steve.getHealth() < steve.getMaxHealth() * 0.6f) return;
+        ServerPlayer near = steve.nearestPlayer(level);
+        if (near != null && near.distanceToSqr(steve) < 14 * 14 || SteveMoves.nearHome(level, steve.blockPosition())) return;
+        crowded = 0;
+        steve.setTarget(close);
     }
 
     private Vec3 away(Vec3 from, double distance) {

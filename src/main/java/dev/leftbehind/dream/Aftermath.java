@@ -1264,7 +1264,7 @@ public final class Aftermath extends SavedData {
     }
 
     private static boolean natural(BlockState state) {
-        return state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.LEAVES) || state.is(BlockTags.SAND)
+        return state.is(BlockTags.SUBSTRATE_OVERWORLD) || state.is(BlockTags.DIRT) || state.is(BlockTags.BASE_STONE_OVERWORLD) || state.is(BlockTags.LEAVES) || state.is(BlockTags.SAND)
                 || state.is(BlockTags.REPLACEABLE) || state.is(BlockTags.FLOWERS) || state.is(Blocks.GRAVEL) || state.is(Blocks.SNOW)
                 || state.is(BlockTags.SAPLINGS) || state.is(BlockTags.CROPS);
     }

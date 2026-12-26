@@ -34,7 +34,9 @@ public final class Arrival {
         Vec3 eye = player.getEyePosition();
         Vec3 look = player.getViewVector(1f);
         BlockPos best = null;
-        double bestScore = -1;
+        double bestScore = Double.NEGATIVE_INFINITY;
+        // From a hillside you can step onto a treetop. That's no place to turn up, unless you're on one yourself.
+        boolean inTree = SteveMoves.grown(level, from.below());
         int steps = 0;
         while (!open.isEmpty() && steps++ < MAX_STEPS) {
             BlockPos at = open.poll();
@@ -42,6 +44,7 @@ public final class Arrival {
             if (dist >= 2.5) {
                 // In range first, then hidden, then behind you. A little chance, so it isn't the same corner every time.
                 double score = level.getRandom().nextDouble();
+                if (inTree && SteveMoves.grown(level, at.below())) score -= 20;
                 if (dist >= min) score += 4;
                 else score += dist / min * 2;
                 Vec3 to = Vec3.atBottomCenterOf(at).add(0, 1.5, 0).subtract(eye);
@@ -62,6 +65,7 @@ public final class Arrival {
                     if (dy > 0 && !SteveNavigation.passable(level, at.above(2))) continue;
                     if (dy < 0 && !SteveNavigation.passable(level, side.above())) break;
                     if (!level.hasChunkAt(next) || !SteveBody.standable(level, next)) continue;
+                    if (!inTree && SteveMoves.grown(level, next.below())) continue;
                     seen.add(next.asLong());
                     open.add(next.immutable());
                     break;

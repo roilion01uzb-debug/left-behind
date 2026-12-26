@@ -12,6 +12,7 @@ import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.pathfinder.Node;
+import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.level.pathfinder.PathFinder;
 import net.minecraft.world.level.pathfinder.PathType;
 import net.minecraft.world.level.pathfinder.PathfindingContext;
@@ -43,6 +44,29 @@ public final class SteveNavigation extends GroundPathNavigation {
     protected boolean canUpdatePath() {
         // On a ladder he is neither on the ground nor swimming, but he is still on his way.
         return super.canUpdatePath() || mob.onClimbable();
+    }
+
+    /**
+     * Stopped until he's sent somewhere again. The game's own stop forgets the path but not where it went, and a block
+     * changing nearby could wake the old one up: put near you after a long way off, he ran back where he came from.
+     */
+    private boolean stopped;
+
+    @Override
+    public void stop() {
+        stopped = true;
+        super.stop();
+    }
+
+    @Override
+    public boolean moveTo(@Nullable Path path, double speed) {
+        stopped = path == null;
+        return super.moveTo(path, speed);
+    }
+
+    @Override
+    public void recomputePath() {
+        if (!stopped) super.recomputePath();
     }
 
     static boolean climbable(BlockGetter level, BlockPos pos) {
