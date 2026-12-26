@@ -51,8 +51,8 @@ public class FaceLayer extends RenderLayer<PersonRenderState, PersonModel> {
             MeshDefinition mesh = new MeshDefinition();
             PartDefinition root = mesh.getRoot();
             PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
-            // A box with no depth: only its front shows, covering the whole 16x16 texture.
-            head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.1F, 8.0F, 8.0F, 0.0F), PartPose.ZERO);
+            // Only the front of a box with no depth: its back would lie in the same place, mirrored, and flicker through.
+            head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.1F, 8.0F, 8.0F, 0.0F, java.util.Set.of(net.minecraft.core.Direction.NORTH)), PartPose.ZERO);
             return LayerDefinition.create(mesh, 8, 8);
         }
 
