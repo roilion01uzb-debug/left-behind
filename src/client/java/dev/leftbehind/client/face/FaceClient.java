@@ -59,6 +59,7 @@ public final class FaceClient {
                 Gesture g = Gesture.byId(p.value());
                 if (g != null) f.gesture(g, age);
             }
+            case FacePayload.HUM -> f.humUntil = age + p.ticks();
             default -> { }
         }
     }

@@ -100,7 +100,7 @@ public final class SteveVoice {
         String voice = VoiceIndex.sound(voiceKey != null ? voiceKey : voiceOf(name), voiceText);
         if ("Steve".equals(name)) Haunt.steveSaid(line, voice);
         // His face and hands go with what he says.
-        if ("Steve".equals(name)) dev.leftbehind.face.Expression.spoke(speaker, line);
+        if ("Steve".equals(name)) dev.leftbehind.face.Expression.spoke(speaker, line, WitBook.tone(line).name());
         // With a recording, he isn't done until the recording is, plus a breath.
         int speaking = voice.isEmpty() ? speakingTicks(line) : Math.max(VoiceIndex.ticks(voice) + 12, 30);
         BUSY_UNTIL.put(speaker.getId(), level.getGameTime() + speaking);

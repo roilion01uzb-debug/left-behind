@@ -55,6 +55,7 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         s.emotionStrength = face.strength(age);
         s.gesture = face.gesture(age);
         s.gestureTime = face.gestureTime(age, partial);
+        s.humming = face.humming(age);
         s.talking = dev.leftbehind.client.face.LipSync.level(entity.getId(), partial);
         float headYaw = net.minecraft.util.Mth.rotLerp(partial, entity.yHeadRotO, entity.yHeadRot);
         dev.leftbehind.client.face.FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.getViewXRot(partial),

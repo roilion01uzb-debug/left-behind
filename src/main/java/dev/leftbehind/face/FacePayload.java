@@ -21,6 +21,8 @@ public record FacePayload(int entityId, int kind, int value, int strength, int t
     public static final int MOOD = 0;
     public static final int FEEL = 1;
     public static final int GESTURE = 2;
+    /** Humming a tune for the next ticks. */
+    public static final int HUM = 3;
 
     public static final CustomPacketPayload.Type<FacePayload> TYPE =
             new CustomPacketPayload.Type<>(Identifier.fromNamespaceAndPath(LeftBehind.MOD_ID, "face"));

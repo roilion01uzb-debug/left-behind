@@ -127,13 +127,12 @@ public final class Expression {
                 case "DRY" -> e = Emotion.SMUG;
                 case "DARK" -> e = Emotion.DEADPAN;
                 case "AFRAID" -> e = Emotion.AFRAID;
-                case "URGENT" -> {
-                    e = Emotion.SURPRISED;
-                    strength = 0.8F;
-                }
                 default -> { }
             }
         }
+        // URGENT and AFRAID can also be a guess from punctuation, so the words come first and they only fill in.
+        boolean urgent = tone != null && tone.equalsIgnoreCase("URGENT");
+        boolean afraid = tone != null && tone.equalsIgnoreCase("AFRAID");
         if (e == Emotion.NEUTRAL) {
             if (LAUGH.matcher(s).find()) e = Emotion.AMUSED;
             else if (FEAR.matcher(s).find()) e = Emotion.AFRAID;
@@ -146,6 +145,11 @@ public final class Expression {
             else if (WARM.matcher(s).find()) e = Emotion.HAPPY;
             else if (THINK.matcher(s).find()) e = Emotion.THINKING;
             else if (question) e = Emotion.CURIOUS;
+            else if (afraid) e = Emotion.WORRIED;
+            else if (urgent) {
+                e = Emotion.SURPRISED;
+                strength = 0.8F;
+            }
         }
         if (shout) strength = Math.min(1.0F, strength + 0.3F);
         else if (e == Emotion.CURIOUS || e == Emotion.HAPPY) strength = 0.5F;
@@ -196,12 +200,28 @@ public final class Expression {
 
     // ---- his mood ---------------------------------------------------------------------
 
+    /** Connects the wordless answers the rest of the mod asks for (Manners.gesture) to his body. */
+    public static void register() {
+        dev.leftbehind.story.Manners.gestures = (steve, what) -> gesture(steve, switch (what) {
+            case "nod" -> Gesture.NOD;
+            case "look" -> Gesture.LEAN_IN;
+            case "shrug" -> Gesture.SHRUG;
+            case "point" -> Gesture.POINT;
+            case "laugh" -> Gesture.CHUCKLE;
+            case "shake" -> Gesture.SHAKE_HEAD;
+            case "think" -> Gesture.THINK;
+            default -> Gesture.byName(what);
+        });
+    }
+
     /** From OriginalSteve.tick, on the server. */
     public static void tick(OriginalSteve steve, SteveMemory memory) {
         if (!(steve.level() instanceof ServerLevel level)) return;
         Track t = TRACKS.computeIfAbsent(steve.getId(), k -> new Track());
         crouchBack(steve, level, t);
         if (steve.tickCount % 10 != 0) return;
+        // Humming: his head goes with the tune, a little smile, eyes half closed.
+        if (dev.leftbehind.story.Humming.active(steve)) send(steve, new FacePayload(steve.getId(), FacePayload.HUM, 0, 100, 14));
         Emotion mood = Emotion.NEUTRAL;
         float strength = 0.0F;
         Mood m = memory.mood();

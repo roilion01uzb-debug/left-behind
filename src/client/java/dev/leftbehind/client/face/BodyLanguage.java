@@ -41,6 +41,12 @@ public final class BodyLanguage {
             }
         }
 
+        if (s.humming) {
+            // Slow sway with the tune, a small nod on the beat.
+            m.head.zRot += Mth.sin(age * 0.16F) * 0.09F;
+            m.head.xRot += Math.abs(Mth.sin(age * 0.16F)) * 0.05F;
+            m.body.zRot += Mth.sin(age * 0.16F) * 0.025F * still;
+        }
         posture(m, s, still);
         flinch(m, s);
         if (s.gesture != null) gesture(m, s, s.gesture, s.gestureTime, walking);

@@ -20,4 +20,6 @@ public class SteveRenderState extends PersonRenderState {
     public float stillFor;
     /** Ticks into his last flinch (being hit), large when long ago. */
     public float sinceHurt = 1000.0F;
+    /** Humming a tune: his head sways with it. */
+    public boolean humming;
 }
