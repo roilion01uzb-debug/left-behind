@@ -78,6 +78,7 @@ public final class SteveMoves {
         mining = null;
         pillarFrom = null;
         stepTo = null;
+        climb = null;
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
     }
 
@@ -86,6 +87,7 @@ public final class SteveMoves {
      * (he says why).
      */
     public boolean toward(ServerLevel level, SteveMemory memory, BlockPos goal) {
+        if (steve.tickCount - lastUsed > 40) climb = null; // that was for something else
         lastUsed = steve.tickCount;
         steve.getNavigation().stop();
         if (mining != null) return mineTick(level, memory);
@@ -105,6 +107,11 @@ public final class SteveMoves {
         if (mining != null) return true;
         return dig(level, memory, p);
     }
+
+    /** The staircase he's digging without a block to build with: which way, and up to where. */
+    private @Nullable Direction climb;
+    private int climbTo;
+    private int goalY;
 
     /** Out of air: a lump of earth over his head is just in the way then, wherever it is. */
     private boolean drowning;
@@ -135,6 +142,13 @@ public final class SteveMoves {
         Direction dir = h < 0.9 ? steve.getDirection() : Direction.getApproximateNearest(dx, 0, dz);
         if (!dir.getAxis().isHorizontal()) dir = steve.getDirection();
         BlockPos front = feet.relative(dir);
+        goalY = goal.getY();
+        // Once he's digging a staircase out, he stays on it until he's high enough. Otherwise he'd be back down in the
+        // hole as soon as you're only a block above him.
+        if (climb != null) {
+            if (dy >= 1 && feet.getY() < climbTo && steve.work().buildingBlock() == null && climbOn(level, memory, feet)) return true;
+            climb = null;
+        }
         if (dy >= 2 && h < 1.6) return startPillar(level, memory, feet);
         if (dy <= -2) return stairsDown(level, memory, feet, front);
         if (dy >= 2) return stairsUp(level, memory, feet, front);
@@ -295,9 +309,10 @@ public final class SteveMoves {
         if (hurt(level, feet, under) <= bearable) return startMine(level, feet.below());
         // In a hole with walls he can't use: a staircase out of it.
         if (dy >= 2) {
-            for (Direction d : Direction.Plane.HORIZONTAL) {
-                if (!SteveNavigation.passable(level, feet.relative(d))) return stairsUp(level, memory, feet, feet.relative(d));
-            }
+            climb = steve.getDirection();
+            climbTo = goalY;
+            if (climbOn(level, memory, feet)) return true;
+            climb = null;
         }
         // On a spire: he takes it down under himself, as long as there's more of it below.
         if (dy < 0 && level.getBlockState(feet.below(2)).isFaceSturdy(level, feet.below(2), Direction.UP)) return dig(level, memory, feet.below());
@@ -330,6 +345,37 @@ public final class SteveMoves {
     private static float hurt(ServerLevel level, BlockPos feet, @Nullable BlockPos landing) {
         if (landing == null) return Float.MAX_VALUE;
         return level.getFluidState(landing).is(FluidTags.WATER) ? 0 : feet.getY() - landing.getY() - 3;
+    }
+
+    /** The next step of a staircase he digs with his bare hands: on the way he was going, else round the corner. */
+    private boolean climbOn(ServerLevel level, SteveMemory memory, BlockPos feet) {
+        Direction first = climb == null ? steve.getDirection() : climb;
+        for (Direction d : List.of(first, first.getClockWise(), first.getCounterClockWise(), first.getOpposite())) {
+            if (SteveNavigation.passable(level, feet.relative(d)) || !stairsUp(level, memory, feet, feet.relative(d))) continue;
+            climb = d;
+            return true;
+        }
+        // Out in the open of a cave: over to the nearest wall first.
+        Direction wall = towardWall(level, feet);
+        if (wall == null) return false;
+        climb = wall;
+        return stepOff(feet.relative(wall));
+    }
+
+    /** Which way the nearest wall is that he can walk straight up to. */
+    private static @Nullable Direction towardWall(ServerLevel level, BlockPos feet) {
+        for (int k = 2; k <= 10; k++) {
+            for (Direction d : Direction.Plane.HORIZONTAL) {
+                if (SteveNavigation.passable(level, feet.relative(d, k))) continue;
+                boolean open = true;
+                for (int i = 1; i < k && open; i++) {
+                    BlockPos p = feet.relative(d, i);
+                    open = SteveNavigation.passable(level, p) && SteveNavigation.passable(level, p.above()) && !SteveNavigation.passable(level, p.below());
+                }
+                if (open) return d;
+            }
+        }
+        return null;
     }
 
     private boolean stepOff(BlockPos landing) {

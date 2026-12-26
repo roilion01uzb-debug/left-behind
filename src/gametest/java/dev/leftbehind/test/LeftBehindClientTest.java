@@ -1712,7 +1712,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
 
         String only = System.getenv("LB_ONLYSTUCK");
-        for (int round = 0; round < 11; round++) {
+        // LB_REPEAT: the same places again, each time somewhere else.
+        int repeat = Integer.parseInt(System.getenv().getOrDefault("LB_REPEAT", "1"));
+        for (int n = 0; n < 11 * repeat; n++) {
+            int round = n % 11;
             boolean tree = round < 4;
             if (only != null && round != Integer.parseInt(only)) continue;
             if (tree && round >= tops.size()) continue;
@@ -1792,8 +1795,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     steve(s).seek(me(s));
                 });
             }
-            for (int i = 0; i < 90 && took < 0; i++) {
-                if (r >= 7 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
+            for (int i = 0; i < (r == 6 ? 180 : 90) && took < 0; i++) {
+                if (r >= 6 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
                     var who = steve(s);
                     logSteve(s, "STUCK " + what);
                     log("   feet {} head {} air {} under {} speed {} y {}", s.overworld().getFluidState(who.blockPosition()).getAmount(),
@@ -1806,6 +1809,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     BlockPos feet = who.blockPosition();
                     boolean offIt = r == 8 ? feet.getX() > top.getX() + 11 : who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
                             && (r >= 6 ? feet.getY() >= top.getY() + (r >= 9 ? 7 : 5) : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
+                    // You can be lower than the hole, too: next to you is out as well.
+                    if (r == 6 && who.distanceTo(me(s)) < 8) offIt = true;
                     String creeper = r != 8 ? "" : level.getEntitiesOfClass(net.minecraft.world.entity.monster.Creeper.class, who.getBoundingBox().inflate(16))
                             .stream().map(c -> " creeper " + c.blockPosition().toShortString() + " hp " + Math.round(c.getHealth()) + " swell " + c.getSwellDir()).reduce("", String::concat);
                     return (offIt ? "OFF " : "") + feet.toShortString() + creeper + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
