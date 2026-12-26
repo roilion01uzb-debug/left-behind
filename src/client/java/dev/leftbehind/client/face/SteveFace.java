@@ -172,14 +172,14 @@ public final class SteveFace {
                 lookX = Mth.clamp(lookX + wanderX, -2, 2);
                 lookY = Mth.clamp(lookY + wanderY, -1, 1);
             }
-            if (e == Emotion.AFRAID && s > 0.6F && random.nextFloat() < 0.25F) lookX = Mth.clamp(lookX + random.nextInt(3) - 1, -2, 2);
         }
 
         // The mouth: closes fast, opens a little slower, so it doesn't flicker.
         float level = LipSync.level(entity.getId(), partial);
         mouth = level > mouth ? mouth + (level - mouth) * 0.7F : mouth + (level - mouth) * 0.5F;
         int open = mouth > 0.62F ? 3 : mouth > 0.36F ? 2 : mouth > 0.12F ? 1 : 0;
-        if (e == Emotion.SURPRISED && open == 0 && s > 0.5F) open = 0;
+        // Startled: his mouth stays a little open.
+        if (e == Emotion.SURPRISED && s > 0.5F) open = Math.max(open, 1);
 
         Brow bl = b.browL, br = b.browR;
         if (age < browFlashUntil && bl == Brow.NONE && br == Brow.NONE) bl = br = Brow.UP;
