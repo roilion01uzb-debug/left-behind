@@ -447,6 +447,10 @@
 "heard": 1.0,
 "made": "b647f824 calm"
 },
+"steve/0005f691": {
+"heard": 0.97,
+"made": "33d87149 sad"
+},
 "steve/0035a146": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -475,6 +479,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/012852cd": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/0150681e": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -484,6 +492,10 @@
 "made": "33d87149 calm"
 },
 "steve/01763f3a": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/018421eb": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -507,9 +519,21 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/022e3990": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
+"steve/0274b74a": {
+"heard": 0.99,
+"made": "33d87149 warm"
+},
 "steve/02906c26": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/029c5025": {
+"heard": 0.98,
+"made": "33d87149 calm"
 },
 "steve/02a1fcf6": {
 "heard": 0.99,
@@ -523,9 +547,17 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/02c944f0": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/02db53e9": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/02dd5827": {
+"heard": 1.0,
+"made": "33d87149 scared"
 },
 "steve/0314bc40": {
 "heard": 1.0,
@@ -536,6 +568,10 @@
 "made": "33d87149 sad"
 },
 "steve/0367a864": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/03d9b902": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -551,6 +587,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/041f2c23": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/043eeb77": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -559,13 +599,25 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/047528f0": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/0488fb5b": {
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/04918e86": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/04a898b1": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/04c954c4": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/04d36a48": {
 "heard": 1.0,
@@ -574,6 +626,10 @@
 "steve/04dc7870": {
 "heard": 0.99,
 "made": "33d87149 calm"
+},
+"steve/053ee77b": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/054b7a3d": {
 "heard": 0.98,
@@ -586,6 +642,10 @@
 "steve/058292d4": {
 "heard": 1.0,
 "made": "33d87149 panic"
+},
+"steve/0599aae3": {
+"heard": 0.98,
+"made": "33d87149 calm"
 },
 "steve/05b17298": {
 "heard": 1.0,
@@ -658,6 +718,10 @@
 "steve/0893e361": {
 "heard": 1.0,
 "made": "33d87149 curious"
+},
+"steve/08b20fe0": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/08b578aa": {
 "heard": 0.92,
@@ -739,6 +803,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/0b9f357a": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/0ba306ae": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -795,6 +863,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/0d1a6cfd": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/0d1f83b9": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -811,9 +883,17 @@
 "heard": 1.0,
 "made": "33d87149 panic"
 },
+"steve/0dc65461": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/0dd1e144": {
 "heard": 0.97,
 "made": "33d87149 hushed"
+},
+"steve/0ddef43e": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/0df10fa2": {
 "heard": 1.0,
@@ -824,6 +904,10 @@
 "made": "33d87149 calm"
 },
 "steve/0e45d99e": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/0e69fa0a": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -871,6 +955,10 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/0f61d1bd": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/0f8519f5": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -915,6 +1003,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/10d569f1": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/10eeb1c6": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -926,6 +1018,14 @@
 "steve/11038057": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/112f3dab": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/11306570": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/1178a104": {
 "heard": 1.0,
@@ -954,6 +1054,10 @@
 "steve/11e9ed12": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/121fe39d": {
+"heard": 0.98,
+"made": "33d87149 calm"
 },
 "steve/1237416c": {
 "heard": 1.0,
@@ -991,9 +1095,17 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/136434ba": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/137e0bcf": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/1397654e": {
+"heard": 0.89,
+"made": "33d87149 sad"
 },
 "steve/13a021eb": {
 "heard": 1.0,
@@ -1008,6 +1120,14 @@
 "made": "33d87149 sad"
 },
 "steve/14126529": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/1422dc8e": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
+"steve/144049e1": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -1043,6 +1163,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/15dde89f": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/160660e1": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -1066,6 +1190,10 @@
 "steve/16a34715": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/16da0627": {
+"heard": 0.97,
+"made": "33d87149 calm"
 },
 "steve/16e1fe1a": {
 "heard": 0.95,
@@ -1091,6 +1219,10 @@
 "heard": 0.94,
 "made": "33d87149 calm"
 },
+"steve/178ad959": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/17b07d8b": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -1108,6 +1240,14 @@
 "made": "33d87149 calm"
 },
 "steve/18743595": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/18917a5e": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/18d171b4": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -1195,6 +1335,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/1b924044": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/1bbd6fe2": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -1271,6 +1415,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/1e578f61": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/1e5c17d5": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -1286,6 +1434,10 @@
 "steve/1e748fa5": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/1e76269f": {
+"heard": 0.99,
+"made": "33d87149 scared"
 },
 "steve/1e7c2f35": {
 "heard": 1.0,
@@ -1323,6 +1475,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/1f24b221": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/1f27f359": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -1330,6 +1486,10 @@
 "steve/1f5ca0eb": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/1f64501e": {
+"heard": 0.97,
+"made": "33d87149 calm"
 },
 "steve/1f8cebd1": {
 "heard": 1.0,
@@ -1371,9 +1531,17 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/20722338": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/20ad5458": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/20b9fd8b": {
+"heard": 0.93,
+"made": "33d87149 warm"
 },
 "steve/20f1d65a": {
 "heard": 1.0,
@@ -1394,6 +1562,10 @@
 "steve/21ade123": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/21b75bd0": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/21f3a4de": {
 "heard": 1.0,
@@ -1419,6 +1591,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/2290d752": {
+"heard": 0.96,
+"made": "33d87149 calm"
+},
 "steve/229c9833": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -1430,6 +1606,10 @@
 "steve/22a11990": {
 "heard": 1.0,
 "made": "33d87149 panic"
+},
+"steve/22b412de": {
+"heard": 0.96,
+"made": "33d87149 calm"
 },
 "steve/22f3bc8f": {
 "heard": 1.0,
@@ -1455,6 +1635,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/2358de0e": {
+"heard": 0.98,
+"made": "33d87149 hushed"
+},
 "steve/238d205c": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -1475,9 +1659,17 @@
 "heard": 0.94,
 "made": "33d87149 calm"
 },
+"steve/2420782b": {
+"heard": 0.98,
+"made": "33d87149 warm"
+},
 "steve/2454bf60": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/2459ac05": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/245f3355": {
 "heard": 1.0,
@@ -1519,6 +1711,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/24fee83d": {
+"heard": 0.98,
+"made": "33d87149 hushed"
+},
 "steve/25232141": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -1531,6 +1727,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/25661089": {
+"heard": 0.94,
+"made": "33d87149 calm"
+},
 "steve/2577b091": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -1539,6 +1739,10 @@
 "heard": 1.0,
 "made": "33d87149 panic"
 },
+"steve/25abfe27": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/25b92b39": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -1546,6 +1750,10 @@
 "steve/25ba4319": {
 "heard": 0.99,
 "made": "33d87149 calm"
+},
+"steve/260b1fca": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/261c8281": {
 "heard": 1.0,
@@ -1575,6 +1783,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/26a4d4c0": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/26cca40f": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -1595,6 +1807,14 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/275a36b4": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/2772b3e7": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/27be9c36": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -1611,6 +1831,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/282f9621": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/28559b51": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -1626,6 +1850,14 @@
 "steve/290be038": {
 "heard": 0.99,
 "made": "33d87149 angry"
+},
+"steve/2920ccd2": {
+"heard": 0.96,
+"made": "33d87149 calm"
+},
+"steve/294814e0": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/29892045": {
 "heard": 1.0,
@@ -1655,9 +1887,17 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/2a098e11": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/2a6248bc": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/2a67fffe": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/2a6b8829": {
 "heard": 0.94,
@@ -1671,6 +1911,10 @@
 "heard": 0.9,
 "made": "33d87149 sad"
 },
+"steve/2b0e90fb": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/2b14b5c2": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -1680,6 +1924,10 @@
 "made": "33d87149 calm"
 },
 "steve/2b5cf4fc": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/2b73c866": {
 "heard": 1.0,
 "made": "33d87149 warm"
 },
@@ -1698,6 +1946,10 @@
 "steve/2bd01f56": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/2be82dde": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/2c5d1c26": {
 "heard": 0.97,
@@ -1823,6 +2075,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/2ef5bc74": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/2f2a978e": {
 "heard": 0.93,
 "made": "33d87149 calm"
@@ -1887,6 +2143,14 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/3141a4d3": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/31461846": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/316c1308": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -1894,6 +2158,10 @@
 "steve/31973777": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/31ae7d90": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/320eb5d1": {
 "heard": 1.0,
@@ -1935,11 +2203,23 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/32f32f93": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/3325458b": {
 "heard": 1.0,
 "made": "33d87149 sad"
 },
 "steve/332e65b1": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/3349c674": {
+"heard": 1.0,
+"made": "33d87149 scared"
+},
+"steve/335e0cd7": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -1950,6 +2230,14 @@
 "steve/3384f6a7": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/338c8c2a": {
+"heard": 1.0,
+"made": "33d87149 curious"
+},
+"steve/33ab9500": {
+"heard": 0.97,
+"made": "33d87149 sad"
 },
 "steve/33b449bc": {
 "heard": 1.0,
@@ -1979,6 +2267,10 @@
 "heard": 0.98,
 "made": "33d87149 warm"
 },
+"steve/348daef3": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/34c4c13f": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -2003,13 +2295,29 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/3530637a": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/3552b31f": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/357e8aff": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/35d084b2": {
 "heard": 1.0,
 "made": "33d87149 sad"
 },
 "steve/35e30be8": {
 "heard": 1.0,
 "made": "33d87149 curious"
+},
+"steve/360919ae": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/3625a0f3": {
 "heard": 1.0,
@@ -2019,9 +2327,33 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/366572a4": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/367bd861": {
+"heard": 0.98,
+"made": "33d87149 sad"
+},
+"steve/368e7723": {
+"heard": 0.94,
+"made": "33d87149 hushed"
+},
+"steve/369f18e7": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/36a215c5": {
 "heard": 1.0,
 "made": "33d87149 curious"
+},
+"steve/36ac58f4": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/376e6bf7": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/37730402": {
 "heard": 1.0,
@@ -2051,6 +2383,10 @@
 "heard": 0.96,
 "made": "33d87149 scared"
 },
+"steve/38679904": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/386a8556": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -2071,12 +2407,28 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/38b6fb88": {
+"heard": 1.0,
+"made": "33d87149 panic"
+},
+"steve/38dffa12": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/39294c29": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/3935d8e0": {
+"heard": 1.0,
+"made": "33d87149 scared"
+},
 "steve/393e1a59": {
 "heard": 0.96,
+"made": "33d87149 warm"
+},
+"steve/394075b7": {
+"heard": 1.0,
 "made": "33d87149 warm"
 },
 "steve/395691e0": {
@@ -2106,6 +2458,10 @@
 "steve/3a1d0a57": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/3a50801f": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/3a57782d": {
 "heard": 0.97,
@@ -2187,9 +2543,21 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/3c5dffe8": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/3c9ab1fe": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/3c9ade60": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/3cca0454": {
+"heard": 0.94,
+"made": "33d87149 warm"
 },
 "steve/3d09f1f8": {
 "heard": 0.84,
@@ -2251,12 +2619,20 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/3f08ca78": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/3f2b2c72": {
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
 "steve/3f2f0ba1": {
 "heard": 0.99,
+"made": "33d87149 calm"
+},
+"steve/3f52cc63": {
+"heard": 1.0,
 "made": "33d87149 calm"
 },
 "steve/3f533ddc": {
@@ -2266,6 +2642,10 @@
 "steve/3f6843c9": {
 "heard": 0.92,
 "made": "33d87149 calm"
+},
+"steve/3f80b9b4": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/3f8f9b83": {
 "heard": 1.0,
@@ -2306,6 +2686,10 @@
 "steve/40959188": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/40ccedb1": {
+"heard": 0.93,
+"made": "33d87149 sad"
 },
 "steve/40cea18e": {
 "heard": 1.0,
@@ -2383,9 +2767,17 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/42c3581a": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/42c72c9f": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/42fdc2e7": {
+"heard": 0.97,
+"made": "33d87149 sad"
 },
 "steve/43017c63": {
 "heard": 1.0,
@@ -2395,9 +2787,17 @@
 "heard": 0.91,
 "made": "33d87149 sad"
 },
+"steve/43196d63": {
+"heard": 0.91,
+"made": "33d87149 warm"
+},
 "steve/43498ccd": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/436825a8": {
+"heard": 0.99,
+"made": "33d87149 calm"
 },
 "steve/43774462": {
 "heard": 0.99,
@@ -2418,6 +2818,14 @@
 "steve/440e9535": {
 "heard": 1.0,
 "made": "33d87149 angry"
+},
+"steve/4433df2f": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/4435723d": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/4452a164": {
 "heard": 1.0,
@@ -2463,11 +2871,27 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/45da3341": {
+"heard": 0.95,
+"made": "33d87149 hushed"
+},
+"steve/46275e89": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/463312e7": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/467fd1cc": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/468cf0d0": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/468e2082": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -2511,6 +2935,10 @@
 "heard": 0.95,
 "made": "33d87149 curious"
 },
+"steve/4825ad82": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/48294ce9": {
 "heard": 1.0,
 "made": "33d87149 angry"
@@ -2523,8 +2951,16 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/4878265e": {
+"heard": 1.0,
+"made": "33d87149 scared"
+},
 "steve/4886f43d": {
 "heard": 0.92,
+"made": "33d87149 sad"
+},
+"steve/48a7fcb7": {
+"heard": 0.98,
 "made": "33d87149 sad"
 },
 "steve/48b5684e": {
@@ -2534,6 +2970,10 @@
 "steve/48cc21d7": {
 "heard": 0.9,
 "made": "33d87149 calm"
+},
+"steve/48d1bb36": {
+"heard": 1.0,
+"made": "33d87149 scared"
 },
 "steve/48dcc760": {
 "heard": 1.0,
@@ -2571,6 +3011,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/49ccc308": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/49de1be6": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -2591,6 +3035,10 @@
 "heard": 0.98,
 "made": "33d87149 scared"
 },
+"steve/4aacac3c": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/4ada8d0c": {
 "heard": 0.89,
 "made": "33d87149 calm"
@@ -2607,6 +3055,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/4b652550": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/4bb2e3a6": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -2614,6 +3066,10 @@
 "steve/4bbc1a54": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/4bdb0192": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/4c3eb235": {
 "heard": 1.0,
@@ -2639,6 +3095,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/4cb07785": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/4cc5eacb": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -2646,6 +3106,10 @@
 "steve/4cc6f07e": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/4cca3641": {
+"heard": 0.99,
+"made": "33d87149 calm"
 },
 "steve/4cf2b584": {
 "heard": 1.0,
@@ -2661,6 +3125,18 @@
 },
 "steve/4d156774": {
 "heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/4d1fee7d": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/4d2a4eac": {
+"heard": 0.97,
+"made": "33d87149 hushed"
+},
+"steve/4d584b12": {
+"heard": 0.98,
 "made": "33d87149 calm"
 },
 "steve/4d6bc4f7": {
@@ -2714,6 +3190,10 @@
 "steve/4e6a24e0": {
 "heard": 0.93,
 "made": "33d87149 calm"
+},
+"steve/4e8e4b7a": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/4e97e001": {
 "heard": 1.0,
@@ -2783,6 +3263,14 @@
 "heard": 1.0,
 "made": "33d87149 panic"
 },
+"steve/5096d5b1": {
+"heard": 0.97,
+"made": "33d87149 warm"
+},
+"steve/509c31ec": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/50d767d7": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -2847,6 +3335,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/529712b7": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/52b5c4af": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -2863,11 +3355,31 @@
 "heard": 0.84,
 "made": "33d87149 calm"
 },
+"steve/53529cae": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/53e15b00": {
 "heard": 0.88,
 "made": "33d87149 curious"
 },
+"steve/54209c2a": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/542efa14": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/54373bc1": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/5476d538": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/549c0909": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -2923,6 +3435,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/5633b5ff": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/563971d1": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -2931,8 +3447,16 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/56767bba": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/567e1a8e": {
 "heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/5683df8c": {
+"heard": 0.72,
 "made": "33d87149 warm"
 },
 "steve/56b79f06": {
@@ -3007,6 +3531,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/5851d85d": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/5855f8fa": {
 "heard": 0.9,
 "made": "33d87149 sad"
@@ -3025,6 +3553,10 @@
 },
 "steve/58d684ea": {
 "heard": 0.98,
+"made": "33d87149 hushed"
+},
+"steve/58eec48c": {
+"heard": 1.0,
 "made": "33d87149 hushed"
 },
 "steve/58f6ad9d": {
@@ -3055,6 +3587,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/5a41300f": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/5a4a9f75": {
 "heard": 1.0,
 "made": "33d87149 panic"
@@ -3066,6 +3602,10 @@
 "steve/5b167cd1": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/5b4f4c55": {
+"heard": 0.96,
+"made": "33d87149 warm"
 },
 "steve/5b9ff6b9": {
 "heard": 1.0,
@@ -3079,9 +3619,21 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/5c053a78": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
+"steve/5c32045b": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/5c95584c": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/5cc04bea": {
+"heard": 0.94,
+"made": "33d87149 calm"
 },
 "steve/5cc314f9": {
 "heard": 1.0,
@@ -3110,6 +3662,10 @@
 "steve/5e157e47": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/5e261f8a": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/5e2a479b": {
 "heard": 1.0,
@@ -3159,6 +3715,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/6058889a": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/60a7da61": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -3179,6 +3739,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/6167e2af": {
+"heard": 0.95,
+"made": "33d87149 sad"
+},
 "steve/616ce519": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -3195,6 +3759,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/61c7482e": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/61e6495e": {
 "heard": 0.99,
 "made": "33d87149 scared"
@@ -3203,9 +3771,21 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/6279cdba": {
+"heard": 0.93,
+"made": "33d87149 warm"
+},
+"steve/630709c0": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/63086d82": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/63100bf5": {
+"heard": 1.0,
+"made": "33d87149 scared"
 },
 "steve/63166802": {
 "heard": 1.0,
@@ -3235,15 +3815,31 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/639c7e71": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
+"steve/63a69c82": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/63b14204": {
 "heard": 0.99,
 "made": "33d87149 sad"
+},
+"steve/63c004e5": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/64236f7f": {
 "heard": 0.96,
 "made": "33d87149 calm"
 },
 "steve/6440ee4a": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/644c3560": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -3279,6 +3875,10 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/64ff2742": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/651512c5": {
 "heard": 0.98,
 "made": "33d87149 hushed"
@@ -3307,15 +3907,39 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/66212a25": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/6647b013": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/668a26c8": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
+"steve/671cb745": {
+"heard": 0.96,
+"made": "33d87149 warm"
 },
 "steve/673f8b91": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/673fa03e": {
+"heard": 0.95,
+"made": "33d87149 calm"
+},
 "steve/6753d74d": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/6776cffd": {
+"heard": 0.96,
+"made": "33d87149 calm"
+},
+"steve/6786065d": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -3330,6 +3954,10 @@
 "steve/67df6df3": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/67f6aa2f": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/6800b6b7": {
 "heard": 1.0,
@@ -3346,6 +3974,10 @@
 "steve/68759599": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/68ec094d": {
+"heard": 0.95,
+"made": "33d87149 calm"
 },
 "steve/68f70381": {
 "heard": 0.95,
@@ -3383,6 +4015,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/69bb6ee8": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/6a5303ad": {
 "heard": 0.94,
 "made": "33d87149 calm"
@@ -3395,9 +4031,17 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/6ade4cbc": {
+"heard": 0.93,
+"made": "33d87149 sad"
+},
 "steve/6afce641": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/6afea3ed": {
+"heard": 1.0,
+"made": "33d87149 curious"
 },
 "steve/6b421e33": {
 "heard": 1.0,
@@ -3459,6 +4103,14 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/6c9a25c3": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/6cfd2333": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/6d021fd8": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -3466,6 +4118,10 @@
 "steve/6d282bff": {
 "heard": 1.0,
 "made": "33d87149 angry"
+},
+"steve/6d53dba6": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/6d5c1f15": {
 "heard": 0.89,
@@ -3523,6 +4179,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/6ecd6b63": {
+"heard": 0.96,
+"made": "33d87149 calm"
+},
 "steve/6edce5b6": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -3543,6 +4203,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/6f43d376": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/6f618816": {
 "heard": 1.0,
 "made": "33d87149 panic"
@@ -3552,6 +4216,10 @@
 "made": "33d87149 sad"
 },
 "steve/6fd639a5": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/6ff7b445": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -3566,6 +4234,10 @@
 "steve/703688bf": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/70369e40": {
+"heard": 0.96,
+"made": "33d87149 sad"
 },
 "steve/70423ee7": {
 "heard": 1.0,
@@ -3587,9 +4259,17 @@
 "heard": 0.91,
 "made": "33d87149 calm"
 },
+"steve/7094f191": {
+"heard": 0.98,
+"made": "33d87149 warm"
+},
 "steve/70a17c8e": {
 "heard": 0.92,
 "made": "33d87149 warm"
+},
+"steve/70bdfb71": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/70f6e1e7": {
 "heard": 1.0,
@@ -3615,6 +4295,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/714bebfc": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/71740e36": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -3630,6 +4314,10 @@
 "steve/71949fd3": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/719841ab": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/71e127b6": {
 "heard": 1.0,
@@ -3663,6 +4351,14 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/72b7bde4": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
+"steve/72c689a9": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/72d77c2f": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -3683,6 +4379,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/735f10ec": {
+"heard": 0.95,
+"made": "33d87149 sad"
+},
 "steve/73683737": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -3694,6 +4394,14 @@
 "steve/7375794b": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/73c02a73": {
+"heard": 1.0,
+"made": "33d87149 curious"
+},
+"steve/73c5cbd5": {
+"heard": 1.0,
+"made": "33d87149 scared"
 },
 "steve/73dff6f0": {
 "heard": 0.98,
@@ -3714,6 +4422,14 @@
 "steve/74d8cc93": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/74df450c": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/7517a451": {
+"heard": 0.96,
+"made": "33d87149 calm"
 },
 "steve/75364c27": {
 "heard": 1.0,
@@ -3771,6 +4487,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/766095a8": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/7687b051": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -3799,6 +4519,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/773fdc6b": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/774e3d8a": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -3818,6 +4542,10 @@
 "steve/77b5c7fb": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/77c3985f": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/77f39d2a": {
 "heard": 1.0,
@@ -3883,6 +4611,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/7a5aec4d": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/7a90f001": {
 "heard": 0.97,
 "made": "33d87149 warm"
@@ -3923,6 +4655,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/7bb84812": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/7be1ddb7": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -3937,6 +4673,18 @@
 },
 "steve/7c3d5613": {
 "heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/7c491223": {
+"heard": 0.98,
+"made": "33d87149 warm"
+},
+"steve/7c5845a8": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/7c6e5dce": {
+"heard": 0.99,
 "made": "33d87149 calm"
 },
 "steve/7c6fa486": {
@@ -3963,6 +4711,14 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/7d2716ff": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/7d48b756": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/7d596e5a": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -3979,17 +4735,33 @@
 "heard": 0.9,
 "made": "33d87149 scared"
 },
+"steve/7df58882": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/7dfbc2d0": {
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/7e0dcf29": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/7e12b61c": {
+"heard": 1.0,
+"made": "33d87149 scared"
+},
+"steve/7e48b740": {
 "heard": 1.0,
 "made": "33d87149 scared"
 },
 "steve/7e726c18": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/7ed9ed37": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/7eead3ac": {
 "heard": 1.0,
@@ -4003,9 +4775,17 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/7f1da349": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/7f342bef": {
 "heard": 0.96,
 "made": "33d87149 sad"
+},
+"steve/7f407ace": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/7f6093eb": {
 "heard": 1.0,
@@ -4026,6 +4806,10 @@
 "steve/7fd14c7b": {
 "heard": 1.0,
 "made": "33d87149 curious"
+},
+"steve/7fe306e7": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/7ff9bcec": {
 "heard": 1.0,
@@ -4050,6 +4834,14 @@
 "steve/80d35249": {
 "heard": 0.96,
 "made": "33d87149 calm"
+},
+"steve/8129cb7b": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
+"steve/81470886": {
+"heard": 0.96,
+"made": "33d87149 warm"
 },
 "steve/8180d0b6": {
 "heard": 1.0,
@@ -4095,6 +4887,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/8298fdd6": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/82aaf4cb": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -4110,6 +4906,10 @@
 "steve/82e9eb4d": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/82f0dc8c": {
+"heard": 0.98,
+"made": "33d87149 sad"
 },
 "steve/82ffea1a": {
 "heard": 1.0,
@@ -4131,6 +4931,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/83cf774b": {
+"heard": 0.99,
+"made": "33d87149 scared"
+},
 "steve/83d754c5": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4147,6 +4951,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/844a1380": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/8461807b": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -4162,6 +4970,10 @@
 "steve/84e7b59e": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/84f33227": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/84f551f0": {
 "heard": 1.0,
@@ -4191,6 +5003,10 @@
 "heard": 0.59,
 "made": "33d87149 calm"
 },
+"steve/85bbb9cc": {
+"heard": 0.94,
+"made": "33d87149 hushed"
+},
 "steve/85bc86b6": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4218,6 +5034,10 @@
 "steve/86740b9d": {
 "heard": 1.0,
 "made": "33d87149 cold"
+},
+"steve/8687a107": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/86beac97": {
 "heard": 1.0,
@@ -4271,6 +5091,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/87d5f47b": {
+"heard": 0.97,
+"made": "33d87149 calm"
+},
 "steve/88196029": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4287,6 +5111,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/888548ca": {
+"heard": 0.93,
+"made": "33d87149 warm"
+},
 "steve/88c6d0df": {
 "heard": 0.86,
 "made": "33d87149 panic"
@@ -4294,6 +5122,14 @@
 "steve/88cb8be2": {
 "heard": 1.0,
 "made": "33d87149 panic"
+},
+"steve/88ed05fe": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/88ed9d38": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/88ef6839": {
 "heard": 1.0,
@@ -4304,6 +5140,10 @@
 "made": "33d87149 calm"
 },
 "steve/8912596c": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/8921f954": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -4328,6 +5168,10 @@
 "made": "33d87149 sad"
 },
 "steve/898bc8cc": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/899098d8": {
 "heard": 1.0,
 "made": "33d87149 warm"
 },
@@ -4363,6 +5207,10 @@
 "heard": 0.99,
 "made": "33d87149 sad"
 },
+"steve/8b2c7c35": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/8b52fec0": {
 "heard": 0.8,
 "made": "33d87149 calm"
@@ -4387,7 +5235,15 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/8bf0e096": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/8c2f8bae": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/8c861817": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -4431,6 +5287,10 @@
 "heard": 0.92,
 "made": "33d87149 calm"
 },
+"steve/8d8cc1c4": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
 "steve/8dc6f060": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -4471,6 +5331,14 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/8e9748c4": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/8ecac9bd": {
+"heard": 0.86,
+"made": "33d87149 calm"
+},
 "steve/8ed4503c": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4507,6 +5375,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/90194597": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/9029ca1b": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -4518,6 +5390,10 @@
 "steve/909c67cd": {
 "heard": 0.99,
 "made": "33d87149 sad"
+},
+"steve/90a7c8f0": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/911291d9": {
 "heard": 1.0,
@@ -4551,6 +5427,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/9225a689": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/9259cbbb": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4566,6 +5446,18 @@
 "steve/9283eef8": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/9293dd56": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/92a65aa6": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/92a6f127": {
+"heard": 0.98,
+"made": "33d87149 scared"
 },
 "steve/92b5c81b": {
 "heard": 1.0,
@@ -4595,9 +5487,17 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/93599682": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/9391d4fd": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/93a513c5": {
+"heard": 0.96,
+"made": "33d87149 calm"
 },
 "steve/93b631d8": {
 "heard": 1.0,
@@ -4643,6 +5543,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/950365c7": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/9547589f": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -4650,6 +5554,22 @@
 "steve/9564727b": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/9569a6c9": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/95dbcd49": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/961c6bbf": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
+"steve/962aa51c": {
+"heard": 0.81,
+"made": "33d87149 calm"
 },
 "steve/966426d7": {
 "heard": 1.0,
@@ -4711,6 +5631,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/987e2c30": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/989826f9": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -4747,23 +5671,43 @@
 "heard": 0.98,
 "made": "33d87149 angry"
 },
+"steve/9998a1ef": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/99b16896": {
 "heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/99d01c80": {
+"heard": 0.95,
 "made": "33d87149 calm"
 },
 "steve/99e424fc": {
 "heard": 1.0,
 "made": "33d87149 panic"
 },
+"steve/99f60ac1": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/99f669c0": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/99fab8dd": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/9a06850b": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
 "steve/9a5f71bc": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/9a66c169": {
 "heard": 1.0,
 "made": "33d87149 sad"
 },
@@ -4807,9 +5751,21 @@
 "heard": 0.93,
 "made": "33d87149 scared"
 },
+"steve/9b0afdd9": {
+"heard": 0.98,
+"made": "33d87149 warm"
+},
+"steve/9b21c129": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/9b8b5ed6": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/9b96a943": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/9b9a6b08": {
 "heard": 1.0,
@@ -4831,6 +5787,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/9c2135a2": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/9c27c1f2": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4848,6 +5808,10 @@
 "made": "33d87149 scared"
 },
 "steve/9cb95caf": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/9d1563a1": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
@@ -4874,6 +5838,10 @@
 "steve/9de2d3eb": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/9de61525": {
+"heard": 0.99,
+"made": "33d87149 calm"
 },
 "steve/9deb7c9d": {
 "heard": 1.0,
@@ -4907,6 +5875,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/9f842c33": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/9f84397d": {
 "heard": 0.96,
 "made": "33d87149 calm"
@@ -4915,9 +5887,17 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/a029d049": {
+"heard": 0.97,
+"made": "33d87149 calm"
+},
 "steve/a07302c9": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/a0735805": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/a084dd68": {
 "heard": 1.0,
@@ -4939,6 +5919,10 @@
 "heard": 0.98,
 "made": "33d87149 warm"
 },
+"steve/a1256d76": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/a15ea355": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -4946,6 +5930,14 @@
 "steve/a1888962": {
 "heard": 0.98,
 "made": "33d87149 calm"
+},
+"steve/a1bffe82": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/a1eeb7db": {
+"heard": 0.97,
+"made": "33d87149 scared"
 },
 "steve/a1f4941f": {
 "heard": 1.0,
@@ -4967,6 +5959,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/a246d604": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/a25f157e": {
 "heard": 1.0,
 "made": "33d87149 angry"
@@ -4975,9 +5971,17 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/a280803a": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/a2ac3a5c": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/a2cdf485": {
+"heard": 0.99,
+"made": "33d87149 sad"
 },
 "steve/a2d45269": {
 "heard": 0.95,
@@ -4999,13 +6003,25 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/a336843e": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/a3544841": {
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/a3607cbd": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/a36c3007": {
 "heard": 1.0,
 "made": "33d87149 panic"
+},
+"steve/a3b5e8a2": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/a3d0d92f": {
 "heard": 1.0,
@@ -5067,6 +6083,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/a63fe46b": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
 "steve/a675e4d5": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -5078,6 +6098,10 @@
 "steve/a68df178": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/a6937030": {
+"heard": 1.0,
+"made": "33d87149 scared"
 },
 "steve/a6a09b5e": {
 "heard": 1.0,
@@ -5163,6 +6187,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/a8e8eca3": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/a8f4eab8": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -5194,6 +6222,10 @@
 "steve/a9824484": {
 "heard": 0.91,
 "made": "33d87149 calm"
+},
+"steve/a98389d7": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/a99f3cec": {
 "heard": 1.0,
@@ -5227,6 +6259,10 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/aa5088c4": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/aabf0198": {
 "heard": 1.0,
 "made": "33d87149 angry"
@@ -5235,12 +6271,20 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/aadd69ff": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/aaf2ffb5": {
 "heard": 0.96,
 "made": "33d87149 calm"
 },
 "steve/ab1c1ccc": {
 "heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/ab416392": {
+"heard": 0.96,
 "made": "33d87149 calm"
 },
 "steve/ab6f385c": {
@@ -5271,6 +6315,14 @@
 "heard": 0.93,
 "made": "33d87149 calm"
 },
+"steve/ac6c3123": {
+"heard": 0.96,
+"made": "33d87149 sad"
+},
+"steve/ac7175e0": {
+"heard": 1.0,
+"made": "33d87149 curious"
+},
 "steve/ac739f5d": {
 "heard": 0.98,
 "made": "33d87149 scared"
@@ -5286,6 +6338,10 @@
 "steve/ac8ad6ce": {
 "heard": 1.0,
 "made": "33d87149 angry"
+},
+"steve/ac8bd144": {
+"heard": 0.98,
+"made": "33d87149 calm"
 },
 "steve/ac8e6ad9": {
 "heard": 0.97,
@@ -5347,6 +6403,14 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/af16da68": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/af7064ac": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/afbe4a2e": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -5355,9 +6419,17 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/b0091eaf": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/b04ba1b7": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/b072ef3b": {
+"heard": 0.98,
+"made": "33d87149 warm"
 },
 "steve/b0786626": {
 "heard": 0.96,
@@ -5366,6 +6438,10 @@
 "steve/b0a86c40": {
 "heard": 1.0,
 "made": "33d87149 angry"
+},
+"steve/b0b22a10": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/b0bcee5f": {
 "heard": 0.98,
@@ -5419,6 +6495,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/b2a960b0": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/b2cfa7d5": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -5455,6 +6535,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/b3dbc432": {
+"heard": 0.98,
+"made": "33d87149 warm"
+},
 "steve/b42d65b8": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -5481,6 +6565,10 @@
 },
 "steve/b4c2e6a2": {
 "heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/b4c59ca6": {
+"heard": 0.98,
 "made": "33d87149 hushed"
 },
 "steve/b4db6f7c": {
@@ -5527,6 +6615,10 @@
 "heard": 1.0,
 "made": "33d87149 angry"
 },
+"steve/b65298c9": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/b6824806": {
 "heard": 1.0,
 "made": "33d87149 panic"
@@ -5539,12 +6631,28 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/b6bbe23a": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
+"steve/b75c7b55": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/b7755f58": {
 "heard": 0.99,
 "made": "33d87149 hushed"
 },
 "steve/b7779519": {
 "heard": 0.99,
+"made": "33d87149 calm"
+},
+"steve/b779d131": {
+"heard": 0.96,
+"made": "33d87149 calm"
+},
+"steve/b7bbd560": {
+"heard": 0.98,
 "made": "33d87149 calm"
 },
 "steve/b7d554d4": {
@@ -5579,6 +6687,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/b8a8e2f1": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/b8b2a5a8": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -5586,6 +6698,10 @@
 "steve/b8bc9d90": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/b8da2f86": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/b8f08000": {
 "heard": 1.0,
@@ -5635,9 +6751,17 @@
 "heard": 1.0,
 "made": "33d87149 panic"
 },
+"steve/bac7a276": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/bad3da9f": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/bae7b6c4": {
+"heard": 0.97,
+"made": "33d87149 sad"
 },
 "steve/bae8b183": {
 "heard": 1.0,
@@ -5650,6 +6774,10 @@
 "steve/bb18881b": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/bb1c7001": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/bb2a5465": {
 "heard": 1.0,
@@ -5747,6 +6875,10 @@
 "heard": 0.96,
 "made": "33d87149 hushed"
 },
+"steve/be8c1176": {
+"heard": 1.0,
+"made": "33d87149 scared"
+},
 "steve/be976629": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -5755,8 +6887,16 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/becdeec1": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/beea0624": {
 "heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/befd1f9a": {
+"heard": 0.98,
 "made": "33d87149 calm"
 },
 "steve/bf0cafe7": {
@@ -5786,6 +6926,10 @@
 "steve/bfbc1eed": {
 "heard": 0.95,
 "made": "33d87149 scared"
+},
+"steve/bfc40808": {
+"heard": 0.93,
+"made": "33d87149 sad"
 },
 "steve/bfc55776": {
 "heard": 1.0,
@@ -5847,6 +6991,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/c2c93348": {
+"heard": 0.96,
+"made": "33d87149 warm"
+},
 "steve/c335f80a": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -5863,9 +7011,21 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/c364dcfd": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/c367d6dc": {
 "heard": 1.0,
 "made": "33d87149 cold"
+},
+"steve/c3877ec9": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/c39597c8": {
+"heard": 0.98,
+"made": "33d87149 sad"
 },
 "steve/c398799d": {
 "heard": 1.0,
@@ -5879,6 +7039,10 @@
 "heard": 0.94,
 "made": "33d87149 calm"
 },
+"steve/c3e0c214": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/c44740e5": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -5887,6 +7051,10 @@
 "heard": 0.93,
 "made": "33d87149 sad"
 },
+"steve/c45ecb58": {
+"heard": 0.91,
+"made": "33d87149 calm"
+},
 "steve/c474963a": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -5894,6 +7062,10 @@
 "steve/c47aa617": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/c4806f4f": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/c4864aec": {
 "heard": 1.0,
@@ -5959,6 +7131,10 @@
 "heard": 0.99,
 "made": "33d87149 sad"
 },
+"steve/c6cf8f7c": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/c6d0b1cc": {
 "heard": 0.95,
 "made": "33d87149 warm"
@@ -5978,6 +7154,10 @@
 "steve/c7a9e078": {
 "heard": 0.98,
 "made": "33d87149 calm"
+},
+"steve/c7fa612c": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/c81f8f75": {
 "heard": 1.0,
@@ -6047,6 +7227,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/ca1dec38": {
+"heard": 0.95,
+"made": "33d87149 calm"
+},
 "steve/ca2d9b40": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -6063,9 +7247,25 @@
 "heard": 0.92,
 "made": "33d87149 calm"
 },
+"steve/ca9821ed": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/cac64889": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/cb0ad6c9": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/cb1fbf22": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/cb6d6a15": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/cb7dc39c": {
 "heard": 1.0,
@@ -6074,6 +7274,10 @@
 "steve/cbd77db1": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/cc5d8f04": {
+"heard": 1.0,
+"made": "33d87149 curious"
 },
 "steve/cc6155c2": {
 "heard": 1.0,
@@ -6111,9 +7315,21 @@
 "heard": 0.98,
 "made": "33d87149 warm"
 },
+"steve/cdcdce58": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/cddb136c": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/cddf0c2f": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/cde8a41d": {
+"heard": 0.98,
+"made": "33d87149 sad"
 },
 "steve/ce00f2be": {
 "heard": 1.0,
@@ -6131,8 +7347,16 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/ce6cf637": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/ce6fa1a3": {
 "heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/cebc46c7": {
+"heard": 0.98,
 "made": "33d87149 sad"
 },
 "steve/cec92ad9": {
@@ -6170,6 +7394,10 @@
 "steve/cfa52036": {
 "heard": 1.0,
 "made": "33d87149 scared"
+},
+"steve/cfb621d4": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/cfe02c8a": {
 "heard": 1.0,
@@ -6211,6 +7439,10 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/d0a21213": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/d0af6397": {
 "heard": 1.0,
 "made": "33d87149 sad"
@@ -6226,6 +7458,10 @@
 "steve/d1211e0c": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/d12181d3": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/d1638d54": {
 "heard": 1.0,
@@ -6275,6 +7511,14 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/d324107a": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/d34117c9": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/d3422277": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -6289,6 +7533,14 @@
 },
 "steve/d3d9b438": {
 "heard": 0.97,
+"made": "33d87149 calm"
+},
+"steve/d3f00997": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/d4224253": {
+"heard": 1.0,
 "made": "33d87149 calm"
 },
 "steve/d444dc51": {
@@ -6351,6 +7603,10 @@
 "heard": 0.94,
 "made": "33d87149 sad"
 },
+"steve/d514f775": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/d52e525e": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -6370,6 +7626,10 @@
 "steve/d5571056": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/d56ebed8": {
+"heard": 0.96,
+"made": "33d87149 warm"
 },
 "steve/d58aa677": {
 "heard": 1.0,
@@ -6407,6 +7667,18 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/d678ac9b": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/d67d802d": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/d6ec34f2": {
+"heard": 0.99,
+"made": "33d87149 warm"
+},
 "steve/d6f4acb1": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -6422,6 +7694,10 @@
 "steve/d73fb611": {
 "heard": 1.0,
 "made": "33d87149 hushed"
+},
+"steve/d7571efe": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/d768e449": {
 "heard": 1.0,
@@ -6455,6 +7731,14 @@
 "heard": 0.98,
 "made": "33d87149 calm"
 },
+"steve/d83a5f1f": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/d83f1636": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
 "steve/d896c193": {
 "heard": 0.94,
 "made": "33d87149 calm"
@@ -6467,6 +7751,14 @@
 "heard": 1.0,
 "made": "33d87149 hushed"
 },
+"steve/d8b0d965": {
+"heard": 0.89,
+"made": "33d87149 calm"
+},
+"steve/d8b94193": {
+"heard": 1.0,
+"made": "33d87149 angry"
+},
 "steve/d8ba87a6": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -6474,6 +7766,10 @@
 "steve/d8c386b6": {
 "heard": 0.98,
 "made": "33d87149 scared"
+},
+"steve/d8e26103": {
+"heard": 0.99,
+"made": "33d87149 calm"
 },
 "steve/d9105121": {
 "heard": 1.0,
@@ -6506,6 +7802,10 @@
 "steve/d98a2825": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/d9fa29a2": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/d9fd1384": {
 "heard": 1.0,
@@ -6542,6 +7842,10 @@
 "steve/da608e5a": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/da6b00e6": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/da7c9770": {
 "heard": 1.0,
@@ -6623,6 +7927,10 @@
 "heard": 1.0,
 "made": "33d87149 scared"
 },
+"steve/dd3e11d8": {
+"heard": 0.99,
+"made": "33d87149 warm"
+},
 "steve/ddde14dc": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -6635,9 +7943,17 @@
 "heard": 1.0,
 "made": "33d87149 warm"
 },
+"steve/de70a368": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/dedc3e69": {
 "heard": 1.0,
 "made": "33d87149 sad"
+},
+"steve/df1c61d7": {
+"heard": 1.0,
+"made": "33d87149 warm"
 },
 "steve/df235bb4": {
 "heard": 1.0,
@@ -6669,6 +7985,14 @@
 },
 "steve/dfeab6b5": {
 "heard": 1.0,
+"made": "33d87149 hushed"
+},
+"steve/e022ca0e": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/e03655ce": {
+"heard": 0.98,
 "made": "33d87149 hushed"
 },
 "steve/e0a259da": {
@@ -6703,6 +8027,10 @@
 "heard": 0.95,
 "made": "33d87149 calm"
 },
+"steve/e18b8f6c": {
+"heard": 1.0,
+"made": "33d87149 curious"
+},
 "steve/e197053a": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -6718,6 +8046,10 @@
 "steve/e1ef6fe5": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/e1f68c65": {
+"heard": 0.95,
+"made": "33d87149 hushed"
 },
 "steve/e1f80acd": {
 "heard": 1.0,
@@ -6751,7 +8083,19 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/e33ca735": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/e36eaa6b": {
+"heard": 1.0,
+"made": "33d87149 warm"
+},
+"steve/e37840f1": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
+"steve/e3903ce2": {
 "heard": 1.0,
 "made": "33d87149 warm"
 },
@@ -6819,6 +8163,10 @@
 "heard": 0.87,
 "made": "33d87149 warm"
 },
+"steve/e4adb211": {
+"heard": 0.98,
+"made": "33d87149 sad"
+},
 "steve/e4be9adb": {
 "heard": 1.0,
 "made": "33d87149 scared"
@@ -6826,6 +8174,10 @@
 "steve/e4c13fd5": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/e4d17480": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/e4d32080": {
 "heard": 1.0,
@@ -6871,6 +8223,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/e69680d5": {
+"heard": 0.98,
+"made": "33d87149 calm"
+},
 "steve/e6c41ee6": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -6879,6 +8235,10 @@
 "heard": 0.99,
 "made": "33d87149 calm"
 },
+"steve/e6fbfe1f": {
+"heard": 0.94,
+"made": "33d87149 hushed"
+},
 "steve/e6fe0c4d": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -6886,6 +8246,10 @@
 "steve/e704ca79": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/e732b40a": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/e74dfe21": {
 "heard": 1.0,
@@ -6942,6 +8306,10 @@
 "steve/e8ee24e0": {
 "heard": 0.96,
 "made": "33d87149 calm"
+},
+"steve/e909fe4f": {
+"heard": 1.0,
+"made": "33d87149 sad"
 },
 "steve/e93eec87": {
 "heard": 1.0,
@@ -7079,6 +8447,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/ec4e2e26": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/ec722c64": {
 "heard": 1.0,
 "made": "33d87149 warm"
@@ -7099,6 +8471,10 @@
 "heard": 0.91,
 "made": "33d87149 curious"
 },
+"steve/ed9109e2": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/edaa89c7": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -7106,6 +8482,10 @@
 "steve/edc56ba5": {
 "heard": 0.93,
 "made": "33d87149 calm"
+},
+"steve/ee2e7257": {
+"heard": 0.92,
+"made": "33d87149 curious"
 },
 "steve/ee3065ff": {
 "heard": 1.0,
@@ -7207,6 +8587,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/f25078c8": {
+"heard": 1.0,
+"made": "33d87149 hushed"
+},
 "steve/f27386bd": {
 "heard": 1.0,
 "made": "33d87149 curious"
@@ -7245,6 +8629,10 @@
 },
 "steve/f375ad55": {
 "heard": 1.0,
+"made": "33d87149 sad"
+},
+"steve/f3aa4a50": {
+"heard": 0.96,
 "made": "33d87149 sad"
 },
 "steve/f3b212cf": {
@@ -7343,6 +8731,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/f6975e9b": {
+"heard": 1.0,
+"made": "33d87149 calm"
+},
 "steve/f6976363": {
 "heard": 0.92,
 "made": "33d87149 sad"
@@ -7362,6 +8754,10 @@
 "steve/f6ee4694": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/f6f06a70": {
+"heard": 0.96,
+"made": "33d87149 warm"
 },
 "steve/f70ad10b": {
 "heard": 0.92,
@@ -7435,6 +8831,10 @@
 "heard": 1.0,
 "made": "33d87149 curious"
 },
+"steve/f91f2a91": {
+"heard": 0.97,
+"made": "33d87149 calm"
+},
 "steve/f920fc70": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -7466,6 +8866,10 @@
 "steve/f9bd4a52": {
 "heard": 1.0,
 "made": "33d87149 warm"
+},
+"steve/fa0aa3fe": {
+"heard": 1.0,
+"made": "33d87149 calm"
 },
 "steve/fa363661": {
 "heard": 1.0,
@@ -7499,8 +8903,20 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/fb7f41c7": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
+"steve/fbb84dc9": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/fbd608cc": {
 "heard": 0.88,
+"made": "33d87149 calm"
+},
+"steve/fc036fc0": {
+"heard": 1.0,
 "made": "33d87149 calm"
 },
 "steve/fc2c14b9": {
@@ -7519,6 +8935,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/fc791a74": {
+"heard": 0.99,
+"made": "33d87149 sad"
+},
 "steve/fc802a79": {
 "heard": 0.97,
 "made": "33d87149 warm"
@@ -7531,6 +8951,10 @@
 "heard": 1.0,
 "made": "33d87149 calm"
 },
+"steve/fca28d79": {
+"heard": 0.99,
+"made": "33d87149 calm"
+},
 "steve/fcad7da5": {
 "heard": 1.0,
 "made": "33d87149 hushed"
@@ -7538,6 +8962,10 @@
 "steve/fd17b4fd": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/fd2b58e7": {
+"heard": 1.0,
+"made": "33d87149 hushed"
 },
 "steve/fd37ea21": {
 "heard": 1.0,
@@ -7599,6 +9027,10 @@
 "heard": 1.0,
 "made": "33d87149 sad"
 },
+"steve/fe6001d8": {
+"heard": 1.0,
+"made": "33d87149 sad"
+},
 "steve/fe673cac": {
 "heard": 1.0,
 "made": "33d87149 calm"
@@ -7618,6 +9050,10 @@
 "steve/ff0c5a55": {
 "heard": 1.0,
 "made": "33d87149 calm"
+},
+"steve/ff2f7b42": {
+"heard": 0.97,
+"made": "33d87149 warm"
 },
 "steve/ff499a35": {
 "heard": 1.0,

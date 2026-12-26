@@ -317,33 +317,61 @@ public final class SteveWork {
         List<Plan> plans = new ArrayList<>();
         ContextMap context = SlotDisplayContext.fromLevel(level);
         for (RecipeHolder<?> holder : level.recipeAccess().getRecipes()) {
-            if (!(holder.value() instanceof CraftingRecipe recipe)) continue;
-            for (RecipeDisplay display : recipe.display()) {
-                List<SlotDisplay> ingredients;
-                SlotDisplay result;
-                boolean table;
-                if (display instanceof ShapedCraftingRecipeDisplay shaped) {
-                    ingredients = shaped.ingredients();
-                    result = shaped.result();
-                    table = shaped.width() > 2 || shaped.height() > 2;
-                } else if (display instanceof ShapelessCraftingRecipeDisplay shapeless) {
-                    ingredients = shapeless.ingredients();
-                    result = shapeless.result();
-                    table = ingredients.size() > 4;
-                } else {
-                    continue;
-                }
-                ItemStack out = result.resolveForFirstStack(context);
-                if (out.isEmpty() || !out.is(item)) continue;
-                List<List<ItemStack>> slots = new ArrayList<>();
-                for (SlotDisplay slot : ingredients) {
-                    List<ItemStack> options = slot.resolveForStacks(context);
-                    if (!options.isEmpty()) slots.add(options);
-                }
-                if (!slots.isEmpty()) plans.add(new Plan(slots, out, table));
-            }
+            if (holder.value() instanceof CraftingRecipe recipe) plans.addAll(plansOf(context, recipe, item));
         }
         return plans;
+    }
+
+    /** Every way one recipe can be made. */
+    static List<Plan> plansOf(ServerLevel level, CraftingRecipe recipe) {
+        return plansOf(SlotDisplayContext.fromLevel(level), recipe, null);
+    }
+
+    private static List<Plan> plansOf(ContextMap context, CraftingRecipe recipe, @Nullable Item only) {
+        List<Plan> plans = new ArrayList<>();
+        for (RecipeDisplay display : recipe.display()) {
+            List<SlotDisplay> ingredients;
+            SlotDisplay result;
+            boolean table;
+            if (display instanceof ShapedCraftingRecipeDisplay shaped) {
+                ingredients = shaped.ingredients();
+                result = shaped.result();
+                table = shaped.width() > 2 || shaped.height() > 2;
+            } else if (display instanceof ShapelessCraftingRecipeDisplay shapeless) {
+                ingredients = shapeless.ingredients();
+                result = shapeless.result();
+                table = ingredients.size() > 4;
+            } else {
+                continue;
+            }
+            ItemStack out = result.resolveForFirstStack(context);
+            if (out.isEmpty() || only != null && !out.is(only)) continue;
+            List<List<ItemStack>> slots = new ArrayList<>();
+            for (SlotDisplay slot : ingredients) {
+                List<ItemStack> options = slot.resolveForStacks(context);
+                if (!options.isEmpty()) slots.add(options);
+            }
+            if (!slots.isEmpty()) plans.add(new Plan(slots, out, table));
+        }
+        return plans;
+    }
+
+    /**
+     * Where something is made, when it isn't made at a crafting table or in a furnace: a cooking pot, a stonecutter, whatever
+     * a mod brought. The name of that block, or null.
+     */
+    public static @Nullable String stationFor(ServerLevel level, Item item) {
+        ContextMap context = SlotDisplayContext.fromLevel(level);
+        for (RecipeHolder<?> holder : level.recipeAccess().getRecipes()) {
+            if (holder.value() instanceof CraftingRecipe) continue;
+            for (RecipeDisplay display : holder.value().display()) {
+                ItemStack out = display.result().resolveForFirstStack(context);
+                if (out.isEmpty() || !out.is(item)) continue;
+                ItemStack station = display.craftingStation().resolveForFirstStack(context);
+                if (!station.isEmpty() && !station.is(Items.CRAFTING_TABLE)) return station.getHoverName().getString().toLowerCase(java.util.Locale.ROOT);
+            }
+        }
+        return null;
     }
 
     /** The first plan he has everything for, or null. */
@@ -388,11 +416,18 @@ public final class SteveWork {
 
     // ---- requests from players -------------------------------------------------------
 
+    /** Something can't wait: he looks for what to do now. */
+    void hurry() {
+        if (job == null) thinkCooldown = 0;
+    }
+
     public void ask(Request r) {
         request = r;
         job = null;
         thinkCooldown = 0;
         pausedUntil = 0;
+        // Told to stay, and then asked to get something: that's what he does now. (He said yes and stood there for ten minutes.)
+        steve.stopStaying();
         if (r.item() == Items.TORCH && r.count() == 0) lightsLeft = 6;
     }
 
@@ -464,7 +499,9 @@ public final class SteveWork {
 
     /** How to make something with the game's recipe ("3 cobblestone and 2 sticks, at a crafting table"), or null if it isn't crafted. */
     public static @Nullable String describeRecipe(ServerLevel level, Item item) {
-        List<Plan> all = plans(level, item);
+        List<Plan> all = new ArrayList<>(plans(level, item));
+        // Dyeing one that you already have isn't how you make one.
+        all.removeIf(p -> p.slots().stream().anyMatch(options -> options.stream().allMatch(s -> s.is(item))));
         if (all.isEmpty()) return null;
         Plan plan = all.getFirst();
         java.util.Map<String, Integer> parts = new java.util.LinkedHashMap<>();
@@ -705,7 +742,8 @@ public final class SteveWork {
         if (steve.followingId() != null && request == null && !chores.build().forYou() && !anchor.isSleeping()) return chores.together().lookOutNow(level, memory, anchor);
 
         // Something rare: bring it to whoever he trusts.
-        Predicate<ItemStack> spare = s -> RARE.contains(s.getItem()) && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
+        Predicate<ItemStack> spare = s -> (RARE.contains(s.getItem()) || SteveGear.foreignTreasure(s))
+                && !(s.is(Items.DIAMOND) && goals.needsDiamonds(level, memory));
         if (count(spare) > 0 && memory.trust(anchor.getUUID()) >= 30f && steve.distanceToSqr(anchor) < 32 * 32) {
             return new Hand(anchor, spare, 64, Lines.FOUND_SOMETHING);
         }
@@ -748,8 +786,8 @@ public final class SteveWork {
         int sticks = count(Items.STICK);
         // A table near by, or his own in his pockets. He only puts it down when he needs it.
         boolean table = hasTable(level);
-        boolean woodPick = count(Items.WOODEN_PICKAXE) + count(Items.STONE_PICKAXE) + count(Items.IRON_PICKAXE) > 0;
-        boolean stonePick = count(Items.STONE_PICKAXE) + count(Items.IRON_PICKAXE) > 0;
+        boolean woodPick = goals.tier("pickaxe") >= 1;
+        boolean stonePick = goals.tier("pickaxe") >= 2;
 
         // Wood first. Everything starts with wood.
         if (logs + planks / 4 < 2 && griefing) {
@@ -774,6 +812,10 @@ public final class SteveWork {
             Job ore = gather(level, anchor, (l, p, st) -> (st.is(DIAMOND) || st.is(EMERALD) || st.is(GOLD) || st.is(LAPIS) || st.is(REDSTONE))
                     && exposed(l, p) && canMine(st), 4, pick(Lines.SHINY));
             if (ore != null) return ore;
+            // Something a mod put in the rock: he doesn't know it, but it came out of the ground, so you'll want it.
+            Job strange = gather(level, anchor, (l, p, st) -> SteveGear.foreignOre(st) && exposed(l, p) && canMine(st), 4,
+                    dev.leftbehind.today.TodayBook.get().any("mod_ore", steve.getRandom()));
+            if (strange != null) return strange;
         }
         if (woodPick && count(ItemTags.COALS) < 8) {
             Job coal = gather(level, anchor, (l, p, st) -> st.is(COAL) && exposed(l, p), 4, pick(Lines.COAL));
@@ -1057,7 +1099,7 @@ public final class SteveWork {
     static boolean diggable(BlockState st) {
         return natural(st) || st.is(COAL) || st.is(IRON) || st.is(COPPER) || st.is(GOLD) || st.is(DIAMOND) || st.is(EMERALD)
                 || st.is(LAPIS) || st.is(REDSTONE) || st.is(BlockTags.TERRACOTTA) || st.is(Blocks.SANDSTONE) || st.is(Blocks.RED_SANDSTONE)
-                || st.is(Blocks.MYCELIUM) || st.is(Blocks.SMOOTH_BASALT) || st.is(Blocks.BASALT) || st.is(Blocks.MAGMA_BLOCK)
+                || st.is(Blocks.MYCELIUM) || SteveGear.ground(st) || SteveGear.foreignOre(st) || st.is(Blocks.SMOOTH_BASALT) || st.is(Blocks.BASALT) || st.is(Blocks.MAGMA_BLOCK)
                 || st.is(BlockTags.REPLACEABLE);
     }
 
@@ -1083,10 +1125,7 @@ public final class SteveWork {
         for (int i = 0; i < stash.getContainerSize(); i++) {
             ItemStack s = stash.getItem(i);
             if (s.isEmpty() || !s.has(net.minecraft.core.component.DataComponents.FOOD)) continue;
-            if (s.is(Items.ROTTEN_FLESH) || s.is(Items.SPIDER_EYE) || s.is(Items.POISONOUS_POTATO) || s.is(Items.PUFFERFISH)
-                    || s.is(Items.CHICKEN) || s.is(Items.SUSPICIOUS_STEW)) {
-                continue;
-            }
+            if (SteveGear.sickening(s)) continue;
             ItemStack one = s.split(1);
             stash.setChanged();
             return one;
@@ -1101,7 +1140,9 @@ public final class SteveWork {
                 || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY) || st.is(Blocks.OBSIDIAN) || st.is(Blocks.PUMPKIN) || st.is(Blocks.MELON)
                 || st.is(Blocks.SUGAR_CANE) || st.is(Blocks.CACTUS) || st.is(Blocks.BAMBOO) || st.is(Blocks.AMETHYST_CLUSTER)
                 || st.is(Blocks.GLOWSTONE) || st.is(Blocks.SOUL_SAND) || st.is(Blocks.MUD) || st.is(Blocks.DRIPSTONE_BLOCK)
-                || st.is(Blocks.POINTED_DRIPSTONE) || st.is(Blocks.CALCITE) || st.is(Blocks.TUFF) || st.is(Blocks.MOSS_BLOCK);
+                || st.is(Blocks.POINTED_DRIPSTONE) || st.is(Blocks.CALCITE) || st.is(Blocks.TUFF) || st.is(Blocks.MOSS_BLOCK)
+                // What came later (sulfur caves, the pale garden), and the stone of other mods.
+                || st.is(Blocks.SULFUR) || st.is(Blocks.CINNABAR) || st.is(Blocks.PALE_MOSS_BLOCK) || SteveGear.foreignStone(st);
     }
 
     /** The weakest pickaxe that gets the item, or null if hands will do. */
@@ -1118,11 +1159,7 @@ public final class SteveWork {
     }
 
     private boolean hasPickaxe(Item atLeast) {
-        List<Item> order = List.of(Items.WOODEN_PICKAXE, Items.STONE_PICKAXE, Items.IRON_PICKAXE, Items.DIAMOND_PICKAXE, Items.NETHERITE_PICKAXE);
-        int need = order.indexOf(atLeast);
-        for (int i = Math.max(0, need); i < order.size(); i++) if (count(order.get(i)) > 0) return true;
-        // Golden pickaxes are wooden-tier.
-        return need == 0 && count(Items.GOLDEN_PICKAXE) > 0;
+        return goals.tier("pickaxe") >= SteveGear.tierOf(new ItemStack(atLeast), "pickaxe");
     }
 
     /** Whatever it takes to get some of an item: chop, craft planks, dig, or make it. Used by building. */
@@ -1357,7 +1394,7 @@ public final class SteveWork {
             level.destroyBlock(pos, false, steve);
             for (ItemStack drop : drops) give(drop);
             onBroke(level, memory, state);
-            left--;
+            left -= 1 + theRest(level, memory, pos, state, tool);
             if (left > 0 && steve.getRandom().nextInt(7) == 0) SteveVoice.steve(steve, steve.getRandom(), Lines.CHATTER);
             return left <= 0 || next(level);
         }
@@ -1624,6 +1661,40 @@ public final class SteveWork {
         }
     }
 
+    /**
+     * With some mods, one cut brings the whole tree down, or one hit empties a whole vein. He doesn't look at the mod list for
+     * that: he saw it happen when you did it (see Today), and from then on it works for him too. Returns how many blocks came along.
+     */
+    private int theRest(ServerLevel level, SteveMemory memory, BlockPos from, BlockState state, ItemStack tool) {
+        boolean tree = state.is(BlockTags.LOGS) && memory.flag("trees_fall") && SteveGear.isKind(tool, "axe");
+        boolean vein = SteveMining.isOre(state) && memory.flag("veins_fall") && tool.isCorrectToolForDrops(state);
+        if (!tree && !vein) return 0;
+        java.util.ArrayDeque<BlockPos> open = new java.util.ArrayDeque<>(List.of(from));
+        java.util.Set<BlockPos> seen = new java.util.HashSet<>(open);
+        List<BlockPos> rest = new ArrayList<>();
+        int most = tree ? 48 : 16;
+        while (!open.isEmpty() && rest.size() < most) {
+            BlockPos at = open.poll();
+            for (BlockPos p : BlockPos.betweenClosed(at.offset(-1, tree ? 0 : -1, -1), at.offset(1, 1, 1))) {
+                if (rest.size() >= most || Math.abs(p.getX() - from.getX()) > 6 || Math.abs(p.getZ() - from.getZ()) > 6) continue;
+                BlockPos next = p.immutable();
+                if (!seen.add(next) || !level.getBlockState(next).is(state.getBlock())) continue;
+                rest.add(next);
+                open.add(next);
+            }
+        }
+        for (BlockPos p : rest) {
+            BlockState st = level.getBlockState(p);
+            for (ItemStack drop : Block.getDrops(st, level, p, level.getBlockEntity(p), steve, tool)) give(drop);
+            level.destroyBlock(p, false, steve);
+        }
+        if (!rest.isEmpty()) dev.leftbehind.today.Lessons.hisOwn();
+        if (tree && rest.size() >= 2 && memory.setFlag("trees_fall_said")) {
+            SteveVoice.steve(steve, dev.leftbehind.today.TodayBook.get().any("tree_mine", steve.getRandom()));
+        }
+        return rest.size();
+    }
+
     // ---- reactions to his own work --------------------------------------------------------
 
     private void onBroke(ServerLevel level, SteveMemory memory, BlockState state) {
@@ -1805,7 +1876,7 @@ public final class SteveWork {
         Identifier id = BuiltInRegistries.ITEM.getKey(log.getItem());
         String wood = id.getPath().replace("stripped_", "").replace("_log", "").replace("_wood", "").replace("_stem", "").replace("_hyphae", "");
         Item planks = BuiltInRegistries.ITEM.getValue(Identifier.fromNamespaceAndPath(id.getNamespace(), wood + "_planks"));
-        return planks == Items.AIR ? null : planks;
+        return planks == Items.AIR ? SteveGear.sawn(log.getItem()) : planks;
     }
 
     private String pick(String[] lines) {
@@ -1832,7 +1903,7 @@ public final class SteveWork {
         return best;
     }
 
-    boolean canMine(BlockState state) {
+    public boolean canMine(BlockState state) {
         if (!state.requiresCorrectToolForDrops()) return true;
         for (int i = 0; i < stash.getContainerSize(); i++) {
             if (stash.getItem(i).isCorrectToolForDrops(state)) return true;

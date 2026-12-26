@@ -185,7 +185,8 @@ public final class SteveBody {
         Vec3 to = escape;
         if (to == null) return;
         // Stone or earth between him and the air: through it, not against it.
-        if (swumFrom == null || steve.position().distanceToSqr(swumFrom) > 0.7 * 0.7 || dangerTicks == 0) {
+        // Bobbing up and down under it is not getting anywhere.
+        if (swumFrom == null || steve.position().subtract(swumFrom).horizontalDistanceSqr() > 0.7 * 0.7 || steve.getY() > swumFrom.y + 0.7 || dangerTicks == 0) {
             swumFrom = steve.position();
             swumAt = steve.tickCount;
         }
