@@ -29,6 +29,8 @@ public class LeftBehindClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(FxPayload.TYPE, (payload, context) -> context.client().execute(() -> ScreenFx.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(SpeechPayload.TYPE, (payload, context) -> context.client().execute(() -> SpeechClient.receive(payload)));
+        ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.face.FacePayload.TYPE, (payload, context) -> context.client().execute(() -> dev.leftbehind.client.face.FaceClient.receive(payload)));
+        ClientTickEvents.END_CLIENT_TICK.register(dev.leftbehind.client.face.FaceClient::tick);
         ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.fx.HallucinationPayload.TYPE,
                 (payload, context) -> context.client().execute(() -> dev.leftbehind.client.fx.Phantoms.receive(payload)));
         ClientPlayNetworking.registerGlobalReceiver(dev.leftbehind.story.JournalPayload.TYPE,

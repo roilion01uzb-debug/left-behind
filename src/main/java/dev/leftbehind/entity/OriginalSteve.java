@@ -458,6 +458,7 @@ public class OriginalSteve extends PathfinderMob {
         if (talkTicks > 0) talkTicks--;
         if (memory == null) return;
         if (tickCount % 20 == 0 && !memory.mood().inEpisode()) memory.addCounter("steve_age", 20);
+        dev.leftbehind.face.Expression.tick(this, memory);
         // A copy of what he carries goes into the world's memory, so it can't be lost with him.
         if (tickCount % 200 == 0 && isAlive()) {
             memory.belongings = work.snapshot();

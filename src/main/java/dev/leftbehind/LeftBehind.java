@@ -47,6 +47,7 @@ public class LeftBehind implements ModInitializer {
         dev.leftbehind.dream.DreamReset.register();
         PayloadTypeRegistry.clientboundPlay().register(FxPayload.TYPE, FxPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpeechPayload.TYPE, SpeechPayload.CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.face.FacePayload.TYPE, dev.leftbehind.face.FacePayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.fx.HallucinationPayload.TYPE, dev.leftbehind.fx.HallucinationPayload.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(dev.leftbehind.story.JournalPayload.TYPE, dev.leftbehind.story.JournalPayload.CODEC);
         PayloadTypeRegistry.serverboundPlay().register(dev.leftbehind.today.ShaderPayload.TYPE, dev.leftbehind.today.ShaderPayload.CODEC);
@@ -57,6 +58,7 @@ public class LeftBehind implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTING.register(server -> {
             StoryDirector.resetTransient();
             SteveVoice.reset();
+            dev.leftbehind.face.Expression.reset();
             Talk.reset();
             dev.leftbehind.today.Shaders.reset();
             dev.leftbehind.today.Lessons.reset();

@@ -72,6 +72,10 @@ public final class SpeechClient {
             typing = Mth.clamp(payload.text().length() / (voiceTicks * 0.9F), 0.35F, TYPING);
         }
         Line line = new Line(payload.entityId(), payload.speaker(), payload.color(), payload.text(), age, payload.ticks(), payload.style(), typing);
+        // The speaker's mouth moves with it.
+        if (payload.style() == SpeechPayload.SPOKEN) {
+            dev.leftbehind.client.face.LipSync.start(payload.entityId(), voiceTicks > 0 && PLAYING.containsKey(payload.entityId()) ? payload.voice() : "", payload.text(), typing);
+        }
         if (payload.style() == SpeechPayload.SPOKEN && payload.entityId() >= 0) BUBBLES.put(payload.entityId(), line);
         SUBTITLES.addLast(line);
         while (SUBTITLES.size() > 3) SUBTITLES.removeFirst();
