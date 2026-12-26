@@ -109,7 +109,11 @@ public class SteveModel extends PersonModel {
                 this.leftArm.zRot = -0.15F;
                 this.body.zRot = 0.06F;
             }
-            default -> { }
+            default -> {
+                if (state instanceof SteveRenderState s && state.dreadBase == null && !state.kneeling) {
+                    dev.leftbehind.client.face.BodyLanguage.apply(this, s);
+                }
+            }
         }
     }
 }
