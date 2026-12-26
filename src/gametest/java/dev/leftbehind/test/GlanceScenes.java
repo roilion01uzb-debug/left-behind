@@ -221,11 +221,14 @@ final class GlanceScenes {
         for (Identifier disc : discs) {
             if (!only.equals("all") && !only.contains(disc.getPath().substring(disc.getPath().lastIndexOf('.') + 1))) continue;
             context.runOnClient(c -> Beats.last = null);
-            server.runOnServer(s -> Beatbox.perform(s.overworld(), steve(s), SteveMemory.get(s), disc, 17));
             boolean here = false;
-            for (int i = 0; i < 240 && !here; i++) {
-                context.waitTicks(5);
-                here = context.computeOnClient(c -> disc.equals(Beats.last));
+            // He may have something to say in between, and then he stops.
+            for (int again = 0; again < 3 && !here; again++) {
+                server.runOnServer(s -> Beatbox.perform(s.overworld(), steve(s), SteveMemory.get(s), disc, 17));
+                for (int i = 0; i < 80 && !here; i++) {
+                    context.waitTicks(5);
+                    here = context.computeOnClient(c -> disc.equals(Beats.last));
+                }
             }
             LeftBehind.LOGGER.info("[glances] {}: {} notes, beatboxed {}", disc, context.computeOnClient(c -> Beats.lastNotes), here);
             if (here) save(context, disc.getPath().substring(disc.getPath().lastIndexOf('.') + 1));
