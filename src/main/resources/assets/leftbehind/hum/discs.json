@@ -1,0 +1,7 @@
+{
+  "minecraft:music_disc.cat": {"from": 55.85, "to": 72.2, "low": 57, "high": 76},
+  "minecraft:music_disc.creator": {"from": 33.05, "to": 46.0, "low": 62, "high": 74},
+  "minecraft:music_disc.stal": {"from": 19.8, "to": 33.2, "low": 57, "high": 72},
+  "minecraft:music_disc.otherside": {"from": 64.6, "to": 75.0, "low": 66, "high": 79, "change": 1.6, "rest": 0.4},
+  "minecraft:music_disc.pigstep": {"from": 45.8, "to": 57.3, "low": 57, "high": 64, "change": 1.0, "rest": 0.3}
+}

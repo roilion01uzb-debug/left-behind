@@ -1018,5 +1018,14 @@
     "sounds": [
       "leftbehind:haunt/let_go"
     ]
+  },
+  "steve.hum": {
+    "subtitle": "subtitles.leftbehind.steve.hum",
+    "sounds": [
+      {
+        "name": "leftbehind:steve/hum",
+        "stream": true
+      }
+    ]
   }
 }
