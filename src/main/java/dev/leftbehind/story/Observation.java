@@ -34,6 +34,10 @@ import org.jspecify.annotations.Nullable;
  * What he sees changes what he has learned, how he feels about you, and what he says.
  */
 public final class Observation {
+    private static java.util.@Nullable UUID diedNearHim;
+    /** When the last few animals died, by your hand. */
+    private static final java.util.ArrayDeque<Long> ANIMALS = new java.util.ArrayDeque<>();
+
     private Observation() {}
 
     public static void register() {
@@ -88,9 +92,11 @@ public final class Observation {
                 else if (watching(server, dead) != null) r.setMark("died_pending", 1);
                 memory.setDirty();
                 OriginalSteve steve = watching(server, dead);
+                // Your things are lying next to him now.
+                diedNearHim = steve != null && !server.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.KEEP_INVENTORY) ? dead.getUUID() : null;
                 if (steve != null && !source.is(ModDamage.REMOVED)) {
                     memory.addSanity(-4f);
-                    Reactions.remark(steve, "death", 30, "No! ...no. Wait. Wait for it.", "Not again. Please come back. They sometimes come back.");
+                    Reactions.tell(steve, "death", 30, "No! ...no. Wait. Wait for it.", "Not again. Please come back. They sometimes come back.");
                 }
                 return;
             }
@@ -104,20 +110,26 @@ public final class Observation {
             if (entity instanceof Enemy) {
                 if (memory.breaches == 0) {
                     r.addTrust(1.5f);
-                    Reactions.remark(steve, "kill_monster", 45, "Nice one.", "Thanks.", "You're good at that.", "It would have got me. Probably.");
+                    Reactions.remark(steve, "kill_monster", 600, "Nice one.", "Thanks.", "You're good at that.", "It would have got me. Probably.");
                 } else {
                     memory.addSanity(-1f);
-                    Reactions.remark(steve, "kill_monster", 45, "It keeps happening the same way.", "That's how it started last time.",
+                    Reactions.remark(steve, "kill_monster", 600, "It keeps happening the same way.", "That's how it started last time.",
                             "Good. ...I think good.");
                 }
             } else if (entity instanceof AbstractVillager) {
                 r.addTrust(-6f);
                 memory.addSanity(-4f);
-                Reactions.remark(steve, "kill_villager", 10, "They were just standing there. They were only standing there.",
+                Reactions.tell(steve, "kill_villager", 10, "They were just standing there. They were only standing there.",
                         "Why? They had a house. They had a door.");
             } else if (entity instanceof Animal) {
                 r.addTrust(-0.5f);
-                Reactions.remark(steve, "kill_animal", 90, "It wasn't doing anything.", "Did you need to? ...I suppose you need to eat.",
+                ANIMALS.addLast(server.getGameTime());
+                while (ANIMALS.size() > 8) ANIMALS.pollFirst();
+                if (ANIMALS.size() == 8 && server.getGameTime() - ANIMALS.peekFirst() < 20 * 60 * 5 && WitBook.say(steve, "many_animals", Manners.Why.QUIP, 60)) {
+                    memory.setDirty();
+                    return;
+                }
+                Reactions.remark(steve, "kill_animal", 600, "It wasn't doing anything.", "Did you need to? ...I suppose you need to eat.",
                         "I named that one. It doesn't matter. I'll name another.");
             }
             memory.setDirty();
@@ -128,8 +140,18 @@ public final class Observation {
             ServerLevel level = newPlayer.level();
             OriginalSteve steve = StoryDirector.findSteve(level);
             if (steve != null && !steve.inEpisode() && steve.distanceToSqr(newPlayer) < 24 * 24) {
-                Reactions.remark(steve, "respawn", 30, "You came back.", "There you are. I counted to a hundred. It only took sixty.",
-                        "You came back. How do you do that? I've only ever seen me do that.");
+                SteveMemory memory = SteveMemory.get(level.getServer());
+                Relationship r = memory.relationship(newPlayer.getUUID());
+                // The first time he only wonders at it. After that he has got used to it, in his way.
+                if (r.mark("deaths") <= 1) {
+                    Reactions.tell(steve, "respawn", 30, "You came back.", "There you are. I counted to a hundred. It only took sixty.",
+                            "You came back. How do you do that? I've only ever seen me do that.");
+                } else if (newPlayer.getUUID().equals(diedNearHim) && WitBook.say(steve, "respawn_things", Manners.Why.QUIP, 60)
+                        || r.mark("deaths") >= 5 && WitBook.say(steve, "respawn_often", Manners.Why.QUIP, 60)) {
+                    return;
+                } else {
+                    WitBook.say(steve, "respawn", Manners.Why.QUIP, 60);
+                }
             }
         });
 
@@ -176,17 +198,17 @@ public final class Observation {
         SteveMemory memory = SteveMemory.get(level.getServer());
         if (state.is(BlockTags.LOGS)) {
             int n = memory.observe("chop_wood");
-            if (n == 1) SteveVoice.steve(steve, "What are you doing to that tree?");
-            else if (n == 4) SteveVoice.steve(steve, "Oh. You're building something.");
-            else if (n > 5) Reactions.remark(steve, "chop", 240, "Leave some standing. For the look of it.", "Another one. I'm keeping count.");
+            if (n == 1) Reactions.remark(steve, "first_tree", 5, "What are you doing to that tree?");
+            else if (n >= 90) WitBook.say(steve, "many_logs", Manners.Why.REMARK, 600);
+            else if (n > 12) Reactions.remark(steve, "chop", 600, "Leave some standing. For the look of it.", "Another one. I'm keeping count.");
         } else if (state.is(BlockTags.BEDS)) {
             memory.observe("break_bed");
             memory.addSanity(-2f);
-            Reactions.remark(steve, "break_bed", 10, "Don't. Somebody sleeps there.");
+            Reactions.quip(steve, "break_bed", 10, "Don't. Somebody sleeps there.");
         } else if (state.is(Blocks.TORCH) || state.is(Blocks.WALL_TORCH) || state.is(BlockTags.LANTERNS)) {
             Reactions.remark(steve, "break_light", 60, "Leave the lights. Please.", "It gets dark faster than you think.");
         } else if (state.is(net.minecraft.tags.BlockItemTags.DIAMOND_ORES.block())) {
-            Reactions.remark(steve, "diamond", 120, "You found some. Don't tell anyone. That's what people say, isn't it?");
+            Reactions.quip(steve, "diamond", 120, "You found some. Don't tell anyone. That's what people say, isn't it?");
         } else if (state.is(Blocks.OBSIDIAN)) {
             Reactions.remark(steve, "obsidian", 300, "That's the black stone. Like the middle.");
         } else if (state.is(BlockTags.CROPS)) {
@@ -219,14 +241,12 @@ public final class Observation {
             Reactions.remark(steve, "place_table", 300, "Everything starts with one of those.");
         } else if (block == Blocks.TNT) {
             memory.addSanity(-3f);
-            Reactions.remark(steve, "place_tnt", 20, "No. No, no, no. Not that. Not near the house.");
+            Reactions.tell(steve, "place_tnt", 1200, "No. No, no, no. Not that. Not near the house.");
         } else if (block == Blocks.CHEST) {
             Reactions.remark(steve, "place_chest", 300, "I had one with everything in it, once. Everything there was. Then there was more than everything.");
         } else if (block == Blocks.DIRT && level.isDarkOutside()) {
-            if (Reactions.remark(steve, "place_dirt", 600, "A small square of dirt. That's how I did my first night, too.")
-                    && memory.trust(player.getUUID()) >= 25f) {
-                Journal.unlock(level.getServer(), "mem_shelter");
-            }
+            Reactions.quip(steve, "place_dirt", 600, "A small square of dirt. That's how I did my first night, too.");
+            if (memory.trust(player.getUUID()) >= 25f) Journal.unlock(level.getServer(), "mem_shelter");
         } else if (block == Blocks.BRICKS) {
             Reactions.remark(steve, "place_bricks", 300, "They built with those. Don't build it too big.");
         } else if (block == Blocks.JACK_O_LANTERN || block == Blocks.CARVED_PUMPKIN) {
@@ -236,9 +256,11 @@ public final class Observation {
         } else if (state.is(BlockTags.SMALL_FLOWERS)) {
             Reactions.remark(steve, "place_flower", 300, "That's nice. Rana would... never mind. That's nice.");
         } else if (block == Blocks.NETHERRACK || block == Blocks.OBSIDIAN) {
-            Reactions.remark(steve, "place_nether", 300, "You're not opening anything, are you? Some doors go both ways.");
+            Reactions.quip(steve, "place_nether", 300, "You're not opening anything, are you? Some doors go both ways.");
         } else if (block == Blocks.CAMPFIRE) {
             Reactions.remark(steve, "place_campfire", 300, "Can I sit by it? I won't touch it.");
+        } else if (memory.habit("build") >= 70 && memory.habit("build") % 10 == 0 && state.is(BlockTags.PLANKS) && WitBook.say(steve, "box_house", Manners.Why.REMARK, 600)) {
+            return;
         } else if (memory.habit("build") == 40) {
             Reactions.remark(steve, "build", 600, "It's getting big. Is there a room for me? I don't need a room. I just wondered.");
         } else if (memory.habit("build") == 200) {
@@ -286,21 +308,20 @@ public final class Observation {
             memory.relationship(player.getUUID()).addTrust(0.5f);
             int known = SteveWork.knownCount(memory) - 20;
             if (known == 5) Journal.unlock(level.getServer(), "note_learning");
-            if (!memory.cooldown("learn_line", now, 200)) return;
             String voiced = LEARN_LINES[steve.getRandom().nextInt(LEARN_LINES.length)];
-            SteveVoice.steve(steve, name + "? " + voiced, voiced);
-            steve.work().offer(player.getUUID(), item, 1, true, now);
+            // He watches how it's done. Once in a while he says so, and offers to make you one.
+            if (Reactions.remarkAs(steve, "learn_line", 1200, name + "? ", voiced, "")) steve.work().offer(player.getUUID(), item, 1, true, now);
+            else Manners.gesture(steve, "nod");
             return;
         }
         // He's seen it before. If you keep making it and he has what it takes, he offers.
-        if (times >= 3 && times % 3 == 0 && steve.work().missingFor(level, item) == null && memory.cooldown("craft_offer", now, 2400)) {
-            String voiced = "You make a lot of those. I have enough for one. Want me to make it?";
-            SteveVoice.steve(steve, cap(lower) + " again. " + voiced, voiced);
+        if (times >= 3 && times % 3 == 0 && steve.work().missingFor(level, item) == null
+                && Reactions.remarkAs(steve, "craft_offer", 2400, cap(lower) + " again. ", "You make a lot of those. I have enough for one. Want me to make it?", "")) {
             steve.work().offer(player.getUUID(), item, 1, true, now);
             return;
         }
         if (times == 1 && memory.cooldown("craft_seen", now, 600)) {
-            Reactions.remark(steve, "craft_known", 60, "I know that one. I can make those too, you know.", "Oh, I know that one.");
+            Reactions.remark(steve, "craft_known", 600, "I know that one. I can make those too, you know.", "Oh, I know that one.");
         }
     }
 

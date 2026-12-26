@@ -230,11 +230,11 @@ public final class Notice {
         Level before = LAST.put(player.getUUID(), now);
         if (before == null || now.ordinal() <= before.ordinal() || steve == null || steve.inEpisode() || steve.distanceToSqr(player) > 20 * 20) return;
         switch (now) {
-            case LISTENING -> Reactions.remark(steve, "notice_listening", 1200, "He can hear you now. Don't ask me how I know. Stay close tonight.",
+            case LISTENING -> Reactions.tell(steve, "notice_listening", 1200, "He can hear you now. Don't ask me how I know. Stay close tonight.",
                     "Talk quieter. He's listening. Not to me this time.", "Something turned its head just now. A long way off. Put a torch down.");
-            case FOLLOWING -> Reactions.remark(steve, "notice_following", 1200, "He's following you. You, not me. If you hear steps, turn around.",
+            case FOLLOWING -> Reactions.tell(steve, "notice_following", 1200, "He's following you. You, not me. If you hear steps, turn around.",
                     "You've got somebody behind you. Not right now. But lately.", "Don't go out alone for a while, okay? He's keeping up with you.");
-            case CLOSE -> Reactions.remark(steve, "notice_close", 1200, "He's close. I can feel it in my teeth. Get inside, somewhere bright.",
+            case CLOSE -> Reactions.tell(steve, "notice_close", 1200, "He's close. I can feel it in my teeth. Get inside, somewhere bright.",
                     "He's nearly here. Shut the door. Stay where I can see you.", "This is how it was right before he came for me. Stay with me tonight.");
             default -> { }
         }
@@ -258,7 +258,7 @@ public final class Notice {
             Haunt.hush(player, 110);
             OriginalSteve steve = StoryDirector.findSteve(level);
             if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 24 * 24) {
-                Reactions.remark(steve, "hush_full", 60, "It's quiet. He's coming. He's coming right now.", "No birds. Get behind me. Now.");
+                Reactions.tell(steve, "hush_full", 300, "It's quiet. He's coming. He's coming right now.", "No birds. Get behind me. Now.");
             }
             return;
         }
@@ -293,6 +293,7 @@ public final class Notice {
     /** A hunt is over. You got away, or you didn't: either way he's had what he wanted for now. */
     public static void huntOver(ServerPlayer player, boolean escaped) {
         set(player, escaped ? 30f : 10f);
+        if (escaped) SteveMemory.get(player.level().getServer()).setCounter("escaped_" + player.getUUID(), player.level().getGameTime());
     }
 
     /** For the command and the tests. */

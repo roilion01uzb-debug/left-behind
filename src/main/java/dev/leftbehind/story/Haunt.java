@@ -232,7 +232,7 @@ public final class Haunt {
                 hush(player, 100);
                 OriginalSteve steve = StoryDirector.findSteve(level);
                 if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 16 * 16) {
-                    Reactions.remark(steve, "hush", 420, "It got quiet. Do you hear that? No. Exactly.",
+                    Reactions.story(steve, "hush", 420, "It got quiet. Do you hear that? No. Exactly.",
                             "The birds stopped. That's never just the birds.", "Shh. Something's here. Wait.",
                             "Hold on. It went quiet. It always goes quiet first.");
                 }

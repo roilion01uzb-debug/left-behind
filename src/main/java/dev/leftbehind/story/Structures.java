@@ -231,7 +231,7 @@ public final class Structures {
                 Notice.raise(player, 12f, Notice.Why.COUNTED);
                 Progress.grant(player, "relic");
                 OriginalSteve steve = nearSteve(level, player);
-                if (steve != null) Reactions.remark(steve, "pillars", 60, "Don't count them. He likes it when you count them.",
+                if (steve != null) Reactions.story(steve, "pillars", 60, "Don't count them. He likes it when you count them.",
                         "Seven. There's always seven. Until there isn't.");
             }
             if (d > 6 * 6 || Math.abs(player.getY() - center.getY()) > 8) continue;
@@ -362,7 +362,7 @@ public final class Structures {
                 Journal.unlock(level.getServer(), "note_hallway");
                 StoryLog.beat(level.getServer(), player, "hallway");
                 OriginalSteve steve = nearSteve(level, player);
-                if (steve != null) Reactions.remark(steve, "hallway", 60, "I know where that goes. I don't want to. I know.",
+                if (steve != null) Reactions.story(steve, "hallway", 60, "I know where that goes. I don't want to. I know.",
                         "Stairs. Down. I dug those. Didn't I?");
             }
             if (memory.flag("st_hallway_done") || player.blockPosition().distSqr(room) > 4 * 4) continue;
@@ -433,7 +433,7 @@ public final class Structures {
                 Journal.unlock(level.getServer(), "note_box");
                 StoryLog.beat(level.getServer(), player, "box");
                 OriginalSteve steve = nearSteve(level, player);
-                if (steve != null) Reactions.remark(steve, "box", 60, "Don't open it. Someone wanted it closed. Maybe it was me.",
+                if (steve != null) Reactions.story(steve, "box", 60, "Don't open it. Someone wanted it closed. Maybe it was me.",
                         "Leave it. Please. It's quiet when it's closed.");
             }
             if (opened) {

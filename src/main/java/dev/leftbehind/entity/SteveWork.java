@@ -3,6 +3,8 @@ package dev.leftbehind.entity;
 import dev.leftbehind.LeftBehind;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.story.Journal;
+import dev.leftbehind.story.Manners;
+import dev.leftbehind.story.Reactions;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
 import java.util.ArrayList;
@@ -827,7 +829,7 @@ public final class SteveWork {
         }
         // Nothing he can do right now. He asks you instead of standing there.
         if (stonePick && steve.distanceToSqr(anchor) < 10 * 10 && memory.cooldown("idle_offer", level.getGameTime(), 12000)) {
-            dev.leftbehind.story.Reactions.remark(steve, "idle_offer", 600, Lines.IDLE_OFFER);
+            Reactions.remark(steve, "idle_offer", 7200, Lines.IDLE_OFFER);
         }
         return null;
     }
@@ -1365,7 +1367,7 @@ public final class SteveWork {
             if (!match.test(level, pos, state)) return next(level);
             if (!spoke && line != null) {
                 spoke = true;
-                SteveVoice.steve(steve, line);
+                Reactions.work(steve, "gather", line);
             }
             if (!walkTo(pos, 4.2, 1.0)) {
                 if (refused >= 4 || ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
@@ -1395,7 +1397,6 @@ public final class SteveWork {
             for (ItemStack drop : drops) give(drop);
             onBroke(level, memory, state);
             left -= 1 + theRest(level, memory, pos, state, tool);
-            if (left > 0 && steve.getRandom().nextInt(7) == 0) SteveVoice.steve(steve, steve.getRandom(), Lines.CHATTER);
             return left <= 0 || next(level);
         }
 
@@ -1445,7 +1446,7 @@ public final class SteveWork {
                     if (table == null) return true;
                     myTable = table;
                     if (memory.setFlag("steve_table")) {
-                        SteveVoice.steve(steve, Lines.TABLE);
+                        Reactions.work(steve, "table", Lines.TABLE);
                         Journal.unlock(level.getServer(), "mem_wood");
                     }
                 }
@@ -1498,7 +1499,7 @@ public final class SteveWork {
             level.playSound(null, at, state.getSoundType().getPlaceSound(), SoundSource.BLOCKS, 1f, 0.9f);
             steve.swingArm();
             take(s -> s.is(item), 1);
-            SteveVoice.steve(steve, line);
+            Reactions.work(steve, "place", line);
             if (item == Items.CRAFTING_TABLE && memory.setFlag("steve_table")) Journal.unlock(level.getServer(), "mem_wood");
             return true;
         }
@@ -1569,7 +1570,7 @@ public final class SteveWork {
             lastTorch = steve.tickCount;
             if (lightsLeft > 0) lightsLeft--;
             memory.addSanity(0.5f);
-            if (steve.getRandom().nextInt(3) == 0) SteveVoice.steve(steve, steve.getRandom(), Lines.TORCH);
+            Reactions.work(steve, "torch", Lines.TORCH);
             return true;
         }
     }
@@ -1601,7 +1602,7 @@ public final class SteveWork {
                 if (at == null) return true;
                 target = at;
                 myFurnace = at;
-                if (memory.setFlag("steve_furnace")) SteveVoice.steve(steve, Lines.FURNACE);
+                if (memory.setFlag("steve_furnace")) Reactions.work(steve, "furnace", Lines.FURNACE);
             }
             if (!walkTo(at, 3.0, 0.9)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(at));
@@ -1616,9 +1617,8 @@ public final class SteveWork {
             int n = Math.min(8, count(raw));
             take(s -> s.is(raw), n);
             give(new ItemStack(ingot, n));
-            if (ingot == Items.IRON_INGOT) SteveVoice.steve(steve, Lines.IRON_DONE);
-            else if (ingot.components().has(net.minecraft.core.component.DataComponents.FOOD)) dev.leftbehind.story.Reactions.remark(steve, "cooked", 300, Lines.COOKED);
-            else SteveVoice.steve(steve, Lines.SMELTED);
+            if (ingot == Items.IRON_INGOT) Reactions.work(steve, "iron_done", Lines.IRON_DONE);
+            else if (ingot.components().has(net.minecraft.core.component.DataComponents.FOOD)) Reactions.work(steve, "cooked", Lines.COOKED);
             return true;
         }
     }
@@ -1655,7 +1655,12 @@ public final class SteveWork {
             List<ItemStack> items = take(what, amount);
             if (items.isEmpty()) return true;
             for (ItemStack stack : items) chores.toss(level, to, stack);
-            SteveVoice.steve(steve, steve.getRandom(), lines);
+            // What you asked for, or a present: a word with it. Half of the wood goes over without one.
+            if (lines == Lines.SHARE_WOOD || lines == Lines.SHARE_ORE || lines == Lines.JOIN_BUILD) {
+                if (!Reactions.work(steve, "share", lines)) Manners.gesture(steve, "nod");
+            } else {
+                SteveVoice.steve(steve, steve.getRandom(), lines);
+            }
             memory.relationship(to.getUUID()).addTrust(1f);
             return true;
         }
@@ -1690,7 +1695,7 @@ public final class SteveWork {
         }
         if (!rest.isEmpty()) dev.leftbehind.today.Lessons.hisOwn();
         if (tree && rest.size() >= 2 && memory.setFlag("trees_fall_said")) {
-            SteveVoice.steve(steve, dev.leftbehind.today.TodayBook.get().any("tree_mine", steve.getRandom()));
+            Reactions.work(steve, "tree_mine", dev.leftbehind.today.TodayBook.get().any("tree_mine", steve.getRandom()));
         }
         return rest.size();
     }
@@ -1699,10 +1704,10 @@ public final class SteveWork {
 
     private void onBroke(ServerLevel level, SteveMemory memory, BlockState state) {
         if (state.is(BlockTags.LOGS) && memory.setFlag("imitated_wood")) {
-            SteveVoice.steve(steve, "Like this? This is how you do it, right?");
+            Reactions.remark(steve, "imitated_wood", 5, "Like this? This is how you do it, right?");
         }
         if (state.is(DIAMOND) && memory.setFlag("steve_diamond")) {
-            SteveVoice.steve(steve, "Oh. Oh, these are the blue ones. People used to fight over these.");
+            Reactions.tell(steve, "blue_ones", 5, "Oh. Oh, these are the blue ones. People used to fight over these.");
         }
     }
 
@@ -1724,7 +1729,7 @@ public final class SteveWork {
                 : item == Items.CHEST ? Lines.CHEST_MADE
                 : made.is(ItemTags.SWORDS) ? Lines.SWORD_MADE
                 : null;
-        if (line != null) SteveVoice.steve(steve, line);
+        if (line != null) Reactions.work(steve, "made", line);
         // Hold the best thing he has.
         ItemStack best = bestHeld();
         if (!best.isEmpty()) steve.setItemSlot(EquipmentSlot.MAINHAND, best);
@@ -1964,8 +1969,6 @@ public final class SteveWork {
                 "I'll take that coal. We'll need torches tonight."};
         static final String[] SHINY = {"Something's shining in there. Hold on.", "Wait. Something in the rock. Something good.",
                 "Ooh. Hold on. That's not stone."};
-        static final String[] CHATTER = {"Almost.", "This one's stubborn.", "There we go.", "One more.", "Nearly there.",
-                "I like this part. It's quiet work.", "Like this. Swing, wait, swing."};
         static final String[] IDLE_OFFER = {"I've got my tools. Do you want me to get anything? Wood, stone, iron. Just say.",
                 "I'm not doing anything. Tell me what you need. I'll find it.",
                 "Do you need anything? I can make things now. Ask me."};
@@ -1973,7 +1976,6 @@ public final class SteveWork {
         static final String NO_COAL = "I can't make torches. No coal anywhere I can reach.";
         static final String BRIGHT_ENOUGH = "There. It's bright enough now. Bright enough for me.";
         static final String CANT_MAKE = "I can't make it here. Something's missing, and I can't find it.";
-        static final String SMELTED = "There. It came out of the fire right.";
         static final String[] COOKED = {"There. Cooked. It smells like a home.", "Dinner. Don't tell the cows."};
         static final String[] ALL_I_FOUND = {"This is all I could find. Here.", "It's not as many as you wanted. It's all there was."};
         static final String TABLE = "There. A table. Now I can make real things.";

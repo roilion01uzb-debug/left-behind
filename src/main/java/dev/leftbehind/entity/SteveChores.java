@@ -99,7 +99,7 @@ public final class SteveChores {
         BlockPos bed = find(level, anchor.blockPosition(), 16, 4, st -> st.is(BlockTags.BEDS)
                 && st.getValue(AbstractBedBlock.PART) == BedPart.HEAD && !st.getValue(AbstractBedBlock.OCCUPIED));
         if (bed == null) {
-            Reactions.remark(steve, "no_bed", 900, "Sleep. I'll watch the door.", "No bed for me. That's fine. I don't really sleep.");
+            Reactions.remark(steve, "no_bed", 3600, "Sleep. I'll watch the door.", "No bed for me. That's fine. I don't really sleep.");
             return null;
         }
         return work.new Task("sleep", bed, 600, (l, m, t) -> {
@@ -109,7 +109,7 @@ public final class SteveChores {
             if (!t.walk(bed, 2.2, 1.0)) return false;
             steve.startSleeping(bed);
             m.observe("did_sleep");
-            Reactions.remark(steve, "sleep_bed", 300, "Goodnight. I'll take this one.", "A bed. I haven't slept in a bed since... I don't know since.");
+            Reactions.remark(steve, "sleep_bed", 1200, "Goodnight. I'll take this one.", "A bed. I haven't slept in a bed since... I don't know since.");
             return true;
         });
     }
@@ -165,7 +165,7 @@ public final class SteveChores {
             if (t.ticks() - t.counter < 14) return false;
             if (t.stage == 1) {
                 int moved = l.getBlockEntity(chest) instanceof Container box ? deposit(box) : 0;
-                SteveVoice.steve(steve, moved > 0 ? pick("I put the extra in the chest. I kept what I need.",
+                Reactions.work(steve, "chest", moved > 0 ? pick("I put the extra in the chest. I kept what I need.",
                         "There. The chest has the rest. I'm lighter now.") : "It's full. You need another chest. Everyone always needs another chest.");
                 t.stage = 2;
                 t.counter = t.ticks();
@@ -217,7 +217,7 @@ public final class SteveChores {
         if (!dev.leftbehind.story.StoryDirector.griefingAllowed(level)) return null;
         BlockPos first = find(level, anchor.blockPosition(), 12, 3, SteveChores::ripe);
         if (first == null) return null;
-        if (memory.setFlag("steve_harvest")) SteveVoice.steve(steve, "These are ready. I'll pick them and put the seeds back. That's how it works, right?");
+        if (memory.setFlag("steve_harvest")) Reactions.work(steve, "harvest", "These are ready. I'll pick them and put the seeds back. That's how it works, right?");
         return work.new Task("harvest", first, 900, (l, m, t) -> {
             BlockPos p = t.target();
             if (p == null) return true;
@@ -225,7 +225,7 @@ public final class SteveChores {
             if (!ripe(st)) {
                 BlockPos more = find(l, p, 4, 1, SteveChores::ripe);
                 if (more == null || t.counter >= 24) {
-                    if (t.counter > 0) Reactions.remark(steve, "harvested", 300, "All picked. The seeds are back in.", "Done. They'll grow again. Things here grow back.");
+                    if (t.counter > 0) Reactions.work(steve, "harvested", "All picked. The seeds are back in.", "Done. They'll grow again. Things here grow back.");
                     return true;
                 }
                 t.target(more);
@@ -278,12 +278,12 @@ public final class SteveChores {
             SteveVoice.steve(steve, "It says: \"" + said + "\"");
             String low = said.toLowerCase(Locale.ROOT);
             if (low.contains("steve")) {
-                Reactions.remark(steve, "sign_name", 60, "That's my name. Who wrote my name here?");
+                Reactions.quip(steve, "sign_name", 60, "That's my name. Who wrote my name here?");
             } else if (low.contains("herobrine")) {
                 m.addSanity(-1f);
-                Reactions.remark(steve, "sign_him", 60, "Don't write his name. Writing it is like calling him.");
+                Reactions.story(steve, "sign_him", 60, "Don't write his name. Writing it is like calling him.");
             } else if (low.contains("home") || low.contains("house")) {
-                Reactions.remark(steve, "sign_home", 300, "Home. I like that word. I don't have one. I have this.");
+                Reactions.quip(steve, "sign_home", 300, "Home. I like that word. I don't have one. I have this.");
             }
             return true;
         });
@@ -315,6 +315,7 @@ public final class SteveChores {
             }
             for (ItemStack s : work.take(s -> s.getItem() instanceof net.minecraft.world.item.BlockItem bi && bi.getBlock().defaultBlockState().is(BlockTags.SMALL_FLOWERS), 1)) toss(l, anchor, s);
             SteveVoice.steve(steve, steve.getRandom(), "For you. Rana liked these. She was my friend.", "Here. I picked it for you. I don't know why. It felt right.");
+            m.setFlag("gave_flower");
             m.relationship(anchor.getUUID()).addTrust(1f);
             return true;
         });
@@ -402,7 +403,7 @@ public final class SteveChores {
         if (b == Blocks.ENCHANTING_TABLE) return "The book reads you back. I don't like that.";
         if (b == Blocks.BOOKSHELF || b == Blocks.CHISELED_BOOKSHELF) return "Books. I could read, once. I think I still can.";
         if (b == Blocks.LECTERN) return "Somebody left a book open. You shouldn't read other people's books.";
-        if (b == Blocks.JUKEBOX) return "It plays the old songs. I know all of them. I don't know how.";
+        if (b == Blocks.JUKEBOX) return "It plays the old songs. I know two of them. I don't know how.";
         if (b == Blocks.BREWING_STAND) return "Bottles, bubbling. Don't drink anything you didn't make.";
         if (st.is(BlockTags.CAULDRONS)) return "Empty. Or full. I can't tell from here.";
         if (b == Blocks.COMPOSTER) return "Old things go in, new things come out. I wish it worked for people.";
@@ -460,7 +461,7 @@ public final class SteveChores {
             if (t.stage == 0) {
                 if (t.counter++ < 16) return false;
                 m.observe("met:" + id(st));
-                SteveVoice.steve(steve, lineFor(st));
+                Reactions.remark(steve, "curious", 900, lineFor(st));
                 boolean undo = touch(l, thing, st);
                 t.stage = undo ? 1 : 2;
                 t.counter = 0;

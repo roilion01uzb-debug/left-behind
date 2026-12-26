@@ -67,6 +67,10 @@ public final class SteveVoice {
         if (speaker instanceof dev.leftbehind.entity.OriginalSteve && dev.leftbehind.dream.LastFight.active() && !dev.leftbehind.dream.Script.speaking()) return;
         RECENT.addLast(name + ": " + line);
         while (RECENT.size() > 24) RECENT.pollFirst();
+        if (speaker instanceof dev.leftbehind.entity.OriginalSteve steve && voiceKey == null && "Steve".equals(name)) {
+            Manners.remember(dev.leftbehind.memory.SteveMemory.get(level.getServer()), voiceText == null ? line : voiceText, level.getGameTime());
+            Humming.stop(steve);
+        }
         int id = speaker.getId();
         Deque<Queued> queue = QUEUES.get(id);
         if (level.getGameTime() < BUSY_UNTIL.getOrDefault(id, 0L) || (queue != null && !queue.isEmpty())) {
@@ -142,7 +146,7 @@ public final class SteveVoice {
 
     /** Called out across a distance: "Over here!" */
     public static void shout(Entity steve, RandomSource random, String... lines) {
-        String line = lines[random.nextInt(lines.length)];
+        String line = fresh(steve, random, lines);
         SHOUTED.add(line);
         steve(steve, line);
     }
@@ -156,8 +160,14 @@ public final class SteveVoice {
         say(steve, "Steve", STEVE_COLOR, line, voiceText);
     }
 
+    /** One of these: one he hasn't said yet, or else the one he said longest ago. */
     public static void steve(Entity steve, RandomSource random, String... lines) {
-        steve(steve, lines[random.nextInt(lines.length)]);
+        steve(steve, fresh(steve, random, lines));
+    }
+
+    private static String fresh(Entity steve, RandomSource random, String[] lines) {
+        if (!(steve.level() instanceof ServerLevel level)) return lines[random.nextInt(lines.length)];
+        return Manners.freshest(dev.leftbehind.memory.SteveMemory.get(level.getServer()), random, java.util.List.of(lines));
     }
 
     /** Several lines in a row, as one thing said. */
