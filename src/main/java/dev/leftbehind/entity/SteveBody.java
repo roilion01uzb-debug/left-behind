@@ -132,7 +132,7 @@ public final class SteveBody {
 
     /** Nobody stands around in deep water. If he isn't swimming somewhere and you're not in there with him, he gets out. */
     private boolean treading(ServerLevel level, @Nullable Danger before) {
-        if (!steve.isInWater() || diving) {
+        if (!steve.isInWater() || diving || wading(level)) {
             floating = 0;
             return false;
         }
@@ -176,10 +176,21 @@ public final class SteveBody {
         steve.setSprinting(run || steve.isInWater());
     }
 
+    /** Water he can stand in: one deep, with ground under it. He walks through that, or builds up out of it, like you. */
+    private boolean wading(ServerLevel level) {
+        BlockPos at = steve.blockPosition();
+        // Hopping in it, his feet are just above the water for a moment.
+        if (level.getFluidState(at).isEmpty() && level.getFluidState(at.below()).is(FluidTags.WATER)) at = at.below();
+        return level.getFluidState(at).is(FluidTags.WATER) && !level.getFluidState(at.above()).is(FluidTags.WATER)
+                && level.getBlockState(at.below()).isFaceSturdy(level, at.below(), Direction.UP);
+    }
+
     private boolean inCurrent(ServerLevel level) {
         BlockPos at = steve.blockPosition();
         FluidState fluid = level.getFluidState(at);
-        if (fluid.is(FluidTags.WATER) && !fluid.isSource() && fluid.getFlow(level, at).lengthSqr() > 0.0001) return true;
+        boolean wading = wading(level);
+        if (wading && steve.moves().active()) return false; // he's building or digging his way out of it already
+        if (!wading && fluid.is(FluidTags.WATER) && !fluid.isSource() && fluid.getFlow(level, at).lengthSqr() > 0.0001) return true;
         // Still water, but the edge he's floating towards drops into a waterfall.
         for (Direction d : Direction.Plane.HORIZONTAL) {
             if (SteveNavigation.currentOverDrop(level, at.relative(d))) return true;

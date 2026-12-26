@@ -1711,10 +1711,13 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         log("arrivals: {} of which in a tree {}", arrived[0], arrived[1]);
         if (arrived[0] == 0 || arrived[1] > 0) wrong.add(arrived[1] + " of " + arrived[0] + " arrivals in a tree");
 
-        for (int round = 0; round < 7; round++) {
+        String only = System.getenv("LB_ONLYSTUCK");
+        for (int round = 0; round < 8; round++) {
             boolean tree = round < 4;
+            if (only != null && round != Integer.parseInt(only)) continue;
             if (tree && round >= tops.size()) continue;
-            String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : "hole in the ground";
+            String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
+                    : "under a waterfall";
             final int r = round;
             BlockPos top = server.computeOnServer(s -> {
                 var level = s.overworld();
@@ -1730,8 +1733,17 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 } else if (r == 6) {
                     for (int i = 1; i <= 6; i++) level.setBlock(at.below(i), Blocks.AIR.defaultBlockState(), 3);
                     at = at.below(6);
+                } else if (r == 7) {
+                    // Ankle-deep running water all around him, and you straight above.
+                    at = at.above(6);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-9, -1, -9), at.offset(9, 18, 9))) {
+                        level.setBlock(p, (p.getY() < at.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
+                    }
+                    level.setBlock(at.offset(4, 8, 0), Blocks.WATER.defaultBlockState(), 3);
+                    level.setBlock(at.above(15), Blocks.GLASS.defaultBlockState(), 3);
                 }
                 BlockPos you = dev.leftbehind.story.StoryDirector.surfaceNear(level, at, 12, 18);
+                if (r == 7) you = at.above(16);
                 if (you != null) me(s).teleportTo(you.getX() + 0.5, you.getY(), you.getZ() + 0.5);
                 var who = steve(s);
                 who.work().cancel();
@@ -1741,11 +1753,21 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 who.setHealth(who.getMaxHealth());
                 who.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
                 who.teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
-                if (r != 1 && r != 3) who.seek(me(s));
+                if (r == 7) who.work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.COBBLESTONE, 32));
+                if (r != 1 && r != 3 && r != 7) who.seek(me(s));
                 return at.immutable();
             });
             int took = -1;
             String last = "";
+            if (r == 7) {
+                // Give the water time to spread first.
+                waitFor(context, server, 20 * 30, s -> s.overworld().getFluidState(top).getAmount() > 0);
+                server.runOnServer(s -> {
+                    log("water where he stands: {}", s.overworld().getFluidState(top).getAmount());
+                    steve(s).teleportTo(top.getX() + 0.5, top.getY(), top.getZ() + 0.5);
+                    steve(s).seek(me(s));
+                });
+            }
             for (int i = 0; i < 90 && took < 0; i++) {
                 context.waitTicks(20);
                 last = server.computeOnServer(s -> {
@@ -1753,7 +1775,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     var who = steve(s);
                     BlockPos feet = who.blockPosition();
                     boolean offIt = who.onGround() && !dev.leftbehind.entity.SteveMoves.grown(level, feet.below())
-                            && (r == 6 ? feet.getY() >= top.getY() + 5 : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
+                            && (r >= 6 ? feet.getY() >= top.getY() + 5 : feet.getY() <= top.getY() - (r == 5 ? 9 : 3));
                     return (offIt ? "OFF " : "") + feet.toShortString() + " hp " + Math.round(who.getHealth()) + " job " + who.work().jobName() + " " + who.moves().describe();
                 });
                 if (last.startsWith("OFF")) took = i + 1;
@@ -1761,6 +1783,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             log("STUCK {}: from {} {} ({})", what, top.toShortString(), took < 0 ? "NEVER" : "away in " + took + " s", last);
             if (took < 0) wrong.add(what + ": " + last);
+            if (r == 7) context.takeScreenshot("stuck_water");
         }
         if (!wrong.isEmpty()) throw new AssertionError("He stays stuck: " + wrong);
     }
