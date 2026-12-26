@@ -49,12 +49,12 @@ public final class SteveFace {
     /** Each feeling's share of how he stands, now and a tick ago. */
     private final float[] feelings = new float[Emotion.values().length], feelingsBefore = feelings.clone();
     private float talking, talkingBefore;
-    private float sway, swayBefore;
+    private float beatboxing, beatboxingBefore;
     int lastSeen;
-    int humUntil;
+    int beatboxUntil;
 
-    public boolean humming(int age) {
-        return age < humUntil;
+    public boolean beatboxing(int age) {
+        return age < beatboxUntil;
     }
 
     /** What he shows right now, and how strongly. */
@@ -89,7 +89,7 @@ public final class SteveFace {
     public void body(SteveRenderState s, int age, float partial) {
         for (int i = 0; i < feelings.length; i++) s.feelings[i] = Mth.lerp(partial, feelingsBefore[i], feelings[i]);
         s.talking = Mth.lerp(partial, talkingBefore, talking);
-        s.humming = Mth.lerp(partial, swayBefore, sway);
+        s.beatboxing = Mth.lerp(partial, beatboxingBefore, beatboxing);
         s.gesture = gesture(age);
         s.gestureTime = age - gestureStart + partial;
         s.lastGestureLeft = 1.0F - s.gestureTime / HAND_OVER;
@@ -133,8 +133,8 @@ public final class SteveFace {
         for (int i = 0; i < feelings.length; i++) feelings[i] += ((i == e.ordinal() ? s : 0.0F) - feelings[i]) * 0.22F;
         talkingBefore = talking;
         talking += (LipSync.level(entity.getId(), 0.0F) - talking) * 0.15F;
-        swayBefore = sway;
-        sway += ((humming(age) ? 1.0F : 0.0F) - sway) * 0.1F;
+        beatboxingBefore = beatboxing;
+        beatboxing += ((beatboxing(age) ? 1.0F : 0.0F) - beatboxing) * 0.2F;
     }
 
     private static boolean blinks(Emotion e) {
@@ -157,7 +157,7 @@ public final class SteveFace {
             s = 1.0F;
         }
         Base b = base(e, s);
-        if (humming(age) && e == Emotion.NEUTRAL) b = new Base(Brow.NONE, Brow.NONE, Line.SMILE);
+        if (beatboxing(age) && e == Emotion.NEUTRAL) b = new Base(Brow.NONE, Brow.NONE, Line.SMILE);
 
         // Blink: shut for two ticks, three when he is tired.
         float bt = age - blinkStart + partial;

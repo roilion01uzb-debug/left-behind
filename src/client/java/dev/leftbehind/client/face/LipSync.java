@@ -56,13 +56,34 @@ public final class LipSync {
     /** From SpeechClient, when a line starts. voice may be "" for none; typing is letters per tick. */
     public static void start(int entityId, String voice, String text, float typing) {
         if (entityId < 0) return;
-        float now = age + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float now = now();
         if (voice == null || voice.isEmpty()) {
             SPEAKING.put(entityId, new Speaking(null, text, typing, now, (text.length() + 1) / typing));
             return;
         }
         SPEAKING.put(entityId, new Speaking(voice, text, typing, now + SOUND_DELAY, VoiceIndex.ticks(voice)));
         if (LOUDNESS.putIfAbsent(voice, new float[0]) == null) READER.execute(() -> read(voice));
+    }
+
+    /** For something that has no recording because it's made while you play: his beatboxing. */
+    public static void start(int entityId, float[] sound, int rate) {
+        int perTick = rate / 20;
+        float[] loud = new float[sound.length / perTick];
+        for (int t = 0; t < loud.length; t++) {
+            double sum = 0;
+            for (int i = 0; i < perTick; i++) sum += sound[t * perTick + i] * sound[t * perTick + i];
+            loud[t] = (float) Math.sqrt(sum / perTick);
+        }
+        LOUDNESS.put("beatbox", measured(loud));
+        SPEAKING.put(entityId, new Speaking("beatbox", " ", 1.0F, now() + SOUND_DELAY, loud.length));
+    }
+
+    public static void stop(int entityId) {
+        SPEAKING.remove(entityId);
+    }
+
+    private static float now() {
+        return age + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
 
     public static void tick() {
@@ -80,12 +101,6 @@ public final class LipSync {
         Speaking s = SPEAKING.get(entityId);
         float t = s == null ? -1.0F : age + partialTick - s.start;
         return s == null || t < 0 || t > s.ticks ? -1.0F : t;
-    }
-
-    /** The recording he is talking with, or null. */
-    public static @Nullable String voice(int entityId) {
-        Speaking s = SPEAKING.get(entityId);
-        return s == null ? null : s.voice;
     }
 
     /** His mouth, partialTick into this tick. */
@@ -183,16 +198,20 @@ public final class LipSync {
                     }
                 })) { }
                 if (n[0] > 0) rms.add((float) Math.sqrt(sum[0] / n[0]));
-                float[] loud = rms.toFloatArray();
-                float[] sorted = loud.clone();
-                Arrays.sort(sorted);
-                float top = sorted.length == 0 ? 1.0F : Math.max(1.0E-4F, sorted[Math.min(sorted.length - 1, (int) (sorted.length * 0.95F))]);
-                for (int i = 0; i < loud.length; i++) loud[i] = Math.min(1.0F, Math.max(0.0F, (loud[i] / top - 0.08F) / 0.92F));
-                LOUDNESS.put(voice, loud);
+                LOUDNESS.put(voice, measured(rms.toFloatArray()));
             }
         } catch (Exception e) {
             LeftBehind.LOGGER.debug("Couldn't read {} for lip sync", voice, e);
         }
+    }
+
+    /** From loudness to how open a mouth is, against the loud parts of the same recording. */
+    private static float[] measured(float[] loud) {
+        float[] sorted = loud.clone();
+        Arrays.sort(sorted);
+        float top = sorted.length == 0 ? 1.0F : Math.max(1.0E-4F, sorted[Math.min(sorted.length - 1, (int) (sorted.length * 0.95F))]);
+        for (int i = 0; i < loud.length; i++) loud[i] = Math.min(1.0F, Math.max(0.0F, (loud[i] / top - 0.08F) / 0.92F));
+        return loud;
     }
 
     public static void reset() {

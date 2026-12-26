@@ -75,7 +75,7 @@ public final class Reactions {
         return Manners.speak(steve, Manners.Why.WORK, "work_" + key, 600, lines);
     }
 
-    /** Nothing happened, and he says something anyway. Rare: most of the time he hums, or nothing. */
+    /** Nothing happened, and he says something anyway. Rare: most of the time he beatboxes, or nothing. */
     public static void idleThought(OriginalSteve steve, SteveMemory memory, ServerLevel level) {
         boolean near = false;
         for (ServerPlayer p : level.players()) if (p.distanceToSqr(steve) < 16 * 16) near = true;
@@ -95,7 +95,7 @@ public final class Reactions {
             thought(steve, "One, two, three, four. One, two, three... four. Still four.", "This place feels familiar.",
                     "Has this world always been here?", "I said that already, didn't I?");
         } else {
-            // Most of the time he hums. Nothing else to add.
+            // Most of the time he beatboxes. Nothing else to add.
             if (level.getRandom().nextInt(3) != 0) return;
             if (act >= 3) {
                 thought(steve, "He's not here right now. I'd know.", "I counted the chickens. One is missing. One is always missing.",

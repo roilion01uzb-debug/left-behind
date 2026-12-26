@@ -4,6 +4,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import dev.leftbehind.client.talk.SpeechBubble;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.leftbehind.client.beatbox.Beats;
 import dev.leftbehind.client.face.BodyLanguage;
 import dev.leftbehind.client.face.FaceClient;
 import dev.leftbehind.client.face.FaceFrame;
@@ -54,6 +55,7 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         boolean hurt = entity.hurtTime > 0 && entity.isAlive();
         s.sinceHurt = hurt ? 10 - entity.hurtTime + partial : 1000.0F;
         face.body(s, age, partial);
+        s.beat = Beats.beat(entity.getId(), partial);
         float headYaw = net.minecraft.util.Mth.rotLerp(partial, entity.yHeadRotO, entity.yHeadRot);
         FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.isSleeping() || !entity.isAlive(), hurt);
         s.faceTexture = FaceClient.texture(entity.getId(), frame);

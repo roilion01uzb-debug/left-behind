@@ -37,17 +37,22 @@ public final class BodyLanguage {
         m.head.zRot += shift * 0.035F * still;
 
         // Talking: his head goes with what he says, one hand a little.
-        float t = s.talking;
+        float t = s.talking * (1.0F - s.beatboxing);
         m.head.xRot += t * (0.05F + Mth.sin(age * 0.3F) * 0.035F);
         m.head.zRot += t * Mth.sin(age * 0.17F) * 0.05F;
         m.rightArm.xRot += t * still * (-0.2F + Mth.sin(age * 0.21F) * 0.08F);
         m.leftArm.xRot += t * still * -0.08F;
 
-        // Humming: a slow sway with the tune, a small nod on the beat.
-        float hum = s.humming;
-        m.head.zRot += Mth.sin(age * 0.16F) * 0.09F * hum;
-        m.head.xRot += Math.abs(Mth.sin(age * 0.16F)) * 0.05F * hum;
-        m.body.zRot += Mth.sin(age * 0.16F) * 0.025F * hum * still;
+        // Beatboxing: his head comes down on every beat, his shoulders go along, and one hand is at his mouth.
+        float box = s.beatboxing;
+        if (box > 0.0F) {
+            float down = s.beat < 0.0F ? 0.0F : (1.0F - s.beat) * (1.0F - s.beat);
+            m.head.xRot += (down * 0.24F - 0.04F) * box;
+            m.head.zRot += Mth.sin(age * 0.11F) * 0.06F * box;
+            m.body.zRot += Mth.sin(age * 0.11F) * 0.02F * box * still;
+            to(m.rightArm, m.head.xRot - 1.72F + down * 0.08F, m.head.yRot * 0.6F - 0.62F, 0.0F, box * still);
+            m.leftArm.xRot -= down * 0.12F * box * still;
+        }
 
         for (Emotion e : EMOTIONS) {
             float k = s.feelings[e.ordinal()];

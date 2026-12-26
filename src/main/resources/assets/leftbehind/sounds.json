@@ -1019,11 +1019,11 @@
       "leftbehind:haunt/let_go"
     ]
   },
-  "steve.hum": {
-    "subtitle": "subtitles.leftbehind.steve.hum",
+  "steve.beatbox": {
+    "subtitle": "subtitles.leftbehind.steve.beatbox",
     "sounds": [
       {
-        "name": "leftbehind:steve/hum",
+        "name": "leftbehind:steve/beatbox",
         "stream": true
       }
     ]

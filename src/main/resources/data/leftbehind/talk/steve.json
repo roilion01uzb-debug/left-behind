@@ -5,7 +5,7 @@
       "id": "greet",
       "match": [
         "hi|hello|hey|hiya|howdy|greetings|heya|hai|helo|hallo|salam|privet",
-        "good morning|good afternoon|good evening",
+        "good morning|afternoon|evening",
         "what is up",
         "=yo",
         "=sup"
@@ -337,9 +337,9 @@
         "rana",
         "beast boy",
         "black steve",
-        "frog hood|frog girl|frog",
-        "floating people|floating guys",
-        "the green one|the green guy",
+        "frog hood|girl",
+        "floating people|guys",
+        "the green one|guy",
         "the dark one",
         "the ones who * walk",
         "spirits"
@@ -691,8 +691,12 @@
     {
       "id": "talk_less",
       "match": [
-        "talk too much|a lot",
-        "talking too much|a lot",
+        "talk too much",
+        "talk a lot",
+        "talking too much",
+        "talking a lot",
+        "talk all the time",
+        "always talking",
         "talk less",
         "talk so much",
         "stop narrating",
@@ -735,11 +739,14 @@
       ]
     },
     {
-      "id": "hum",
+      "id": "beatbox",
       "match": [
+        "beatbox",
+        "beat box",
+        "drop a beat",
+        "do the beat",
+        "make a beat",
         "hum something",
-        "hum a song",
-        "hum for me",
         "can you hum",
         "sing something",
         "sing a song",
@@ -749,22 +756,27 @@
       "replies": [
         {
           "say": [
-            "I don't do words. I'll hum it.",
-            "Okay. Don't look at me while I do it."
+            "I don't do words. I do this.",
+            "Okay. Don't look at my mouth while I do it.",
+            "Boots and cats and boots and cats. ...That's how it starts. Nobody ever told me how it ends."
           ],
           "do": {
-            "action": "hum"
+            "action": "beatbox"
           }
         }
       ]
     },
     {
-      "id": "hum_stop",
+      "id": "beatbox_stop",
       "match": [
+        "stop beatboxing",
+        "stop beat boxing",
+        "stop the beatbox",
+        "stop the beat",
         "stop humming",
         "stop singing",
-        "no humming",
-        "do not hum"
+        "no beatboxing",
+        "no more beatbox"
       ],
       "replies": [
         {
@@ -772,7 +784,7 @@
             "Sorry. It gets in there and it won't leave."
           ],
           "do": {
-            "action": "hum_stop"
+            "action": "beatbox_stop"
           }
         }
       ]
@@ -806,8 +818,10 @@
       "id": "bye",
       "match": [
         "bye|goodbye|cya|farewell|bb|byebye",
-        "see you|see ya",
-        "good night|goodnight|gn",
+        "=see you|ya",
+        "see you|ya later|soon|tomorrow|around",
+        "good night",
+        "goodnight|gn",
         "later",
         "i have to go",
         "got to go",
@@ -1060,7 +1074,7 @@
         "are you hungry",
         "hungry",
         "do you like food",
-        "favorite food|favourite food",
+        "favorite|favourite food",
         "what do you eat"
       ],
       "topic": "self",
@@ -1809,8 +1823,9 @@
       "id": "end",
       "match": [
         "the end",
-        "ender dragon|dragon",
-        "end portal|stronghold",
+        "dragon",
+        "end portal",
+        "stronghold",
         "beat the game",
         "endgame"
       ],
