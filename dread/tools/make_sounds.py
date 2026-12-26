@@ -445,14 +445,14 @@ def his_voice(x, far=0.0):
     a = even(eq(spoken_by(x, singer), CHEST))
     b = even(lp(spoken_by(x, drone + 0.3 * singer), 900))
     y = mix(len(x) / SR + 0.2, (x, 0.0, 0.55), (scattered(a), 0.012, 0.75), (b, 0.03, 0.4))
-    y = before(y, 1.3, 0.45 + 0.2 * far)
+    y = before(y, 1.3, 0.45)
     if far:
         y = lp(y, 3800 - 1900 * far)
     return room(y, 0.28 + 0.24 * far, 2.4, 3800 - 1600 * far)
 
 
 def line(name):
-    far = 0.7 if name.startswith('ghost') else 0.45 if name.startswith('presence') else 0.0
+    far = 0.4 if name.startswith('ghost') else 0.2 if name.startswith('presence') else 0.0
     y = norm(fade(his_voice(fade(said(name), 0.01, 0.06), far), 0.05, 0.9), 0.85, 0.2)
     if name.startswith('mod_'):
         save(os.path.join(MOD, 'herobrine'), 'whisper_' + name[4:], y)
