@@ -52,7 +52,7 @@ public class FaceLayer extends RenderLayer<PersonRenderState, PersonModel> {
             PartDefinition root = mesh.getRoot();
             PartDefinition head = root.addOrReplaceChild("head", CubeListBuilder.create(), PartPose.ZERO);
             // A box with no depth: only its front shows, covering the whole 16x16 texture.
-            head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.03F, 8.0F, 8.0F, 0.0F), PartPose.ZERO);
+            head.addOrReplaceChild("face", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -8.0F, -4.1F, 8.0F, 8.0F, 0.0F), PartPose.ZERO);
             return LayerDefinition.create(mesh, 8, 8);
         }
 

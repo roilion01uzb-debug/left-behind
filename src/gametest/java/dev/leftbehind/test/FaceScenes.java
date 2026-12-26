@@ -37,8 +37,13 @@ final class FaceScenes {
         server.runCommand("leftbehind summon");
         server.runCommand("leftbehind trust @p 60");
         server.runCommand("leftbehind sanity 90");
-        context.waitTicks(40);
+        // Let the chapter title fade first.
+        context.waitTicks(220);
         String only = System.getenv().getOrDefault("LB_FACE", "r,e,g,l,c");
+        if (only.contains("film")) {
+            film(context, server);
+            return;
+        }
         if (only.contains("r")) reading();
         if (only.contains("e")) emotions(context, server);
         if (only.contains("g")) gestures(context, server);
@@ -89,7 +94,7 @@ final class FaceScenes {
     }
 
     private static void emotions(ClientGameTestContext context, TestServerContext server) {
-        stage(context, server, 1.6, 0.0);
+        stage(context, server, 2.0, 0.0);
         context.takeScreenshot(TestScreenshotOptions.of("face_00_classic"));
         int n = 1;
         for (Emotion e : Emotion.values()) {
@@ -144,6 +149,90 @@ final class FaceScenes {
             if (i == 8) context.takeScreenshot(TestScreenshotOptions.of("lips_talking"));
         }
         check(max > 0.6F && open >= 3, "mouth follows the recording (loudest " + max + ", open " + open + " ticks)");
+    }
+
+    // ---- a short film for Temur: FILM_DIR gets one picture per tick and voices.txt (frame, recording) ----
+
+    private static java.nio.file.Path dir;
+    private static int frame;
+    private static final List<String> VOICES = new ArrayList<>();
+    private static final List<java.util.concurrent.CompletableFuture<Void>> WRITING = new ArrayList<>();
+
+    private static void film(ClientGameTestContext context, TestServerContext server) {
+        dir = java.nio.file.Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/facefilm"));
+        try {
+            java.nio.file.Files.createDirectories(dir);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+        server.runCommand("gamerule send_command_feedback false");
+        context.runOnClient(m -> {
+            m.getWindow().setWindowed(1280, 720);
+            m.options.fov().set(50);
+            if (!m.gui.hud.isHidden()) m.gui.hud.toggle();
+        });
+        context.waitTicks(20);
+        stage(context, server, 2.9, 0.0);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ ~-4");
+        // He just stands there: breathing, blinking, glancing about, then the "hm?" when you keep looking at him.
+        roll(context, 70);
+        line(context, server, "Hey. It's you.", null, Gesture.WAVE);
+        line(context, server, "Hey. Sleep okay? I slept great.", Emotion.HAPPY, null);
+        line(context, server, "I don't know. I just know it's true.", null, Gesture.SHRUG);
+        line(context, server, "Behind you. ...sorry. That sounded worse than I meant.", Emotion.AFRAID, Gesture.GLANCE_BACK);
+        line(context, server, "No. No, no, no. Not that. Not near the house.", Emotion.ANGRY, Gesture.SHAKE_HEAD);
+        line(context, server, "Thank you. For letting me say it.", Emotion.SAD, null);
+        // Without words.
+        for (Object[] beat : new Object[][] {
+                {Emotion.SMUG, Gesture.CROSS_ARMS}, {Emotion.THINKING, Gesture.THINK}, {Emotion.DEADPAN, Gesture.FACEPALM},
+                {Emotion.AMUSED, Gesture.LAUGH}, {Emotion.SURPRISED, Gesture.HANDS_UP}, {Emotion.CURIOUS, Gesture.LEAN_IN},
+                {Emotion.TIRED, Gesture.STRETCH}, {Emotion.POSSESSED, null}}) {
+            Emotion e = (Emotion) beat[0];
+            Gesture g = (Gesture) beat[1];
+            server.runOnServer(s -> {
+                Expression.feel(steve(s), e, 1.0F, 70);
+                if (g != null) Expression.gesture(steve(s), g, true);
+            });
+            roll(context, g == null ? 80 : Math.max(55, g.ticks + 10));
+        }
+        context.waitTicks(10);
+        java.util.concurrent.CompletableFuture.allOf(WRITING.toArray(new java.util.concurrent.CompletableFuture[0])).join();
+        try {
+            java.nio.file.Files.write(dir.resolve("voices.txt"), VOICES);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
+    private static void line(ClientGameTestContext context, TestServerContext server, String line, Emotion feel, Gesture gesture) {
+        String voice = VoiceIndex.sound(VoiceIndex.STEVE, line);
+        int ticks = VoiceIndex.ticks(voice);
+        VOICES.add(frame + " " + voice);
+        server.runOnServer(s -> {
+            SteveVoice.reset();
+            SteveVoice.steve(steve(s), line);
+            if (feel != null) Expression.feel(steve(s), feel, 1.0F, ticks + 30);
+            if (gesture != null) Expression.gesture(steve(s), gesture, true);
+        });
+        roll(context, Math.max(40, ticks + 24));
+    }
+
+    private static void roll(ClientGameTestContext context, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            context.waitTick();
+            int n = frame++;
+            var written = new java.util.concurrent.CompletableFuture<Void>();
+            WRITING.add(written);
+            context.runOnClient(m -> net.minecraft.client.Screenshot.takeScreenshot(m.gameRenderer.mainRenderTarget(), image -> java.util.concurrent.CompletableFuture.runAsync(() -> {
+                try (image) {
+                    image.writeToFile(dir.resolve(String.format("%05d.png", n)));
+                } catch (java.io.IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                } finally {
+                    written.complete(null);
+                }
+            })));
+        }
     }
 
     private static void crouch(ClientGameTestContext context, TestServerContext server) {

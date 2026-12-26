@@ -104,7 +104,7 @@ public final class BodyLanguage {
                 m.body.xRot += 0.1F * k;
                 m.head.xRot += 0.2F * k;
                 m.leftArm.xRot -= 0.4F * k * still;
-                m.leftArm.yRot += 0.5F * k * still;
+                m.leftArm.yRot -= 0.5F * k * still;
             }
             default -> { }
         }
@@ -160,7 +160,7 @@ public final class BodyLanguage {
                 float shake = Mth.sin(age * 2.4F);
                 m.head.xRot += (-0.32F + 0.07F * shake) * w;
                 m.body.xRot += (-0.08F + 0.03F * shake) * w;
-                to(m.leftArm, -0.7F, 0.65F, 0.0F, w * 0.8F * arms);
+                to(m.leftArm, -0.7F, -0.65F, 0.0F, w * 0.8F * arms);
                 m.rightArm.zRot += 0.12F * w;
             }
             case CHUCKLE -> {
@@ -169,25 +169,25 @@ public final class BodyLanguage {
             }
             case FACEPALM -> {
                 float hand = smooth(Mth.clamp(time / 9.0F, 0.0F, 1.0F)) * out;
-                to(m.rightArm, -2.15F, 0.62F, 0.05F, hand * arms);
+                to(m.rightArm, -2.15F, -0.62F, 0.05F, hand * arms);
                 m.head.xRot += 0.38F * hand;
                 m.head.yRot += 0.12F * Mth.sin(time * 0.5F) * hand;
             }
             case THINK -> {
-                to(m.rightArm, -1.95F, 0.65F, 0.0F, w * arms);
-                to(m.leftArm, -0.95F, -0.75F, 0.0F, w * arms);
+                to(m.rightArm, -1.95F, -0.65F, 0.0F, w * arms);
+                to(m.leftArm, -0.95F, 0.75F, 0.0F, w * arms);
                 m.head.zRot += 0.13F * w;
                 m.head.xRot -= 0.12F * w;
                 m.head.yRot += 0.1F * Mth.sin(time * 0.06F) * w;
             }
             case SCRATCH_HEAD -> {
-                to(m.rightArm, -2.75F, 0.35F, -0.25F + Mth.sin(time * 1.6F) * 0.08F, w * arms);
+                to(m.rightArm, -2.75F, -0.35F, -0.25F + Mth.sin(time * 1.6F) * 0.08F, w * arms);
                 m.head.zRot -= 0.12F * w;
                 m.head.xRot += 0.15F * w;
             }
             case CROSS_ARMS -> {
-                to(m.rightArm, -0.95F, 0.78F, 0.0F, w * arms);
-                to(m.leftArm, -0.95F, -0.78F, 0.0F, w * arms);
+                to(m.rightArm, -0.95F, -0.78F, 0.0F, w * arms);
+                to(m.leftArm, -0.95F, 0.78F, 0.0F, w * arms);
                 m.head.xRot += 0.08F * w;
                 m.body.xRot -= 0.03F * w;
             }
@@ -206,8 +206,8 @@ public final class BodyLanguage {
             }
             case FLINCH -> {
                 float jolt = (float) Math.exp(-time * 0.25F) * Mth.clamp(time * 1.5F, 0.0F, 1.0F);
-                to(m.rightArm, -1.35F, -0.35F, 0.0F, jolt);
-                to(m.leftArm, -1.35F, 0.35F, 0.0F, jolt);
+                to(m.rightArm, -1.35F, 0.35F, 0.0F, jolt);
+                to(m.leftArm, -1.35F, -0.35F, 0.0F, jolt);
                 m.body.xRot -= 0.15F * jolt;
                 m.head.xRot += 0.2F * jolt;
             }
@@ -220,7 +220,7 @@ public final class BodyLanguage {
                 m.body.xRot += 0.05F * drop;
             }
             case LOOK_AT_HAND -> {
-                to(m.rightArm, -0.95F, -0.25F, Mth.sin(time * 0.2F) * 0.25F, w * arms);
+                to(m.rightArm, -0.95F, 0.25F, Mth.sin(time * 0.2F) * 0.25F, w * arms);
                 m.head.xRot += 0.55F * w;
                 m.head.yRot -= 0.25F * w;
             }
@@ -234,8 +234,8 @@ public final class BodyLanguage {
             case CROUCH_BACK -> { }
             case CLAP -> {
                 float c = Math.abs(Mth.sin(time * 0.55F));
-                to(m.rightArm, -1.25F, 0.25F + 0.25F * c, 0.0F, w * arms);
-                to(m.leftArm, -1.25F, -0.25F - 0.25F * c, 0.0F, w * arms);
+                to(m.rightArm, -1.25F, -0.25F - 0.25F * c, 0.0F, w * arms);
+                to(m.leftArm, -1.25F, 0.25F + 0.25F * c, 0.0F, w * arms);
             }
             case STRETCH -> {
                 float up = smooth(Mth.clamp(t * 2.5F, 0.0F, 1.0F)) * out;
