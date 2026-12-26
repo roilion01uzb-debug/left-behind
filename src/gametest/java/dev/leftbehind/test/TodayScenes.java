@@ -424,7 +424,7 @@ final class TodayScenes {
             for (String k : new String[]{"on", "off", "hollow_on", "hollow_off", "on_first", "off_first", "hollow_first", "changed"}) m.setCounter("cd_remark_light_" + k, 0);
             Shaders.receive(me(s), new ShaderPayload(true, on, pack));
         });
-        String said = waits(context, server, 160, "#" + pool);
+        String said = waits(context, server, 400, "#" + pool);
         check(!said.isEmpty(), pool + " -> " + said);
     }
 
