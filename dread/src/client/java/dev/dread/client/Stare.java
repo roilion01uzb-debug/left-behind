@@ -201,6 +201,19 @@ public final class Stare {
         return rawWhite(partial) * fadeOut * (form == Form.GHOST ? 0.8F : 1.0F) * (0.3F + 0.7F * held(partial));
     }
 
+    /** How much of the storm behind him is lit, 0 to 1. It fades after the white does. */
+    public static float storm(float partial) {
+        if (age < 0) return 0.0F;
+        float t = sinceFlash + partial, fadeOut = 1.0F - smooth(0.84F, 0.87F, progress(partial));
+        float lit = DreadConfig.reduceFlashing ? 0.6F * smooth(0.0F, 6.0F, t) * (1.0F - smooth(8.0F, 30.0F, t)) : t < 5.0F ? 1.0F : (float) Math.exp(-(t - 5.0F) / 8.0F) * (0.88F + 0.12F * Mth.sin(t * 2.3F));
+        return lit * fadeOut * held(partial);
+    }
+
+    /** Which strike this is, from 1. */
+    public static int strikes() {
+        return nextStrike;
+    }
+
     private static float rawWhite(float partial) {
         float t = sinceFlash + partial;
         if (DreadConfig.reduceFlashing) {

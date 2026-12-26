@@ -87,7 +87,10 @@ public final class Rifts {
         Fx.draw(context.submitNodeCollector().order(2), pose, Fx.matter("rift"), (p, b) -> {
             for (Rift r : RIFTS) {
                 Vec3 at = r.at.subtract(cam).add(0, SIZE * 0.72, 0);
-                Fx.frame(b, at, across(at), new Vec3(0, SIZE, 0), r.frame(r.age + partial), r.mirrored, 1.0F, 1.0F, 1.0F, 1.0F, LightCoordsUtil.FULL_BRIGHT, false, 1.0F);
+                float frame = r.frame(r.age + partial);
+                // One over the other: half of two pictures would let you see through it.
+                Fx.frame(b, at, across(at), new Vec3(0, SIZE, 0), (int) frame, r.mirrored, 1.0F, 1.0F, 1.0F, 1.0F, LightCoordsUtil.FULL_BRIGHT, false, 1.0F);
+                Fx.frame(b, at, across(at), new Vec3(0, SIZE, 0), (int) frame + 1, r.mirrored, 1.0F, 1.0F, 1.0F, frame - (int) frame, LightCoordsUtil.FULL_BRIGHT, false, 1.0F);
             }
         });
         Fx.draw(context.submitNodeCollector().order(4), pose, Fx.light("rift_fire"), (p, b) -> {

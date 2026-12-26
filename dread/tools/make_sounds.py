@@ -727,6 +727,10 @@ def credits():
                 'Freesound and collected in the FSD50K dataset. Thank you.\n\n| Recorded by | Recording | Freesound |\n|---|---|---|\n')
         for who, title, cid in rows:
             f.write(f"| {who} | {title.replace('|', '/')} | [{cid}](https://freesound.org/s/{cid}/) |\n")
+        f.write('\n# Pictures\n\nThe rock inside the ground he splits and the burnt earth are photographs by [Poly Haven](https://polyhaven.com) (CC0): cliff_side,\n'
+                'mud_cracked_dry_03, dark_rock_02 and burned_ground_01. The lightning, the frost and the broken glass are CC0 photographs from Wikimedia Commons,\n'
+                'found in [PD12M](https://huggingface.co/datasets/Spawning/PD12M); which ones is written in tools/fx/photos.py. The smoke and the fire are\n'
+                'simulated (tools/fx/smoke.py). Thank you.\n')
     print(len(rows), 'recordings credited')
 
 

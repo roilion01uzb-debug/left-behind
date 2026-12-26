@@ -13,8 +13,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * Where lightning is about to land. The ground there is charged: small arcs crawl over it in a ring as wide as the blow, the
- * ring closes in on the middle, and when it has closed, it hits. A hair of light already feels its way down from the
- * clouds, the way the leader comes before the bolt.
+ * ring closes in on the middle, and when it has closed, it hits. Its way down can already be seen, faint, feeling down from
+ * the clouds the way the leader comes before the bolt: the bolt will take exactly that one.
  */
 public final class Marks {
     private static final float RADIUS = 2.3F;
@@ -24,11 +24,13 @@ public final class Marks {
     private static final class Mark {
         final Vec3 at;
         final int length;
+        final Bolts.Shape shape;
         int age;
 
         Mark(Vec3 at, int length) {
             this.at = at;
             this.length = length;
+            shape = new Bolts.Shape(at);
         }
     }
 
@@ -38,13 +40,21 @@ public final class Marks {
         MARKS.add(new Mark(at, Math.max(1, ticks)));
     }
 
+    /** The way down that belongs to this place, or a new one. */
+    static Bolts.Shape takeShape(Vec3 at) {
+        for (Mark m : MARKS) if (m.at.distanceToSqr(at) < 1.0) return m.shape;
+        return new Bolts.Shape(at);
+    }
+
     static void reset() {
         MARKS.clear();
     }
 
     static void tick(Minecraft mc) {
         for (Mark m : List.copyOf(MARKS)) {
-            if (++m.age > m.length + 1) MARKS.remove(m);
+            // It is remembered a little longer than it is seen, until the bolt has come.
+            if (++m.age > m.length + 10) MARKS.remove(m);
+            if (m.age > m.length + 1) continue;
             double a = RANDOM.nextDouble() * Math.PI * 2, r = RADIUS * Math.sqrt(RANDOM.nextDouble());
             if (RANDOM.nextInt(2) == 0) Embers.sparks(m.at.add(Math.cos(a) * r, 0.05, Math.sin(a) * r), 1, 0.35);
         }
@@ -57,6 +67,7 @@ public final class Marks {
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
         for (Mark m : MARKS) {
+            if (m.age > m.length + 1) continue;
             float k = Mth.clamp((m.age + partial) / m.length, 0.0F, 1.0F);
             Vec3 c = m.at.subtract(cam);
             float there = Math.min(1.0F, k * 5.0F), in = Math.max(0.15F, RADIUS * (1.0F - k * k));
@@ -70,17 +81,9 @@ public final class Marks {
                     double a = r.nextDouble() * Math.PI * 2, e = a + (r.nextDouble() - 0.5) * 1.6;
                     arc(b, r, c.add(Math.cos(a) * RADIUS, 0.05, Math.sin(a) * RADIUS), c.add(Math.cos(e) * in * 0.6, 0.05, Math.sin(e) * in * 0.6), 0.35F + 0.5F * r.nextFloat());
                 }
-                // The leader, a little lower every tick.
-                Vec3 q = c.add((r.nextDouble() - 0.5) * 3, 40, (r.nextDouble() - 0.5) * 3);
-                double low = c.y + 40.0 * (1.0 - k);
-                while (q.y > low) {
-                    double left = (q.y - c.y) / 40.0;
-                    Vec3 next = new Vec3(Mth.lerp(0.12, q.x, c.x) + (r.nextDouble() - 0.5) * 0.7 * left, q.y - 0.5 - r.nextDouble() * 0.6, Mth.lerp(0.12, q.z, c.z) + (r.nextDouble() - 0.5) * 0.7 * left);
-                    float wide = 0.45F * Mth.clamp((float) q.length() / 12.0F, 0.1F, 1.0F);
-                    Fx.beam(b, q, next, wide, wide, 0.66F, 0.72F, 1.0F, 0.16F + 0.4F * k, 0.16F + 0.4F * k);
-                    q = next;
-                }
             });
+            float flicker = 0.6F + 0.4F * RandomSource.create(m.age * 31L + m.hashCode()).nextFloat();
+            m.shape.draw(context.submitNodeCollector().order(2), pose, cam, k, (0.05F + 0.13F * k) * flicker, (0.25F + 0.35F * k) * flicker, 0.8F, 0.84F, 1.0F);
         }
     }
 

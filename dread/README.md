@@ -118,8 +118,15 @@ See `HerobrineRenderer` in Left Behind for a full example.
 Nothing you hear is calculated. `tools/make_sounds.py` cuts and layers public-domain recordings (a piano with dry ice on
 its strings, gongs, cellos, a double bass, real thunder, doors, chalk, wind in a house) and plays them through the echo of
 a real stairwell. The people who recorded them are in [CREDITS.md](CREDITS.md). His lines are in `tools/lines/`: a deep
-voice designed for him, nobody's real one. The script lowers it, lets a recorded throat singer say the same words under
-it, and puts both in a cave, echo first. Nobody whispers and nobody breathes in your ear.
+voice designed for him, nobody's real one. The script lowers it, puts the same words an octave down and a little of a
+recorded throat singer under it, and roughens it slightly. He speaks close by and clearly: no echo, no whispering, no breath.
+
+## Pictures
+
+No plain colours and no square particles. `tools/fx/smoke.py` simulates hot gas and photographs it from the side (dust thrown up,
+rolling fire, smoke, mist); `tools/fx/surfaces.py` makes the split rock and the burnt earth from Poly Haven's photographs, the edge of
+the holes he walks through and his face in the storm clouds; `tools/fx/photos.py` cuts real lightning, real frost and a real broken
+screen out of photographs. `Fx` draws them: `matter` lies in the light of its place, `light` only adds to it. Both know shader packs.
 
 ## Settings (`config/dread.properties`)
 
