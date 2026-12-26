@@ -8,8 +8,9 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * Steve starts humming a disc, stops (seconds 0), or only listens to one ({@link #LISTEN}). Only which disc and how well he knows it: the tune is picked out of
- * the disc in each player's own game (client/hum), and the seed makes it the same phrase for everybody.
+ * Steve starts humming a disc, stops (seconds 0), or only listens to one ({@link #LISTEN}). Only which disc and how well he
+ * knows it: the tune is picked out of the disc in each player's own game (client/hum), and the seed makes it the same phrase
+ * for everybody.
  */
 public record HumPayload(int entity, Identifier disc, int seed, float skill, int seconds) implements CustomPacketPayload {
     public static final int LISTEN = -1;

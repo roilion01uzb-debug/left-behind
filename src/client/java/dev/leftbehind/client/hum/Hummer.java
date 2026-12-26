@@ -72,7 +72,10 @@ final class Hummer {
         voice = null;
     }
 
-    /** The tune in his voice. With skill below 1 he takes his time, and once he's under way a note may slip: never at the start, or nobody would know it. */
+    /**
+     * The tune in his voice. With skill below 1 he takes his time, and once he's under way a note may slip: never at the start,
+     * or nobody would know it.
+     */
     float[] hum(List<Note> tune, long seed, double skill, double seconds) {
         Random random = new Random(seed);
         List<Sung> sung = phrase(tune, random, skill, seconds);
