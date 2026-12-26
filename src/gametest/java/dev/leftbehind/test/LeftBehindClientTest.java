@@ -2153,6 +2153,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         server.runCommand("execute at @p run fill ~-20 ~ ~-20 ~20 ~3 ~20 minecraft:air replace minecraft:oak_planks");
         server.runCommand("execute at @p run tp " + STEVE + " ~2 ~ ~");
         server.runCommand("time set 11700");
+        server.runOnServer(s -> dev.leftbehind.story.Manners.rested(memory(s)));
         boolean asked = waitFor(context, server, 20 * 60, s -> said("sun's going down"));
         boolean sat = waitFor(context, server, 20 * 20, s -> steve(s).getState() == dev.leftbehind.entity.OriginalSteve.STATE_SIT);
         boolean memory = waitFor(context, server, 20 * 20, s -> said("count the colours") || said("forget a little") || said("doesn't know what it wants")

@@ -536,6 +536,7 @@ public final class SteveTogether {
                 }
                 steve.getNavigation().stop();
                 steve.getLookControl().setLookAt(you);
+                // The first times he says what he's sitting down for. Later you know.
                 if (asked) SteveVoice.steve(steve, dusk ? "Okay. Just for a minute. It's nearly gone." : "Sure. Just for a minute.");
                 else Reactions.remark(steve, "sit", 5, "Sit with me a minute. The sun's going down.");
                 sat = true;
@@ -554,9 +555,9 @@ public final class SteveTogether {
                 return true;
             }
             if (t.counter == 20 * 10) {
-                String line = SUNSET[(int) (m.counter("sunsets") % SUNSET.length)];
-                m.addCounter("sunsets", 1);
-                SteveVoice.steve(steve, line);
+                // One thought for each of the first evenings. After that he just sits.
+                long evening = m.addCounter("sunsets", 1) - 1;
+                if (evening < SUNSET.length) SteveVoice.steve(steve, SUNSET[(int) evening]);
                 m.relationship(you.getUUID()).addTrust(1f);
                 StoryLog.beat(l.getServer(), you, "sunset");
             }

@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.client.gametest.v1.context.TestServerContext;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundClientCommandPacket;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -111,7 +112,13 @@ final class CompanyScenes {
         if (s.getPlayerList().getPlayers().isEmpty()) return;
         ServerPlayer you = me(s);
         OriginalSteve steve = StoryDirector.findSteve(level);
-        if (!you.isAlive() || steve == null) return;
+        if (!you.isAlive()) {
+            // Someone who died gets up again, near him.
+            you.connection.handleClientCommand(new ServerboundClientCommandPacket(ServerboundClientCommandPacket.Action.PERFORM_RESPAWN));
+            return;
+        }
+        if (steve == null) return;
+        if (you.isInWall()) you.teleportTo(you.getX(), ground(level, you.blockPosition()).getY(), you.getZ());
         int minute = t / 1200, in = t % 1200;
         // You go about your day where he can see you.
         if (in == 0) {
@@ -136,7 +143,8 @@ final class CompanyScenes {
                 ItemStack[] stored = STORED[minute % STORED.length];
                 for (int i = 0; i < stored.length; i++) c.setItem(i * 3 % 27, stored[i].copy());
             }
-            you.teleportTo(chest.getX() + 0.5, chest.getY(), chest.getZ() + 2.5);
+            BlockPos by = ground(level, chest.offset(0, 0, 2));
+            you.teleportTo(by.getX() + 0.5, by.getY(), by.getZ() + 0.5);
             if (steve.distanceToSqr(you) > 6 * 6) steve.teleportTo(chest.getX() + 2.5, ground(level, chest.offset(2, 0, 1)).getY(), chest.getZ() + 1.5);
         }
         if (in == 800) {
@@ -144,6 +152,7 @@ final class CompanyScenes {
             you.gameMode.useItemOn(you, level, ItemStack.EMPTY, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(chest), Direction.UP, chest, false));
         }
         if (in == 880) you.closeContainer();
+        if (in == 920) you.setHealth(20f);
         if (in == 920 && minute % 3 == 1) you.hurtServer(level, level.damageSources().fall(), 15f);
         if (in == 960 && minute % 4 == 2) {
             Animal cow = EntityTypes.COW.create(level, EntitySpawnReason.COMMAND);
