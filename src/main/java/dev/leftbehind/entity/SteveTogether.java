@@ -697,6 +697,8 @@ public final class SteveTogether {
 
     /** Open ground a few steps from you, or a bit further on a steep hill: flat enough to sit around, and nothing of yours in the way. */
     private @Nullable BlockPos fireSpot(ServerLevel level, ServerPlayer you) {
+        // You're up in a tree for the night: the fire goes under it.
+        int ground = SteveMoves.grown(level, you.blockPosition().below()) ? dev.leftbehind.story.Places.groundY(level, you.getBlockX(), you.getBlockZ()) : you.getBlockY();
         for (int r = 3; r <= 12; r++) {
             for (int k = 0; k < 16; k++) {
                 double a = k * Math.PI / 8 + you.getYRot() * Math.PI / 180 + Math.PI / 2;
@@ -704,7 +706,7 @@ public final class SteveTogether {
                 int z = you.getBlockZ() + (int) Math.round(Math.sin(a) * r);
                 BlockPos at = new BlockPos(x, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z);
                 BlockState over = level.getBlockState(at.above(2));
-                if (Math.abs(at.getY() - you.getBlockY()) > (r <= 7 ? 3 : 5) || !over.isAir() && !over.is(net.minecraft.tags.BlockTags.LEAVES)
+                if (Math.abs(at.getY() - ground) > (r <= 7 ? 3 : 5) || !over.isAir() && !over.is(net.minecraft.tags.BlockTags.LEAVES)
                         || !level.getBlockState(at.above()).canBeReplaced() || !natural(level.getBlockState(at.below()))) continue;
                 BlockState in = level.getBlockState(at);
                 if (!in.isAir() && !in.canBeReplaced() || !in.getFluidState().isEmpty()) continue;
