@@ -61,7 +61,27 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
-### What's new in 1.2: his own voice
+### What's new in 1.2: a Steve who doesn't narrate
+
+He used to say about six things a minute while you played. Now he does his work without telling you about it, and most of
+the time he's just there.
+
+- **He's quiet, and then he says something.** Four to nine minutes go by between two remarks. A warning comes at once, and
+  only for something you haven't seen: behind you, not in front of you. The story still gets its words.
+- **Once.** He remembers every line he has said. A thing gets its remark when you're both standing in front of it, and after
+  that a nod, or a look, or nothing.
+- **He's dry about it.** Around a hundred new lines, some of them dark. You'll hear them when you die, when you fall, when
+  you've dug straight down, and when a creeper has made a window.
+- **He looks at what you're holding, and into your chest while it's open.** He has opinions about hoes made of diamonds. He
+  also remembers what was in there: ask "where are my diamonds?" and he'll tell you.
+- **He hums.** At first he only knows the one tune there was in his day. Play any other disc near him, for most of a minute,
+  and he learns it: the start of it at first, all of it by the third time. It works with discs from other mods, too, because the mod picks
+  the tune out of the disc in your own game. When he stops in the middle of a line, look around.
+- **A face.** He looks at you, blinks, smiles, frowns and moves his lips to what he says, and he talks with his hands.
+- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "Hum something", "what
+  are you humming?" and "stop humming" work as well.
+
+### Also new in 1.2: Herobrine's own voice
 
 - **Herobrine has a voice of his own.** A deep, calm man in a cave, with one low note under his words. All 228 of his story
   lines and his 60 short phrases are recorded again. Nobody whispers or breathes in your ear any more.
@@ -602,8 +622,8 @@ Sometimes they leave something behind.
 - Screen effects: dread vignette with a heartbeat pulse, a picture that stutters and tears, blinding lightning, blackouts, camera shake.
 - An ambience director that gets worse with each act: low drones, howling wind, knocking behind you when you are indoors,
   footsteps in the grass, cave sounds, and later his voice right behind your shoulder, a picture that stutters, and something in the dark that looks back.
-- Original sounds and music, made for this mod with `tools/make_sounds.py` and `tools/make_voice.py`,
-  so there is nothing borrowed in the jar. Every sound effect has a subtitle.
+- Original sounds and music, made for this mod with `tools/make_sounds.py` and `tools/make_voice.py`. The few recordings
+  that come from other people are listed in [CREDITS.md](CREDITS.md). Every sound effect has a subtitle.
 
 ## Settings (operators)
 

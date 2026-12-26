@@ -72,7 +72,7 @@ final class Hummer {
         voice = null;
     }
 
-    /** The tune in his voice. With skill below 1 he gets notes wrong and takes his time. */
+    /** The tune in his voice. With skill below 1 he takes his time, and once he's under way a note may slip: never at the start, or nobody would know it. */
     float[] hum(List<Note> tune, long seed, double skill, double seconds) {
         Random random = new Random(seed);
         List<Sung> sung = phrase(tune, random, skill, seconds);
@@ -127,7 +127,8 @@ final class Hummer {
             }
             double start = (n.start() - zero) * pace + 0.06 + random.nextGaussian() * 0.012, end = (n.end() - zero) * pace + 0.06;
             if (start > seconds) break;
-            double wrong = random.nextDouble() < 0.3 * (1 - skill) * 2 ? (random.nextBoolean() ? 1 : -1) * (1 + random.nextInt(2)) : 0;
+            boolean slip = out.size() > 7 && end - start < 0.5 && random.nextDouble() < 0.2 * (1 - skill);
+            double wrong = !slip ? 0 : random.nextBoolean() ? 1 : -1;
             air += end - start;
             boolean rest = i + 1 >= tune.size() || tune.get(i + 1).pitch() == 0 || (tune.get(i + 1).start() - zero) * pace + 0.06 > seconds;
             boolean last = rest || air > 3.4 && end - start > 0.62;

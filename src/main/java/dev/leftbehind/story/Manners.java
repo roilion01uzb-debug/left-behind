@@ -130,6 +130,12 @@ public final class Manners {
         return memory.counter(mark(line)) > 0;
     }
 
+    /** True if he never said it, or so long ago that nobody would notice. */
+    public static boolean fresh(SteveMemory memory, String line, long now) {
+        long last = memory.counter(mark(line));
+        return last == 0 || now - last > FORGOTTEN;
+    }
+
     private static @Nullable String choose(SteveMemory memory, Why why, List<String> lines, RandomSource random, long now) {
         if (why == Why.WORK) {
             for (String line : lines) if (said(memory, line)) return null;

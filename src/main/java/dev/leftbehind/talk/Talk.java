@@ -262,13 +262,16 @@ public final class Talk {
             return;
         }
         if (s.quietUntil > c.now) {
-            if (sorry != null && score(sorry, text) > 0) s.quietUntil = 0;
+            TalkBook.Intent more = intentById("talk_more");
+            if (sorry != null && score(sorry, text) > 0 || more != null && score(more, text) > 0) s.quietUntil = 0;
             else return;
         }
         // Asking him to sleep, and answering "You'll still be here, right?": always the same way, never the AI.
         if (SleepTalk.handle(c, text)) return;
         // Just back from a crossing: mostly he doesn't want to talk, and what he does say isn't up to the AI.
         if (dev.leftbehind.dream.Aftermath.hear(c.player, c.steve, text)) return;
+        // How much he talks, and his humming, are yours to say: before any question of his, and before the AI.
+        if (aboutHisVoice(c, text)) return;
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.
@@ -323,6 +326,29 @@ public final class Talk {
         TalkBook.Reply lost = firstReply(c, book.fallback);
         if (lost != null && c.random.nextInt(3) == 0) run(c, "fallback", lost);
         else Answers.toAnything(c, text, raw);
+    }
+
+    private static final Pattern WHICH_SONG = Pattern.compile(" (?:what|which|whats)\\b.*\\b(?:humming|singing|song|tune|disc|melody) ");
+
+    private static boolean aboutHisVoice(Ctx c, String text) {
+        if (WHICH_SONG.matcher(text).find()) {
+            if (dev.leftbehind.story.Humming.tell(c.player)) {
+                say(c, "hum_what", List.of(List.of("It's written on the disc. There."), List.of("You know this one. Or you will.")));
+                return true;
+            }
+            if (text.contains(" humming ") || text.contains(" singing ")) {
+                say(c, "I wasn't humming. ...was I?");
+                return true;
+            }
+        }
+        for (String id : List.of("talk_less", "talk_more", "hum", "hum_stop")) {
+            TalkBook.Intent intent = intentById(id);
+            TalkBook.Reply reply = intent == null || score(intent, text) == 0 ? null : firstReply(c, intent.replies());
+            if (reply == null) continue;
+            run(c, id, reply);
+            return true;
+        }
+        return false;
     }
 
     private static void countTalk(Ctx c) {
@@ -616,13 +642,13 @@ public final class Talk {
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 9 * 9) continue;
             Session s = session(player);
-            boolean wasAway = now - s.lastNear > 6000;
+            long away = s.lastNear == 0 ? Long.MAX_VALUE : now - s.lastNear;
             s.lastNear = now;
             if (busy || s.quietUntil > now || !steve.hasLineOfSight(player)) continue;
             Ctx c = new Ctx(player, steve, level, memory);
             if (c.rel.stage().atLeast(AngerStage.PROVOCATION)) continue;
-            if (wasAway) {
-                greet(c);
+            if (away > 6000) {
+                greet(c, away > 24000);
                 return;
             }
             if (now < s.nextInit) continue;
@@ -647,7 +673,8 @@ public final class Talk {
         }
     }
 
-    private static void greet(Ctx c) {
+    /** You're back. After a day he says so, if he has something he didn't say the last time. Otherwise a nod will do. */
+    private static void greet(Ctx c, boolean longAway) {
         c.steve.startTalking(c.player);
         c.session.lastExchange = c.now;
         if (c.rel.firstTime("met")) {
@@ -657,8 +684,12 @@ public final class Talk {
             c.memory.setDirty();
             return;
         }
+        boolean happened = c.rel.hasMark("removed_pending") || c.rel.hasMark("died_pending") || c.rel.hasMark("missed_pending");
         String line = Dialogue.greeting(c.level, c.steve, c.player, c.memory, c.rel);
-        say(c, line);
+        if (happened || longAway && Manners.fresh(c.memory, line, c.now)) {
+            say(c, line);
+            Manners.spoke(c.steve, Manners.Why.REMARK);
+        } else Manners.gesture(c.steve, "nod");
         c.session.nextInit = Math.max(c.session.nextInit, c.now + 500);
     }
 

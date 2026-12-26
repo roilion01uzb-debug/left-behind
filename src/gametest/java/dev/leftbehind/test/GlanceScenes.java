@@ -99,7 +99,6 @@ final class GlanceScenes {
         server.runOnServer(s -> {
             SteveVoice.reset();
             SteveVoice.RECENT.clear();
-            dev.leftbehind.talk.Talk.reset();
             Manners.rested(SteveMemory.get(s));
         });
     }
@@ -111,7 +110,7 @@ final class GlanceScenes {
     private static void hands(ClientGameTestContext context, TestServerContext server) {
         fresh(server);
         hold(server, new ItemStack(Items.DIAMOND_HOE));
-        check(waits(context, server, 400, s -> said("hand_diamond_hoe")), "a diamond hoe -> " + heard());
+        check(waits(context, server, 1200, s -> said("hand_diamond_hoe")), "a diamond hoe -> " + heard());
         context.takeScreenshot("300_hoe");
         hold(server, ItemStack.EMPTY);
         context.waitTicks(60);
@@ -133,6 +132,8 @@ final class GlanceScenes {
             }
             return p;
         });
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing " + (at.getX() + 0.5) + " " + (at.getY() + 0.4) + " " + (at.getZ() + 0.5));
+        context.waitTicks(10);
         server.runOnServer(s -> me(s).gameMode.useItemOn(me(s), s.overworld(), ItemStack.EMPTY, InteractionHand.MAIN_HAND,
                 new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false)));
         check(waits(context, server, 120, s -> said("chest_diamonds")), "diamonds in the chest -> " + heard());
@@ -171,7 +172,14 @@ final class GlanceScenes {
         check(hums && here && which.contains("creator"), "hums it -> " + which);
         save(context, "creator");
         context.takeScreenshot("303_humming");
-        context.waitTicks(40);
+        context.runOnClient(c -> c.player.connection.sendChat("what are you humming?"));
+        check(waits(context, server, 100, s -> heard().contains("written on the disc") || heard().contains("You know this one")), "what are you humming -> " + heard());
+        context.takeScreenshot("304_which");
+        context.waitTicks(100);
+        fresh(server);
+        context.runOnClient(c -> c.player.connection.sendChat("hum something"));
+        check(waits(context, server, 600, s -> Humming.active(steve(s))), "and again when asked");
+        context.waitTicks(60);
         context.runOnClient(c -> c.player.connection.sendChat("steve how are you"));
         check(waits(context, server, 100, s -> !Humming.active(steve(s))), "stops when you talk to him");
         context.waitTicks(20);

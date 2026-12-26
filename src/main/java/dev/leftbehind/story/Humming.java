@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -38,6 +40,9 @@ public final class Humming {
     private static long until;
     private static @Nullable BlockPos jukebox;
     private static @Nullable Identifier playing;
+    /** What he hummed last, and when it ended. */
+    private static @Nullable Identifier last;
+    private static long ended;
 
     private Humming() {}
 
@@ -45,6 +50,7 @@ public final class Humming {
         until = 0;
         jukebox = null;
         playing = null;
+        last = null;
     }
 
     /** True while he hums. */
@@ -115,7 +121,10 @@ public final class Humming {
         long now = level.getGameTime();
         int heard = memory.habit(KNOWN + disc);
         float skill = disc.equals(CAT) || heard >= 3 ? 1f : heard == 2 ? 0.8f : 0.5f;
-        until = now + seconds * 20L;
+        // A disc he has only heard once he knows the start of.
+        seconds = Math.round(seconds * (0.4f + 0.6f * skill));
+        last = disc;
+        until = ended = now + seconds * 20L;
         memory.setCounter("cd_hum", until + 20 * (240 + steve.getRandom().nextInt(300)));
         send(level, steve, new HumPayload(steve.getId(), disc, steve.getRandom().nextInt(), skill, seconds));
         LeftBehind.LOGGER.info("Steve hums {} ({} s, knows it {})", disc, seconds, skill);
@@ -127,6 +136,16 @@ public final class Humming {
         memory.setCounter("hum_asked", level.getGameTime() + 20 * 12);
     }
 
+    /** "What's that you're humming?" Shows you the disc's name. False if he hasn't hummed for a minute. */
+    public static boolean tell(ServerPlayer you) {
+        if (last == null || you.level().getGameTime() > ended + 20 * 60) return false;
+        Identifier disc = last;
+        you.registryAccess().lookupOrThrow(Registries.JUKEBOX_SONG).listElements()
+                .filter(song -> song.value().soundEvent().value().location().equals(disc)).findFirst()
+                .ifPresent(song -> you.sendOverlayMessage(Component.translatable("leftbehind.hum.name", song.value().description())));
+        return true;
+    }
+
     /** "Stop humming." Not today, then. */
     public static void askedToStop(OriginalSteve steve, SteveMemory memory) {
         stop(steve);
@@ -136,6 +155,7 @@ public final class Humming {
     public static void stop(OriginalSteve steve) {
         if (!active(steve) || !(steve.level() instanceof ServerLevel level)) return;
         until = 0;
+        ended = level.getGameTime();
         send(level, steve, new HumPayload(steve.getId(), CAT, 0, 0f, 0));
     }
 
