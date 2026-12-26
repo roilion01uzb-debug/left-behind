@@ -40,6 +40,10 @@ public final class Hums {
     private Hums() {}
 
     public static void receive(HumPayload payload) {
+        if (payload.seconds() == HumPayload.LISTEN) {
+            TuneFinder.find(payload.disc());
+            return;
+        }
         int mine = ++asked;
         stop();
         if (payload.seconds() <= 0) return;

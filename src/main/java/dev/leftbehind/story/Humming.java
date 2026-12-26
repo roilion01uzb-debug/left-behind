@@ -194,6 +194,8 @@ public final class Humming {
         String unsung = NOT_A_SONG.get(id);
         boolean his = id.equals(CAT) || unsung != null;
         boolean knows = his || memory.habit(KNOWN + id) > 0;
+        // Finding the tune takes a moment. While the disc plays there's time for it, and later he can start at once.
+        if (started && unsung == null) send(level, steve, new HumPayload(steve.getId(), id, 0, 0f, HumPayload.LISTEN));
         if (steve.getTarget() == null && !steve.work().busy() && steve.distanceToSqr(Vec3.atCenterOf(at)) < 12 * 12) {
             steve.getLookControl().setLookAt(at.getX() + 0.5, at.getY() + 0.8, at.getZ() + 0.5);
         }

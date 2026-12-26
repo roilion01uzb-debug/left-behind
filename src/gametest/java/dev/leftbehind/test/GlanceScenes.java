@@ -219,7 +219,7 @@ final class GlanceScenes {
             context.runOnClient(c -> Hums.last = null);
             server.runOnServer(s -> Humming.hum(s.overworld(), steve(s), SteveMemory.get(s), disc, 17));
             boolean here = false;
-            for (int i = 0; i < 60 && !here; i++) {
+            for (int i = 0; i < 240 && !here; i++) {
                 context.waitTicks(5);
                 here = context.computeOnClient(c -> disc.equals(Hums.last));
             }
