@@ -162,11 +162,13 @@ void main() {
     }
 
     // After an impact frame your eyes have to get used to the dark again: dim, grey, soft, a violet stain where it was bright.
+    // What burns is bright enough to be seen at once.
     if (Impact > 0.003) {
         vec3 soft = dim(uv, 0.012 * Impact, aspect, 6.2831853 * hash(texCoord * OutSize));
         float was = luma(soft);
-        col = mix(col, soft, min(1.0, Impact * 1.6));
-        col = mix(col, mix(vec3(was), vec3(0.35, 0.3, 0.45) * (0.10 + 0.25 * was), 0.6), Impact * 0.85);
+        float burns = smoothstep(0.18, 0.5, col.r - 0.75 * col.b);
+        col = mix(col, soft, min(1.0, Impact * 1.6) * (1.0 - 0.7 * burns));
+        col = mix(col, mix(vec3(was), vec3(0.35, 0.3, 0.45) * (0.10 + 0.25 * was), 0.6), Impact * 0.85 * (1.0 - 0.9 * burns));
     }
 
     // The stare: colour drains away and the shadows sink.

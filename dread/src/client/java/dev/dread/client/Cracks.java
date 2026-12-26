@@ -233,11 +233,11 @@ public final class Cracks {
             for (Slab s : c.slabs) slab(mc, context, pose, c, s, age, cam);
             Fx.draw(context.submitNodeCollector(), pose, Fx.matter("scorch"), (p, b) -> each(c, age, cam, (r, q, a, z) -> scorch(mc, b, r, q, a, z, cam)));
             Fx.draw(context.submitNodeCollector().order(1), pose, Fx.solid("crack_wall"), (p, b) -> each(c, age, cam, (r, q, a, z) -> hole(mc, b, r, q, a, z, cam, -1.0F)));
-            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("crack_heat"), (p, b) -> each(c, age, cam, (r, q, a, z) -> {
+            Fx.fire(context.submitNodeCollector().order(2), pose, "crack_heat", (p, b) -> each(c, age, cam, (r, q, a, z) -> {
                 float heat = c.heat(r.along, age) * (0.93F + 0.07F * Mth.sin(age * 0.23F + r.along * 2.1F));
                 if (heat > 0.02F) hole(mc, b, r, q, a, z, cam, heat);
             }));
-            Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("beam"), (p, b) -> each(c, age, cam, (r, q, a, z) -> spill(b, r, q, a, z, cam, c.heat(r.along, age))));
+            Fx.fire(context.submitNodeCollector().order(2), pose, "beam", (p, b) -> each(c, age, cam, (r, q, a, z) -> spill(b, r, q, a, z, cam, c.heat(r.along, age))));
         }
     }
 

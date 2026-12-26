@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.ARGB;
 import net.minecraft.util.LightCoordsUtil;
@@ -190,11 +191,16 @@ final class Fumes {
         PUFFS.sort(Comparator.comparingDouble(p -> -p.pos.distanceToSqr(cam)));
         Map<Kind, List<Puff>> kinds = new EnumMap<>(Kind.class);
         for (Puff p : PUFFS) if (p.wait <= 0) kinds.computeIfAbsent(p.kind, k -> new ArrayList<>()).add(p);
-        kinds.forEach((kind, puffs) -> Fx.draw(context.submitNodeCollector().order(kind.shines ? 4 : 3), pose, kind.shines ? Fx.light(kind.picture) : Fx.matter(kind.picture), (at, b) -> {
-            for (Puff p : puffs) draw(mc, b, p, partial, cam, left, up, false);
-        }));
+        kinds.forEach((kind, puffs) -> {
+            SubmitNodeCollector.CustomGeometryRenderer all = (at, b) -> {
+                for (Puff p : puffs) draw(mc, b, p, partial, cam, left, up, false);
+            };
+            if (kind.shines) Fx.fire(context.submitNodeCollector().order(4), pose, kind.picture, all);
+            else Fx.draw(context.submitNodeCollector().order(3), pose, Fx.matter(kind.picture), all);
+        });
         List<Puff> lit = kinds.getOrDefault(Kind.WISP, List.of()).stream().filter(p -> p.under > 0.02F).toList();
-        if (!lit.isEmpty()) Fx.draw(context.submitNodeCollector().order(4), pose, Fx.light("wisp_light"), (at, b) -> {
+        // A shader pack would cut this off where it is faint, so there the smoke itself is drawn in that light.
+        if (!lit.isEmpty() && !ShaderPacks.on()) Fx.draw(context.submitNodeCollector().order(4), pose, Fx.light("wisp_light"), (at, b) -> {
             for (Puff p : lit) draw(mc, b, p, partial, cam, left, up, true);
         });
     }
@@ -227,6 +233,6 @@ final class Fumes {
             return;
         }
         int light = p.kind.shines ? LightCoordsUtil.FULL_BRIGHT : LightCoordsUtil.getLightCoords(mc.level, BlockPos.containing(p.pos.x, p.pos.y + 0.6, p.pos.z));
-        Fx.frame(b, at, right, top, frame, p.mirrored, p.r, p.g, p.b, a, light, p.kind.shines, 1.0F);
+        Fx.frame(b, at, right, top, frame, p.mirrored, p.r, p.g, p.b, a, light, p.kind.shines, 1.0F, ShaderPacks.on() ? Math.min(1.0F, p.under * 1.5F) : 0.0F);
     }
 }

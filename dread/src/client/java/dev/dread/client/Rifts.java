@@ -93,7 +93,7 @@ public final class Rifts {
                 Fx.frame(b, at, across(at), new Vec3(0, SIZE, 0), (int) frame + 1, r.mirrored, 1.0F, 1.0F, 1.0F, frame - (int) frame, LightCoordsUtil.FULL_BRIGHT, false, 1.0F);
             }
         });
-        Fx.draw(context.submitNodeCollector().order(4), pose, Fx.light("rift_fire"), (p, b) -> {
+        Fx.fire(context.submitNodeCollector().order(4), pose, "rift_fire", (p, b) -> {
             for (Rift r : RIFTS) {
                 float t = r.age + partial, flicker = 0.92F + 0.08F * Mth.sin(t * 1.7F);
                 Vec3 at = r.at.subtract(cam).add(0, SIZE * 0.72, 0);

@@ -204,7 +204,7 @@ final class DreadScenes {
                 case LIFT -> c.player.hasEffect(MobEffects.LEVITATION) ? "" : "no levitation";
                 case DARK -> c.player.hasEffect(MobEffects.BLINDNESS) ? "" : "no blindness";
                 case COPIES -> dev.dread.client.Copies.count() == 3 ? "" : dev.dread.client.Copies.count() + " copies";
-                case SILENCE -> dev.dread.client.Hush.silent() && dev.dread.client.Hush.gain() == 0.0F ? "" : "not silent: " + dev.dread.client.Hush.gain();
+                case SILENCE -> dev.dread.client.Hush.silent() && dev.dread.client.Hush.gain("minecraft") == 0.0F ? "" : "not silent: " + dev.dread.client.Hush.gain("minecraft");
                 case NIGHT -> dev.dread.client.Midnight.active() ? "" : "no midnight";
                 default -> "";
             });

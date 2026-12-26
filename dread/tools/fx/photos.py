@@ -218,10 +218,13 @@ def bolts():
         h, w = c.shape
         yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
         c *= smooth(xx / w, 0.0, 0.05) * smooth(1 - xx / w, 0.0, 0.05) * smooth(yy / h, 0.0, 0.18)
-        g = 0.6 * nd.gaussian_filter(c, 4 * tall / 1024) + 0.7 * nd.gaussian_filter(c, 13 * tall / 1024) + 0.7 * nd.gaussian_filter(c, 44 * tall / 1024)
+        # Its glow ends soon and quickly: a shader pack leaves out what is fainter than a certain light, and in a slow glow that
+        # was a hard edge.
+        g = 0.6 * nd.gaussian_filter(c, 4 * tall / 1024) + 0.75 * nd.gaussian_filter(c, 12 * tall / 1024)
+        g = np.clip(g - 0.05, 0, None) * 1.06
         g *= smooth(xx / w, 0.0, 0.1) * smooth(1 - xx / w, 0.0, 0.1) * smooth(yy / h, 0.0, 0.1)
         core = np.clip(c, 0, 1)[..., None]
-        out = core * np.array([0.93, 0.94, 1.0]) + (g[..., None] * np.array([0.34, 0.38, 0.95])) * (1 - 0.6 * core)
+        out = core * np.array([0.93, 0.94, 1.0]) + (g[..., None] * np.array([0.46, 0.51, 0.98])) * (1 - 0.6 * core)
         # So faint that a screen can only show it in steps: a little grain hides those.
         out = np.maximum(out - 1.2 / 255, 0)
         out += (out > 0) * np.random.default_rng(1).uniform(-0.5, 0.5, out.shape[:2])[..., None] / 255

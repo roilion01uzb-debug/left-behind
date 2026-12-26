@@ -18,6 +18,7 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -76,6 +77,14 @@ final class Fx {
         if (!ShaderPacks.drawingShadows()) to.submitCustomGeometry(pose, type, shape);
     }
 
+    /**
+     * Something that burns. A shader pack takes the colour out of what is dim at night, and a fire is never that, so under one
+     * it is drawn again and again until it is as bright as fire is.
+     */
+    static void fire(OrderedSubmitNodeCollector to, PoseStack pose, String name, SubmitNodeCollector.CustomGeometryRenderer shape) {
+        for (int i = ShaderPacks.on() ? 3 : 1; i > 0; i--) draw(to, pose, light(name), shape);
+    }
+
     /** How much colour makes this much light. A pack reads colours as a screen shows them, the game takes them as they are. */
     static float dim(float light) {
         float l = Math.clamp(light, 0.0F, 1.0F);
@@ -118,13 +127,18 @@ final class Fx {
      * @param top how much of its brightness is left at the upper edge
      */
     static void frame(VertexConsumer to, Vec3 at, Vec3 right, Vec3 up, float frame, boolean mirrored, float r, float g, float b, float a, int light, boolean shines, float top) {
-        int first = Math.floorMod((int) frame, 36), next = (first + 1) % 36;
-        float between = Math.clamp(frame - (int) frame, 0.0F, 1.0F);
-        one(to, at, right, up, first, mirrored, r, g, b, a * (1.0F - between), light, shines, top);
-        if (between > 0.02F) one(to, at, right, up, next, mirrored, r, g, b, a * between, light, shines, top);
+        frame(to, at, right, up, frame, mirrored, r, g, b, a, light, shines, top, 0.0F);
     }
 
-    private static void one(VertexConsumer to, Vec3 at, Vec3 right, Vec3 up, int frame, boolean mirrored, float r, float g, float b, float a, int light, boolean shines, float top) {
+    /** @param fire how much something burning under it lights it, 0 to 1: its lower edge has the colour and the light of that */
+    static void frame(VertexConsumer to, Vec3 at, Vec3 right, Vec3 up, float frame, boolean mirrored, float r, float g, float b, float a, int light, boolean shines, float top, float fire) {
+        int first = Math.floorMod((int) frame, 36), next = (first + 1) % 36;
+        float between = Math.clamp(frame - (int) frame, 0.0F, 1.0F);
+        one(to, at, right, up, first, mirrored, r, g, b, a * (1.0F - between), light, shines, top, fire);
+        if (between > 0.02F) one(to, at, right, up, next, mirrored, r, g, b, a * between, light, shines, top, fire);
+    }
+
+    private static void one(VertexConsumer to, Vec3 at, Vec3 right, Vec3 up, int frame, boolean mirrored, float r, float g, float b, float a, int light, boolean shines, float top, float fire) {
         if (a <= 0.004F) return;
         float u0 = (frame % 6 + 0.01F) / 6.0F, u1 = (frame % 6 + 0.99F) / 6.0F, v0 = (frame / 6 + 0.01F) / 6.0F, v1 = (frame / 6 + 0.99F) / 6.0F;
         if (mirrored) {
@@ -138,8 +152,10 @@ final class Fx {
             high = dim(a * top);
             a = 1.0F;
         }
-        point(to, at.x - right.x - up.x, at.y - right.y - up.y, at.z - right.z - up.z, u0, v1, r * low, g * low, b * low, a, light);
-        point(to, at.x + right.x - up.x, at.y + right.y - up.y, at.z + right.z - up.z, u1, v1, r * low, g * low, b * low, a, light);
+        float lr = Mth.lerp(fire, r, 1.0F) * low, lg = Mth.lerp(fire, g, 0.50F) * low, lb = Mth.lerp(fire, b, 0.20F) * low;
+        int under = fire > 0.0F ? LightCoordsUtil.withBlock(light, Math.max(LightCoordsUtil.block(light), Math.round(15.0F * Math.min(1.0F, fire * 2.0F)))) : light;
+        point(to, at.x - right.x - up.x, at.y - right.y - up.y, at.z - right.z - up.z, u0, v1, lr, lg, lb, a, under);
+        point(to, at.x + right.x - up.x, at.y + right.y - up.y, at.z + right.z - up.z, u1, v1, lr, lg, lb, a, under);
         point(to, at.x + right.x + up.x, at.y + right.y + up.y, at.z + right.z + up.z, u1, v0, r * high, g * high, b * high, a, light);
         point(to, at.x - right.x + up.x, at.y - right.y + up.y, at.z - right.z + up.z, u0, v0, r * high, g * high, b * high, a, light);
     }

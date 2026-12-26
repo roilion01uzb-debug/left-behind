@@ -279,7 +279,7 @@ public final class Stare {
      */
     public static void pull(LocalPlayer player, float partial) {
         float now = age + partial;
-        float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.2F);
+        float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.5F);
         lastPull = now;
         if (age < 0 || !DreadConfig.cameraPull || player.level() == null) return;
         Entity who = player.level().getEntity(entityId);
@@ -292,7 +292,7 @@ public final class Stare {
         float off = angle(player, who, partial);
         float strength = smooth(0.0F, 0.25F, progress(partial)) * (1.0F - smooth(48.0F, 72.0F, off)) * (form == Form.GHOST ? 0.6F : 1.0F);
         // The nearer to his face, the gentler, so it settles instead of snapping; never more than 50 degrees a second.
-        float step = Math.min(off * 3.0F, 50.0F) * strength * dt;
+        float step = Math.min(off * (1.0F - (float) Math.exp(-3.0F * strength * dt)), 50.0F * strength * dt);
         float k = off < 0.01F ? 0.0F : Math.min(1.0F, step / off);
         float yaw = player.getYRot() + Mth.wrapDegrees(wantYaw - player.getYRot()) * k;
         float pitch = player.getXRot() + (wantPitch - player.getXRot()) * k;

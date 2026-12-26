@@ -48,10 +48,10 @@ public final class Bolts {
             mirrored = RANDOM.nextBoolean();
             Vec3 away = ground.subtract(Minecraft.getInstance().gameRenderer.mainCamera().position());
             double flat = Math.sqrt(away.x * away.x + away.z * away.z);
-            // The first is a very thick one, and only good from far away.
-            photo = PHOTOS[flat < 20 ? 1 + RANDOM.nextInt(PHOTOS.length - 1) : RANDOM.nextInt(PHOTOS.length)];
+            // The first is a very thick one, and only good from far away. Close by it has to be a thin one, or it is a pipe.
+            photo = PHOTOS[flat < 11 ? 2 + RANDOM.nextInt(2) : flat < 20 ? 1 + RANDOM.nextInt(PHOTOS.length - 1) : RANDOM.nextInt(PHOTOS.length)];
             // Near ones are smaller, or all you would see of them is a white wall.
-            double tall = Math.clamp(8 + flat * 3.0, 15, 90), lean = (RANDOM.nextDouble() - 0.5) * 0.16;
+            double tall = Math.clamp(4 + flat * 2.7, 10, 90), lean = (RANDOM.nextDouble() - 0.5) * 0.16;
             Vec3 side = flat < 0.1 ? new Vec3(1, 0, 0) : new Vec3(-away.z / flat, 0, away.x / flat);
             right = side.scale(Math.cos(lean)).add(0, Math.sin(lean), 0).scale(tall * photo.wide);
             up = side.scale(-Math.sin(lean)).add(0, Math.cos(lean), 0).scale(tall);
@@ -139,8 +139,10 @@ public final class Bolts {
             float bright = DreadConfig.reduceFlashing ? 0.7F * (1.0F - (b.age + partial) / LIFE) : BRIGHT[Math.min(b.age, BRIGHT.length - 1)];
             // It cools from white to violet as it dies. At its brightest it is more than the picture can hold, unless you stand next to it.
             float near = Mth.clamp((float) b.shape.ground.distanceTo(cam) / 14.0F, 0.3F, 1.0F);
-            b.shape.draw(context.submitNodeCollector().order(2), pose, cam, 1.0F, bright, bright, 0.5F + 0.5F * bright, 0.47F + 0.53F * bright, 1.0F);
-            float more = (bright - 0.35F) * near;
+            // One that hits right where you are is only light: you are in it, and you don't see a shape.
+            float shape = bright * Mth.clamp(((float) b.shape.ground.subtract(cam).horizontalDistance() - 2.2F) / 3.0F, 0.0F, 1.0F);
+            b.shape.draw(context.submitNodeCollector().order(2), pose, cam, 1.0F, shape, shape, 0.5F + 0.5F * bright, 0.47F + 0.53F * bright, 1.0F);
+            float more = (shape - 0.35F) * near;
             if (more > 0.0F) b.shape.draw(context.submitNodeCollector().order(2), pose, cam, 1.0F, more, more, 1.0F, 1.0F, 1.0F);
             Vec3 at = b.shape.ground.subtract(cam);
             Fx.draw(context.submitNodeCollector().order(2), pose, Fx.light("flare"), (p, buffer) -> {

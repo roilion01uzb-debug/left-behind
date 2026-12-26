@@ -83,10 +83,16 @@ public final class SpeechClient {
         if (client.level == null) return false;
         Identifier id = Identifier.fromNamespaceAndPath(VOICE_NAMESPACE, payload.voice());
         if (client.getSoundManager().getSoundEvent(id) == null) return false;
+        // While he speaks the rest of the world steps back, and he is heard from as far away as he can be seen: every word of his counts.
+        boolean his = "???".equals(payload.speaker());
+        if (his) {
+            dev.dread.client.Hush.VOICES.add(VOICE_NAMESPACE);
+            dev.dread.client.Hush.duck(Math.min(VoiceIndex.ticks(payload.voice()), 200));
+        }
         SoundInstance sound;
         Entity speaker = payload.entityId() >= 0 ? client.level.getEntity(payload.entityId()) : null;
         if (payload.style() == SpeechPayload.SPOKEN && speaker != null) {
-            sound = new EntityBoundSoundInstance(SoundEvent.createVariableRangeEvent(id), SoundSource.VOICE, 1.0F, 1.0F, speaker, client.level.getRandom().nextLong());
+            sound = new EntityBoundSoundInstance(SoundEvent.createVariableRangeEvent(id), SoundSource.VOICE, his ? 3.0F : 1.0F, 1.0F, speaker, client.level.getRandom().nextLong());
         } else {
             sound = new SimpleSoundInstance(id, SoundSource.VOICE, 1.0F, 1.0F, client.level.getRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         }
