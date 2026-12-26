@@ -221,7 +221,7 @@ public final class SteveBuild {
                 int cx = (int) Math.floor(near.getX() + Math.cos(angle) * r);
                 int cz = (int) Math.floor(near.getZ() + Math.sin(angle) * r);
                 BlockPos origin = fits(level, cx - 3, cz - 3, 7, 3);
-                if (origin != null) return new Site(origin, facing(origin.offset(3, 0, 3), near), 0, 0);
+                if (origin != null) return new Site(origin, front(level, origin, 7, facing(origin.offset(3, 0, 3), near)), 0, 0);
             }
         }
         // Nothing flat: he does what you'd do on a hill, and makes it flat.
@@ -247,7 +247,7 @@ public final class SteveBuild {
             return false;
         }
         BlockPos center = origin.offset(size / 2, 0, size / 2);
-        Direction front = slope != null ? slope.front() : facing(center, player.blockPosition());
+        Direction front = slope != null ? slope.front() : front(level, origin, size, facing(center, player.blockPosition()));
         Block wall = wallBlock(memory, kind);
         plan = new Plan(kind, origin, front, player.getUUID(), wall);
         blueprint(level, plan);
@@ -381,7 +381,7 @@ public final class SteveBuild {
                     double cost = dig + 2 * fill + 10 * trees + r * 0.7;
                     if (cost >= bestCost || dig + fill > 80) continue;
                     BlockPos origin = new BlockPos(x0, y, z0);
-                    Direction front = doorSide(top, size, y, facing(origin.offset(size / 2, 0, size / 2), near));
+                    Direction front = doorSide(level, origin, top, size, facing(origin.offset(size / 2, 0, size / 2), near));
                     if (front == null || !free(level, origin, size, height)) continue;
                     best = new Site(origin, front, dig + fill, trees);
                     bestCost = cost;
@@ -415,15 +415,31 @@ public final class SteveBuild {
     }
 
     /** A side with level ground in front of the door and a way on from there; the one that looks at you if it can be. */
-    private static @Nullable Direction doorSide(int[][] top, int size, int y, Direction wanted) {
+    private static @Nullable Direction doorSide(ServerLevel level, BlockPos origin, int[][] top, int size, Direction wanted) {
+        int y = origin.getY();
         for (Direction d : new Direction[]{wanted, wanted.getClockWise(), wanted.getCounterClockWise(), wanted.getOpposite()}) {
             int m = size / 2 + 2;
             int out = size / 2 + 1;
             int step = top[m + d.getStepX() * out][m + d.getStepZ() * out];
             int next = top[m + d.getStepX() * (out + 1)][m + d.getStepZ() * (out + 1)];
-            if (step <= y && step >= y - 1 && Math.abs(next - step) <= 1) return d;
+            if (step > y || step < y - 1 || Math.abs(next - step) > 1) continue;
+            // And no tree right in front of it.
+            BlockPos before = origin.offset(size / 2, 0, size / 2).relative(d, out);
+            if (walkable(level, before.atY(step)) && walkable(level, before.relative(d).atY(next))) return d;
         }
         return null;
+    }
+
+    private static boolean walkable(ServerLevel level, BlockPos p) {
+        return level.getBlockState(p).getCollisionShape(level, p).isEmpty() && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty();
+    }
+
+    /** On flat ground: the side you'd like it on, unless a tree or a drop is in front of that one and not of another. */
+    private static Direction front(ServerLevel level, BlockPos origin, int size, Direction wanted) {
+        int[][] top = new int[size + 4][size + 4];
+        if (ground(level, origin.getX(), origin.getZ(), size, top) < 0) return wanted;
+        Direction d = doorSide(level, origin, top, size, wanted);
+        return d == null ? wanted : d;
     }
 
     /** Nothing in the way that he shouldn't dig or chop out, nothing built around it, and not on top of anyone's home. */

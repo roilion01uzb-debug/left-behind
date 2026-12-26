@@ -457,6 +457,9 @@ final class TodayScenes {
         server.runCommand("gamerule spawn_mobs false");
         server.runCommand("gamerule send_command_feedback false");
         server.runCommand("gamerule advance_time false");
+        BlockPos open = server.computeOnServer(TodayScenes::clearing);
+        log("a clearing for the pictures: {}", open);
+        context.waitTicks(100);
         server.runCommand("leftbehind summon");
         server.runCommand("leftbehind trust @p 60");
         server.runCommand("leftbehind sanity 90");
@@ -466,6 +469,7 @@ final class TodayScenes {
         context.runOnClient(c -> c.options.renderDistance().set(5));
         context.waitTicks(200);
         ask(context, server, "hey steve");
+        if (open != null) server.runCommand("tp " + STEVE + " " + (open.getX() + 0.5) + " " + open.getY() + " " + (open.getZ() + 0.5));
         server.runCommand("execute as @p run steve stay");
         context.waitTicks(200);
         server.runOnServer(s -> SteveMemory.get(s).setFlag("journal_given"));
@@ -506,6 +510,38 @@ final class TodayScenes {
             log("{} -> {}", shot[0], server.computeOnServer(s -> String.join(" | ", SteveVoice.RECENT)));
             context.takeScreenshot(n++ + "_" + (shot[1].isEmpty() ? "version" : shot[1].substring(shot[1].indexOf(':') + 1)));
         }
+    }
+
+    /** Flat ground with nothing over it, with one of the newest forests around it if there's one near. You're put there. */
+    private static BlockPos clearing(MinecraftServer s) {
+        var level = s.overworld();
+        var you = level.players().getFirst();
+        for (String biome : new String[]{"dappled_forest", "cherry_grove", "meadow", "plains"}) {
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME, Identifier.withDefaultNamespace(biome));
+            var found = level.findClosestBiome3d(b -> b.is(key), you.blockPosition(), 3000, 32, 64);
+            if (found == null) continue;
+            BlockPos at = found.getFirst();
+            for (int r = 0; r <= 48; r += 4) for (int dx = -r; dx <= r; dx += 4) for (int dz = -r; dz <= r; dz += 4) {
+                if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
+                BlockPos p = flat(level, at.getX() + dx, at.getZ() + dz);
+                if (p == null) continue;
+                s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "tp @a " + p.getX() + " " + p.getY() + " " + p.getZ());
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private static BlockPos flat(net.minecraft.server.level.ServerLevel level, int x, int z) {
+        level.getChunk(x >> 4, z >> 4);
+        int y = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x, z);
+        for (int dx = -6; dx <= 6; dx += 2) for (int dz = -6; dz <= 6; dz += 2) {
+            level.getChunk(x + dx >> 4, z + dz >> 4);
+            int h = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, x + dx, z + dz);
+            BlockPos under = new BlockPos(x + dx, h - 1, z + dz);
+            if (Math.abs(h - y) > 1 || !level.getFluidState(under).isEmpty() || level.getBlockState(under).is(net.minecraft.tags.BlockTags.LEAVES)) return null;
+        }
+        return new BlockPos(x, y, z);
     }
 
     /** In front of Steve, both looking at each other. */

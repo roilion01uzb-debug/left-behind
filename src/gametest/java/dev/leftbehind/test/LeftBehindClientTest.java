@@ -1907,6 +1907,27 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 server.computeOnServer(s -> steve(s).work().chores().build().progress()), server.computeOnServer(s -> steve(s).work().describe()));
         if (broken >= 0.8f) throw new AssertionError("Breaking two walls didn't count as broken: " + broken);
         if (!mending || !site.equals(mendAt) || !mended || after < 0.95f) throw new AssertionError("He didn't mend his house where it stands: " + after);
+
+        // The last hole is in the roof, and his own head is in it: he stood on two blocks to reach. He comes down and closes it.
+        long doneAgain = server.computeOnServer(s -> memory(s).counter("builds_done"));
+        server.runOnServer(s -> {
+            var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+            for (int dx = 1; dx < 6; dx++) for (int y = 0; y < 3; y++) {
+                BlockPos q = site.offset(dx, y, 0);
+                if (!(s.overworld().getBlockState(q).getBlock() instanceof net.minecraft.world.level.block.DoorBlock)) s.overworld().setBlock(q, air, 3);
+            }
+            s.overworld().setBlock(site.offset(3, 3, 3), air, 3);
+            steve(s).work().cancel();
+            steve(s).work().give(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.OAK_PLANKS, 32));
+            steve(s).work().chores().build().startHome(s.overworld(), memory(s), me(s), me(s).blockPosition());
+            // After he made his plan, as if he had put them there himself.
+            for (int y = 0; y < 2; y++) s.overworld().setBlock(site.offset(3, y, 3), net.minecraft.world.level.block.Blocks.DIRT.defaultBlockState(), 3);
+            steve(s).teleportTo(site.getX() + 3.5, site.getY() + 2, site.getZ() + 3.5);
+        });
+        boolean closed = waitFor(context, server, 20 * 60 * 3, s -> memory(s).counter("builds_done") > doneAgain);
+        String under = server.computeOnServer(s -> steve(s).blockPosition().subtract(site).toShortString() + ", roof " + s.overworld().getBlockState(site.offset(3, 3, 3)).getBlock().getName().getString());
+        log("the last hole, with his head in it: closed {} ({})", closed, under);
+        if (!closed || server.computeOnServer(s -> s.overworld().getBlockState(site.offset(3, 3, 3)).isAir())) throw new AssertionError("He stood there with his head in his own roof: " + under);
         int otherDoors = server.computeOnServer(s -> {
             int n = 0;
             for (BlockPos q : BlockPos.betweenClosed(site.offset(-48, -2, -48), site.offset(54, 4, 54))) {
