@@ -81,13 +81,15 @@ public final class SkyEyes {
         Vec3 h = high;
         PoseStack pose = context.poseStack();
         float a = bright;
+        // A pack makes its own haze.
+        int haze = ShaderPacks.on() ? 2 : 4;
         Light.draw(context.submitNodeCollector(), pose, (p, b) -> {
             for (int e = -1; e <= 1; e += 2) {
                 Vec3 at = c.add(right.scale(e * 11.0 * scale));
                 float w = 5.6F * scale, half = 2.8F * scale * open;
                 // Two flat bright shapes, as they are in his face, and what they do to the haze around them.
                 soft(b, at, right, h, w, half, 0.9F * scale, 0.97F, 0.98F, 1.0F, 0.92F * a);
-                for (int k = 1; k <= 4; k++) soft(b, at, right, h, w * 0.6F, half * 0.4F, (3.0F + 4.5F * k) * scale, 0.72F, 0.8F, 1.0F, 0.085F * a * (0.35F + 0.65F * open));
+                for (int k = 1; k <= haze; k++) soft(b, at, right, h, w * 0.6F, half * 0.4F, (3.0F + 4.5F * k) * scale, 0.72F, 0.8F, 1.0F, 0.085F * a * (0.35F + 0.65F * open));
             }
         });
     }

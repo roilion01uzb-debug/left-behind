@@ -159,7 +159,8 @@ public final class Rifts {
             band(b, ring[i], ring[j], out[i], out[j], -0.07F, 0.0F, 0.0F, 0.4F * burn);
             band(b, ring[i], ring[j], out[i], out[j], -0.016F, 0.022F, 0.95F * burn, 0.95F * burn);
             band(b, ring[i], ring[j], out[i], out[j], 0.02F, 0.13F, 0.42F * burn, 0.0F);
-            band(b, ring[i], ring[j], out[i], out[j], 0.0F, 0.55F, 0.13F * burn, 0.0F);
+            // A pack makes its own haze, and of the last faint part of this one it makes an edge.
+            if (!ShaderPacks.on()) band(b, ring[i], ring[j], out[i], out[j], 0.0F, 0.55F, 0.13F * burn, 0.0F);
         }
     }
 

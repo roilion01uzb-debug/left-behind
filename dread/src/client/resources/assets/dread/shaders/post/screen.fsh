@@ -184,7 +184,7 @@ void main() {
         float slope = dot(p, normalize(way + 0.001)) * 5.0 + own * 9.0;
         sheen = (0.35 * own + pow(0.5 + 0.5 * sin(slope), 6.0)) * shown;
         tilt = (own - 0.5) * shown;
-        gone = step(0.9, hash(piece.xy * 1.7 + BrokenSeed)) * step(piece.y, 4.5) * shown;
+        gone = step(0.9, hash(piece.xy * 1.7 + BrokenSeed)) * step(piece.y, 2.5) * shown;
     }
 
     // An impact frame: black and white, with the edges dragged out from the middle like ink lines.

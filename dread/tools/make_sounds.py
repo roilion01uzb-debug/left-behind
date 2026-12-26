@@ -9,6 +9,7 @@ over the singer's note. Nobody breathes and nobody whispers in here.
 
   python3 dread/tools/make_sounds.py                 everything
   python3 dread/tools/make_sounds.py screech bolt    only the sounds whose names contain these words
+  python3 dread/tools/make_sounds.py credits         only the list of who recorded what
 
 Clips are downloaded once into ~/.cache/dread-clips. Needs numpy, scipy, soundfile and ffmpeg.
 Who recorded what: dread/CREDITS.md (written by this script).
@@ -393,12 +394,12 @@ def eq(x, points):
     return np.fft.irfft(np.fft.rfft(x) * 10 ** (np.interp(np.log(fr), np.log(f), g) / 20), len(x))
 
 
-def deeper(x, semitones):
-    """A bigger man at the same pace."""
+def deeper(x, semitones, pace=1.0):
+    """A bigger man, in no more of a hurry than this."""
     with tempfile.TemporaryDirectory() as t:
         a, b = os.path.join(t, 'a.wav'), os.path.join(t, 'b.wav')
         sf.write(a, x, SR)
-        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a, '-af', f'rubberband=pitch={2 ** (semitones / 12):.5f}:formant=shifted', b], check=True)
+        subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', a, '-af', f'rubberband=tempo={pace}:pitch={2 ** (semitones / 12):.5f}:formant=shifted', b], check=True)
         return sf.read(b)[0]
 
 
@@ -436,15 +437,15 @@ def scattered(x):
 CHEST = [(40, -24), (80, -6), (150, -5), (300, 0), (700, 5), (2200, 6), (4500, 1), (7000, -14), (12000, -50)]
 
 
-def his_voice(x, far=0.0):
+def his_voice(x, far=0.0, pace=1.0):
     """A deep man in a cave: himself, a throat singer saying the same words, and a drone under both. The echo comes first.
     far is how much rock there is between you."""
-    x = even(eq(deeper(x, -3), CHEST))
+    x = even(eq(deeper(x, -3, pace), CHEST))
     singer = np.resize(loop(clip(THROAT, 1.5, 9.5), 1.5), len(x))
     drone = np.resize(loop(clip(DIDGERIDOO, 0.3, 4.6), 0.8), len(x))
     a = even(eq(spoken_by(x, singer), CHEST))
     b = even(lp(spoken_by(x, drone + 0.3 * singer), 900))
-    y = mix(len(x) / SR + 0.2, (x, 0.0, 0.55), (scattered(a), 0.012, 0.75), (b, 0.03, 0.4))
+    y = mix(len(x) / SR + 0.2, (x, 0.0, 0.65), (scattered(a), 0.012, 0.72), (b, 0.03, 0.4))
     y = before(y, 1.3, 0.45)
     if far:
         y = lp(y, 3800 - 1900 * far)
@@ -665,10 +666,21 @@ def credits():
     print(len(rows), 'recordings credited')
 
 
+def work(name, keep=True):
+    """One of ALL, in a process of its own. Gives back which recordings it used."""
+    global save
+    if not keep:
+        save = lambda *a, **k: None
+    next(fn for fn in ALL if fn.__name__ == name)()
+    return USED
+
+
 if __name__ == '__main__':
     words = sys.argv[1:]
-    for fn in ALL:
-        if not words or any(w in fn.__name__ for w in words):
-            fn()
-    if not words:
+    only_credits = words == ['credits']
+    names = [fn.__name__ for fn in ALL if not words or only_credits or any(w in fn.__name__ for w in words)]
+    with ProcessPoolExecutor(4) as pool:
+        for used in pool.map(work, names, [not only_credits] * len(names)):
+            USED |= used
+    if not words or only_credits:
         credits()

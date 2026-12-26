@@ -167,6 +167,8 @@ public final class Cracks {
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
+        // A pack makes its own haze, and of the last faint part of this one it makes an edge.
+        float haze = ShaderPacks.on() ? 1.5F : 2.6F;
         for (Crack c : CRACKS) {
             float age = c.age + partial;
             float front = age * c.speed;
@@ -190,7 +192,7 @@ public final class Cracks {
                     float r = 1.0F, g = 0.25F + 0.65F * heat * heat, b = 0.06F + 0.8F * heat * heat * heat;
                     Vec3 a = s.a.subtract(cam).add(0, 0.012, 0), to = s.a.lerp(s.b, in).subtract(cam).add(0, 0.012, 0);
                     glow(buffer, a, to, s.wa * wide * 0.4F, s.wb * wide * 0.4F, r, g, b, 0.95F * heat);
-                    glow(buffer, a, to, s.wa * wide * 2.6F, s.wb * wide * 2.6F, r, g * 0.8F, b * 0.7F, 0.2F * heat);
+                    glow(buffer, a, to, s.wa * wide * haze, s.wb * wide * haze, r, g * 0.8F, b * 0.7F, 0.2F * heat);
                     // As it opens, light stands up out of it.
                     if (sinceOpen >= 0.0F && sinceOpen < 9.0F && s.wa >= 0.12F) {
                         float up = (1.0F - sinceOpen / 9.0F);

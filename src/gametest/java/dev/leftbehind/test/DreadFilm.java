@@ -88,7 +88,6 @@ final class DreadFilm {
             };
         });
         c.waitTicks(40);
-        if (parts.contains("a")) ghost();
         if (parts.contains("b")) real();
         if (parts.contains("c")) lightning();
         if (parts.contains("d")) copies();
@@ -98,6 +97,8 @@ final class DreadFilm {
         if (parts.contains("j")) storm();
         if (parts.contains("k")) turned();
         if (parts.contains("f")) stare(false);
+        // Last: the frost he leaves on the picture stays a while.
+        if (parts.contains("a")) ghost();
         if (parts.contains("g")) stare(true);
         c.runOnClient(m -> DreadSoundPlayer.listener = null);
         // The last picture is only read back a frame or two later.
@@ -235,11 +236,11 @@ final class DreadFilm {
     /** Out of one hole in the air and into another, nearer each time. */
     private static void step() {
         server.runCommand("time set 13000");
-        summon(3.5, 15.0, Form.REAL);
-        cut(0.5, 0.5, -8, 0);
+        summon(2.8, 9.5, Form.REAL);
+        cut(0.5, 0.5, -10, 0);
         hud(false);
         scene("step");
-        double[][] steps = {{-1.8, 10.0}, {0.9, 4.6}};
+        double[][] steps = {{-1.6, 6.6}, {0.9, 3.7}};
         roll(110, i -> {
             if (i == 24 || i == 62) {
                 double[] to = steps[i == 24 ? 0 : 1];
@@ -248,7 +249,7 @@ final class DreadFilm {
                     him(s).setPos(to[0], Y, to[1]);
                 });
             }
-            return new double[] {0.5, 0.5, i < 34 ? -8 : i < 72 ? ease(-8, 9, (i - 34) / 14.0) : ease(9, -3, (i - 72) / 12.0), ease(0, 2, (i - 70) / 10.0)};
+            return new double[] {0.5, 0.5, i < 28 ? -10 : i < 66 ? ease(-10, 14, (i - 28) / 13.0) : ease(14, -5, (i - 66) / 11.0), ease(0, 3, (i - 66) / 10.0)};
         });
     }
 
@@ -268,14 +269,14 @@ final class DreadFilm {
 
     private static void storm() {
         server.runCommand("time set 14500");
-        summon(0.5, 12.0, Form.REAL);
-        cut(0.5, 0.5, 0, -5);
+        summon(3.4, 12.0, Form.REAL);
+        cut(0.5, 0.5, -13, -5);
         hud(false);
         scene("storm");
         int runs = server.computeOnServer(s -> Dread.command(me(s), him(s), Command.STORM, 5L, 0.0F, 0.0F, null));
         roll(runs + 125, i -> {
             double back = Math.max(0, i - runs - 4) * 0.045;
-            return new double[] {0.5 - 0.5 * back, 0.5 - back, 0, -5 - ease(0, 13, (i - runs + 4) / 16.0)};
+            return new double[] {0.5 - 0.5 * back, 0.5 - back, -13, -5 - ease(0, 13, (i - runs + 4) / 16.0)};
         });
     }
 

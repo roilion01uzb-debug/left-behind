@@ -6,8 +6,9 @@ of the person with Qwen3-TTS VoiceDesign (Apache-2.0), so none of them is anybod
 line in that voice, and the line is then listened to by a speech recogniser: if the words don't match, it is recorded
 again with another seed, up to four times, and the best one is kept.
 
-Herobrine keeps his own voice (tools/make_voice.py). The two tools write the same files and index, so run
-make_voice.py first for his new lines and this one for everybody else's.
+Herobrine too, since 1.2: a deep man in a cave (Temur's pick, 2026-12-26). What Chatterbox records for him goes through
+the same tape machine as his lines in Dread: lower, a recorded throat singer saying the same words with him, the echo first
+(his_voice in dread/tools/make_sounds.py, which also downloads the singer the first time).
 
 It is slow (two to three times the length of the speech on a few CPU cores), so it saves as it goes: stop it whenever
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
@@ -33,7 +34,7 @@ import make_voice as mv  # noqa: E402
 
 VOICES = os.path.join(os.path.dirname(__file__), "voices")
 DONE = os.path.join(VOICES, "done.json")
-SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex")
+SPEAKERS = ("steve", "rana", "black_steve", "beast_boy", "cartographer", "alex", "herobrine")
 POSSESSED = "_p"  # the same person with him behind the voice: the same reference, and a second, lower voice under it
 
 # How each mood is spoken: how freely the voice moves (temperature), how loud it ends up, and what it does before the
@@ -49,6 +50,7 @@ MOODS = {
     "panic":    (1.00, -17, "[gasp]", 0.25),
     "angry":    (0.95, -17, None, 0.0),
     "cold":     (0.60, -21, None, 0.0),
+    "herobrine": (0.65, -19, None, 0.0),
 }
 
 # Steve and Rana talk like people, not like actors ("why is she forcing or pretending to talk?"): how little and how much
@@ -86,8 +88,14 @@ def flowing(s):
     return out
 
 
-def spoken(text):
+def spoken(text, speaker=""):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
+    if speaker == "herobrine":
+        # He never hurries on to the next sentence, and he writes small; a sentence still has to look like one to be read.
+        s = re.sub(r"\s+", " ", mv.spoken_text(text).replace("...", ".")).strip(" ,.")
+        s = re.sub(r"\bi\b", "I", s)
+        s = re.sub(r"(^|[.!?] )([a-z])", lambda m: m[1] + m[2].upper(), s)
+        return s if re.search(r"[.!?]$", s) else s + "."
     s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
     s = flowing(s)
     s = re.sub(r"^\.\.\.\s*", "", s)
@@ -161,7 +169,7 @@ class Booth:
         if speaker in PLAIN:
             low, high = PLAIN[speaker]
             temperature, before = min(max(temperature, low), high), None
-        want = spoken(text)
+        want = spoken(text, speaker)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
         line = f"{before} {want}" if before and rng.random() < chance else want
@@ -230,9 +238,20 @@ class Booth:
         x, _ = self.librosa.effects.trim(x, top_db=42)
         if taken:
             x = self.taken(x)
+        if speaker == "herobrine":
+            x = self.cave(x)
         if speaker in PLAIN:
             x = x + 0.10 * np.convolve(x, self.room)[:len(x)]
         return self.finish(x, gain, text, rng), score
+
+    def cave(self, x):
+        """Where he is when he speaks: the same place as in Dread."""
+        sys.path.insert(0, os.path.join(mv.ROOT, "dread", "tools"))
+        import make_sounds as tape
+        x = self.librosa.resample(x, orig_sr=self.model.sr, target_sr=tape.SR)
+        x = tape.hp(x / (np.abs(x).max() + 1e-9), 60)
+        x = tape.fade(tape.his_voice(tape.fade(x, 0.01, 0.06), pace=0.88), 0.05, 0.9)
+        return self.librosa.resample(tape.norm(x, 0.85, 0.2).astype(np.float32), orig_sr=tape.SR, target_sr=self.model.sr)
 
     def taken(self, x):
         """Slower, and a second voice underneath that is lower and comes a moment late."""

@@ -80,12 +80,15 @@ final class Embers {
         Light.draw(context.submitNodeCollector(), pose, (p, b) -> {
             for (Ember e : EMBERS) {
                 Vec3 at = e.posO.lerp(e.pos, partial).subtract(cam);
-                Vec3 back = at.subtract(e.speed.scale(0.55));
+                // One that flies right past you is still only a spark.
+                float near = Mth.clamp(((float) at.length() - 0.6F) / 4.0F, 0.0F, 1.0F);
+                if (near <= 0.0F) continue;
+                Vec3 back = at.subtract(e.speed.scale(0.55 * near));
                 Vec3 side = back.subtract(at).cross(at);
                 if (side.lengthSqr() < 1.0E-8) continue;
                 float heat = 1.0F - (e.age + partial) / e.life;
-                streak(b, at, back, side.normalize().scale(e.size), 1.0F, 0.2F + 0.7F * heat * heat, 0.04F + 0.7F * heat * heat * heat, Mth.clamp(heat * 1.6F, 0.0F, 1.0F));
-                streak(b, at, back, side.normalize().scale(e.size * 4.0F), 1.0F, 0.35F, 0.08F, 0.13F * heat);
+                streak(b, at, back, side.normalize().scale(e.size * near), 1.0F, 0.2F + 0.7F * heat * heat, 0.04F + 0.7F * heat * heat * heat, Mth.clamp(heat * 1.6F, 0.0F, 1.0F));
+                streak(b, at, back, side.normalize().scale(e.size * 4.0F * near), 1.0F, 0.35F, 0.08F, 0.13F * heat);
             }
         });
     }
