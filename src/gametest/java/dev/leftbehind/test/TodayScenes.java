@@ -345,11 +345,11 @@ final class TodayScenes {
         // By himself, when nothing is going on: that there are mods, or how it was.
         server.runCommand("clear @a");
         fresh(server);
-        server.runOnServer(s -> SteveMemory.get(s).setCounter("cd_today_muse", 0));
+        server.runOnServer(s -> SteveMemory.get(s).setCounter("cd_today_muse", 1));
         String muse = "";
         for (int i = 0; i < 90 && muse.isEmpty(); i++) {
             context.waitTicks(20);
-            muse = server.computeOnServer(s -> SteveMemory.get(s).counter("cd_today_muse") > 0 ? String.join(" | ", SteveVoice.RECENT) : "");
+            muse = server.computeOnServer(s -> SteveMemory.get(s).counter("cd_today_muse") > 1 ? String.join(" | ", SteveVoice.RECENT) : "");
         }
         check(!muse.isEmpty(), "thinks aloud -> " + muse);
         quiet(server, true);
@@ -448,6 +448,74 @@ final class TodayScenes {
         }
     }
 
+    // ---- pictures ------------------------------------------------------------------------------------
+
+    /** Pictures in a real world, with whatever mods and shader pack are there (LB_TODAY=film). */
+    static void film(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("gamemode creative @a");
+        server.runCommand("leftbehind settings hunt false");
+        server.runCommand("gamerule spawn_mobs false");
+        server.runCommand("gamerule send_command_feedback false");
+        server.runCommand("gamerule advance_time false");
+        server.runCommand("leftbehind summon");
+        server.runCommand("leftbehind trust @p 60");
+        server.runCommand("leftbehind sanity 90");
+        server.runCommand("time set 11300");
+        quiet(server, true);
+        // Drawn by the processor here: a small world is enough for a picture of two people talking.
+        context.runOnClient(c -> c.options.renderDistance().set(5));
+        context.waitTicks(200);
+        ask(context, server, "hey steve");
+        server.runCommand("execute as @p run steve stay");
+        context.waitTicks(200);
+        server.runOnServer(s -> SteveMemory.get(s).setFlag("journal_given"));
+        if (System.getenv("LB_PACK") != null) {
+            stand(context, server, 4);
+            quiet(server, false);
+            context.runOnClient(c -> pack(System.getenv("LB_PACK")));
+            waits(context, server, 600, "#shaders.hollow_first", "#shaders.on_first");
+            context.waitTicks(100);
+            context.takeScreenshot("210_the_light");
+            quiet(server, true);
+        }
+        server.runCommand("time set 9000");
+        String[][] shots = {{"what version is this?", ""}, {"steve what is that?", "minecraft:creaking"}, {"what is this?", "waystones:waystone"}, {"whats that?", "naturalist:moose"},
+                {"which mod is this from?", "farmersdelight:cooking_pot"}};
+        int n = 211;
+        for (String[] shot : shots) {
+            boolean there = shot[1].isEmpty() || server.computeOnServer(s -> BuiltInRegistries.ITEM.containsKey(Identifier.parse(shot[1])) || BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(shot[1])));
+            if (!there) continue;
+            server.runCommand("clear @a");
+            server.runCommand("kill @e[tag=shown]");
+            stand(context, server, 4);
+            BlockPos beside = server.computeOnServer(s -> steve(s).blockPosition().offset(steve(s).getDirection().getClockWise().getUnitVec3i().multiply(2)));
+            boolean mob = !shot[1].isEmpty() && server.computeOnServer(s -> BuiltInRegistries.ENTITY_TYPE.containsKey(Identifier.parse(shot[1])));
+            if (mob) {
+                server.runCommand("summon " + shot[1] + " " + (beside.getX() + 0.5) + " " + beside.getY() + " " + (beside.getZ() + 0.5) + " {NoAI:1b,Silent:1b,Tags:[\"shown\"]}");
+                context.waitTicks(10);
+                server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing entity @e[tag=shown,limit=1] eyes");
+            } else if (!shot[1].isEmpty()) hold(server, shot[1]);
+            context.waitTicks(20);
+            server.runOnServer(s -> {
+                SteveVoice.reset();
+                SteveVoice.RECENT.clear();
+            });
+            context.runOnClient(client -> client.player.connection.sendChat(shot[0]));
+            for (int i = 0; i < 12 && server.computeOnServer(s -> SteveVoice.RECENT.isEmpty()); i++) context.waitTicks(10);
+            context.waitTicks(70);
+            log("{} -> {}", shot[0], server.computeOnServer(s -> String.join(" | ", SteveVoice.RECENT)));
+            context.takeScreenshot(n++ + "_" + (shot[1].isEmpty() ? "version" : shot[1].substring(shot[1].indexOf(':') + 1)));
+        }
+    }
+
+    /** In front of Steve, both looking at each other. */
+    private static void stand(ClientGameTestContext context, TestServerContext server, int away) {
+        server.runOnServer(s -> LeftBehindClientTest.see(s, steve(s).position().add(0, 1.2, 0), away, Math.PI, 0));
+        context.waitTicks(30);
+        server.runCommand("execute as " + STEVE + " at @s run tp @s ~ ~ ~ facing entity @p eyes");
+        context.waitTicks(10);
+    }
+
     // ---- trees that fall ---------------------------------------------------------------------------
 
     private static int ores(MinecraftServer s, BlockPos at) {
@@ -475,7 +543,8 @@ final class TodayScenes {
             for (BlockPos p : BlockPos.betweenClosed(his, his.offset(1, 1, 1))) s.overworld().setBlock(p, Blocks.COAL_ORE.defaultBlockState(), 3);
             steve(s).work().give(new ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE));
         });
-        ask(context, server, "steve get me 8 coal");
+        // He was told to stay: asking for something ends that.
+        String answer = ask(context, server, "steve get me 8 coal");
         int most = 0;
         int before = 8;
         for (int i = 0; i < 20 * 60 && before > 0; i++) {
@@ -484,7 +553,7 @@ final class TodayScenes {
             most = Math.max(most, before - now);
             before = now;
         }
-        check(most >= 6, "he takes a whole vein himself: " + most + " at once, " + before + " left");
+        check(most >= 6, "he takes a whole vein himself: " + most + " at once, " + before + " left; " + answer + " (" + server.computeOnServer(s -> steve(s).work().describe(s.overworld())) + ")");
     }
 
     private static int logs(MinecraftServer s, BlockPos at) {

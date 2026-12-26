@@ -207,6 +207,7 @@ public final class StoryDirector {
         if (!peace) Scenes.consider(level, memory, steve);
         if (Scenes.busy()) return;
         Reactions.watchPlayers(level, steve, memory);
+        steve.work().chores().together().hurry(level, memory);
         dev.leftbehind.today.Shaders.second(level, steve, memory);
         dev.leftbehind.today.Eyes.second(level, steve, memory);
         StoryLog.second(level, memory, steve);

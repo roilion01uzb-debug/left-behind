@@ -104,8 +104,18 @@ public final class SteveTogether {
 
     // ---- looking out for you -------------------------------------------------------------------
 
-    private static final Predicate<ItemStack> FOOD = s -> s.has(DataComponents.FOOD) && !s.is(Items.ROTTEN_FLESH)
-            && !s.is(Items.SPIDER_EYE) && !s.is(Items.POISONOUS_POTATO) && !s.is(Items.PUFFERFISH) && !s.is(Items.CHICKEN);
+    /** Once a second: you're badly hurt and he has food. He doesn't finish his sentence first. */
+    public void hurry(ServerLevel level, SteveMemory memory) {
+        for (ServerPlayer you : level.players()) {
+            if (you.getHealth() > 8f || you.getAbilities().instabuild || !willing(level, memory, you)) continue;
+            if (level.getGameTime() < memory.counter("cd_look_hurt_" + you.getUUID()) || work.count(FOOD) == 0) continue;
+            steve.stopTalking();
+            work.hurry();
+            return;
+        }
+    }
+
+    private static final Predicate<ItemStack> FOOD = s -> s.has(DataComponents.FOOD) && !SteveGear.sickening(s);
 
     private SteveWork.@Nullable Job lookOut(ServerLevel level, SteveMemory memory, ServerPlayer you) {
         if (you.getAbilities().instabuild) return null;

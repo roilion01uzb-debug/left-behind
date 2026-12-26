@@ -416,11 +416,18 @@ public final class SteveWork {
 
     // ---- requests from players -------------------------------------------------------
 
+    /** Something can't wait: he looks for what to do now. */
+    void hurry() {
+        if (job == null) thinkCooldown = 0;
+    }
+
     public void ask(Request r) {
         request = r;
         job = null;
         thinkCooldown = 0;
         pausedUntil = 0;
+        // Told to stay, and then asked to get something: that's what he does now. (He said yes and stood there for ten minutes.)
+        steve.stopStaying();
         if (r.item() == Items.TORCH && r.count() == 0) lightsLeft = 6;
     }
 
@@ -1133,7 +1140,9 @@ public final class SteveWork {
                 || st.is(Blocks.GRAVEL) || st.is(Blocks.CLAY) || st.is(Blocks.OBSIDIAN) || st.is(Blocks.PUMPKIN) || st.is(Blocks.MELON)
                 || st.is(Blocks.SUGAR_CANE) || st.is(Blocks.CACTUS) || st.is(Blocks.BAMBOO) || st.is(Blocks.AMETHYST_CLUSTER)
                 || st.is(Blocks.GLOWSTONE) || st.is(Blocks.SOUL_SAND) || st.is(Blocks.MUD) || st.is(Blocks.DRIPSTONE_BLOCK)
-                || st.is(Blocks.POINTED_DRIPSTONE) || st.is(Blocks.CALCITE) || st.is(Blocks.TUFF) || st.is(Blocks.MOSS_BLOCK);
+                || st.is(Blocks.POINTED_DRIPSTONE) || st.is(Blocks.CALCITE) || st.is(Blocks.TUFF) || st.is(Blocks.MOSS_BLOCK)
+                // What came later (sulfur caves, the pale garden), and the stone of other mods.
+                || st.is(Blocks.SULFUR) || st.is(Blocks.CINNABAR) || st.is(Blocks.PALE_MOSS_BLOCK) || SteveGear.foreignStone(st);
     }
 
     /** The weakest pickaxe that gets the item, or null if hands will do. */

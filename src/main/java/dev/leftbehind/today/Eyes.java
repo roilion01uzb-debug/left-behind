@@ -45,7 +45,7 @@ public final class Eyes {
         for (ServerPlayer p : level.players()) {
             if (!p.isSpectator() && p.isAlive() && p.distanceToSqr(steve) < 14 * 14 && steve.hasLineOfSight(p)) player = p;
         }
-        if (player == null || player.getLastHurtByMob() != null && player.tickCount - player.getLastHurtByMobTimestamp() < 200) return;
+        if (player == null || player.getHealth() < 10f || player.getLastHurtByMob() != null && player.tickCount - player.getLastHurtByMobTimestamp() < 200) return;
         if (sight(level, steve, memory, player) || muse(level, steve, memory, player)) return;
     }
 
@@ -169,6 +169,8 @@ public final class Eyes {
     /** Now and then, with nothing going on: that you have mods, what he thinks of one of them, how it was in his day. */
     private static boolean muse(ServerLevel level, OriginalSteve steve, SteveMemory memory, ServerPlayer player) {
         long now = level.getGameTime();
+        // Not the first thing he says when he meets you.
+        if (memory.counter("cd_today_muse") == 0) memory.setCounter("cd_today_muse", now + 20 * 75);
         if (now < memory.counter("cd_today_muse") || level.isDarkOutside() || level.getRandom().nextInt(20) != 0) return false;
         TodayBook book = TodayBook.get();
         RandomSource random = level.getRandom();

@@ -156,6 +156,11 @@ public final class SteveGear {
         return st.is(BlockTags.SCULK_REPLACEABLE) || st.is(ConventionalBlockTags.STONES) || st.is(GROUND) && st.getFluidState().isEmpty();
     }
 
+    /** Plain stone, as another mod has it. */
+    static boolean foreignStone(BlockState st) {
+        return foreign(st) && (st.is(ConventionalBlockTags.STONES) || st.is(GROUND));
+    }
+
     /** An ore another mod put in the rock. */
     public static boolean foreignOre(BlockState st) {
         return foreign(st) && (st.is(ConventionalBlockTags.ORES) || BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath().endsWith("_ore"));

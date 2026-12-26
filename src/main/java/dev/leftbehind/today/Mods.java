@@ -76,13 +76,11 @@ public final class Mods {
             }
         }
         String all = (meta.getId() + " " + meta.getName()).toLowerCase(Locale.ROOT);
-        return all.matches(".*(\\b|_|-)(lib|library|api|core)(\\b|_|-).*") || all.matches("\\S*(lib|api)\\s.*")
+        return all.matches(".*(\\b|_|-)(lib|library|api|core|commons)(\\b|_|-).*") || all.matches("\\S*(lib|api|commons)\\s.*") || all.startsWith("lib")
                 || Set.of("cloth-config", "yet_another_config_lib_v3", "midnightlib", "balm", "geckolib", "architectury", "collective", "creativecore",
-                "forgeconfigapiport", "puzzleslib", "moonlight", "supermartijn642corelib", "terrablender", "glitchcore", "cristellib", "modmenu", "shogi", "kirin").contains(meta.getId());
+                "forgeconfigapiport", "puzzleslib", "moonlight", "supermartijn642corelib", "terrablender", "glitchcore", "cristellib", "modmenu", "shogi", "kirin",
+                "mru", "cicada", "eclipseui", "prickle", "searchables", "polymer-bundled", "jauml", "fabric-language-kotlin", "yumi_commons_core", "resourcefulconfig").contains(meta.getId());
     }
-
-    private static final Set<String> NOT_IN_NAMES = Set.of("mod", "fabric", "forge", "neoforge", "refabricated", "port", "edition", "reforged", "for", "the", "and", "of",
-            "a", "an", "in", "on", "to", "with", "more", "better", "new", "my", "mc", "minecraft", "craft", "vanilla");
 
     /** "Farmer's Delight [Refabricated]" is "Farmer's Delight" when he says it. */
     static String clean(String name) {
@@ -124,12 +122,13 @@ public final class Mods {
         int length = 0;
         for (Mod m : list()) {
             for (String way : new String[]{squeeze(m.name), squeeze(m.id.replaceAll("[_-]", " "))}) {
-                if (way.isBlank()) continue;
-                boolean single = way.indexOf(' ') < 0;
-                boolean hit = said.contains(" " + way + " ") && !(single && (NOT_IN_NAMES.contains(way) || common(way)));
+                if (way.length() < 3 || way.length() <= length) continue;
+                boolean hit = said.contains(" " + way + " ");
+                // One word ("sounds", "jade", "clumps") is only the mod when the question is about just that.
+                if (hit && way.indexOf(' ') < 0) hit = asked(said, way);
                 // "fallingtree" and "falling tree" are the same thing.
-                if (!hit && way.replace(" ", "").length() >= 8) hit = joined.contains(way.replace(" ", ""));
-                if (hit && way.length() > length) {
+                if (!hit && !said.contains(" " + way + " ") && way.replace(" ", "").length() >= 8) hit = joined.contains(way.replace(" ", ""));
+                if (hit) {
                     best = m;
                     length = way.length();
                 }
@@ -138,10 +137,16 @@ public final class Mods {
         return best;
     }
 
-    /** A word people use all day, that also happens to be a mod's name: only the mod when you say it is one. */
-    static boolean common(String word) {
-        return Set.of("breathe", "presence", "waystones", "naturalist", "iris", "sodium", "lithium").contains(word) ? false : word.length() < 5 || Words.common(word);
+    private static boolean asked(String said, String way) {
+        String name = java.util.regex.Pattern.quote(way);
+        if (said.matches(".* " + name + " (mod|addon) .*") || said.matches(".* mod (called |named )?" + name + " .*")) return true;
+        return !Words.common(way) && !EVERYDAY.contains(way) && said.matches(".* (is|are|does|do|like|love|hate|of|about|know|see|installed|added|have|got|downloaded|using|seen|heard|tried) (the |a |my |an )?"
+                + name + " (do |does |work |on |is |too |now |yet |for |good |steve )*");
     }
+
+    /** Names of mods that are words people say all day. */
+    private static final Set<String> EVERYDAY = Set.of("sound", "sounds", "tools", "weather", "seasons", "music", "animals", "food", "weapons", "ruins", "towers", "dungeons", "structures",
+            "collective", "controlling", "punchy", "chunky", "continuity", "breathe", "presence", "dread", "mobs", "magic", "ghosts", "spells", "vampires", "trinkets", "accessories", "origins");
 
     private static String squeeze(String s) {
         return s.toLowerCase(Locale.ROOT).replaceAll("[''’]", "").replaceAll("[^\\p{L}\\p{N}]+", " ").strip();

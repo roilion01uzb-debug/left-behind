@@ -98,7 +98,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
     }
 
     /** Puts you this far from a spot, from this angle on (radians) and up to this high over the ground, wherever the view is clear. */
-    private static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
+    static void see(net.minecraft.server.MinecraftServer s, net.minecraft.world.phys.Vec3 to, int away, double from, int up) {
         var level = s.overworld();
         for (int far = away; far > 2; far--) for (int h = 0; h <= up; h++) for (int k = 0; k < 24; k++) {
             double a = from + (k % 2 == 0 ? 1 : -1) * (k + 1) / 2 * Math.PI / 12;
@@ -3339,12 +3339,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
-        if (java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
+        boolean film = "today".equals(System.getenv("LB_QUICK")) && "film".equals(System.getenv("LB_TODAY"));
+        if (film || java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
-                if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
+                if (film) TodayScenes.film(context, world.getServer());
+                else if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
                 else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
                 else survivalRun(context, world.getServer());
             }

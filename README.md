@@ -86,7 +86,9 @@ None of this needs an AI key; with one, the AI knows the same things.
 - **"Where is Steve?" is on Y now.** It was on K, and K is Iris' own key for turning shaders on and off.
 - **Fixed:** he took copper tools and armour for iron ones, so with a copper pickaxe he went for gold and diamonds he
   couldn't get, and never made iron. New stone (sulfur, cinnabar) counts as ground now, so he can dig through it.
-- 354 new lines, all recorded in his voice.
+- **Fixed:** told to stay and then asked to get something, he said yes and went on standing there. Now he goes.
+- **Fixed:** when you're badly hurt he brings you food right away, instead of finishing what he was saying first.
+- About 360 new lines, all recorded in his voice.
 
 ### What's new in 1.0.1: Steve's nights
 
