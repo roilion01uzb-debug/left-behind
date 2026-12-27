@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.19.1
+# Hollowlight Shaders v0.20
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,7 +7,7 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.19.1.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+2. Put `Hollowlight-v0.20.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
 3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
    lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
    your game (`/hollowlight capture`, see below). Needs Fabric API.
@@ -106,6 +106,41 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **Deeper is still darker**, and water in a cave with no sky above it stays dark, so the caves keep their mood.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
+
+## Hollowlight's own PBR (v0.20)
+PBR means that a block has a shape and a material instead of only a flat picture. Hollowlight now has its own, and it works
+in plain Minecraft, without any resource pack. *Materials (PBR)* in the menu.
+- **Real joints.** The gaps between bricks and boards, the panels of a door, the shelves of a bookshelf and the mouth of a
+  furnace go in: they have sides, a floor and a shadow, and the edge of every stone is a little rounded. Hollowlight knows
+  148 of the game's own block textures and has a depth picture for each, drawn after its layout. So joints are clean,
+  unbroken lines and nothing else moves.
+- **It is part of the block, not a coating on it.** The faces of the stones stay where the game has them, and the joints are
+  1/16 of a block deep at most. The shader follows them from pixel to pixel, so they stay sharp from every side, also when
+  you look straight up a trunk.
+- **Stone, soil, sand, grass and wood stay clean.** They get no bumps, no noise and never shine.
+- **Smooth things mirror softly:** iron, gold, copper (less with every stage of rust), netherite, gems, quartz, polished
+  stone, glazed terracotta, concrete, obsidian and ice, and the metal or gem in ores. They mirror the sky and the light
+  around them, and what stands on them. They keep their own color. The sun and the moon make no glints on blocks; if you want
+  them on metals and gems, turn on *Sun and moon glints*.
+- **Resource packs with PBR maps work too** (labPBR 1.3: `_n` and `_s` files). For a block that has maps, the pack's maps are
+  used instead of Hollowlight's. Their depth is gentler than in most shaders, so it does not smear at flat angles; *Depth*
+  sets how much.
+- **Any other pack or mod is safe.** A texture is recognized by its own pixels, not by the name of the block. A texture that
+  a pack has redrawn is left as it is, so it can never get joints in the wrong place, and a mod's block that uses
+  Minecraft's bricks gets the brick joints.
+- *Materials > Block materials > Off* gives the flat blocks of v0.19 back. *Shape and shine* leaves out only the depth.
+
+**Speed.** Measured in the game with `/hollowlight bench quick` at 1920x1080 on High, standing on a stone brick floor in front of
+a house and a wall of blocks: a middle frame took 479 ms with v0.20 and 472 ms with v0.19.1, 2% more. Looking straight at the
+ground it was 5% more, in the slowest of the six views 7%. The test computer has no graphics card, so only the difference
+means something, and on a real one it will not be the same. *Materials > Block materials > Off* takes the cost away.
+
+**Finer edges.** The edge smoothing (*Camera and post > FXAA*) is new too. It follows each edge to the end of its stair
+instead of looking only at the four corners of a pixel. Next to a picture made from 16 times the pixels it is closer
+in all seven views I compared, and where there is no edge it reads 5 pixels instead of 9 (more along edges).
+
+For makers of packs: the surface of a block belongs at height 255. Joints should be at least 3 pixels wide in a 128 pixel
+texture. Smoothness under about 0.35 never shines. The scripts are in `tools/pbr/`.
 
 ## The sky no longer flashes (v0.19.1)
 With *Sunbeams between clouds* on, the sky could flicker like a storm while the sun moved or while you did, most of all with
@@ -790,6 +825,7 @@ The lake you look at and the lake you dive into use the same numbers: red light 
 | Light shafts | off | off | 6 steps | 8 | 10 | 16 | 24 |
 | Bloom | off | small | medium | medium | medium | large | large |
 | Water | clear, flat, no reflections | clear, sky reflections | waves + refraction + sky | waves + refraction + screen-space reflections (12 steps) | same, 20 steps | 28 | 40 |
+| Block materials (PBR, v0.20) | off | shape and shine | with depth | with depth | with depth, mirrors surroundings | same | same |
 | Wind | off | plants | plants + leaves | plants + leaves | plants + leaves | plants + leaves | plants + leaves |
 | FXAA, held-item light | off | on | on | on | on | on | on |
 | Clouds | off (vanilla clouds) | Low | Medium | Medium | High | High | Max |
@@ -799,7 +835,7 @@ Colored light (v0.15) is not part of any preset: it stays as you set it in *Ligh
 
 ## Menus
 Horror (master *Horror mode* switch, night darkness, horror fog, night color loss, cave darkness, vignette, film grain,
-chromatic aberration, torch flicker (held light only), blood moon) · Effects (hurt, low health, on fire, drowning, night vision look, water drops, sprint blur, lightning flash) · Glow (emissive ores and their strength, a switch for each ore, held items, light blocks, resource pack glow maps) · Lighting (sun, moon, moon phases, torches, colored light) · Shadows · Atmosphere (light shafts, sunbeams between clouds, haze, cave air, Hollowlight clouds, style, quality, amount, opacity, height, high clouds, cloud shadows, sun and moon and their size, stars) · Weather (biome weather, rain opacity, rain density, slant, gap around you and distance, puddles, puddle amount, wet ground, rain ripples, mist after rain) · Water (waves, wave speed, reflections, reflection quality, clarity, refraction, water texture) · Wind · Camera and post.
+chromatic aberration, torch flicker (held light only), blood moon) · Effects (hurt, low health, on fire, drowning, night vision look, water drops, sprint blur, lightning flash) · Materials (PBR: mode, own materials, depth, shape, mirroring, shine, glints, depth quality) · Glow (emissive ores and their strength, a switch for each ore, held items, light blocks, resource pack glow maps) · Lighting (sun, moon, moon phases, torches, colored light) · Shadows · Atmosphere (light shafts, sunbeams between clouds, haze, cave air, Hollowlight clouds, style, quality, amount, opacity, height, high clouds, cloud shadows, sun and moon and their size, stars) · Weather (biome weather, rain opacity, rain density, slant, gap around you and distance, puddles, puddle amount, wet ground, rain ripples, mist after rain) · Water (waves, wave speed, reflections, reflection quality, clarity, refraction, water texture) · Wind · Camera and post.
 
 ## How it renders (and why it's fast)
 - **Terrain is lit once per pixel** in a deferred pass. v0.1 lit every surface as it was drawn, so overlapping leaves, grass and crops paid for shadows several times.
@@ -812,6 +848,9 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
   pattern that each pixel averages away over its own surface: smooth, no dots, never across an edge.
 - **Colored light (v0.15) is found once per frame for the whole area**, not per pixel: the shadow pass marks the light sources in a 3D grid around you, one small compute pass spreads the light one step, and each lit pixel reads the grid (8 reads) only where the game's block light reaches it.
 - **Clouds are traced at half resolution** (a pass of their own before the lighting, a quarter of the pixels), stopping at the first solid thing, from baked noise (a 2D cloud map and, since v0.8, a small 3D noise volume): a few texture reads per step, and only the cloud map where the sky is clear. Since v0.8.1 every pixel samples at the same distances from the eye, so there's nothing to blur or dither away. They go over the sky in the lighting pass and over land after the fog, so a far hill's fog never swallows a cloud in front of it.
+- **Block materials (v0.20)** cost most where a joint is on screen: a pixel on the face of a stone reads 5 numbers, one in a
+  joint about 20. Beyond 48 blocks nothing is looked up. The vertex shader recognizes a texture from 8 of its pixels. The
+  mirror image of the surroundings is searched only for smooth blocks, in at most as many steps as for water.
 - **The 2D sky (v0.19)** is two pictures of 2560x2560 (two skies in each) and one for the storm, drawn for every pixel of sky: one
   read per pixel, two in rain or with *Cloud amount* above the middle. They take about 70 MB of video memory, and are only
   loaded with this style.
@@ -824,7 +863,14 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.19.1)
+## Testing done (v0.6 to v0.20)
+**v0.20** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 next to v0.19: a house, a wall of 48 blocks, polished
+floors and ice at noon, in the afternoon, at dusk, at night, by torchlight and in rain with plain Minecraft textures, and the
+same places with the new Left Behind Vintage sample, which has PBR maps for some blocks and none for the others. In the test
+renderer: standing still (under 0.1% of the pixels change from frame to frame), jumping, 90 frames over the day, weather and
+places without one broken number, and the hourly restart of Iris' clock. All 126 settings combinations compile (10458
+programs).
+
 **v0.19.1** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 next to v0.19, with the 2D sky and the sun passing behind a cloud, a
 picture every half second of the sun's way. In two stretches of about 15 seconds, v0.19's sky jumped by up to 2.0 (of 255) from one picture to
 the next and back again, 13 times in all; v0.19.1's changed by at most 0.2 and never jumped back. In the test renderer: moments spread over four days and nights, walking,
@@ -1057,6 +1103,15 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.20** (its own PBR)
+- New: *Materials (PBR)*: joints with real depth for 148 of the game's textures, 17 materials for about 700 blocks, soft
+  mirroring on smooth blocks, and support for the PBR maps (labPBR) of any resource pack.
+- The cracks while you mine a block are as strong as in plain Minecraft.
+- Better edge smoothing: slanted edges have finer stairs, and thin bright lines no longer break up into dots.
+- All presets set it: Potato off, Low shape and shine, Medium and Iris Xe with depth, High and up also mirror what stands
+  around a block.
+- Everything else is as in v0.19.1. The companion mod stays at 0.4.0.
+
 **v0.19.1** (the sky no longer flashes)
 - Fixed: the sky flashed and flickered while the sun moved or you did, with *Sunbeams between clouds* on, in both cloud styles.
 - Fixed: with the 2D sky, the shade a cloud throws on the land when it passes the sun now comes and goes softly.
@@ -1362,5 +1417,5 @@ now turns off the vanilla clouds when the pack asks Iris to.
    move into Left Behind.
 4. Herobrine screen effects through that API.
 6. A jagged, branching lightning bolt with glow and afterimage.
-Also not done: light-reacting shine on metal and polished blocks and normal maps from labPBR packs, a glow for
+Also not done: a glow for
 Continuity/OptiFine emissive overlays, temporal anti-aliasing, colored light in the Nether and the End.
