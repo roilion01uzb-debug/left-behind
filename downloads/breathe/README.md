@@ -1,4 +1,4 @@
-# Breathe 0.1.0
+# Breathe 0.1.1
 
 A client-side Fabric mod for **Minecraft 26.3**: the sounds and feel of your body in the world. It grew out of the
 sounds of the Hollowlight companion mod (the companion stays as the small helper for the Hollowlight shader pack).
@@ -24,8 +24,13 @@ sounds of the Hollowlight companion mod (the companion stays as the small helper
   invisibility, slowness or an omen last, and real recorded gusts on windy peaks and in storms.
 - The gasp after nearly drowning is gone.
 
+## Check that it works
+Type `/breathe test` in game: it plays every effect once in about 25 seconds (wind, coming out of water with drops,
+breath, ringing ears, heartbeat), with a line in chat for each. Most of Breathe only happens in special moments, so
+normal walking around is meant to be quiet.
+
 ## Install
-Needs Fabric Loader and Fabric API. Put `breathe-0.1.0.jar` in `mods/`. Client-only: works on any server.
+Needs Fabric Loader and Fabric API. Put `breathe-0.1.1.jar` in `mods/`. Client-only: works on any server.
 If you also use the Hollowlight companion, keep it (the shader needs it); Breathe turns its old sounds off, so
 nothing plays twice.
 
@@ -42,3 +47,9 @@ how wet and how cold you are). Volumes go from 0 (off) to 2 (double): `volume.ma
 BREATHE_WITH=other.jar adds mods; BREATHE_DEBUG=1 logs every sound). The ring is made by `tools/synth_ring.py`,
 the breath picture by `tools/make_breath_texture.py`; the other own sounds come from the companion's `synth_sounds.py`.
 Water, wind and step sounds are the game's own recordings, referenced from the game, not copied into the jar.
+
+## Changelog
+**0.1.1** (2026-12-27): `/breathe test`. Water sounds were far too quiet (the game's drip recordings are very soft
+files): drops, running water, splashes and wet steps are now 3 to 6 times louder. Coming up after 0.6 s under
+counts (was 1.5 s). In first person some drops fall just in front of you.
+**0.1.0** (2026-12-25): first version.
