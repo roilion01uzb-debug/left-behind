@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.19
+# Hollowlight Shaders v0.19.1
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,7 +7,7 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.19.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+2. Put `Hollowlight-v0.19.1.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
 3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
    lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
    your game (`/hollowlight capture`, see below). Needs Fabric API.
@@ -106,6 +106,17 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **Deeper is still darker**, and water in a cave with no sky above it stays dark, so the caves keep their mood.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
+
+## The sky no longer flashes (v0.19.1)
+With *Sunbeams between clouds* on, the sky could flicker like a storm while the sun moved or while you did, most of all with
+the 2D sky and a cloud near the sun.
+- **Why:** to know how much sunlight gets past the clouds, the beams looked at single points of the clouds close to the sun.
+  A tiny step of the sun turned such a point from cloud into gap or back, and the whole sky uses those same points, so all of
+  it became brighter or darker at once. The points were also counted across the screen, so turning your head changed them.
+- **Now** the beams look at soft patches of cloud instead. With the 2D sky they no longer depend on where you look. With 3D
+  clouds they fade out as the sun leaves the screen.
+- **Measured** in the test renderer: the largest change of the sky in half a second fell from 3.9 to 0.2 (of 255) with the 2D
+  sky, and from 2.0 to 0.1 with 3D clouds. The beams look the same, a little softer at the edges.
 
 ## A whole new 2D sky (v0.19)
 *Atmosphere > Cloud style > 2D*. v0.18's painted clouds were hundreds of small, equal, flat white chips, and that is not
@@ -806,14 +817,21 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
   loaded with this style.
 - **The cirrus above the 3D clouds** is one or two reads per pixel. Its picture carries its own smaller sizes, because Iris
   makes none for a pack's pictures.
-- The sunbeams are 20 reads of the cloud
-  picture along the line to the sun, in the half-resolution bloom pass.
+- The sunbeams are 28 reads of the clouds around and toward the sun, in the half-resolution bloom pass. Since v0.19.1 they
+  read small, soft copies: with the 2D sky a picture of 256x256, with 3D clouds the smaller sizes of the cloud layer.
 - **Soft shadows and corner shading share one smoothing step (v0.17).** Both are worked out with a 4x4 ordered pattern in
   the pass before the lighting, and the 16 reads that average the corner shading now average the shadow too.
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.19)
+## Testing done (v0.6 to v0.19.1)
+**v0.19.1** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 next to v0.19, with the 2D sky and the sun passing behind a cloud, a
+picture every half second of the sun's way. In the stretch where v0.19 flashed most, its sky jumped by up to 2.0 (of 255) and back again; v0.19.1
+changed by at most 0.1 and only in one direction. In the test renderer: moments spread over four days and nights, walking,
+turning and with 3D clouds; nothing jumps any more, what is left is the sun and moon moving on and the smooth change of dusk
+and dawn. 90 frames over the day, weather and places without one broken number. All 111 settings combinations compile (9213
+programs).
+
 **v0.19** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 with the 2D sky: noon, afternoon, sunset toward
 the sun and away from it, dusk, moonlight, over water and in rain. In the test renderer: 90 frames over the day, weather and
 places without one broken number, no jump at midnight, from one day to the next or when Iris restarts its clock, and the land
@@ -1039,6 +1057,11 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.19.1** (the sky no longer flashes)
+- Fixed: the sky flashed and flickered while the sun moved or you did, with *Sunbeams between clouds* on, in both cloud styles.
+- Fixed: with the 2D sky, the shade a cloud throws on the land when it passes the sun now comes and goes softly.
+- Everything else is as in v0.19. The companion mod stays at 0.4.0.
+
 **v0.19** (a whole new 2D sky)
 - New: *Atmosphere > Cloud style > 2D*: four real skies that take turns by day, a storm sky for rain, and sky colors of its
   own, lit live by the sun and moon, with matching sunbeams, cloud shade and water reflections.
