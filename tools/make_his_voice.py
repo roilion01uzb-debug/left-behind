@@ -122,10 +122,10 @@ class Him:
                                                                   inference_timesteps=10, cfg_value=2.0, retry_badcase=False)
         return wav.squeeze().float().cpu().numpy()
 
-    def record(self, text, tries=5):
+    def record(self, text, first=1, tries=5):
         import librosa
         best = None
-        for seed in range(1, tries + 1):
+        for seed in range(first, first + tries):
             x = self.say(text, seed * 7)
             if len(x) < self.sr * 0.15:
                 continue
@@ -194,6 +194,7 @@ def main():
     ap.add_argument("--keep", required=True, help="where the story lines go, and the notes on all of them (heard.json)")
     ap.add_argument("--only", help="only names that start with this, such as story or dread/ghost")
     ap.add_argument("--again", type=float, default=0, help="record lines again that were understood worse than this")
+    ap.add_argument("--seed", type=int, default=1, help="the first take to try; with --again, start where the last time ended")
     ap.add_argument("--lines", type=int, help="only this many")
     ap.add_argument("--threads", type=int, default=4)
     ap.add_argument("--copies", type=int, default=2, help="how many record side by side")
@@ -238,7 +239,7 @@ def main():
     him.wake(args.ears, max(1, args.threads // args.copies))
     todo, started, seconds = todo[mine::args.copies], time.time(), 0.0
     for n, (name, text) in enumerate(todo, 1):
-        alone, noisy, words, pitch, seed, x = him.record(text)
+        alone, noisy, words, pitch, seed, x = him.record(text, args.seed)
         old = heard.get(name, {})
         if old.get("text") == text and "noisy" in old and old["alone"] * 2 + old["noisy"] >= alone * 2 + noisy:
             continue
