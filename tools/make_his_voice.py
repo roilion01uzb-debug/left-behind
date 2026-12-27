@@ -44,7 +44,7 @@ LINES = os.path.join(ROOT, "dread", "tools", "lines")
 REF = os.path.join(HERE, "voices", "herobrine.wav")
 SR = 24000
 NOISE = -9  # dB, against him
-LOUD = -17.3  # dB; he has a lot of bass, which counts here and not to the ear
+LOUD = -20  # dB, see as_loud in dread/tools/make_sounds.py
 
 
 def spoken(text):
@@ -151,7 +151,7 @@ def played(x, sr):
     """What the player hears of a recording."""
     tape = dread_sounds()
     x = resample_poly(x, tape.SR // 300, sr // 300)
-    x = tape.his_voice(tape.fade(tape.hp(x / (np.abs(x).max() + 1e-9), 60), 0.01, 0.06))
+    x = tape.as_loud(tape.his_voice(tape.fade(tape.hp(x / (np.abs(x).max() + 1e-9), 60), 0.01, 0.06)), LOUD)
     return resample_poly(x, mv.SR // 300, tape.SR // 300)
 
 
@@ -159,9 +159,6 @@ def finish(job):
     """One story line the way it sounds in the game, as loud as all his others. Hands back how long it lasts, in ticks."""
     text, take, path = job
     x = played(np.load(take), SR)
-    x = x / (np.sqrt(np.mean(x[np.abs(x) > 0.02 * np.abs(x).max()] ** 2)) + 1e-9) * 10 ** (LOUD / 20)
-    if np.abs(x).max() > 0.95:
-        x = np.tanh(x / np.abs(x).max() * 1.2) / np.tanh(1.2) * 0.95
     x = np.concatenate((np.zeros(int(mv.SR * (0.3 if text.startswith("...") else 0.02))), x)).astype(np.float32)
     mv.encode(x, path)
     return int(np.ceil(len(x) / mv.SR * 20))

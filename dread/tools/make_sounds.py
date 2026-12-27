@@ -450,8 +450,16 @@ def his_voice(x):
     return fade(press(y, -20, 2.2, 2), 0.02, 0.12)
 
 
+def as_loud(x, db):
+    """As loud to the ear as his other lines: measured where he really speaks, and without the bass, which the ear hardly counts."""
+    level = np.sqrt(np.maximum(uniform_filter1d(hp(x, 150) ** 2, int(0.05 * SR)), 0))
+    x = x / (np.sqrt(np.mean(level[level > np.percentile(level[level > 0.05 * level.max()], 40)] ** 2)) + 1e-9) * 10 ** (db / 20)
+    over = np.abs(x) > 0.6
+    return np.where(over, np.sign(x) * (0.6 + 0.35 * np.tanh((np.abs(x) - 0.6) / 0.35)), x)
+
+
 def line(name):
-    y = norm(his_voice(fade(said(name), 0.01, 0.06)), 0.88, 0.2)
+    y = as_loud(his_voice(fade(said(name), 0.01, 0.06)), -17.4)
     if name.startswith('mod_'):
         save(os.path.join(MOD, 'herobrine'), 'whisper_' + name[4:], y)
     else:
