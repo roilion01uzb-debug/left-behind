@@ -826,8 +826,8 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 
 ## Testing done (v0.6 to v0.19.1)
 **v0.19.1** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 next to v0.19, with the 2D sky and the sun passing behind a cloud, a
-picture every half second of the sun's way. In the stretch where v0.19 flashed most, its sky jumped by up to 2.0 (of 255) and back again; v0.19.1
-changed by at most 0.1 and only in one direction. In the test renderer: moments spread over four days and nights, walking,
+picture every half second of the sun's way. In two stretches of about 15 seconds, v0.19's sky jumped by up to 2.0 (of 255) from one picture to
+the next and back again, 13 times in all; v0.19.1's changed by at most 0.2 and never jumped back. In the test renderer: moments spread over four days and nights, walking,
 turning and with 3D clouds; nothing jumps any more, what is left is the sun and moon moving on and the smooth change of dusk
 and dawn. 90 frames over the day, weather and places without one broken number. All 111 settings combinations compile (9213
 programs).
