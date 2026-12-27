@@ -665,7 +665,7 @@ DEMO = [
 ]
 
 
-# Mod sound effects made of words. They replace the old wordless synth noises (Temur, 2026-11-24:
+# Mod sound effects made of words. They replace the old wordless synth noises (2026-11-24:
 # "change the weird creepy cannibal sound"). Each lands at assets/leftbehind/sounds/<path>.ogg.
 EFFECTS = [
     ("herobrine/whisper_1", "ear", "turn around"),
