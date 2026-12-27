@@ -40,7 +40,7 @@ _model = None
 
 def letters(text, voice):
     """What he says as the recogniser spells it: capitals, apostrophes and | between words."""
-    s = re.sub(r"\[[a-z]+\]", " ", mn.spoken(text, voice)).upper().replace("’", "'")
+    s = re.sub(r"\[[a-z]+\]", " ", mn.spoken(text)).upper().replace("’", "'")
     s = re.sub(r"[^A-Z']+", "|", s)
     return "|" + re.sub(r"\|+", "|", s).strip("|") + "|"
 

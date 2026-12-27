@@ -118,8 +118,9 @@ See `HerobrineRenderer` in Left Behind for a full example.
 Nothing you hear is calculated. `tools/make_sounds.py` cuts and layers public-domain recordings (a piano with dry ice on
 its strings, gongs, cellos, a double bass, real thunder, doors, chalk, wind in a house) and plays them through the echo of
 a real stairwell. The people who recorded them are in [CREDITS.md](CREDITS.md). His lines are in `tools/lines/`: a deep
-voice designed for him, nobody's real one. The script lowers it, puts the same words an octave down and a little of a
-recorded throat singer under it, and roughens it slightly. He speaks close by and clearly: no echo, no whispering, no breath.
+Danish man made up for him by `tools/make_his_voice.py` in Left Behind, nobody's real voice. The script brings up the
+ends of his words and puts the same words from a bigger chest and an octave down exactly under them. He speaks close by and clearly:
+no echo, no whispering, no breath.
 
 ## Pictures
 

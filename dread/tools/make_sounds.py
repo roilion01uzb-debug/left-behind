@@ -2,10 +2,9 @@
 """Dread's sounds, mixed from real recordings. Nothing in here is calculated: no oscillators, no generated noise.
 
 The recordings are CC0 (public domain) clips from Freesound, as collected in the FSD50K dataset, plus Herobrine's
-phrases (dread/tools/lines/*.wav, a voice made for him, nobody's real voice). What the script does to them is what a
-tape machine and a room can do: cut, slow down, play backwards, layer, filter, and place in a real stairwell (the reverb
-is the recorded echo of a door slamming in one). His voice also borrows a throat singer: the shape of each word is laid
-over the singer's note. Nobody breathes and nobody whispers in here.
+phrases (dread/tools/lines/*.wav, a voice made for him by tools/make_his_voice.py, nobody's real voice). What the script
+does to them is what a tape machine and a room can do: cut, slow down, play backwards, layer, filter, and place in a real
+stairwell (the reverb is the recorded echo of a door slamming in one). Nobody breathes and nobody whispers in here.
 
   python3 dread/tools/make_sounds.py                 everything
   python3 dread/tools/make_sounds.py screech bolt    only the sounds whose names contain these words
@@ -27,7 +26,7 @@ from fractions import Fraction
 import numpy as np
 import soundfile as sf
 from scipy.ndimage import uniform_filter1d
-from scipy.signal import butter, fftconvolve, istft, resample_poly, sosfiltfilt, stft
+from scipy.signal import butter, fftconvolve, resample_poly, sosfiltfilt
 
 SR = 44100
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -406,24 +405,6 @@ def press(x, threshold, ratio, makeup):
         return sf.read(b)[0]
 
 
-def mouth(x, fine=44):
-    """The shape a mouth gives to a sound, without the sound."""
-    c = np.fft.irfft(np.log(np.abs(x) + 1e-7), axis=0)
-    c[fine:-fine] = 0
-    return np.exp(np.fft.rfft(c, axis=0).real)
-
-
-def spoken_by(voice, thing):
-    """The words of one recording in the throat of another."""
-    n, h = 2048, 256
-    _, _, v = stft(voice, SR, nperseg=n, noverlap=n - h)
-    _, _, t = stft(np.resize(thing, len(voice)), SR, nperseg=n, noverlap=n - h)
-    _, y = istft(t / mouth(t) * mouth(v), SR, nperseg=n, noverlap=n - h)
-    y = y[: len(voice)]
-    level = lambda z: np.sqrt(uniform_filter1d(z ** 2, 1600) + 1e-10)
-    return y * np.minimum(level(voice) / (level(y) + level(voice).max() * 0.01), 8)
-
-
 def even(x):
     return x / (np.sqrt(np.mean(x[np.abs(x) > 0.02 * np.abs(x).max()] ** 2)) + 1e-9) * 0.12
 
@@ -436,27 +417,49 @@ def rasp(x, much):
     return x + much * rough * np.sqrt(np.mean(b ** 2) / np.mean(rough ** 2))
 
 
-# Deep without mud, and every consonant.
-CHEST = [(40, -24), (58, 0), (85, 3), (120, 4), (190, 2), (300, -2), (520, -2), (900, 0), (1800, 2), (3200, 4), (5000, 4), (7500, 2), (10000, -2), (12000, -14)]
+# Dark, and every consonant.
+CHEST = [(40, -24), (58, 0), (85, 3), (120, 3), (190, 1.8), (300, 0.2), (520, 2), (900, 3), (1800, 5.5), (3000, 7.5), (5000, 7.5), (7500, 3),
+         (10000, -2), (13000, -12)]
 
 
-def his_voice(x, pace=0.9):
-    """A deep, rough man, close to you, and no echo anywhere. Exactly under his words lie the same words from a bigger chest,
-    the same words an octave down, and a little of a throat singer: weight, not other voices. Everything that carries the
-    words is only his own. Before changing anything here, have a speech recogniser listen to it with noise over it."""
-    own = even(press(eq(deeper(x, -2.5, pace), CHEST), -26, 3, 6))
+def lifted(x, much=0.5):
+    """In every part of the voice, from its chest to its s, the quiet moments come up towards the loud ones. He hardly opens his
+    mouth, and what gets lost first when something else makes a noise is the ends of his words."""
+    out = 0
+    for low, high, share in ((0, 250, 0), (250, 700, 0.5), (700, 1600, 0.8), (1600, 3500, 1), (3500, 8000, 1), (8000, 0, 0.5)):
+        band = hp(x, low) if low else x
+        band = lp(band, high) if high else band
+        level = np.sqrt(uniform_filter1d(band ** 2, int(0.03 * SR)) + 1e-12)
+        loud = np.percentile(level, 97)
+        out = out + band * np.clip(loud / np.maximum(level, loud * 0.05), 1, 8) ** (share * much)
+    return out
+
+
+def his_voice(x):
+    """A calm man who means it, close to you, and no echo anywhere. The threat is in how he says it, so little is done to him:
+    exactly under his words lie the same words from a bigger chest and an octave down. Everything that carries the words is
+    only his own. Before changing anything here, have a speech recogniser listen to it with noise over it."""
+    x = lifted(x)
+    own = even(press(eq(x, CHEST), -26, 3, 6))
     n = len(own)
     fit = lambda z: np.pad(z, (0, max(0, n - len(z))))[:n]
-    under = even(lp(deeper(x, -14.5, pace, True), 420))
-    chest = even(lp(hp(deeper(x, -7.5, pace), 90), 1500))
-    throat = np.resize(loop(clip(THROAT, 1.5, 9.5), 1.5), n) + 0.6 * np.resize(loop(clip(DIDGERIDOO, 0.3, 4.6), 0.8), n)
-    y = rasp(own + 0.42 * fit(under) + 0.35 * fit(chest) + 0.15 * even(lp(spoken_by(own, throat), 420)), 0.22)
+    under = even(lp(deeper(x, -12, 1, True), 380))
+    chest = even(lp(hp(deeper(x, -5), 90), 1300))
+    y = rasp(own + 0.25 * fit(under) + 0.18 * fit(chest), 0.15)
     y = np.concatenate([np.zeros(int(0.04 * SR)), y, np.zeros(int(0.25 * SR))])
     return fade(press(y, -20, 2.2, 2), 0.02, 0.12)
 
 
+def as_loud(x, db):
+    """As loud to the ear as his other lines: measured where he really speaks, and without the bass, which the ear hardly counts."""
+    level = np.sqrt(np.maximum(uniform_filter1d(hp(x, 150) ** 2, int(0.05 * SR)), 0))
+    x = x / (np.sqrt(np.mean(level[level > np.percentile(level[level > 0.05 * level.max()], 40)] ** 2)) + 1e-9) * 10 ** (db / 20)
+    over = np.abs(x) > 0.6
+    return np.where(over, np.sign(x) * (0.6 + 0.35 * np.tanh((np.abs(x) - 0.6) / 0.35)), x)
+
+
 def line(name):
-    y = norm(his_voice(fade(said(name), 0.01, 0.06), 0.96), 0.88, 0.2)
+    y = as_loud(his_voice(fade(said(name), 0.01, 0.06)), -17.4)
     if name.startswith('mod_'):
         save(os.path.join(MOD, 'herobrine'), 'whisper_' + name[4:], y)
     else:
@@ -465,7 +468,6 @@ def line(name):
 
 def lines():
     """What he says."""
-    USED.update({str(THROAT), str(DIDGERIDOO)})
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(line, sorted(f[:-4] for f in os.listdir(LINES) if f.endswith('.wav'))))
 

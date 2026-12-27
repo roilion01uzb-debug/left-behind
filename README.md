@@ -83,8 +83,9 @@ the time he's just there.
 
 ### Also new in 1.2: Herobrine's own voice
 
-- **Herobrine has a voice of his own.** A deep, heavy voice with rasp in it, and no echo. All 288 of his lines are recorded
-  again, and you can hear him from far off. Everything else gets quieter while he talks.
+- **Herobrine has a voice of his own.** A deep Danish man who never raises his voice: slow, exact and threatening, and no
+  echo. He is made up, not a copy of anybody. All 288 of his lines are recorded again, and you can hear him from far off.
+  Everything else gets quieter while he talks.
 - **What he does looks real.** Lightning, frost, broken glass and storm clouds come from photographs, fire and smoke from
   simulations. Lightning crawls over the ground before it strikes.
 - **Three new commands.** `/weather thunder`: he looks down out of the sky and lightning walks about you, and the ground glows

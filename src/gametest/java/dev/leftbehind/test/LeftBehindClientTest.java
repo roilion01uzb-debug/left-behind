@@ -3042,6 +3042,18 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             log("{}: {}", piece, dev.leftbehind.dream.LastFight.status());
             if (!server.computeOnServer(s -> dev.leftbehind.dream.LastFight.found(piece))) throw new AssertionError("Never got " + piece + ": " + dev.leftbehind.dream.LastFight.status());
         }
+        // Going down costs a piece, and he's quick: whatever he took back in the meantime, you fetch again.
+        for (int tries = 0; tries < 24; tries++) {
+            var lost = server.computeOnServer(s -> java.util.Arrays.stream(dev.leftbehind.dream.LastFight.Piece.values()).filter(q -> !dev.leftbehind.dream.LastFight.found(q)).findFirst().orElse(null));
+            if (lost == null) break;
+            server.runOnServer(s -> {
+                var p = me(s);
+                if (!dev.leftbehind.dream.LastFight.down(p)) p.teleportTo(lost.at().x, p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        net.minecraft.util.Mth.floor(lost.at().x), net.minecraft.util.Mth.floor(lost.at().z)), lost.at().z);
+            });
+            boolean again = waitFor(context, server, 20 * 7, s -> dev.leftbehind.dream.LastFight.found(lost));
+            log("{} fetched again {}: {}", lost, again, dev.leftbehind.dream.LastFight.status());
+        }
         // Steve writes one word, in the air, and the other one's command block breaks.
         boolean writes = waitFor(context, server, 20 * 60, s -> {
             var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
