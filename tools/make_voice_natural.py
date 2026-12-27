@@ -87,7 +87,7 @@ def flowing(s, join=True):
     return out
 
 
-def spoken(text):
+def spoken(text, speaker=""):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
     s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
     s = flowing(s, join=speaker != "steve")  # he takes his time, and his voice runs them together by itself
@@ -162,7 +162,7 @@ class Booth:
         if speaker in PLAIN:
             low, high = PLAIN[speaker]
             temperature, before = min(max(temperature, low), high), None
-        want = spoken(text)
+        want = spoken(text, speaker)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
         line = f"{before} {want}" if before and rng.random() < chance else want

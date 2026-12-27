@@ -77,6 +77,7 @@ the time he's just there.
 - **He listens to music.** Put a disc on and he comes to know it: he has heard "cat" and "13" before, anything newer is new to
   him, and he tells you to leave it on. Once he knows a disc, he dances to it a little, in time with it, until he notices you
   watching.
+- **A new voice.** Warm, tired and dry, a man in his late forties. All 2,241 of his lines are recorded again.
 - **A face.** He looks at you, blinks, smiles, frowns and moves his lips to what he says, and he talks with his hands.
 - Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "What song is
   this?" works while a disc plays. Asking him to sing doesn't.
