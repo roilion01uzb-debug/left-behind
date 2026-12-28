@@ -939,7 +939,14 @@ public final class SteveBuild {
             steve.getNavigation().moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.0);
             return t.ticks() > 200;
         }
-        if (!t.walk(s.pos(), 4.2, 1.0)) {
+        boolean there = t.hands(s.pos(), 4.2, 1.0);
+        // The one spot he can't see from anywhere he can stand (behind his own beam). A hole in the wall would be worse.
+        if (!there && p.waiting > 200 && Vec3.atCenterOf(s.pos()).distanceToSqr(steve.getEyePosition()) < 4.2 * 4.2) {
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve works around a corner at {} for his {}", s.pos().toShortString(), p.kind);
+            steve.moves().reset();
+            there = true;
+        }
+        if (!there) {
             // Standing on his own step with the roof closed around his head: down first.
             if (p.waiting % 40 == 39 && comeDown(level, p)) {
                 p.waiting++;

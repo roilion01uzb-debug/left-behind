@@ -287,7 +287,7 @@ public final class SteveTogether {
             BlockState st = level.getBlockState(p);
             if (!(st.is(SteveWork.DIAMOND) || st.is(SteveWork.EMERALD) || st.is(SteveWork.GOLD) || st.is(SteveWork.IRON))) continue;
             double d = p.distSqr(feet);
-            if (d < best && p.distSqr(you.blockPosition()) > 6 * 6 && SteveWork.exposed(level, p)) {
+            if (d < best && p.distSqr(you.blockPosition()) > 6 * 6 && SteveWork.exposed(level, p) && Reach.sees(level, steve, p, 24)) {
                 ore = p.immutable();
                 best = d;
             }
@@ -614,7 +614,8 @@ public final class SteveTogether {
         return work.new Task("fire", at, 20 * 120, (l, m, t) -> {
             if (!you.isAlive() || you.level() != l) return doneSitting(l);
             if (t.stage == 0) {
-                if (!t.walk(at, 2.6, 1.0)) return t.ticks() > 20 * 20;
+                if (!t.hands(at, 2.6, 1.0)) return t.ticks() > 20 * 20;
+                steve.getLookControl().setLookAt(Vec3.atCenterOf(at));
                 BlockState there = l.getBlockState(at);
                 if (!there.is(Blocks.CAMPFIRE)) {
                     if (work.count(Items.CAMPFIRE) == 0 || !there.canBeReplaced()

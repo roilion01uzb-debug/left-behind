@@ -308,7 +308,7 @@ final class FaceScenes {
         save();
     }
 
-    private static void set(ClientGameTestContext context, TestServerContext server) {
+    static void set(ClientGameTestContext context, TestServerContext server) {
         dir = java.nio.file.Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/facefilm"));
         try {
             java.nio.file.Files.createDirectories(dir);
@@ -326,7 +326,7 @@ final class FaceScenes {
         context.waitTicks(20);
     }
 
-    private static void save() {
+    static void save() {
         java.util.concurrent.CompletableFuture.allOf(WRITING.toArray(new java.util.concurrent.CompletableFuture[0])).join();
         try {
             java.nio.file.Files.write(dir.resolve("voices.txt"), VOICES);
@@ -362,7 +362,7 @@ final class FaceScenes {
         }
     }
 
-    private static void roll(ClientGameTestContext context, int ticks) {
+    static void roll(ClientGameTestContext context, int ticks) {
         for (int i = 0; i < ticks; i++) {
             context.waitTick();
             int n = frame++;

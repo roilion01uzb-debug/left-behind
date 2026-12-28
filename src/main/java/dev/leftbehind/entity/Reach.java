@@ -1,0 +1,121 @@
+package dev.leftbehind.entity;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * What Steve can see and what he can get his hands on, by the rules you play by: from his eyes, no further than your own
+ * arm, and never through another block. Everything he breaks, puts down or uses asks here first.
+ *
+ * <p>Grass, flowers and other things you walk through don't count as in the way.
+ */
+public final class Reach {
+    /** How far a player's hand goes, from the eyes to the side of the block. */
+    public static final double ARM = 4.5;
+    private static final double EYES = 1.62;
+    /** Where on a side he may aim: the middle, and well toward each corner. */
+    private static final double[][] AIM = {{0.5, 0.5}, {0.12, 0.12}, {0.88, 0.12}, {0.12, 0.88}, {0.88, 0.88}};
+
+    private Reach() {}
+
+    /** Can he break, use or fill this one from where he stands? The middle of it no further than reach from his eyes. */
+    public static boolean touches(ServerLevel level, OriginalSteve steve, BlockPos pos, double reach) {
+        return touches(level, steve, steve.getEyePosition(), pos, reach);
+    }
+
+    public static boolean touches(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double reach) {
+        if (Vec3.atCenterOf(pos).distanceToSqr(eye) > (reach + 0.5) * (reach + 0.5)) return false;
+        return clear(level, steve, eye, pos, reach, ClipContext.Block.COLLIDER);
+    }
+
+    /** Is any side of it in plain sight from where he is? Through a window counts. */
+    public static boolean sees(ServerLevel level, OriginalSteve steve, BlockPos pos, double far) {
+        return clear(level, steve, steve.getEyePosition(), pos, far, ClipContext.Block.VISUAL);
+    }
+
+    private static boolean clear(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double far, ClipContext.Block through) {
+        for (Vec3 to : aims(level, eye, pos)) {
+            if (to.distanceToSqr(eye) > far * far) continue;
+            BlockHitResult hit = level.clip(new ClipContext(eye, to, through, ClipContext.Fluid.NONE, steve));
+            if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos)) return true;
+        }
+        return false;
+    }
+
+    /** The block he would hit first if he went for this one anyway. Null if nothing is in the way. */
+    public static @Nullable BlockPos inTheWay(ServerLevel level, OriginalSteve steve, BlockPos pos) {
+        Vec3 eye = steve.getEyePosition();
+        BlockHitResult hit = level.clip(new ClipContext(eye, Vec3.atCenterOf(pos), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, steve));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(pos) ? null : hit.getBlockPos().immutable();
+    }
+
+    /** Points on the sides that face him, just under the surface so the ray ends in the block and not beside it. */
+    private static List<Vec3> aims(ServerLevel level, Vec3 eye, BlockPos pos) {
+        VoxelShape shape = level.getBlockState(pos).getShape(level, pos);
+        AABB box = (shape.isEmpty() ? new AABB(BlockPos.ZERO) : shape.bounds()).move(pos);
+        List<Vec3> out = new ArrayList<>(15);
+        for (double[] at : AIM) {
+            for (Direction d : Direction.values()) {
+                double side = switch (d) {
+                    case WEST -> box.minX - eye.x;
+                    case EAST -> eye.x - box.maxX;
+                    case DOWN -> box.minY - eye.y;
+                    case UP -> eye.y - box.maxY;
+                    case NORTH -> box.minZ - eye.z;
+                    case SOUTH -> eye.z - box.maxZ;
+                };
+                if (side <= 0) continue;
+                double in = 0.004;
+                double u = at[0], v = at[1];
+                out.add(switch (d) {
+                    case WEST -> new Vec3(box.minX + in, lerp(u, box.minY, box.maxY), lerp(v, box.minZ, box.maxZ));
+                    case EAST -> new Vec3(box.maxX - in, lerp(u, box.minY, box.maxY), lerp(v, box.minZ, box.maxZ));
+                    case DOWN -> new Vec3(lerp(u, box.minX, box.maxX), box.minY + in, lerp(v, box.minZ, box.maxZ));
+                    case UP -> new Vec3(lerp(u, box.minX, box.maxX), box.maxY - in, lerp(v, box.minZ, box.maxZ));
+                    case NORTH -> new Vec3(lerp(u, box.minX, box.maxX), lerp(v, box.minY, box.maxY), box.minZ + in);
+                    case SOUTH -> new Vec3(lerp(u, box.minX, box.maxX), lerp(v, box.minY, box.maxY), box.maxZ - in);
+                });
+            }
+        }
+        if (out.isEmpty()) out.add(box.getCenter()); // his head is in it
+        return out;
+    }
+
+    private static double lerp(double t, double a, double b) {
+        return a + (b - a) * t;
+    }
+
+    /** Places to stand, nearest to him first, from which he could get at it. At most this many. */
+    static List<BlockPos> stands(ServerLevel level, OriginalSteve steve, BlockPos pos, double reach, int most, java.util.Set<Long> not) {
+        List<BlockPos> floor = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-4, -5, -4), pos.offset(4, 3, 4))) {
+            if (p.equals(pos) || p.above().equals(pos) || not.contains(p.asLong())) continue;
+            BlockState under = level.getBlockState(p.below());
+            if (under.getCollisionShape(level, p.below()).isEmpty() && under.getFluidState().isEmpty()) continue;
+            if (!SteveNavigation.passable(level, p) || !SteveNavigation.passable(level, p.above())) continue;
+            if (Vec3.atBottomCenterOf(p).add(0, EYES, 0).distanceToSqr(Vec3.atCenterOf(pos)) > (reach + 0.5) * (reach + 0.5)) continue;
+            floor.add(p.immutable());
+        }
+        BlockPos feet = steve.blockPosition();
+        floor.sort(Comparator.comparingDouble(p -> p.distSqr(feet)));
+        List<BlockPos> out = new ArrayList<>();
+        for (BlockPos p : floor) {
+            if (!touches(level, steve, Vec3.atBottomCenterOf(p).add(0, EYES, 0), pos, reach)) continue;
+            out.add(p);
+            if (out.size() >= most) break;
+        }
+        return out;
+    }
+}

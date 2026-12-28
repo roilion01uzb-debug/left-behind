@@ -3391,6 +3391,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
             });
         }
+        HonestHands.watch();
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
@@ -3449,6 +3450,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("together".equals(System.getenv("LB_QUICK"))) {
                 togetherRun(context, server);
+                return;
+            }
+            if ("reach".equals(System.getenv("LB_QUICK"))) {
+                ReachScenes.run(context, server);
                 return;
             }
             if ("glances".equals(System.getenv("LB_QUICK"))) {

@@ -396,6 +396,7 @@ public final class SteveMoves {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos p = feet.relative(d).above(dy);
                 BlockState st = level.getBlockState(p);
+                if (!Reach.touches(level, steve, p, Reach.ARM)) continue;
                 if (st.isAir() || st.canBeReplaced() || !placed.contains(p.asLong()) && (!SteveWork.diggable(st) || nearHome(level, p))) continue;
                 ItemStack tool = steve.work().bestTool(st);
                 if (st.requiresCorrectToolForDrops() && (tool.isEmpty() || !tool.isCorrectToolForDrops(st))) continue;
@@ -463,8 +464,8 @@ public final class SteveMoves {
     private boolean mineTick(ServerLevel level, SteveMemory memory) {
         BlockPos p = mining;
         if (p == null) return true;
-        if (p.distToCenterSqr(steve.getEyePosition()) > 6 * 6) {
-            reset(); // something carried him off
+        if (progress % 10 == 0 && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
+            reset(); // something carried him off, or it's behind another block now
             return true;
         }
         BlockState state = level.getBlockState(p);
