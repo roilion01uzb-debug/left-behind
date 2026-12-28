@@ -39,6 +39,7 @@ public final class SteveMoves {
     private int needed;
     private @Nullable BlockPos pillarFrom;
     private int pillarTicks;
+    private int centring;
     private @Nullable BlockPos stepTo;
     private int stepTicks;
     private boolean wantsUp;
@@ -179,6 +180,10 @@ public final class SteveMoves {
         if (!SteveNavigation.passable(level, feet.above(2))) return dig(level, memory, feet.above(2));
         if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, feet.relative(steve.getDirection()), 2);
         steve.getMoveControl().setWantedPosition(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.6);
+        // In the middle of the block first. At its edge he'd jump into whatever is over the next one.
+        double dx = feet.getX() + 0.5 - steve.getX(), dz = feet.getZ() + 0.5 - steve.getZ();
+        if (dx * dx + dz * dz > 0.18 * 0.18 && ++centring < 25) return true;
+        centring = 0;
         steve.getJumpControl().jump();
         pillarFrom = feet.immutable();
         pillarTicks = 0;
