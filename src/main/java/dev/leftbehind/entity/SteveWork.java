@@ -1319,7 +1319,9 @@ public final class SteveWork {
                 rest = 0;
                 stoodAt.clear();
             }
-            boolean busy = steve.moves().digging();
+            // In the middle of a jump to put a block under himself he can reach further than he will in a moment.
+            boolean busy = steve.moves().digging()
+                    || steve.moves().active() && !steve.onGround() && !steve.isInWater() && !steve.onClimbable();
             // Where he went to stand may be a long arm away. That's still an arm.
             if (!busy && Reach.touches(level, steve, pos, stand != null || noStand > 0 ? Reach.ARM : reach)) {
                 steve.getNavigation().stop();
