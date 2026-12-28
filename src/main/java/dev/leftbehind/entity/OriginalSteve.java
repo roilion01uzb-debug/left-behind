@@ -41,7 +41,6 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
-import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.ai.util.DefaultRandomPos;
 import net.minecraft.world.entity.ai.util.LandRandomPos;
@@ -73,6 +72,9 @@ public class OriginalSteve extends PathfinderMob {
     public static final int STATE_HURT = 6;
 
     private static final EntityDataAccessor<Integer> DATA_STATE = SynchedEntityData.defineId(OriginalSteve.class, EntityDataSerializers.INT);
+    /** What he has his eyes on, for his face. Far below the world: nothing in particular. */
+    private static final EntityDataAccessor<org.joml.Vector3fc> DATA_EYES = SynchedEntityData.defineId(OriginalSteve.class, EntityDataSerializers.VECTOR3);
+    private static final org.joml.Vector3fc NOTHING = new org.joml.Vector3f(0f, -10000f, 0f);
 
     /** How far he runs from everyone before he lets himself fall apart. */
     private static final double FLEE_DISTANCE = 52.0;
@@ -130,6 +132,7 @@ public class OriginalSteve extends PathfinderMob {
         for (EquipmentSlot slot : new EquipmentSlot[]{EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET, EquipmentSlot.OFFHAND}) {
             this.setDropChance(slot, 1.0f);
         }
+        this.lookControl = new SteveLook(this);
         // He would rather walk around running water than through it, and around water than swim, but he will swim.
         this.setPathfindingMalus(SteveNavigation.CURRENT, 14.0f);
         this.setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 6.0f);
@@ -139,6 +142,11 @@ public class OriginalSteve extends PathfinderMob {
     @Override
     protected net.minecraft.world.entity.ai.navigation.PathNavigation createNavigation(Level level) {
         return new SteveNavigation(this, level);
+    }
+
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return new SteveTurn(this);
     }
 
     /** Asleep, he lies still. */
@@ -167,6 +175,7 @@ public class OriginalSteve extends PathfinderMob {
     protected void defineSynchedData(SynchedEntityData.Builder builder) {
         super.defineSynchedData(builder);
         builder.define(DATA_STATE, STATE_NORMAL);
+        builder.define(DATA_EYES, NOTHING);
     }
 
     public int getState() {
@@ -175,6 +184,19 @@ public class OriginalSteve extends PathfinderMob {
 
     public void setState(int state) {
         if (getState() != state) this.entityData.set(DATA_STATE, state);
+    }
+
+    /** The point he's looking at, also on the client. Null when his eyes are on nothing in particular. */
+    public @Nullable Vec3 eyesOn() {
+        org.joml.Vector3fc at = this.entityData.get(DATA_EYES);
+        return at.y() < -5000f ? null : new Vec3(at.x(), at.y(), at.z());
+    }
+
+    private void tellEyes() {
+        Vec3 at = getLookControl() instanceof SteveLook look && !isSleeping() ? look.at() : null;
+        Vec3 told = eyesOn();
+        if (at == null ? told == null : told != null && told.distanceToSqr(at) < 0.12 * 0.12) return;
+        this.entityData.set(DATA_EYES, at == null ? NOTHING : at.toVector3f());
     }
 
     public void setDebugPose(int pose) {
@@ -220,8 +242,9 @@ public class OriginalSteve extends PathfinderMob {
                 return dev.leftbehind.story.Discs.dance(OriginalSteve.this) != null;
             }
         });
+        this.goalSelector.addGoal(10, new SteveLook.AboutGoal(this, true));
         this.goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        this.goalSelector.addGoal(12, new RandomLookAroundGoal(this));
+        this.goalSelector.addGoal(12, new SteveLook.AboutGoal(this, false));
     }
 
     // ---- memory helpers -------------------------------------------------
@@ -267,6 +290,8 @@ public class OriginalSteve extends PathfinderMob {
         if (gaze != null && !dev.leftbehind.dream.Aftermath.withdrawn() && !dev.leftbehind.dream.FalseHome.steveSitting()
                 && !dev.leftbehind.dream.Endings.steveSitting()) gaze = null;
         if (gaze != null) getLookControl().setLookAt(gaze.x, gaze.y, gaze.z, 10f, 40f);
+        tellEyes();
+        if (tickCount % 40 == 0) work.lookAround(level);
         // On a ladder with the next step straight overhead, Minecraft's walking picks a random direction and he runs
         // off the side of it. He just goes up: hands, feet.
         var move = getMoveControl();
@@ -289,6 +314,11 @@ public class OriginalSteve extends PathfinderMob {
 
     public boolean isTalking() {
         return talkTicks > 0;
+    }
+
+    /** You asked him for something: he finishes his sentence, and then he goes and does it. */
+    void offToWork() {
+        talkTicks = Math.min(talkTicks, 50);
     }
 
     public void stopTalking() {
@@ -1053,7 +1083,7 @@ public class OriginalSteve extends PathfinderMob {
         }
         Vec3 target = Vec3.atCenterOf(smashTarget);
         getLookControl().setLookAt(target);
-        if (distanceToSqr(target) > 3.2 * 3.2) {
+        if (distanceToSqr(target) > 3.2 * 3.2 || !Reach.touches(level, this, smashTarget, Reach.ARM)) {
             if (getNavigation().isDone() || tickCount % 20 == 0) getNavigation().moveTo(target.x, target.y, target.z, 1.0);
             if (++stuckTicks > 160) {
                 smashTarget = null;
@@ -1506,7 +1536,8 @@ public class OriginalSteve extends PathfinderMob {
             if (seekId != null && distanceToSqr(target) < 8 * 8) seekId = null;
             if (tickCount % 20 == 0) {
                 net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 1);
-                boolean reachable = path != null && path.canReach();
+                // Floating at the top of a flooded shaft it looks as if he could just walk off. He digs that block out first.
+                boolean reachable = path != null && path.canReach() && !(isInWater() && moves.digging());
                 noWay = reachable || flying ? 0 : noWay + 20;
                 if (!moves.active() || reachable) getNavigation().moveTo(path, pace(distanceToSqr(target)));
                 if (reachable) moves.reset();
@@ -1540,7 +1571,8 @@ public class OriginalSteve extends PathfinderMob {
         public void stop() {
             target = null;
             getNavigation().stop();
-            moves.reset();
+            // The water has him for a moment: what he has already dug stays dug.
+            if (!isInWater() || !moves.digging()) moves.reset();
         }
     }
 

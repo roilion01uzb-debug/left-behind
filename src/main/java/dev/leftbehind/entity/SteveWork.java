@@ -94,6 +94,10 @@ public final class SteveWork {
     /** Blocks he gave up on (couldn't reach). */
     private final Set<Long> unreachable = new HashSet<>();
     private long unreachableSince;
+    /** Ore he has seen in passing and left where it was. He knows where to go when he needs it. */
+    private final java.util.LinkedHashSet<Long> noted = new java.util.LinkedHashSet<>();
+    /** How often he has gone to look for the thing you asked for. */
+    private int lookedFor;
 
     /** Something he offered a player ("Do you want them?"), waiting for a yes or a no. */
     private @Nullable Offer offer;
@@ -425,11 +429,14 @@ public final class SteveWork {
 
     public void ask(Request r) {
         request = r;
+        lookedFor = 0;
         job = null;
         thinkCooldown = 0;
         pausedUntil = 0;
         // Told to stay, and then asked to get something: that's what he does now. (He said yes and stood there for ten minutes.)
         steve.stopStaying();
+        // And he doesn't stand there looking at you for another twenty seconds first.
+        steve.offToWork();
         if (r.item() == Items.TORCH && r.count() == 0) lightsLeft = 6;
     }
 
@@ -1035,7 +1042,12 @@ public final class SteveWork {
 
     /** Puts one of his own blocks down right next to him. Returns where, or null if there's no room. */
     private @Nullable BlockPos putDown(ServerLevel level, Item item) {
-        BlockPos spot = groundNear(level, steve.blockPosition(), 1, 3);
+        BlockPos spot = null;
+        for (int attempt = 0; attempt < 6 && spot == null; attempt++) {
+            spot = groundNear(level, steve.blockPosition(), 1, 3);
+            // Not on the other side of a wall.
+            if (spot != null && !Reach.touches(level, steve, spot, Reach.ARM)) spot = null;
+        }
         if (spot == null) return null;
         Block block = ((net.minecraft.world.item.BlockItem) item).getBlock();
         BlockState state = block.defaultBlockState();
@@ -1071,19 +1083,24 @@ public final class SteveWork {
         if (pick != null && !hasPickaxe(pick)) {
             return knows(memory, pick) ? prepare(level, memory, pick, anchor, griefing, 1) : null;
         }
-        return gather(level, anchor, match, Math.max(1, Math.min(need, 16)), Lines.ON_IT);
+        int count = Math.max(1, Math.min(need, 16));
+        Job near = gather(level, anchor, match, count, Lines.ON_IT);
+        if (near != null) return near;
+        BlockPos known = recall(level, anchor, match);
+        if (known != null) return new Gather(known, match, count, anchor, Lines.ON_IT).seen(level);
+        return request != null && request.item() == item && lookedFor < 4 ? lookFor(anchor, match) : null;
     }
 
     /** Where in the world an item comes from, if he can get it himself. */
     static @Nullable BlockMatch sourceOf(Item item) {
-        if (item == Items.COAL || item == Items.CHARCOAL) return (l, p, st) -> st.is(COAL) && exposed(l, p);
-        if (item == Items.RAW_IRON || item == Items.IRON_INGOT) return (l, p, st) -> st.is(IRON) && exposed(l, p);
-        if (item == Items.RAW_COPPER || item == Items.COPPER_INGOT) return (l, p, st) -> st.is(COPPER) && exposed(l, p);
-        if (item == Items.RAW_GOLD || item == Items.GOLD_INGOT) return (l, p, st) -> st.is(GOLD) && exposed(l, p);
-        if (item == Items.DIAMOND) return (l, p, st) -> st.is(DIAMOND) && exposed(l, p);
-        if (item == Items.EMERALD) return (l, p, st) -> st.is(EMERALD) && exposed(l, p);
-        if (item == Items.LAPIS_LAZULI) return (l, p, st) -> st.is(LAPIS) && exposed(l, p);
-        if (item == Items.REDSTONE) return (l, p, st) -> st.is(REDSTONE) && exposed(l, p);
+        if (item == Items.COAL || item == Items.CHARCOAL) return new Ore(COAL);
+        if (item == Items.RAW_IRON || item == Items.IRON_INGOT) return new Ore(IRON);
+        if (item == Items.RAW_COPPER || item == Items.COPPER_INGOT) return new Ore(COPPER);
+        if (item == Items.RAW_GOLD || item == Items.GOLD_INGOT) return new Ore(GOLD);
+        if (item == Items.DIAMOND) return new Ore(DIAMOND);
+        if (item == Items.EMERALD) return new Ore(EMERALD);
+        if (item == Items.LAPIS_LAZULI) return new Ore(LAPIS);
+        if (item == Items.REDSTONE) return new Ore(REDSTONE);
         if (item == Items.COBBLESTONE || item == Items.COBBLED_DEEPSLATE || item == Items.BLACKSTONE) {
             return (l, p, st) -> st.is(BlockTags.BASE_STONE_OVERWORLD) && exposed(l, p);
         }
@@ -1282,6 +1299,148 @@ public final class SteveWork {
             }
             return false;
         }
+
+        private @Nullable BlockPos handsOn;
+        private @Nullable BlockPos stand;
+        private int standTicks;
+        private Vec3 standFrom = Vec3.ZERO;
+        private int standFor;
+        /** How many blocks he puts under himself there. */
+        private int raise;
+        private int noStand;
+        private int lookAgain;
+        private int rest;
+        private int handsTicks;
+        private final Set<Long> stoodAt = new HashSet<>();
+
+        /**
+         * Like walkTo, for a block he's going to break, use or put down: being close to it isn't enough, nothing may be in
+         * between (see {@link Reach}). He walks round to where he can get at it. If there's no such place he takes away
+         * what's on top of it first (dig), or makes his own way to it.
+         */
+        boolean getAt(BlockPos pos, double reach, double speed, boolean dig) {
+            if (!(steve.level() instanceof ServerLevel level) || steve.memory() == null) return false;
+            if (!pos.equals(handsOn)) {
+                handsOn = pos.immutable();
+                stand = null;
+                noStand = 0;
+                lookAgain = 0;
+                rest = 0;
+                handsTicks = 0;
+                stoodAt.clear();
+            }
+            // In the middle of a jump to put a block under himself he can reach further than he will in a moment.
+            boolean busy = steve.moves().digging()
+                    || steve.moves().active() && !steve.onGround() && !steve.isInWater() && !steve.onClimbable();
+            // Where he went to stand may be a long arm away. That's still an arm. What he's standing on he doesn't break
+            // when there's nothing under it: he steps off first.
+            if (!busy && !(dig && steve.moves().holdsHim(level, pos)) && Reach.touches(level, steve, pos, stand != null || noStand > 0 ? Reach.ARM : reach)) {
+                steve.getNavigation().stop();
+                steve.moves().reset();
+                stuck = 0;
+                handsTicks = 0;
+                return true;
+            }
+            if (++handsTicks % 160 == 0) {
+                LeftBehind.LOGGER.info("Steve's {}: still not at {} {}, he's at {}, {}, {}", name(), level.getBlockState(pos).getBlock().getName().getString(),
+                        pos.toShortString(), steve.blockPosition().toShortString(), stand == null ? "nowhere to stand" : "going to stand at " + stand.toShortString(),
+                        steve.moves().describe());
+            }
+            // On his way to where he'll stand the door may be further off than that. Then he goes on, he doesn't turn back.
+            double far = Vec3.atCenterOf(pos).distanceToSqr(steve.getEyePosition());
+            if (far > 7 * 7 && (stand == null || far > 24 * 24)) {
+                stand = null;
+                return walkTo(pos, 1.0, speed) && Reach.touches(level, steve, pos, Reach.ARM);
+            }
+            SteveMemory memory = steve.memory();
+            if (busy) {
+                if (!steve.moves().toward(level, memory, pos)) refused++;
+                return false;
+            }
+            BlockPos cover = dig ? Reach.inTheWay(level, steve, pos) : null;
+            if (cover != null && !Reach.touches(level, steve, cover, Reach.ARM)) cover = null;
+            // Leaves: nobody walks round a tree for those.
+            if (cover != null && level.getBlockState(cover).is(BlockTags.LEAVES) && steve.moves().mineAt(level, memory, cover)) return false;
+            // Every second or so, and not in the middle of a jump: from there no way leads anywhere.
+            if (stand == null && --lookAgain <= 0 && (steve.onGround() || steve.isInWater() || steve.onClimbable())) {
+                lookAgain = 25;
+                // Not at the very end of his arm: he never stands exactly in the middle.
+                List<BlockPos> places = Reach.stands(level, steve, pos, Reach.ARM - 0.4, 16, stoodAt);
+                net.minecraft.world.level.pathfinder.Path path = places.isEmpty() ? null
+                        : steve.getNavigation().createPath(new HashSet<>(places), 0);
+                raise = 0;
+                if ((path == null || !path.canReach()) && buildingBlock() != null) {
+                    // Too high to see from down here: right next to it, and a block or two under himself.
+                    List<Reach.Step> steps = Reach.steps(level, steve, pos, Reach.ARM - 0.4, stoodAt,
+                            q -> chores.build().doorway(memory, q) || chores.build().ownHouse(memory, q));
+                    for (int up = 1; up <= 3 && (path == null || !path.canReach()); up++) {
+                        Set<BlockPos> at = new HashSet<>();
+                        for (Reach.Step step : steps) if (step.up() == up && at.size() < 12) at.add(step.at());
+                        path = at.isEmpty() ? null : steve.getNavigation().createPath(at, 0);
+                        raise = up;
+                    }
+                }
+                if (path == null || !path.canReach()) stoodAt.clear();
+                else {
+                    stand = path.getTarget().immutable();
+                    standTicks = 0;
+                    standFrom = Vec3.ZERO;
+                    // Out of a valley and round the back takes longer than two steps to the side.
+                    standFor = 100 + path.getNodeCount() * 12;
+                    noStand = 0;
+                    steve.moves().reset();
+                    steve.getNavigation().moveTo(path, speed);
+                }
+            }
+            if (stand != null) {
+                double dx = stand.getX() + 0.5 - steve.getX();
+                double dz = stand.getZ() + 0.5 - steve.getZ();
+                // The path ends a little short of the middle, and sometimes that's what's between him and it.
+                double off = dx * dx + dz * dz;
+                boolean done = steve.getNavigation().isDone();
+                standTicks++;
+                boolean lost = standTicks > standFor;
+                if (raise > 0 && done && off < 0.3 * 0.3 && standTicks < standFor && steve.getY() > stand.getY() - 0.1
+                        && steve.getY() < stand.getY() + raise - 0.1) {
+                    if (steve.moves().raise(level, memory)) return false;
+                    lost = true;
+                } else if (raise > 0 && steve.getY() > stand.getY() + raise - 0.1) {
+                    lost = true; // up there, and it's still no good
+                }
+                if (done && standTicks % 15 == 0 && (off > 1 || Math.abs(stand.getY() - steve.getY()) > 0.6)) {
+                    // Something stopped him on the way: he sets off again.
+                    net.minecraft.world.level.pathfinder.Path path = steve.getNavigation().createPath(stand, 0);
+                    if (path != null && path.canReach()) steve.getNavigation().moveTo(path, speed);
+                    else lost = true;
+                } else if (done) {
+                    steve.getMoveControl().setWantedPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, speed);
+                }
+                if (standTicks % 40 == 0) {
+                    // Two seconds on the same spot: this one isn't going to work, the next then.
+                    if (steve.position().distanceToSqr(standFrom) < 0.2 * 0.2) lost = true;
+                    standFrom = steve.position();
+                }
+                if (lost || done && off < 0.15 * 0.15) {
+                    stoodAt.add(stand.asLong());
+                    stand = null;
+                    noStand = 0;
+                    lookAgain = 0;
+                }
+                return false;
+            }
+            noStand++;
+            if (rest > 0) {
+                rest--;
+                return false;
+            }
+            // Nowhere to stand: what's on top of it comes away first. A digging, climbing, bridging sort of way otherwise.
+            if (cover != null && steve.moves().mineAt(level, memory, cover)) return false;
+            if (!steve.moves().toward(level, memory, pos)) {
+                refused++;
+                rest = 20;
+            }
+            return false;
+        }
     }
 
     /** One tick of a job written elsewhere (chores, building). Returns true when finished. */
@@ -1318,6 +1477,11 @@ public final class SteveWork {
             return walkTo(pos, reach, speed);
         }
 
+        /** To a block he's going to use, break or put down: close enough, and with nothing in between. */
+        public boolean hands(BlockPos pos, double reach, double speed) {
+            return getAt(pos, reach, speed, false);
+        }
+
         public int ticks() {
             return ticks;
         }
@@ -1335,11 +1499,21 @@ public final class SteveWork {
         boolean test(ServerLevel level, BlockPos pos, BlockState state);
     }
 
+    /** Ore that shows. What he has seen of it he goes back for, also when something has been put in front of it since. */
+    record Ore(TagKey<Block> kind) implements BlockMatch {
+        @Override
+        public boolean test(ServerLevel level, BlockPos pos, BlockState state) {
+            return state.is(kind) && exposed(level, pos);
+        }
+    }
+
     /** Breaks blocks like a player: walks up, swings, the crack spreads, it breaks, and the drops go in his pockets. */
     class Gather extends Job {
         private final BlockMatch match;
         private int left;
         private final ServerPlayer anchor;
+        private @Nullable BlockPos sawAt;
+        private Block saw = Blocks.AIR;
         private int progress;
         private int needed;
         private final @Nullable String line;
@@ -1354,6 +1528,13 @@ public final class SteveWork {
             this.limit = Math.max(1600, count * 100);
         }
 
+        /** He remembers this one from earlier. */
+        Gather seen(ServerLevel level) {
+            sawAt = target;
+            saw = target == null ? Blocks.AIR : level.getBlockState(target).getBlock();
+            return this;
+        }
+
         @Override
         String name() {
             return "gather";
@@ -1364,12 +1545,19 @@ public final class SteveWork {
             BlockPos pos = target;
             if (pos == null) return true;
             BlockState state = level.getBlockState(pos);
-            if (!match.test(level, pos, state)) return next(level);
+            // He saw it, so he knows it's there, also when something has fallen on top of it since.
+            if (!pos.equals(sawAt)) {
+                if (!match.test(level, pos, state)) return next(level);
+                sawAt = pos;
+                saw = state.getBlock();
+            } else if (!state.is(saw)) {
+                return next(level);
+            }
             if (!spoke && line != null) {
                 spoke = true;
                 Reactions.work(steve, "gather", line);
             }
-            if (!walkTo(pos, 4.2, 1.0)) {
+            if (!getAt(pos, 4.0, 1.0, true)) {
                 if (refused >= 4 || ticks % 200 == 199 && steve.getNavigation().isDone() && !steve.moves().active()) {
                     // The whole trunk: the next log up is just as far out of reach.
                     for (int dy = -4; dy <= 4; dy++) unreachable.add(pos.offset(0, dy, 0).asLong());
@@ -1452,7 +1640,7 @@ public final class SteveWork {
                 }
                 if (table == null) return true;
                 target = table;
-                if (!walkTo(table, 3.0, 0.9)) return false;
+                if (!getAt(table, 3.0, 0.9, false)) return false;
                 steve.getLookControl().setLookAt(Vec3.atCenterOf(table));
             }
             if (ticks % 6 == 0) steve.swingArm();
@@ -1487,7 +1675,7 @@ public final class SteveWork {
         boolean tick(ServerLevel level, SteveMemory memory) {
             BlockPos at = target;
             if (at == null || count(item) == 0) return true;
-            if (!walkTo(at, 3.5, 0.9)) return false;
+            if (!getAt(at, 3.5, 0.9, false)) return false;
             if (!level.getBlockState(at).canBeReplaced()) return true;
             Block block = ((net.minecraft.world.item.BlockItem) item).getBlock();
             BlockState state = block.defaultBlockState();
@@ -1524,7 +1712,7 @@ public final class SteveWork {
             BlockState state = level.getBlockState(at);
             Item item = state.is(Blocks.CRAFTING_TABLE) ? Items.CRAFTING_TABLE : state.is(Blocks.FURNACE) ? Items.FURNACE : null;
             if (item == null) return true;
-            if (!walkTo(at, 3.5, 1.1)) return false;
+            if (!getAt(at, 3.5, 1.1, false)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(at));
             if (ticks % 5 == 0) steve.swingArm();
             if (ticks < 24) return false;
@@ -1560,7 +1748,7 @@ public final class SteveWork {
         boolean tick(ServerLevel level, SteveMemory memory) {
             BlockPos at = target;
             if (at == null || count(Items.TORCH) == 0) return true;
-            if (!walkTo(at, 3.5, 1.0)) return false;
+            if (!getAt(at, 3.5, 1.0, false)) return false;
             if (!level.getBlockState(at).isAir() || !Blocks.TORCH.defaultBlockState().canSurvive(level, at)) return true;
             steve.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.TORCH));
             level.setBlock(at, Blocks.TORCH.defaultBlockState(), 3);
@@ -1604,7 +1792,7 @@ public final class SteveWork {
                 myFurnace = at;
                 if (memory.setFlag("steve_furnace")) Reactions.work(steve, "furnace", Lines.FURNACE);
             }
-            if (!walkTo(at, 3.0, 0.9)) return false;
+            if (!getAt(at, 3.0, 0.9, false)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(at));
             if (burning == 0) {
                 if (count(raw) == 0 || !takeFuel()) return true;
@@ -1646,8 +1834,10 @@ public final class SteveWork {
         @Override
         boolean tick(ServerLevel level, SteveMemory memory) {
             if (!to.isAlive() || to.level() != level) return true;
-            if (steve.distanceToSqr(to) > 3.2 * 3.2) {
-                walkTo(to.blockPosition(), 3.0, 1.1);
+            // Not through a wall either.
+            boolean sees = steve.getSensing().hasLineOfSight(to);
+            if (steve.distanceToSqr(to) > 3.2 * 3.2 || !sees && ticks < limit - 200) {
+                walkTo(to.blockPosition(), sees ? 3.0 : 1.2, 1.1);
                 return false;
             }
             steve.getNavigation().stop();
@@ -1767,6 +1957,59 @@ public final class SteveWork {
         return first == null ? null : new Gather(first, match, count, anchor, line);
     }
 
+    /** A look around as he goes: ore that shows in a wall, near enough to make out. */
+    void lookAround(ServerLevel level) {
+        BlockPos at = steve.blockPosition();
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-12, -6, -12), at.offset(12, 8, 12))) {
+            if (!SteveMining.isOre(level.getBlockState(p)) || noted.contains(p.asLong()) || !exposed(level, p) || !Reach.sees(level, steve, p, 16)) continue;
+            noted.add(p.asLong());
+            if (noted.size() > 96) noted.remove(noted.iterator().next());
+        }
+    }
+
+    /** The nearest of the ore he has seen that would do, further off than he can see from here. */
+    private @Nullable BlockPos recall(ServerLevel level, ServerPlayer anchor, BlockMatch match) {
+        BlockPos best = null;
+        for (var it = noted.iterator(); it.hasNext(); ) {
+            BlockPos p = BlockPos.of(it.next());
+            if (!level.isLoaded(p)) continue;
+            BlockState state = level.getBlockState(p);
+            if (!SteveMining.isOre(state)) {
+                it.remove();
+                continue;
+            }
+            if (unreachable.contains(p.asLong()) || p.distSqr(steve.blockPosition()) > 40 * 40 || p.distSqr(anchor.blockPosition()) > 40 * 40
+                    || SteveMoves.nearHome(level, p) || !(match instanceof Ore ore ? state.is(ore.kind()) : match.test(level, p, state))) continue;
+            if (best == null || p.distSqr(steve.blockPosition()) < best.distSqr(steve.blockPosition())) best = p;
+        }
+        return best;
+    }
+
+    /** Where he was when you asked, and which way he went to look first. */
+    private BlockPos lookedFrom = BlockPos.ZERO;
+    private double lookedWay;
+
+    /** You asked, and there's none in sight from where he stands: he goes and has a look, once in every direction. */
+    private Job lookFor(ServerPlayer anchor, BlockMatch match) {
+        if (lookedFor == 0) {
+            lookedFrom = steve.blockPosition();
+            lookedWay = steve.getRandom().nextDouble() * Math.PI * 2;
+        }
+        // The other side first, then the two in between.
+        double way = lookedWay + new double[] {0, Math.PI, Math.PI / 2, Math.PI * 1.5}[lookedFor % 4];
+        lookedFor++;
+        BlockPos out = lookedFrom.offset((int) Math.round(Math.cos(way) * 11), 0, (int) Math.round(Math.sin(way) * 11));
+        return new Task("look for", null, 400, (l, m, t) -> {
+            if (t.target() == null) {
+                BlockPos p = StoryDirector.surfaceNear(l, out, 0, 4);
+                if (p == null || Math.abs(p.getY() - lookedFrom.getY()) > 12) return t.ticks() > 5;
+                t.target(p);
+            }
+            if (t.ticks() % 10 == 0 && find(l, anchor, match, 14) != null) return true;
+            return t.walk(t.target(), 2.0, 1.15);
+        });
+    }
+
     /** The nearest matching block he could reach, near him and not too far from the player, away from anyone's home. */
     private @Nullable BlockPos find(ServerLevel level, ServerPlayer anchor, BlockMatch match, int radius) {
         BlockPos origin = steve.blockPosition();
@@ -1778,11 +2021,9 @@ public final class SteveWork {
         // While he's building, what he needs comes from around the site, wherever you are.
         BlockPos site = chores.build().site();
         BlockPos middle = site != null ? site : anchor.blockPosition();
-        BlockPos best = null;
-        double bestDist = Double.MAX_VALUE;
+        List<BlockPos> found = new ArrayList<>();
         for (BlockPos pos : BlockPos.betweenClosed(origin.offset(-radius, -6, -radius), origin.offset(radius, 8, radius))) {
-            double d = pos.distSqr(origin);
-            if (d >= bestDist || unreachable.contains(pos.asLong())) continue;
+            if (unreachable.contains(pos.asLong())) continue;
             int ax = pos.getX() - middle.getX();
             int az = pos.getZ() - middle.getZ();
             if (ax * ax + az * az > 36 * 36) continue;
@@ -1792,10 +2033,17 @@ public final class SteveWork {
             for (BlockPos home : homes) if (home.distSqr(pos) < 10 * 10) nearHome = true;
             // Not his own corner posts either: with leaves close by, they look just like a tree.
             if (nearHome || steve.memory() != null && chores.build().ownHouse(steve.memory(), pos)) continue;
-            best = pos.immutable();
-            bestDist = d;
+            found.add(pos.immutable());
         }
-        return best;
+        found.sort(java.util.Comparator.comparingDouble(p -> p.distSqr(origin)));
+        // A tree is a tree, leaves or no leaves. Anything in the ground he has to have seen: he doesn't know what's in a
+        // cave under his feet any more than you do.
+        int looks = 0;
+        for (BlockPos p : found) {
+            if (level.getBlockState(p).is(BlockTags.LOGS) || noted.contains(p.asLong()) || Reach.sees(level, steve, p, radius * 1.8)) return p;
+            if (++looks >= 60) break;
+        }
+        return null;
     }
 
     /** A log that is part of a tree (leaves close by), not part of somebody's house. */

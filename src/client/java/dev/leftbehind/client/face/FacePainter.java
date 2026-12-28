@@ -79,6 +79,10 @@ public final class FacePainter {
                 p[4 * 8 + outer] = iris;
                 p[4 * 8 + inner] = white;
             }
+            if (f.low() && !f.shut()) {
+                p[4 * 8 + outer] = mix(f.look() == (side == 0 ? -1 : 1) ? iris : cell(outer, 4), lid, 0.42F);
+                p[4 * 8 + inner] = mix(f.look() == (side == 0 ? -1 : 1) ? white : cell(inner, 4), lid, 0.42F);
+            }
             Brow b = side == 0 ? f.browL() : f.browR();
             switch (b) {
                 case ANGRY -> shade(p, inner, 3, 0.7F);

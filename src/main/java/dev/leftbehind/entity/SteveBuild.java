@@ -68,6 +68,8 @@ public final class SteveBuild {
         /** How long he has been trying to get within reach of the next block, and the ones he already gave up on once. */
         int waiting;
         final java.util.Set<BlockPos> missed = new java.util.HashSet<>();
+        /** How often he took his own steps back because he ran out of blocks. */
+        int takenBack;
 
         Plan(String kind, BlockPos origin, Direction front, UUID owner, Block wall) {
             this.kind = kind;
@@ -515,12 +517,16 @@ public final class SteveBuild {
                 }
             }
         }
-        // The roof, back to front.
-        for (int i = 0; i < s; i++) {
-            for (int j = 0; j < s; j++) {
-                int dx = p.front == Direction.EAST ? i : p.front == Direction.WEST ? s - 1 - i : j;
-                int dz = p.front == Direction.SOUTH ? i : p.front == Direction.NORTH ? s - 1 - i : j;
-                p.spots.add(new Spot(o.offset(dx, h, dz), roof));
+        // The roof, back to front. The corners first, then the rest of the rim: once their neighbours are up, he can't see a
+        // side of them any more from inside, and in a hillside he can't always go round.
+        for (int turn = 0; turn < 3; turn++) {
+            for (int i = 0; i < s; i++) {
+                for (int j = 0; j < s; j++) {
+                    int dx = p.front == Direction.EAST ? i : p.front == Direction.WEST ? s - 1 - i : j;
+                    int dz = p.front == Direction.SOUTH ? i : p.front == Direction.NORTH ? s - 1 - i : j;
+                    BlockPos q = o.offset(dx, h, dz);
+                    if (roofTurn(p, q) == turn) p.spots.add(new Spot(q, roof));
+                }
             }
         }
         // The door, then light inside.
@@ -693,7 +699,7 @@ public final class SteveBuild {
             p.tidyRounds++;
             java.util.Set<BlockPos> house = new java.util.HashSet<>();
             for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
-            for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2))) {
+            for (BlockPos q : scaffolding(level, p)) {
                 if (!house.contains(q)) p.spots.add(new Spot(q, Blocks.AIR.defaultBlockState()));
             }
             int left = p.spots.size() - p.index;
@@ -706,6 +712,11 @@ public final class SteveBuild {
         Spot s = p.spots.get(p.index);
         Item need = itemFor(s.state());
         if (need != null && work.count(need) == 0) {
+            // What he put down to stand on is his too. He takes that back before he looks for more.
+            if (p.takenBack < 6 && takeBack(level, p, need)) {
+                p.takenBack++;
+                return next(level, memory, anchor);
+            }
             int total = 0;
             for (int i = p.index; i < p.spots.size(); i++) {
                 BlockState st = p.spots.get(i).state();
@@ -746,7 +757,7 @@ public final class SteveBuild {
                 p.spots.set(p.index, new Spot(s.pos(), (work.count(p.wall.asItem()) > 0 ? p.wall : planksFor(Blocks.AIR)).defaultBlockState()));
                 return next(level, memory, anchor);
             }
-            if (get == null && s.pos().getY() < p.origin.getY() && need != Items.DIRT) {
+            if (get == null && need != Items.DIRT && (s.pos().getY() < p.origin.getY() || p.kind.equals("shelter") && s.state().is(p.wall))) {
                 // No stone to be had: a house stands on dirt just as well.
                 p.spots.set(p.index, new Spot(s.pos(), Blocks.DIRT.defaultBlockState()));
                 return next(level, memory, anchor);
@@ -766,6 +777,22 @@ public final class SteveBuild {
             return get;
         }
         return work.new Task("build", s.pos(), 1600, (l, m, t) -> step(l, m, t));
+    }
+
+    /** Puts his own steps of this kind, all but the one he's standing on, in front of what comes next. False if there are none. */
+    private boolean takeBack(ServerLevel level, Plan p, Item need) {
+        java.util.Set<BlockPos> house = new java.util.HashSet<>();
+        for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
+        int n = 0;
+        for (BlockPos q : scaffolding(level, p)) {
+            if (house.contains(q) || level.getBlockState(q).getBlock().asItem() != need || q.equals(steve.blockPosition().below())) continue;
+            p.spots.add(p.index + n++, new Spot(q, Blocks.AIR.defaultBlockState()));
+        }
+        return n > 0;
+    }
+
+    private List<BlockPos> scaffolding(ServerLevel level, Plan p) {
+        return steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2));
     }
 
     /** Over the ground the house stands on, up to the top of a tree. */
@@ -797,7 +824,7 @@ public final class SteveBuild {
         };
     }
 
-    /** The door of what he's building or of his house, and the step in front of it, two high. */
+    /** The door of what he's building or of his house, and the steps in front of it and behind it, two high. */
     boolean doorway(SteveMemory memory, BlockPos q) {
         Plan p = plan != null ? plan : saved;
         if (p != null && doorway(p.origin, p.size(), p.front, q)) return true;
@@ -809,7 +836,9 @@ public final class SteveBuild {
         if (front == null) return false;
         BlockPos door = door(o, size, front);
         BlockPos step = door.relative(front);
-        return q.equals(door) || q.equals(door.above()) || q.equals(step) || q.equals(step.above());
+        // From a block right behind the door he'd hit his head on the way out, and there's no other way.
+        BlockPos in = door.relative(front.getOpposite());
+        return q.equals(door) || q.equals(door.above()) || q.equals(step) || q.equals(step.above()) || q.equals(in) || q.equals(in.above());
     }
 
     /** Part of a house of his, finished or not. He doesn't take wood or stone from his own walls. */
@@ -833,7 +862,11 @@ public final class SteveBuild {
 
     /** What he can use instead of a block he has run out of, or null. */
     private @Nullable BlockState instead(ServerLevel level, Plan p, BlockState want) {
-        return p.kind.equals("shelter") && want.is(Blocks.DIRT) ? atHand() : otherWood(level, p, want);
+        if (!p.kind.equals("shelter")) return otherWood(level, p, want);
+        if (want.is(Blocks.DIRT)) return atHand();
+        // Out of stone: whatever he has. It only has to last until morning.
+        if (!want.is(p.wall) || !(work.buildingBlock() instanceof BlockItem any)) return otherWood(level, p, want);
+        return any.getBlock().defaultBlockState();
     }
 
     /** A shelter is for right now: before he digs for dirt, he uses the blocks he carries. A few stay for a furnace. */
@@ -926,6 +959,7 @@ public final class SteveBuild {
             s = new Spot(s.pos(), other);
             p.spots.set(p.index, s);
         }
+        s = handy(level, p, s);
         Item need = itemFor(s.state());
         t.target(s.pos());
         // Never put a block where he (or you) is standing.
@@ -939,7 +973,14 @@ public final class SteveBuild {
             steve.getNavigation().moveTo(out.getX() + 0.5, out.getY(), out.getZ() + 0.5, 1.0);
             return t.ticks() > 200;
         }
-        if (!t.walk(s.pos(), 4.2, 1.0)) {
+        boolean there = t.hands(s.pos(), 4.2, 1.0);
+        // The one spot he can't see from anywhere he can stand (behind his own beam). A hole in the wall would be worse.
+        if (!there && p.waiting > 200 && !s.state().isAir() && t.ticks() % 5 == 0 && Vec3.atCenterOf(s.pos()).distanceToSqr(steve.getEyePosition()) < 4.2 * 4.2) {
+            dev.leftbehind.LeftBehind.LOGGER.info("Steve works around a corner at {} for his {}", s.pos().toShortString(), p.kind);
+            steve.moves().reset();
+            there = true;
+        }
+        if (!there) {
             // Standing on his own step with the roof closed around his head: down first.
             if (p.waiting % 40 == 39 && comeDown(level, p)) {
                 p.waiting++;
@@ -1005,6 +1046,34 @@ public final class SteveBuild {
         p.index++;
         milestones(p);
         return false;
+    }
+
+    /** Which part of the roof is this: 0 a corner, 1 the rim, 2 the middle (or no roof at all, that's 0). */
+    private static int roofTurn(Plan p, BlockPos q) {
+        if (q.getY() != p.origin.getY() + p.height()) return 0;
+        int last = p.size() - 1, dx = q.getX() - p.origin.getX(), dz = q.getZ() - p.origin.getZ();
+        boolean x = dx == 0 || dx == last, z = dz == 0 || dz == last;
+        return x && z ? 0 : x || z ? 1 : 2;
+    }
+
+    /**
+     * The next one is out of reach from here, and another one of the same row isn't: that one first, before he walks round.
+     * It takes the other one's place in the order.
+     */
+    private Spot handy(ServerLevel level, Plan p, Spot s) {
+        if (p.digProgress > 0 || Reach.touches(level, steve, s.pos(), 4.2)) return s;
+        for (int i = p.index + 1; i < Math.min(p.spots.size(), p.index + 24); i++) {
+            Spot other = p.spots.get(i);
+            if (other.pos().getY() != s.pos().getY() || other.state().isAir() != s.state().isAir() || other.state().isSolid() != s.state().isSolid()) break;
+            if (roofTurn(p, other.pos()) > roofTurn(p, s.pos())) continue;
+            if (other.state().getBlock() instanceof DoorBlock || done(level, other) || !Reach.touches(level, steve, other.pos(), 4.2)) continue;
+            Item item = itemFor(other.state());
+            if (item != null && work.count(item) == 0 || other.state().isSolid() && steve.getBoundingBox().intersects(new AABB(other.pos()))) continue;
+            p.spots.set(i, s);
+            p.spots.set(p.index, other);
+            return other;
+        }
+        return s;
     }
 
     /**

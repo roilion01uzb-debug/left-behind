@@ -5,8 +5,11 @@ import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.story.SteveVoice;
 import dev.leftbehind.story.StoryDirector;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.List;
 import java.util.Set;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -321,7 +324,10 @@ public final class SteveMining {
                 steve.moves().reset();
                 return false;
             }
-            if (!steve.moves().toward(level, memory, ore)) {
+            // As soon as he has it in front of him he takes it out. Until then he digs his way closer.
+            boolean ok = !steve.moves().digging() && Reach.touches(level, steve, ore, Reach.ARM) ? steve.moves().mineAt(level, memory, ore)
+                    : steve.moves().toward(level, memory, ore);
+            if (!ok) {
                 skip.add(ore.asLong());
                 ore = null;
             }
@@ -331,21 +337,24 @@ public final class SteveMining {
         if (steve.tickCount % 10 != 0) return false;
         if (steve.tickCount % 400 == 0) tidy(level);
         Vec3 eye = steve.getEyePosition();
-        BlockPos best = null;
-        double bestDist = 5.4 * 5.4;
+        List<BlockPos> seen = new ArrayList<>();
         BlockPos c = BlockPos.containing(eye);
-        for (BlockPos p : BlockPos.betweenClosed(c.offset(-5, -4, -5), c.offset(5, 4, 5))) {
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-6, -5, -6), c.offset(6, 5, 6))) {
             if (skip.contains(p.asLong())) continue;
             BlockState st = level.getBlockState(p);
-            if (!isOre(st) || !work.canMine(st) || !SteveWork.exposed(level, p) || !worth(st)) continue;
-            double d = Vec3.atCenterOf(p).distanceToSqr(eye);
-            if (d < bestDist) {
-                bestDist = d;
-                best = p.immutable();
-            }
+            // Only what shows in the walls. What's behind them he can't know about.
+            if (isOre(st) && work.canMine(st) && SteveWork.exposed(level, p) && worth(st)) seen.add(p.immutable());
+        }
+        seen.sort(Comparator.comparingDouble(p -> Vec3.atCenterOf(p).distanceToSqr(eye)));
+        BlockPos best = null;
+        for (BlockPos p : seen) {
+            // Not the one he's standing on, with a cave under it. From the side, once he has moved on.
+            if (steve.moves().holdsHim(level, p) || !Reach.sees(level, steve, p, 6.5)) continue;
+            best = p;
+            break;
         }
         if (best == null) return false;
-        if (!steve.moves().mineAt(level, memory, best)) {
+        if (Reach.touches(level, steve, best, Reach.ARM) && !steve.moves().mineAt(level, memory, best)) {
             skip.add(best.asLong());
             return false;
         }
@@ -379,7 +388,7 @@ public final class SteveMining {
         back.next();
         BlockPos at = back.next();
         if (level.getBrightness(LightLayer.BLOCK, at) >= 8 || !level.getBlockState(at).isAir()
-                || !Blocks.TORCH.defaultBlockState().canSurvive(level, at)) {
+                || !Blocks.TORCH.defaultBlockState().canSurvive(level, at) || !Reach.touches(level, steve, at, Reach.ARM)) {
             return;
         }
         level.setBlock(at, Blocks.TORCH.defaultBlockState(), 3);

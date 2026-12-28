@@ -630,7 +630,9 @@ public final class Talk {
         if (steve == null || !steve.isAlive()) return;
         SteveMemory memory = SteveMemory.get(level.getServer());
         boolean busy = steve.inEpisode() || steve.getTarget() != null || SteveVoice.isSpeaking(steve) || Scenes.busy()
-                || dev.leftbehind.dream.Aftermath.withdrawn() || steve.isSleeping() || steve.work().chores().together().hiding();
+                || dev.leftbehind.dream.Aftermath.withdrawn() || steve.isSleeping() || steve.work().chores().together().hiding()
+                // You asked him for something: he gets it first, and asks his own questions another time.
+                || steve.work().request() != null;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 9 * 9) continue;
             Session s = session(player);

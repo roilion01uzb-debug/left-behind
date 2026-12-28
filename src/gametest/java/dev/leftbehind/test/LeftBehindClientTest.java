@@ -286,8 +286,18 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             var memory = memory(s);
             var build = dev.leftbehind.story.StoryDirector.findSteve(level).work().chores().build();
             var step = dev.leftbehind.entity.SteveHome.doorstep(level, memory);
-            boolean open = step != null && level.getBlockState(step).getCollisionShape(level, step).isEmpty()
-                    && level.getBlockState(step.above()).getCollisionShape(level, step.above()).isEmpty();
+            java.util.function.Predicate<net.minecraft.core.BlockPos> air = q -> level.getBlockState(q).getCollisionShape(level, q).isEmpty();
+            // The ground there may be a block higher: a step up is a way out as well.
+            boolean open = step != null && air.test(step.above()) && (air.test(step)
+                    || air.test(step.above(2)) && air.test(step.above(2).relative(dev.leftbehind.entity.SteveHome.front(level, memory).getOpposite())));
+            if (step != null && !open) for (int y = 3; y >= -1; y--) {
+                StringBuilder row = new StringBuilder();
+                for (int d = -1; d <= 4; d++) {
+                    var q = step.relative(dev.leftbehind.entity.SteveHome.front(level, memory), d - 1).above(y);
+                    row.append(level.getBlockState(q).getBlock().getName().getString()).append(" | ");
+                }
+                log("in front of the door, y {}: {}", y, row);
+            }
             // Nothing of his scaffolding left against the walls.
             int left = 0;
             var o = dev.leftbehind.entity.SteveHome.origin(memory);
@@ -1809,7 +1819,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     steve(s).seek(me(s));
                 });
             }
-            for (int i = 0; i < (r == 6 ? 180 : 90) && took < 0; i++) {
+            // By hand a stone takes him four seconds. When you're at the foot of the hill it's a whole staircase of them.
+            for (int i = 0; i < (r == 6 || r == 10 ? 180 : 90) && took < 0; i++) {
                 if (r >= 6 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
                     var who = steve(s);
                     logSteve(s, "STUCK " + what);
@@ -3386,11 +3397,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         // How often he talks is what "company" looks at. The others look at what he says.
-        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE"))) {
+        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE")) && !"film".equals(System.getenv("LB_REACH"))) {
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
                 if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
             });
         }
+        HonestHands.watch();
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
@@ -3449,6 +3461,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("together".equals(System.getenv("LB_QUICK"))) {
                 togetherRun(context, server);
+                return;
+            }
+            if ("reach".equals(System.getenv("LB_QUICK"))) {
+                ReachScenes.run(context, server);
                 return;
             }
             if ("glances".equals(System.getenv("LB_QUICK"))) {

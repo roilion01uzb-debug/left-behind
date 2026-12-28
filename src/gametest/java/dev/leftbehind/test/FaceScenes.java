@@ -308,7 +308,7 @@ final class FaceScenes {
         save();
     }
 
-    private static void set(ClientGameTestContext context, TestServerContext server) {
+    static void set(ClientGameTestContext context, TestServerContext server) {
         dir = java.nio.file.Path.of(System.getenv().getOrDefault("FILM_DIR", "/tmp/facefilm"));
         try {
             java.nio.file.Files.createDirectories(dir);
@@ -326,7 +326,7 @@ final class FaceScenes {
         context.waitTicks(20);
     }
 
-    private static void save() {
+    static void save() {
         java.util.concurrent.CompletableFuture.allOf(WRITING.toArray(new java.util.concurrent.CompletableFuture[0])).join();
         try {
             java.nio.file.Files.write(dir.resolve("voices.txt"), VOICES);
@@ -362,7 +362,22 @@ final class FaceScenes {
         }
     }
 
-    private static void roll(ClientGameTestContext context, int ticks) {
+    private static String heard = "";
+
+    /** Rolls on, and writes down which of his recordings starts when. */
+    static void listen(ClientGameTestContext context, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            roll(context, 1);
+            String last = String.valueOf(SteveVoice.RECENT.peekLast());
+            float t = context.computeOnClient(c -> LipSync.time(shown(c).getId(), c.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+            if (t < 0 || last.equals(heard)) continue;
+            heard = last;
+            String voice = VoiceIndex.sound(VoiceIndex.STEVE, last.substring(last.indexOf(": ") + 2));
+            if (voice != null) VOICES.add(Math.round((frame - 1 - t) * 50) + " " + voice);
+        }
+    }
+
+    static void roll(ClientGameTestContext context, int ticks) {
         for (int i = 0; i < ticks; i++) {
             context.waitTick();
             int n = frame++;

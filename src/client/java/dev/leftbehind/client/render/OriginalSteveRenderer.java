@@ -54,8 +54,7 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         boolean hurt = entity.hurtTime > 0 && entity.isAlive();
         s.sinceHurt = hurt ? 10 - entity.hurtTime + partial : 1000.0F;
         face.body(s, age, partial);
-        float headYaw = net.minecraft.util.Mth.rotLerp(partial, entity.yHeadRotO, entity.yHeadRot);
-        FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.isSleeping() || !entity.isAlive(), hurt);
+        FaceFrame frame = face.frame(entity, age, partial, entity.isSleeping() || !entity.isAlive(), hurt);
         s.faceTexture = FaceClient.texture(entity.getId(), frame);
         if (BodyLanguage.crouchedBack(s)) s.isCrouching = true;
     }

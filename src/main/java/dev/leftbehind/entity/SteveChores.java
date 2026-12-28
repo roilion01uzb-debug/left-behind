@@ -106,7 +106,7 @@ public final class SteveChores {
             if (!anchor.isSleeping()) return true;
             BlockState st = l.getBlockState(bed);
             if (!st.is(BlockTags.BEDS) || st.getValue(AbstractBedBlock.OCCUPIED)) return true;
-            if (!t.walk(bed, 2.2, 1.0)) return false;
+            if (!t.hands(bed, 2.2, 1.0)) return false;
             steve.startSleeping(bed);
             m.observe("did_sleep");
             Reactions.remark(steve, "sleep_bed", 1200, "Goodnight. I'll take this one.", "A bed. I haven't slept in a bed since... I don't know since.");
@@ -150,11 +150,12 @@ public final class SteveChores {
     }
 
     private SteveWork.@Nullable Job store(ServerLevel level, ServerPlayer anchor) {
-        if (extra() < 24) return null;
+        // Not in the middle of building something: those are the blocks for it.
+        if (extra() < 24 || build.building()) return null;
         BlockPos chest = find(level, anchor.blockPosition(), 16, 4, st -> st.is(Blocks.CHEST) || st.is(Blocks.BARREL) || st.is(Blocks.TRAPPED_CHEST));
         if (chest == null) return null;
         return work.new Task("store", chest, 500, (l, m, t) -> {
-            if (!t.walk(chest, 2.6, 1.0)) return false;
+            if (!t.hands(chest, 2.6, 1.0)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(chest));
             if (t.stage == 0) {
                 lid(l, chest, true);
@@ -231,7 +232,7 @@ public final class SteveChores {
                 t.target(more);
                 return false;
             }
-            if (!t.walk(p, 3.0, 0.9)) return false;
+            if (!t.hands(p, 3.0, 0.9)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(p));
             if (t.ticks() % 8 != 0) return false;
             steve.swingArm();
@@ -271,7 +272,7 @@ public final class SteveChores {
         if (words.isEmpty()) return null;
         String said = words;
         return work.new Task("read", sign, 300, (l, m, t) -> {
-            if (!t.walk(sign, 3.0, 0.9)) return false;
+            if (!t.hands(sign, 3.0, 0.9)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(sign));
             if (t.ticks() < 30 && t.stage == 0) return false;
             m.observe("read:" + sign.asLong());
@@ -299,7 +300,8 @@ public final class SteveChores {
             if (t.stage == 0) {
                 BlockState st = l.getBlockState(flower);
                 if (!st.is(BlockTags.SMALL_FLOWERS)) return true;
-                if (!t.walk(flower, 2.5, 0.9)) return false;
+                if (!t.hands(flower, 2.5, 0.9)) return false;
+                steve.getLookControl().setLookAt(Vec3.atCenterOf(flower));
                 steve.swingArm();
                 l.destroyBlock(flower, false, steve);
                 l.playSound(null, flower, SoundEvents.ITEM_PICKUP, SoundSource.NEUTRAL, 0.5f, 1.2f);
@@ -350,7 +352,7 @@ public final class SteveChores {
         return work.new Task("tune", note, 600, (l, m, t) -> {
             BlockState st = l.getBlockState(note);
             if (!(st.getBlock() instanceof NoteBlock)) return true;
-            if (!t.walk(note, 2.5, 0.9)) return false;
+            if (!t.hands(note, 2.5, 0.9)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(note));
             if (t.stage == 0) {
                 SteveVoice.steve(steve, "Listen. Someone taught me this one. I don't remember who.");
@@ -456,7 +458,7 @@ public final class SteveChores {
         return work.new Task("look", thing, 400, (l, m, t) -> {
             BlockState st = l.getBlockState(thing);
             if (!interesting(st)) return true;
-            if (!t.walk(thing, 2.6, 0.8)) return false;
+            if (!t.hands(thing, 2.6, 0.8)) return false;
             steve.getLookControl().setLookAt(Vec3.atCenterOf(thing));
             if (t.stage == 0) {
                 if (t.counter++ < 16) return false;

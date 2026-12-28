@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.BlockItem;
@@ -38,6 +39,7 @@ public final class SteveMoves {
     private int needed;
     private @Nullable BlockPos pillarFrom;
     private int pillarTicks;
+    private int centring;
     private @Nullable BlockPos stepTo;
     private int stepTicks;
     private boolean wantsUp;
@@ -83,6 +85,7 @@ public final class SteveMoves {
         mining = null;
         pillarFrom = null;
         stepTo = null;
+        lean = null;
         climb = null;
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
     }
@@ -93,6 +96,7 @@ public final class SteveMoves {
      */
     public boolean toward(ServerLevel level, SteveMemory memory, BlockPos goal) {
         if (steve.tickCount - lastUsed > 40) climb = null; // that was for something else
+        if (steve.tickCount - lastUsed > 10) lean = null;
         lastUsed = steve.tickCount;
         steve.getNavigation().stop();
         if (mining != null) return mineTick(level, memory);
@@ -101,8 +105,18 @@ public final class SteveMoves {
             stepTick();
             return true;
         }
+        if (lean != null) return leanTick(level);
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
         return decide(level, memory, goal);
+    }
+
+    /** One tick of putting a block under himself, right where he stands. False if he can't. */
+    boolean raise(ServerLevel level, SteveMemory memory) {
+        lastUsed = steve.tickCount;
+        steve.getNavigation().stop();
+        if (mining != null) return mineTick(level, memory);
+        if (pillarFrom != null) return pillarTick(level, memory);
+        return !steve.onGround() || startPillar(level, memory, steve.blockPosition());
     }
 
     /** Starts digging out one particular block (an ore in the wall). False if he won't (lava behind it, somebody's wall). */
@@ -166,6 +180,10 @@ public final class SteveMoves {
         if (!SteveNavigation.passable(level, feet.above(2))) return dig(level, memory, feet.above(2));
         if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, feet.relative(steve.getDirection()), 2);
         steve.getMoveControl().setWantedPosition(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, 0.6);
+        // In the middle of the block first. At its edge he'd jump into whatever is over the next one.
+        double dx = feet.getX() + 0.5 - steve.getX(), dz = feet.getZ() + 0.5 - steve.getZ();
+        if (dx * dx + dz * dz > 0.18 * 0.18 && ++centring < 25) return true;
+        centring = 0;
         steve.getJumpControl().jump();
         pillarFrom = feet.immutable();
         pillarTicks = 0;
@@ -213,6 +231,11 @@ public final class SteveMoves {
         if (SteveNavigation.passable(level, front)) {
             // Nothing to step on: he builds the step.
             if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, 2);
+            // At a ledge the step needs something to stand on itself: a block against the side of this one first.
+            if (SteveNavigation.passable(level, front.below())
+                    && (Reach.alone(level, front) || !Reach.fills(level, steve, steve.getEyePosition(), front, Reach.ARM))) {
+                return leanOver(level, front.below(), feet, feet, front);
+            }
             return place(level, front);
         }
         if (!SteveNavigation.passable(level, front.above())) return dig(level, memory, front.above());
@@ -241,7 +264,7 @@ public final class SteveMoves {
                 return refuse("lava", "Lava down there. Not that way.");
             }
             if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, -2);
-            return place(level, floor);
+            return leanOver(level, floor, front.below(), feet, front);
         }
         if (memory.setFlag("steve_stairs_down")) Reactions.work(steve, "stairs_down", "Never dig straight down. Somebody taught me that. I don't remember who.");
         stepTo = front.below().immutable();
@@ -266,9 +289,7 @@ public final class SteveMoves {
             if (SteveNavigation.passable(level, front.below(2)) || level.getFluidState(front.below(2)).is(FluidTags.LAVA)) {
                 if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, dy);
                 // A gap. He crouches at the edge and bridges it, the way you do.
-                steve.setPose(Pose.CROUCHING);
-                steve.getLookControl().setLookAt(front.getX() + 0.5, front.getY() - 1, front.getZ() + 0.5, 30f, 90f);
-                if (!place(level, front.below())) return false;
+                if (!leanOver(level, front.below(), front, feet, front)) return false;
                 memory.observe("did_bridge");
                 if (memory.setFlag("steve_bridged")) {
                     Reactions.work(steve, "bridge", memory.habit("saw_bridge") > 0 ? "Crouch at the edge, put the block down. Like you."
@@ -279,6 +300,38 @@ public final class SteveMoves {
         }
         stepTo = front.immutable();
         stepTicks = 0;
+        return true;
+    }
+
+    /** A block that goes against the side of what he's standing on, and where he goes from there. */
+    private record Lean(BlockPos put, BlockPos then, Vec3 edge) {}
+
+    private @Nullable Lean lean;
+    private int leanTicks;
+
+    /** From the middle of a block nobody sees its side: he crouches out over the edge first, the way you do. */
+    private boolean leanOver(ServerLevel level, BlockPos put, BlockPos then, BlockPos feet, BlockPos front) {
+        Vec3 edge = Vec3.atBottomCenterOf(feet).add((front.getX() - feet.getX()) * 0.66, 0, (front.getZ() - feet.getZ()) * 0.66);
+        lean = new Lean(put.immutable(), then.immutable(), edge);
+        leanTicks = 0;
+        return leanTick(level);
+    }
+
+    private boolean leanTick(ServerLevel level) {
+        Lean l = lean;
+        if (l == null) return true;
+        steve.setPose(Pose.CROUCHING);
+        steve.getLookControl().setLookAt(l.put().getX() + 0.5, l.put().getY(), l.put().getZ() + 0.5, 30f, 90f);
+        if (!SteveNavigation.passable(level, l.put())) {
+            lean = null; // somebody else put one there
+        } else if (Reach.fills(level, steve, steve.getEyePosition(), l.put(), Reach.ARM) || ++leanTicks > 30) {
+            lean = null;
+            if (!place(level, l.put())) return false;
+            stepTo = l.then();
+            stepTicks = 0;
+        } else {
+            steve.getMoveControl().setWantedPosition(l.edge().x, l.edge().y, l.edge().z, 0.45);
+        }
         return true;
     }
 
@@ -347,6 +400,15 @@ public final class SteveMoves {
         return null;
     }
 
+    /** He's standing on it, and without it he'd fall far enough to hurt himself. */
+    boolean holdsHim(ServerLevel level, BlockPos p) {
+        if (steve.isInWater() || SteveNavigation.passable(level, p)) return false;
+        var box = steve.getBoundingBox();
+        if (p.getY() != Mth.floor(box.minY - 0.05) || p.getX() + 1 <= box.minX || p.getX() >= box.maxX
+                || p.getZ() + 1 <= box.minZ || p.getZ() >= box.maxZ) return false;
+        return hurt(level, p.above(), landing(level, p)) > 0;
+    }
+
     private static float hurt(ServerLevel level, BlockPos feet, @Nullable BlockPos landing) {
         if (landing == null) return Float.MAX_VALUE;
         return level.getFluidState(landing).is(FluidTags.WATER) ? 0 : feet.getY() - landing.getY() - 3;
@@ -396,6 +458,7 @@ public final class SteveMoves {
             for (Direction d : Direction.Plane.HORIZONTAL) {
                 BlockPos p = feet.relative(d).above(dy);
                 BlockState st = level.getBlockState(p);
+                if (!Reach.touches(level, steve, p, Reach.ARM)) continue;
                 if (st.isAir() || st.canBeReplaced() || !placed.contains(p.asLong()) && (!SteveWork.diggable(st) || nearHome(level, p))) continue;
                 ItemStack tool = steve.work().bestTool(st);
                 if (st.requiresCorrectToolForDrops() && (tool.isEmpty() || !tool.isCorrectToolForDrops(st))) continue;
@@ -424,21 +487,39 @@ public final class SteveMoves {
 
     // ---- breaking and placing --------------------------------------------------------------
 
+    private BlockPos dryAt = BlockPos.ZERO;
+    private int drySince, dryLast;
+
+    /** He wants to come to you, and for eight seconds water on every side has kept him in the same hole. Then he gets wet. */
+    private boolean throughWater() {
+        if (steve.work().busy()) return false;
+        if (!steve.blockPosition().equals(dryAt) || steve.tickCount - dryLast > 60) {
+            dryAt = steve.blockPosition();
+            drySince = steve.tickCount;
+        }
+        dryLast = steve.tickCount;
+        return steve.tickCount - drySince > 160;
+    }
+
     private boolean dig(ServerLevel level, SteveMemory memory, BlockPos p) {
         BlockState state = level.getBlockState(p);
         if (state.getDestroySpeed(level, p) < 0) return refuse("bedrock", "This doesn't break. Nothing breaks this.");
+        if (holdsHim(level, p)) {
+            lastRefusal = "standing on it over a drop";
+            return false;
+        }
         for (Direction d : Direction.values()) {
             BlockPos n = p.relative(d);
             if (n.equals(steve.blockPosition()) || n.equals(steve.blockPosition().above())) continue;
             if (level.getFluidState(n).is(FluidTags.LAVA)) return refuse("lava", "Lava behind this one. Not that way.");
-            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER) && !steve.isInWater()) {
+            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER) && !steve.isInWater() && !throughWater()) {
                 return refuse("water", "Water behind that. If I open it, it all comes in.");
             }
         }
         // His own steps and pillars he can always take back.
         boolean his = placed.contains(p.asLong())
-                // Leaves that grew on a tree (not ones somebody put there) are nobody's wall.
-                || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+                // A tree that grew there is nobody's wall. Its trunk only where nobody has built anything: it could be a log cabin.
+                || grown(level, p) && (state.is(net.minecraft.tags.BlockTags.LEAVES) || !dev.leftbehind.story.Places.builtNear(level, p, 5));
         if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p) && !drowning)) {
             lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
                     + (nearHome(level, p) ? " near a home" : "");
@@ -463,8 +544,8 @@ public final class SteveMoves {
     private boolean mineTick(ServerLevel level, SteveMemory memory) {
         BlockPos p = mining;
         if (p == null) return true;
-        if (p.distToCenterSqr(steve.getEyePosition()) > 6 * 6) {
-            reset(); // something carried him off
+        if (progress % 10 == 0 && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
+            reset(); // something carried him off, or it's behind another block now
             return true;
         }
         BlockState state = level.getBlockState(p);

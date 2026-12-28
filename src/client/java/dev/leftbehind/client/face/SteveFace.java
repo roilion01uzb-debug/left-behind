@@ -4,6 +4,7 @@ import dev.leftbehind.client.face.FaceFrame.Brow;
 import dev.leftbehind.client.face.FaceFrame.Line;
 import dev.leftbehind.client.face.FaceFrame.Lips;
 import dev.leftbehind.client.render.SteveRenderState;
+import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.face.Emotion;
 import dev.leftbehind.face.Gesture;
 import net.minecraft.client.Minecraft;
@@ -15,8 +16,8 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * One character's face, alive: what the server says he feels, plus everything a face does by itself. He blinks (more
- * when scared, slowly when tired, never when something else has him), his eyes go to you when you are in front of him
- * and wander when you are not, and his mouth follows his voice.
+ * when scared, slowly when tired, never when something else has him), his eyes are on what he is looking at and get there
+ * before his head does, and his mouth follows his voice.
  *
  * <p>What his body needs changes a little each tick and is drawn in between, so a new mood settles into him and nothing
  * depends on how many frames a second you get.
@@ -46,6 +47,13 @@ public final class SteveFace {
     private int nextSaccade;
     private int wander;
     private int lookedAt;
+    /** Where his eyes are: -1, 0 or 1 as in {@link FaceFrame}, and whether he looks down at something. */
+    private int look;
+    private boolean low;
+    private int lookSince;
+    /** A moment's look aside while he's with you, and a moment's look at you while he's busy. */
+    private int asideUntil, aside, nextAside = 60;
+    private int glanceUntil, nextGlance = 60;
     /** Each feeling's share of how he stands, now and a tick ago. */
     private final float[] feelings = new float[Emotion.values().length], feelingsBefore = feelings.clone();
     private float talking, talkingBefore;
@@ -138,6 +146,7 @@ public final class SteveFace {
             if (wander != 0 && random.nextFloat() < 0.3F && blinks(e) && age - blinkStart > 20) blinkStart = age;
         }
         lookedAt = youLookAtHim(entity) ? lookedAt + 1 : 0;
+        eyes(entity, age, e);
 
         System.arraycopy(feelings, 0, feelingsBefore, 0, feelings.length);
         for (int i = 0; i < feelings.length; i++) feelings[i] += ((i == e.ordinal() ? s : 0.0F) - feelings[i]) * 0.22F;
@@ -159,7 +168,7 @@ public final class SteveFace {
     }
 
     /** The face to draw this frame. */
-    public FaceFrame frame(LivingEntity entity, int age, float partial, float headYaw, boolean sleeping, boolean hurt) {
+    public FaceFrame frame(LivingEntity entity, int age, float partial, boolean sleeping, boolean hurt) {
         Emotion e = emotion(age);
         float s = strength(age);
         if (hurt) {
@@ -177,31 +186,100 @@ public final class SteveFace {
         boolean withGesture = (g == Gesture.FACEPALM || g == Gesture.STRETCH) && gt > 6 && gt < g.ticks - 6;
         boolean shut = sleeping || withGesture || e == Emotion.PAIN && s >= 0.6F || bt >= 0 && bt < shutFor;
 
-        // Where he looks: at you when he talks to you or you look at him, otherwise about.
-        int look = 0;
-        if (e == Emotion.THINKING) {
-            look = 1;
-        } else if (e != Emotion.BLANK && e != Emotion.POSSESSED) {
-            Integer you = towardsYou(entity, partial, headYaw);
-            boolean withYou = LipSync.time(entity.getId(), partial) >= 0 || lookedAt > 5 || age % 160 < 110;
-            look = you != null && withYou ? you : wander;
-        }
-
         Lips lips = LipSync.lips(entity.getId(), partial);
         // Startled: his mouth stays a little open.
         if (e == Emotion.SURPRISED && s > 0.5F && lips == Lips.SHUT) lips = Lips.SMALL;
-        return new FaceFrame(shut, look, b.browL, b.browR, b.line, lips);
+        return new FaceFrame(shut, look, low, b.browL, b.browR, b.line, lips);
     }
 
-    /** Which way his eyes go to look at you, or null if you're not in front of him. */
-    private static @Nullable Integer towardsYou(LivingEntity entity, float partial, float headYaw) {
-        Vec3 d = Minecraft.getInstance().gameRenderer.mainCamera().position().subtract(entity.getEyePosition(partial));
-        if (d.lengthSqr() > 20 * 20 || d.lengthSqr() < 0.01) return null;
-        float yawTo = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90.0F;
-        float off = Mth.wrapDegrees(yawTo - headYaw);
-        if (Math.abs(off) > 60) return null;
-        // You to his right are to the left of his face as you look at it.
-        return off > 27 ? -1 : off < -27 ? 1 : 0;
+    /**
+     * Where his eyes go. They're on whatever he's looking at (the server knows: the block he's breaking, you, a sheep), and get
+     * there before his head does: far to the side of his face they turn, and as his head comes round they settle in the
+     * middle again.
+     */
+    private void eyes(LivingEntity entity, int age, Emotion e) {
+        if (e == Emotion.BLANK || e == Emotion.POSSESSED) {
+            look = 0;
+            low = false;
+            return;
+        }
+        Vec3 eye = entity.getEyePosition();
+        Vec3 you = you(eye);
+        boolean canSeeYou = you != null && Math.abs(side(entity, eye, you)) < 70.0F;
+        boolean talks = LipSync.time(entity.getId(), 0.0F) >= 0;
+        Vec3 at = entity instanceof OriginalSteve steve ? steve.eyesOn() : null;
+        // Your eyes, where they are now, not where they were when the server last said so.
+        boolean onYou = at != null && you != null && at.subtract(you).horizontalDistanceSqr() < 1.2 * 1.2 && Math.abs(at.y - you.y) < 0.5;
+        if (at == null && canSeeYou && (talks || lookedAt > 5)) onYou = true;
+        if (onYou) at = you;
+
+        if (onYou) {
+            glanceUntil = age;
+            // Nobody stares the whole time, least of all while thinking of what to say.
+            if (age >= nextAside) {
+                boolean jumpy = e == Emotion.AFRAID || e == Emotion.WORRIED;
+                boolean thinks = e == Emotion.THINKING;
+                asideUntil = age + (thinks ? 24 + random.nextInt(30) : jumpy ? 5 + random.nextInt(7) : 9 + random.nextInt(12));
+                aside = random.nextBoolean() ? 1 : -1;
+                nextAside = asideUntil + (thinks ? 10 + random.nextInt(20) : jumpy ? 18 + random.nextInt(30) : 90 + random.nextInt(130));
+            }
+        } else {
+            asideUntil = age;
+            nextAside = Math.max(nextAside, age + 40);
+            // Busy with something else: he looks up at you now and then, if you're about.
+            if (at != null && canSeeYou && eye.distanceToSqr(you) < 9 * 9 && age >= nextGlance) {
+                glanceUntil = age + 9 + random.nextInt(12);
+                nextGlance = glanceUntil + 70 + random.nextInt(110);
+            }
+            if (age < glanceUntil && canSeeYou) at = you;
+        }
+
+        int want;
+        boolean down = false;
+        if (age < asideUntil) {
+            want = aside;
+        } else if (at != null) {
+            float off = side(entity, eye, at);
+            // To his right is to the left of his face as you look at it. Once his eyes have turned they stay until his head is nearly there.
+            int way = off > 0 ? -1 : 1;
+            want = Math.abs(off) > (look == way ? 9.0F : 17.0F) ? way : 0;
+            Vec3 d = at.subtract(eye);
+            float pitch = (float) (-Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG);
+            down = pitch - entity.getXRot() > (low ? 9.0F : 18.0F) || pitch > 34.0F;
+        } else {
+            want = e == Emotion.THINKING ? 1 : wander;
+        }
+        // Eyes hop, they don't flicker.
+        if ((want != look || down != low) && age - lookSince >= 3) {
+            if (want != look && want != 0 && random.nextFloat() < 0.3F && age - blinkStart > 20) blinkStart = age;
+            look = want;
+            low = down;
+            lookSince = age;
+        }
+    }
+
+    /** How far to the side of his face that is, in degrees: to his right is more than 0. */
+    private static float side(LivingEntity entity, Vec3 eye, Vec3 at) {
+        double dx = at.x - eye.x, dz = at.z - eye.z;
+        if (dx * dx + dz * dz < 0.05) return 0.0F;
+        return Mth.wrapDegrees((float) (Mth.atan2(dz, dx) * Mth.RAD_TO_DEG) - 90.0F - entity.yHeadRot);
+    }
+
+    /** Your eyes, or null if you're nowhere near. */
+    private static @Nullable Vec3 you(Vec3 eye) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.player.isSpectator()) return null;
+        Vec3 at = mc.player.getEyePosition();
+        return at.distanceToSqr(eye) > 20 * 20 ? null : at;
+    }
+
+    /** For the tests: -1, 0 or 1, as he has them now. */
+    public int looks() {
+        return look;
+    }
+
+    public boolean looksDown() {
+        return low;
     }
 
     private record Base(Brow browL, Brow browR, Line line) {}

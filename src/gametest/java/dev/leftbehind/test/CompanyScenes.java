@@ -177,6 +177,7 @@ final class CompanyScenes {
             BlockPos by = ground(level, log.offset(1, 0, 1));
             you.teleportTo(by.getX() + 0.5, by.getY(), by.getZ() + 0.5);
             you.gameMode.destroyBlock(log);
+            HonestHands.anew(); // that was you, not him
             return;
         }
     }
@@ -185,5 +186,6 @@ final class CompanyScenes {
         BlockPos at = ground(level, you.blockPosition().offset(2, 0, n - 2)).below();
         you.setItemInHand(InteractionHand.MAIN_HAND, stack);
         you.gameMode.useItemOn(you, level, stack, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(at).add(0, 0.5, 0), Direction.UP, at, false));
+        HonestHands.anew();
     }
 }
