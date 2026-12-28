@@ -487,6 +487,20 @@ public final class SteveMoves {
 
     // ---- breaking and placing --------------------------------------------------------------
 
+    private BlockPos dryAt = BlockPos.ZERO;
+    private int drySince, dryLast;
+
+    /** He wants to come to you, and for eight seconds water on every side has kept him in the same hole. Then he gets wet. */
+    private boolean throughWater() {
+        if (steve.work().busy()) return false;
+        if (!steve.blockPosition().equals(dryAt) || steve.tickCount - dryLast > 60) {
+            dryAt = steve.blockPosition();
+            drySince = steve.tickCount;
+        }
+        dryLast = steve.tickCount;
+        return steve.tickCount - drySince > 160;
+    }
+
     private boolean dig(ServerLevel level, SteveMemory memory, BlockPos p) {
         BlockState state = level.getBlockState(p);
         if (state.getDestroySpeed(level, p) < 0) return refuse("bedrock", "This doesn't break. Nothing breaks this.");
@@ -498,7 +512,7 @@ public final class SteveMoves {
             BlockPos n = p.relative(d);
             if (n.equals(steve.blockPosition()) || n.equals(steve.blockPosition().above())) continue;
             if (level.getFluidState(n).is(FluidTags.LAVA)) return refuse("lava", "Lava behind this one. Not that way.");
-            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER) && !steve.isInWater()) {
+            if (level.getFluidState(n).is(FluidTags.WATER) && !level.getFluidState(p).is(FluidTags.WATER) && !steve.isInWater() && !throughWater()) {
                 return refuse("water", "Water behind that. If I open it, it all comes in.");
             }
         }
