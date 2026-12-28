@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.2.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.2.1.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.2.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.2.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,16 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### Fixed in 1.2.1: his hands and his eyes
+
+- **His hands follow your rules.** He breaks, places and uses only what he could reach from where he stands with nothing in
+  between. For coal under another block he digs that one away first. For something behind a window he walks round.
+- **He knows only what he has seen.** No more ore from under the floor. What he passes and leaves in a wall he remembers, and
+  he goes back for it when somebody needs it. Ask for something that isn't in sight and he has a look round first.
+- **His eyes are on what he's looking at.** The block he's working on, you, a sheep that walks by. They get there first, his
+  head comes after, and then his shoulders. With you he looks aside for a moment now and then, and while he works he looks
+  up at you.
 
 ### What's new in 1.2: a Steve who doesn't narrate
 
