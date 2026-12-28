@@ -1819,7 +1819,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                     steve(s).seek(me(s));
                 });
             }
-            for (int i = 0; i < (r == 6 ? 180 : 90) && took < 0; i++) {
+            // By hand a stone takes him four seconds. When you're at the foot of the hill it's a whole staircase of them.
+            for (int i = 0; i < (r == 6 || r == 10 ? 180 : 90) && took < 0; i++) {
                 if (r >= 6 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
                     var who = steve(s);
                     logSteve(s, "STUCK " + what);
