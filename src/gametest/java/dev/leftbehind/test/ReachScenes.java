@@ -92,6 +92,7 @@ final class ReachScenes {
             for (BlockPos p : BlockPos.betweenClosed(mid.offset(-12, -5, -12), mid.offset(12, 9, 12))) {
                 s.overworld().setBlock(p, (p.getY() < mid.getY() ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 2);
             }
+            HonestHands.anew();
             OriginalSteve steve = steve(s);
             steve.work().cancel();
             steve.moves().reset();
@@ -355,7 +356,7 @@ final class ReachScenes {
         server.runOnServer(s -> {
             for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) put(s, Blocks.STONE, x, y, z);
             put(s, Blocks.COAL_ORE, 0, 1, 5);
-            me(s).teleportTo(s.overworld(), mid.getX() + 4.6, mid.getY(), mid.getZ() + 0.4, java.util.Set.of(), 46f, 8f, false);
+            me(s).teleportTo(s.overworld(), mid.getX() + 5.6, mid.getY(), mid.getZ() - 0.2, java.util.Set.of(), 63f, 6f, false);
             steve(s).teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
         });
         // He has seen it. Then it's covered, and then you ask.

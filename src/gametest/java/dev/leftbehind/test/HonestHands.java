@@ -35,6 +35,11 @@ final class HonestHands {
         ServerTickEvents.END_SERVER_TICK.register(HonestHands::tick);
     }
 
+    /** The test itself has just changed something: from here on, then. */
+    static void anew() {
+        before = null;
+    }
+
     private static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         OriginalSteve steve = StoryDirector.findSteve(level);
