@@ -490,8 +490,8 @@ public final class SteveMoves {
         }
         // His own steps and pillars he can always take back.
         boolean his = placed.contains(p.asLong())
-                // Leaves that grew on a tree (not ones somebody put there) are nobody's wall.
-                || state.hasProperty(net.minecraft.world.level.block.LeavesBlock.PERSISTENT) && !state.getValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT);
+                // A tree that grew there is nobody's wall. Its trunk only where nobody has built anything: it could be a log cabin.
+                || grown(level, p) && (state.is(net.minecraft.tags.BlockTags.LEAVES) || !dev.leftbehind.story.Places.builtNear(level, p, 5));
         if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p) && !drowning)) {
             lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
                     + (nearHome(level, p) ? " near a home" : "");
