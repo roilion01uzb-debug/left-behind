@@ -1,0 +1,2 @@
+{ "schemaVersion": 1, "id": "crumble-test", "version": "1.0.0", "name": "Crumble Tests", "environment": "*",
+  "entrypoints": { "fabric-client-gametest": ["dev.crumble.test.CrumbleTest"] }, "mixins": [{ "config": "crumble-test.mixins.json", "environment": "client" }], "depends": { "crumble": "*" } }

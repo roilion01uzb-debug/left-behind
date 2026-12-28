@@ -1,0 +1,4 @@
+{
+  "tree_creak": { "subtitle": "crumble.subtitle.creak", "sounds": ["crumble:tree_creak_1", "crumble:tree_creak_2", "crumble:tree_creak_3"] },
+  "tree_land": { "subtitle": "crumble.subtitle.land", "sounds": ["crumble:tree_land_1", "crumble:tree_land_2", "crumble:tree_land_3"] }
+}

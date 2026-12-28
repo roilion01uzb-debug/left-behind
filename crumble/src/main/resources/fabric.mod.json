@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "crumble",
+  "version": "${version}",
+  "name": "Crumble",
+  "description": "Blocks really break: into pieces of themselves that fly, bounce and come to rest. Trees fall over, loose ground slides. Every part has its own switch: /crumble.",
+  "license": "All rights reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["dev.crumble.Crumble"],
+    "client": ["dev.crumble.client.CrumbleClient"],
+    "modmenu": ["dev.crumble.client.ModMenuEntry"]
+  },
+  "depends": { "fabricloader": ">=0.16.0", "minecraft": ">=26.3", "fabric-api": "*" },
+  "mixins": [ "crumble.mixins.json", { "config": "crumble.client.mixins.json", "environment": "client" } ]
+}
