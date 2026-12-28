@@ -517,12 +517,16 @@ public final class SteveBuild {
                 }
             }
         }
-        // The roof, back to front.
-        for (int i = 0; i < s; i++) {
-            for (int j = 0; j < s; j++) {
-                int dx = p.front == Direction.EAST ? i : p.front == Direction.WEST ? s - 1 - i : j;
-                int dz = p.front == Direction.SOUTH ? i : p.front == Direction.NORTH ? s - 1 - i : j;
-                p.spots.add(new Spot(o.offset(dx, h, dz), roof));
+        // The roof, back to front. The corners first, then the rest of the rim: once their neighbours are up, he can't see a
+        // side of them any more from inside, and in a hillside he can't always go round.
+        for (int turn = 0; turn < 3; turn++) {
+            for (int i = 0; i < s; i++) {
+                for (int j = 0; j < s; j++) {
+                    int dx = p.front == Direction.EAST ? i : p.front == Direction.WEST ? s - 1 - i : j;
+                    int dz = p.front == Direction.SOUTH ? i : p.front == Direction.NORTH ? s - 1 - i : j;
+                    BlockPos q = o.offset(dx, h, dz);
+                    if (roofTurn(p, q) == turn) p.spots.add(new Spot(q, roof));
+                }
             }
         }
         // The door, then light inside.
@@ -1044,6 +1048,14 @@ public final class SteveBuild {
         return false;
     }
 
+    /** Which part of the roof is this: 0 a corner, 1 the rim, 2 the middle (or no roof at all, that's 0). */
+    private static int roofTurn(Plan p, BlockPos q) {
+        if (q.getY() != p.origin.getY() + p.height()) return 0;
+        int last = p.size() - 1, dx = q.getX() - p.origin.getX(), dz = q.getZ() - p.origin.getZ();
+        boolean x = dx == 0 || dx == last, z = dz == 0 || dz == last;
+        return x && z ? 0 : x || z ? 1 : 2;
+    }
+
     /**
      * The next one is out of reach from here, and another one of the same row isn't: that one first, before he walks round.
      * It takes the other one's place in the order.
@@ -1053,6 +1065,7 @@ public final class SteveBuild {
         for (int i = p.index + 1; i < Math.min(p.spots.size(), p.index + 24); i++) {
             Spot other = p.spots.get(i);
             if (other.pos().getY() != s.pos().getY() || other.state().isAir() != s.state().isAir() || other.state().isSolid() != s.state().isSolid()) break;
+            if (roofTurn(p, other.pos()) > roofTurn(p, s.pos())) continue;
             if (other.state().getBlock() instanceof DoorBlock || done(level, other) || !Reach.touches(level, steve, other.pos(), 4.2)) continue;
             Item item = itemFor(other.state());
             if (item != null && work.count(item) == 0 || other.state().isSolid() && steve.getBoundingBox().intersects(new AABB(other.pos()))) continue;
