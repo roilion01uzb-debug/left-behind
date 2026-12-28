@@ -27,7 +27,7 @@ import net.minecraft.world.phys.Vec3;
 /**
  * His hands and his eyes (LB_QUICK=reach). He gets coal only when he can see it and get at it: not from under the floor, not
  * through a window, and what's on top of it has to come away first. And his eyes are on what he looks at, before his head is.
- * LB_REACH picks parts (h hands, e eyes), or film: one picture per tick to FILM_DIR.
+ * LB_REACH picks parts (h hands, b hilly ground, e eyes), or film: one picture per tick to FILM_DIR.
  */
 final class ReachScenes {
     private static final List<String> WRONG = new ArrayList<>();
@@ -38,7 +38,7 @@ final class ReachScenes {
     private ReachScenes() {}
 
     static void run(ClientGameTestContext context, TestServerContext server) {
-        String only = System.getenv().getOrDefault("LB_REACH", "he");
+        String only = System.getenv().getOrDefault("LB_REACH", "hbe");
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("gamerule spawn_mobs false");
@@ -54,6 +54,7 @@ final class ReachScenes {
             return;
         }
         if (only.contains("h")) hands(context, server);
+        if (only.contains("b")) bumps(context, server);
         if (only.contains("e")) eyes(context, server);
         HonestHands.report();
         if (HonestHands.broke < 4 && only.contains("h")) WRONG.add("he hardly broke anything: " + HonestHands.broke);
@@ -221,6 +222,41 @@ final class ReachScenes {
         boolean made = waits(context, server, 600, s -> steve(s).work().count(Items.STONE_SWORD) > 0);
         check(made, "a sword from the table behind the window (" + doing(server) + ")");
         check(server.computeOnServer(s -> Reach.touches(s.overworld(), steve(s), mid.offset(0, 0, 3), Reach.ARM)), "and he stood at the table for it (" + doing(server) + ")");
+    }
+
+    /** Real ground isn't flat: his table is somewhere among little hills, and he has to get his hands on it. */
+    private static void bumps(ClientGameTestContext context, TestServerContext server) {
+        List<Integer> took = new ArrayList<>();
+        for (int i = 0; i < 16; i++) {
+            java.util.Random random = new java.util.Random(4200 + i);
+            floor(context, server, new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.STICK, 4), new ItemStack(Items.COBBLESTONE, 6));
+            double a = random.nextDouble() * 7, b = random.nextDouble() * 7, c = 0.45 + random.nextDouble() * 0.5;
+            int tx = (random.nextBoolean() ? 1 : -1) * (3 + random.nextInt(5)), tz = (random.nextBoolean() ? 1 : -1) * (3 + random.nextInt(5));
+            BlockPos table = server.computeOnServer(s -> {
+                BlockPos at = null;
+                for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
+                    int h = (int) Math.round(1.6 + 1.7 * Math.sin(x * c + a) + 1.4 * Math.cos(z * c * 1.2 + b) + (random.nextDouble() - 0.5) * 1.3);
+                    h = Math.max(0, Math.min(5, h));
+                    for (int y = 0; y < h; y++) put(s, y == h - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT, x, y, z);
+                    if (x == tx && z == tz) {
+                        put(s, Blocks.CRAFTING_TABLE, x, h, z);
+                        at = mid.offset(x, h, z);
+                    }
+                    if (x == 0 && z == 0) steve(s).teleportTo(mid.getX() + 0.5, mid.getY() + h, mid.getZ() + 0.5);
+                    if (x == 0 && z == -4) me(s).teleportTo(mid.getX() + 0.5, mid.getY() + h, mid.getZ() - 3.5);
+                }
+                HonestHands.anew();
+                return at;
+            });
+            context.waitTicks(10);
+            ask(server, Items.STONE_SWORD, 1, true);
+            int t = 0;
+            for (; t < 700 && server.computeOnServer(s -> steve(s).work().count(Items.STONE_SWORD) == 0); t += 5) context.waitTicks(5);
+            took.add(t);
+            LeftBehind.LOGGER.info("[reach] hills {}: {} ticks, table at {}, he's at {}", i, t, table.subtract(mid).toShortString(), doing(server));
+            if (t > 300) context.takeScreenshot("reach_hills_" + i);
+        }
+        check(took.stream().allMatch(t -> t < 400), "a table among little hills: he gets to it every time, in " + took + " ticks");
     }
 
     /** What his eyes and head do, tick by tick. */
