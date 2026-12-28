@@ -971,7 +971,7 @@ public final class SteveBuild {
         }
         boolean there = t.hands(s.pos(), 4.2, 1.0);
         // The one spot he can't see from anywhere he can stand (behind his own beam). A hole in the wall would be worse.
-        if (!there && p.waiting > 200 && Vec3.atCenterOf(s.pos()).distanceToSqr(steve.getEyePosition()) < 4.2 * 4.2) {
+        if (!there && p.waiting > 200 && !s.state().isAir() && t.ticks() % 5 == 0 && Vec3.atCenterOf(s.pos()).distanceToSqr(steve.getEyePosition()) < 4.2 * 4.2) {
             dev.leftbehind.LeftBehind.LOGGER.info("Steve works around a corner at {} for his {}", s.pos().toShortString(), p.kind);
             steve.moves().reset();
             there = true;
