@@ -109,6 +109,15 @@ public final class SteveMoves {
         return decide(level, memory, goal);
     }
 
+    /** One tick of putting a block under himself, right where he stands. False if he can't. */
+    boolean raise(ServerLevel level, SteveMemory memory) {
+        lastUsed = steve.tickCount;
+        steve.getNavigation().stop();
+        if (mining != null) return mineTick(level, memory);
+        if (pillarFrom != null) return pillarTick(level, memory);
+        return !steve.onGround() || startPillar(level, memory, steve.blockPosition());
+    }
+
     /** Starts digging out one particular block (an ore in the wall). False if he won't (lava behind it, somebody's wall). */
     public boolean mineAt(ServerLevel level, SteveMemory memory, BlockPos p) {
         lastUsed = steve.tickCount;

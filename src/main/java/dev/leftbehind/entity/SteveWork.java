@@ -1305,6 +1305,8 @@ public final class SteveWork {
         private int standTicks;
         private Vec3 standFrom = Vec3.ZERO;
         private int standFor;
+        /** How many blocks he puts under himself there. */
+        private int raise;
         private int noStand;
         private int rest;
         private int handsTicks;
@@ -1364,6 +1366,18 @@ public final class SteveWork {
                 List<BlockPos> places = Reach.stands(level, steve, pos, Reach.ARM - 0.4, 16, stoodAt);
                 net.minecraft.world.level.pathfinder.Path path = places.isEmpty() ? null
                         : steve.getNavigation().createPath(new HashSet<>(places), 0);
+                raise = 0;
+                if ((path == null || !path.canReach()) && buildingBlock() != null) {
+                    // Too high to see from down here: right next to it, and a block or two under himself.
+                    List<Reach.Step> steps = Reach.steps(level, steve, pos, Reach.ARM - 0.4, stoodAt,
+                            q -> chores.build().doorway(memory, q) || chores.build().ownHouse(memory, q));
+                    for (int up = 1; up <= 3 && (path == null || !path.canReach()); up++) {
+                        Set<BlockPos> at = new HashSet<>();
+                        for (Reach.Step step : steps) if (step.up() == up && at.size() < 12) at.add(step.at());
+                        path = at.isEmpty() ? null : steve.getNavigation().createPath(at, 0);
+                        raise = up;
+                    }
+                }
                 if (path != null && path.canReach()) {
                     stand = path.getTarget().immutable();
                     standTicks = 0;
@@ -1383,6 +1397,13 @@ public final class SteveWork {
                 boolean done = steve.getNavigation().isDone();
                 standTicks++;
                 boolean lost = standTicks > standFor;
+                if (raise > 0 && done && off < 0.3 * 0.3 && standTicks < standFor && steve.getY() > stand.getY() - 0.1
+                        && steve.getY() < stand.getY() + raise - 0.1) {
+                    if (steve.moves().raise(level, memory)) return false;
+                    lost = true;
+                } else if (raise > 0 && steve.getY() > stand.getY() + raise - 0.1) {
+                    lost = true; // up there, and it's still no good
+                }
                 if (done && standTicks % 15 == 0 && (off > 1 || Math.abs(stand.getY() - steve.getY()) > 0.6)) {
                     // Something stopped him on the way: he sets off again.
                     net.minecraft.world.level.pathfinder.Path path = steve.getNavigation().createPath(stand, 0);

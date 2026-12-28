@@ -137,6 +137,31 @@ public final class Reach {
         return a + (b - a) * t;
     }
 
+    /** Somewhere on the ground right by it, and how many blocks he has to put under himself there. */
+    record Step(BlockPos at, int up) {}
+
+    /**
+     * For a spot too high to see from the ground: where he could get at it from one to three blocks further up. The fewest
+     * blocks first, then the nearest.
+     */
+    static List<Step> steps(ServerLevel level, OriginalSteve steve, BlockPos pos, double reach, java.util.Set<Long> not, java.util.function.Predicate<BlockPos> keepFree) {
+        List<Step> out = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(pos.offset(-3, -5, -3), pos.offset(3, 0, 3))) {
+            if (p.getX() == pos.getX() && p.getZ() == pos.getZ() || not.contains(p.asLong())) continue;
+            if (!level.getBlockState(p.below()).isFaceSturdy(level, p.below(), Direction.UP)) continue;
+            if (!SteveNavigation.passable(level, p) || !SteveNavigation.passable(level, p.above()) || !level.getFluidState(p).isEmpty()) continue;
+            for (int up = 1; up <= 3; up++) {
+                if (keepFree.test(p.above(up - 1)) || !SteveNavigation.passable(level, p.above(up + 1))) break;
+                if (!touches(level, steve, Vec3.atBottomCenterOf(p).add(0, up + EYES, 0), pos, reach)) continue;
+                out.add(new Step(p.immutable(), up));
+                break;
+            }
+        }
+        BlockPos feet = steve.blockPosition();
+        out.sort(Comparator.comparingInt(Step::up).thenComparingDouble(s -> s.at().distSqr(feet)));
+        return out;
+    }
+
     /** Places to stand, nearest to him first, from which he could get at it. At most this many. */
     static List<BlockPos> stands(ServerLevel level, OriginalSteve steve, BlockPos pos, double reach, int most, java.util.Set<Long> not) {
         List<BlockPos> floor = new ArrayList<>();
