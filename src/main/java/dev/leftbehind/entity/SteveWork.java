@@ -1087,20 +1087,20 @@ public final class SteveWork {
         Job near = gather(level, anchor, match, count, Lines.ON_IT);
         if (near != null) return near;
         BlockPos known = recall(level, anchor, match);
-        if (known != null) return new Gather(known, match, count, anchor, Lines.ON_IT);
+        if (known != null) return new Gather(known, match, count, anchor, Lines.ON_IT).seen(level);
         return request != null && request.item() == item && lookedFor < 4 ? lookFor(anchor, match) : null;
     }
 
     /** Where in the world an item comes from, if he can get it himself. */
     static @Nullable BlockMatch sourceOf(Item item) {
-        if (item == Items.COAL || item == Items.CHARCOAL) return (l, p, st) -> st.is(COAL) && exposed(l, p);
-        if (item == Items.RAW_IRON || item == Items.IRON_INGOT) return (l, p, st) -> st.is(IRON) && exposed(l, p);
-        if (item == Items.RAW_COPPER || item == Items.COPPER_INGOT) return (l, p, st) -> st.is(COPPER) && exposed(l, p);
-        if (item == Items.RAW_GOLD || item == Items.GOLD_INGOT) return (l, p, st) -> st.is(GOLD) && exposed(l, p);
-        if (item == Items.DIAMOND) return (l, p, st) -> st.is(DIAMOND) && exposed(l, p);
-        if (item == Items.EMERALD) return (l, p, st) -> st.is(EMERALD) && exposed(l, p);
-        if (item == Items.LAPIS_LAZULI) return (l, p, st) -> st.is(LAPIS) && exposed(l, p);
-        if (item == Items.REDSTONE) return (l, p, st) -> st.is(REDSTONE) && exposed(l, p);
+        if (item == Items.COAL || item == Items.CHARCOAL) return new Ore(COAL);
+        if (item == Items.RAW_IRON || item == Items.IRON_INGOT) return new Ore(IRON);
+        if (item == Items.RAW_COPPER || item == Items.COPPER_INGOT) return new Ore(COPPER);
+        if (item == Items.RAW_GOLD || item == Items.GOLD_INGOT) return new Ore(GOLD);
+        if (item == Items.DIAMOND) return new Ore(DIAMOND);
+        if (item == Items.EMERALD) return new Ore(EMERALD);
+        if (item == Items.LAPIS_LAZULI) return new Ore(LAPIS);
+        if (item == Items.REDSTONE) return new Ore(REDSTONE);
         if (item == Items.COBBLESTONE || item == Items.COBBLED_DEEPSLATE || item == Items.BLACKSTONE) {
             return (l, p, st) -> st.is(BlockTags.BASE_STONE_OVERWORLD) && exposed(l, p);
         }
@@ -1448,6 +1448,14 @@ public final class SteveWork {
         boolean test(ServerLevel level, BlockPos pos, BlockState state);
     }
 
+    /** Ore that shows. What he has seen of it he goes back for, also when something has been put in front of it since. */
+    record Ore(TagKey<Block> kind) implements BlockMatch {
+        @Override
+        public boolean test(ServerLevel level, BlockPos pos, BlockState state) {
+            return state.is(kind) && exposed(level, pos);
+        }
+    }
+
     /** Breaks blocks like a player: walks up, swings, the crack spreads, it breaks, and the drops go in his pockets. */
     class Gather extends Job {
         private final BlockMatch match;
@@ -1467,6 +1475,13 @@ public final class SteveWork {
             this.anchor = anchor;
             this.line = line;
             this.limit = Math.max(1600, count * 100);
+        }
+
+        /** He remembers this one from earlier. */
+        Gather seen(ServerLevel level) {
+            sawAt = target;
+            saw = target == null ? Blocks.AIR : level.getBlockState(target).getBlock();
+            return this;
         }
 
         @Override
@@ -1913,7 +1928,7 @@ public final class SteveWork {
                 continue;
             }
             if (unreachable.contains(p.asLong()) || p.distSqr(steve.blockPosition()) > 40 * 40 || p.distSqr(anchor.blockPosition()) > 40 * 40
-                    || SteveMoves.nearHome(level, p) || !match.test(level, p, state)) continue;
+                    || SteveMoves.nearHome(level, p) || !(match instanceof Ore ore ? state.is(ore.kind()) : match.test(level, p, state))) continue;
             if (best == null || p.distSqr(steve.blockPosition()) < best.distSqr(steve.blockPosition())) best = p;
         }
         return best;

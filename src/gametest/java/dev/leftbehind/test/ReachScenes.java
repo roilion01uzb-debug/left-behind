@@ -155,6 +155,19 @@ final class ReachScenes {
         check(waits(context, server, 400, s -> !is(s, Blocks.COAL_ORE, 0, -1, 7)), "then the coal (" + doing(server) + ")");
         check(waits(context, server, 100, s -> steve(s).work().count(Items.COAL) > 0 || me(s).getInventory().contains(new ItemStack(Items.COAL))), "and he has it");
 
+        // The same, but it's covered before you ask. He saw it, so he knows where it is.
+        floor(context, server);
+        server.runOnServer(s -> {
+            for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) put(s, Blocks.STONE, x, y, z);
+            put(s, Blocks.COAL_ORE, 0, 1, 5);
+        });
+        context.waitTicks(50);
+        server.runOnServer(s -> {
+            for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++) put(s, Blocks.STONE, x, y, 4);
+        });
+        ask(server, Items.COAL, 1, false);
+        check(waits(context, server, 500, s -> !is(s, Blocks.COAL_ORE, 0, 1, 5)), "coal he saw before it was covered: he remembers it (" + doing(server) + ")");
+
         // Round the corner of a wall. He goes and looks, instead of saying there isn't any.
         floor(context, server);
         server.runOnServer(s -> {
@@ -195,6 +208,7 @@ final class ReachScenes {
         context.waitTicks(10);
         ask(server, Items.COAL, 1, false);
         check(waits(context, server, 110, s -> steve(s).getZ() > mid.getZ() + 1.5), "asked while you talk: he's on his way within a few seconds (" + doing(server) + ")");
+        waits(context, server, 300, s -> !is(s, Blocks.COAL_ORE, 0, 0, 7));
 
         // His table is behind the window.
         floor(context, server, new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.STICK, 4), new ItemStack(Items.COBBLESTONE, 6));
