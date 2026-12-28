@@ -1303,6 +1303,7 @@ public final class SteveWork {
         private @Nullable BlockPos handsOn;
         private @Nullable BlockPos stand;
         private int standTicks;
+        private Vec3 standFrom = Vec3.ZERO;
         private int noStand;
         private int rest;
         private int handsTicks;
@@ -1364,6 +1365,7 @@ public final class SteveWork {
                 if (path != null && path.canReach()) {
                     stand = path.getTarget().immutable();
                     standTicks = 0;
+                    standFrom = Vec3.ZERO;
                     noStand = 0;
                     steve.moves().reset();
                     steve.getNavigation().moveTo(path, speed);
@@ -1373,8 +1375,24 @@ public final class SteveWork {
                 double dx = stand.getX() + 0.5 - steve.getX();
                 double dz = stand.getZ() + 0.5 - steve.getZ();
                 // The path ends a little short of the middle, and sometimes that's what's between him and it.
-                if (steve.getNavigation().isDone()) steve.getMoveControl().setWantedPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, speed);
-                if (++standTicks > 160 || steve.getNavigation().isDone() && dx * dx + dz * dz < 0.15 * 0.15) {
+                double off = dx * dx + dz * dz;
+                boolean done = steve.getNavigation().isDone();
+                standTicks++;
+                boolean lost = standTicks > 160;
+                if (done && standTicks % 15 == 0 && (off > 1 || Math.abs(stand.getY() - steve.getY()) > 0.6)) {
+                    // Something stopped him on the way: he sets off again.
+                    net.minecraft.world.level.pathfinder.Path path = steve.getNavigation().createPath(stand, 0);
+                    if (path != null && path.canReach()) steve.getNavigation().moveTo(path, speed);
+                    else lost = true;
+                } else if (done) {
+                    steve.getMoveControl().setWantedPosition(stand.getX() + 0.5, stand.getY(), stand.getZ() + 0.5, speed);
+                }
+                if (standTicks % 40 == 0) {
+                    // Two seconds on the same spot: this one isn't going to work, the next then.
+                    if (steve.position().distanceToSqr(standFrom) < 0.2 * 0.2) lost = true;
+                    standFrom = steve.position();
+                }
+                if (lost || done && off < 0.15 * 0.15) {
                     stoodAt.add(stand.asLong());
                     stand = null;
                     noStand = 0;

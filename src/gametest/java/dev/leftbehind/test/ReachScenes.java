@@ -227,9 +227,11 @@ final class ReachScenes {
     /** Real ground isn't flat: his table is somewhere among little hills, and he has to get his hands on it. */
     private static void bumps(ClientGameTestContext context, TestServerContext server) {
         List<Integer> took = new ArrayList<>();
-        for (int i = 0; i < 16; i++) {
+        for (int i = 0; i < 28; i++) {
             java.util.Random random = new java.util.Random(4200 + i);
             floor(context, server, new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.STICK, 4), new ItemStack(Items.COBBLESTONE, 6));
+            // Every other one is of something he won't dig through.
+            boolean his = i % 2 == 0;
             double a = random.nextDouble() * 7, b = random.nextDouble() * 7, c = 0.45 + random.nextDouble() * 0.5;
             int tx = (random.nextBoolean() ? 1 : -1) * (3 + random.nextInt(5)), tz = (random.nextBoolean() ? 1 : -1) * (3 + random.nextInt(5));
             BlockPos table = server.computeOnServer(s -> {
@@ -237,7 +239,7 @@ final class ReachScenes {
                 for (int x = -12; x <= 12; x++) for (int z = -12; z <= 12; z++) {
                     int h = (int) Math.round(1.6 + 1.7 * Math.sin(x * c + a) + 1.4 * Math.cos(z * c * 1.2 + b) + (random.nextDouble() - 0.5) * 1.3);
                     h = Math.max(0, Math.min(5, h));
-                    for (int y = 0; y < h; y++) put(s, y == h - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT, x, y, z);
+                    for (int y = 0; y < h; y++) put(s, !his ? Blocks.OAK_PLANKS : y == h - 1 ? Blocks.GRASS_BLOCK : Blocks.DIRT, x, y, z);
                     if (x == tx && z == tz) {
                         put(s, Blocks.CRAFTING_TABLE, x, h, z);
                         at = mid.offset(x, h, z);
@@ -246,12 +248,14 @@ final class ReachScenes {
                     if (x == 0 && z == -4) me(s).teleportTo(mid.getX() + 0.5, mid.getY() + h, mid.getZ() - 3.5);
                 }
                 HonestHands.anew();
+                me(s).getInventory().clearContent();
                 return at;
             });
             context.waitTicks(10);
             ask(server, Items.STONE_SWORD, 1, true);
             int t = 0;
-            for (; t < 700 && server.computeOnServer(s -> steve(s).work().count(Items.STONE_SWORD) == 0); t += 5) context.waitTicks(5);
+            for (; t < 700 && server.computeOnServer(s -> steve(s).work().count(Items.STONE_SWORD) == 0
+                    && !me(s).getInventory().contains(new ItemStack(Items.STONE_SWORD))); t += 5) context.waitTicks(5);
             took.add(t);
             LeftBehind.LOGGER.info("[reach] hills {}: {} ticks, table at {}, he's at {}", i, t, table.subtract(mid).toShortString(), doing(server));
             if (t > 300) context.takeScreenshot("reach_hills_" + i);
