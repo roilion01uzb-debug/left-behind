@@ -37,12 +37,43 @@ public final class Reach {
 
     public static boolean touches(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double reach) {
         if (Vec3.atCenterOf(pos).distanceToSqr(eye) > (reach + 0.5) * (reach + 0.5)) return false;
-        return clear(level, steve, eye, pos, reach, ClipContext.Block.COLLIDER);
+        return level.getBlockState(pos).canBeReplaced() ? fills(level, steve, eye, pos, reach) : clear(level, steve, eye, pos, reach, ClipContext.Block.COLLIDER);
+    }
+
+    /**
+     * Could he put a block here? It goes against the side of one that's there already, and that side he has to see: the floor
+     * under it, the wall behind it. With nothing around it at all, seeing the spot will do.
+     */
+    public static boolean fills(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double reach) {
+        boolean alone = true;
+        for (Direction d : Direction.values()) {
+            BlockPos by = pos.relative(d);
+            BlockState state = level.getBlockState(by);
+            if (state.canBeReplaced() || state.getShape(level, by).isEmpty()) continue;
+            alone = false;
+            // The side of it that faces the spot, seen from the front.
+            Vec3 side = Vec3.atCenterOf(pos).add(d.getStepX() * 0.5, d.getStepY() * 0.5, d.getStepZ() * 0.5);
+            if ((side.x - eye.x) * d.getStepX() + (side.y - eye.y) * d.getStepY() + (side.z - eye.z) * d.getStepZ() <= 0) continue;
+            for (double[] at : AIM) {
+                double u = at[0] - 0.5, v = at[1] - 0.5;
+                Vec3 to = side.add(d.getStepX() == 0 ? u : d.getStepX() * 0.004, d.getStepY() == 0 ? (d.getStepX() == 0 ? v : u) : d.getStepY() * 0.004,
+                        d.getStepZ() == 0 ? v : d.getStepZ() * 0.004);
+                if (to.distanceToSqr(eye) > reach * reach) continue;
+                BlockHitResult hit = level.clip(new ClipContext(eye, to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, steve));
+                if (hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(by) || hit.getBlockPos().equals(pos)) return true;
+            }
+        }
+        return alone && clear(level, steve, eye, pos, reach, ClipContext.Block.COLLIDER);
     }
 
     /** Is any side of it in plain sight from where he is? Through a window counts. */
     public static boolean sees(ServerLevel level, OriginalSteve steve, BlockPos pos, double far) {
         return clear(level, steve, steve.getEyePosition(), pos, far, ClipContext.Block.VISUAL);
+    }
+
+    /** From some other place, and not through a window. */
+    public static boolean sees(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double far) {
+        return clear(level, steve, eye, pos, far, ClipContext.Block.COLLIDER);
     }
 
     private static boolean clear(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos pos, double far, ClipContext.Block through) {

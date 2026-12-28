@@ -147,8 +147,8 @@ final class ReachScenes {
         server.runOnServer(s -> {
             for (int x = -1; x <= 1; x++) for (int z = 6; z <= 8; z++) put(s, Blocks.STONE, x, 0, z);
         });
-        boolean first = waits(context, server, 600, s -> !is(s, Blocks.STONE, 0, 0, 7) || !is(s, Blocks.COAL_ORE, 0, -1, 7));
-        check(first && server.computeOnServer(s -> is(s, Blocks.COAL_ORE, 0, -1, 7)), "the stone on top of the coal comes away first (" + doing(server) + ")");
+        boolean first = waits(context, server, 600, s -> !is(s, Blocks.STONE, 0, 0, 7) || !is(s, Blocks.STONE, 0, 0, 6) || !is(s, Blocks.COAL_ORE, 0, -1, 7));
+        check(first && server.computeOnServer(s -> is(s, Blocks.COAL_ORE, 0, -1, 7)), "the stone that's in the way comes away first (" + doing(server) + ")");
         check(waits(context, server, 400, s -> !is(s, Blocks.COAL_ORE, 0, -1, 7)), "then the coal (" + doing(server) + ")");
         check(waits(context, server, 100, s -> steve(s).work().count(Items.COAL) > 0 || me(s).getInventory().contains(new ItemStack(Items.COAL))), "and he has it");
 

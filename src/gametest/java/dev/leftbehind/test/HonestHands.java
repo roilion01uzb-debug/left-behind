@@ -38,6 +38,7 @@ final class HonestHands {
     private static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         OriginalSteve steve = StoryDirector.findSteve(level);
+        if (server.getTickCount() % 2400 == 0 && broke + placed > 0) report();
         if (steve == null) {
             before = null;
             return;
@@ -63,7 +64,7 @@ final class HonestHands {
                 boolean gone = level.getBlockState(c).isAir();
                 if (gone) broke++;
                 else placed++;
-                if (Reach.touches(level, steve, c, 5.0) || Reach.touches(level, steve, eyeBefore, c, 5.0)) continue;
+                if (could(level, steve, steve.getEyePosition(), c, gone) || could(level, steve, eyeBefore, c, gone)) continue;
                 String what = (gone ? "broke " + was.getBlock().getName().getString() : "put down " + level.getBlockState(c).getBlock().getName().getString())
                         + " at " + c.toShortString() + " from " + steve.blockPosition().toShortString() + ", job " + steve.work().jobName() + " " + steve.moves().describe();
                 CHEATS.add(what);
@@ -74,6 +75,10 @@ final class HonestHands {
         before = now;
         corner = from;
         eyeBefore = steve.getEyePosition();
+    }
+
+    private static boolean could(ServerLevel level, OriginalSteve steve, Vec3 eye, BlockPos c, boolean gone) {
+        return gone ? Reach.sees(level, steve, eye, c, 5.0) : Reach.fills(level, steve, eye, c, 5.0);
     }
 
     /** Things that come and go by themselves don't count. */
