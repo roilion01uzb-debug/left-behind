@@ -10,7 +10,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -62,7 +61,7 @@ final class HonestHands {
                 boolean gone = level.getBlockState(c).isAir();
                 if (gone) broke++;
                 else placed++;
-                if (Reach.touches(level, steve, c, 5.0) || Reach.touches(level, steve, eyeBefore, c, 5.0) || yours(server, c)) continue;
+                if (Reach.touches(level, steve, c, 5.0) || Reach.touches(level, steve, eyeBefore, c, 5.0)) continue;
                 String what = (gone ? "broke " + was.getBlock().getName().getString() : "put down " + level.getBlockState(c).getBlock().getName().getString())
                         + " at " + c.toShortString() + " from " + steve.blockPosition().toShortString() + ", job " + steve.work().jobName() + " " + steve.moves().describe();
                 CHEATS.add(what);
@@ -81,12 +80,6 @@ final class HonestHands {
         if (!was.getFluidState().isEmpty() && now.isAir() || !now.getFluidState().isEmpty()) return false;
         if (was.is(Blocks.GRASS_BLOCK) && now.is(Blocks.DIRT) || was.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK)) return false;
         return was.isAir() || was.canBeReplaced() || now.isAir();
-    }
-
-    /** You did that one. */
-    private static boolean yours(MinecraftServer server, BlockPos c) {
-        for (ServerPlayer player : server.getPlayerList().getPlayers()) if (player.getAttackAnim(1f) > 0 && player.getEyePosition().distanceToSqr(Vec3.atCenterOf(c)) < 36) return true;
-        return false;
     }
 
     static void report() {
