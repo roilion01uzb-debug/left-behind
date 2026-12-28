@@ -348,7 +348,8 @@ public final class SteveMining {
         seen.sort(Comparator.comparingDouble(p -> Vec3.atCenterOf(p).distanceToSqr(eye)));
         BlockPos best = null;
         for (BlockPos p : seen) {
-            if (!Reach.sees(level, steve, p, 6.5)) continue;
+            // Not the one he's standing on, with a cave under it. From the side, once he has moved on.
+            if (steve.moves().holdsHim(level, p) || !Reach.sees(level, steve, p, 6.5)) continue;
             best = p;
             break;
         }

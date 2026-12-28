@@ -13,6 +13,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.BlockItem;
@@ -347,6 +348,15 @@ public final class SteveMoves {
         return null;
     }
 
+    /** He's standing on it, and without it he'd fall far enough to hurt himself. */
+    boolean holdsHim(ServerLevel level, BlockPos p) {
+        if (steve.isInWater() || SteveNavigation.passable(level, p)) return false;
+        var box = steve.getBoundingBox();
+        if (p.getY() != Mth.floor(box.minY - 0.05) || p.getX() + 1 <= box.minX || p.getX() >= box.maxX
+                || p.getZ() + 1 <= box.minZ || p.getZ() >= box.maxZ) return false;
+        return hurt(level, p.above(), landing(level, p)) > 0;
+    }
+
     private static float hurt(ServerLevel level, BlockPos feet, @Nullable BlockPos landing) {
         if (landing == null) return Float.MAX_VALUE;
         return level.getFluidState(landing).is(FluidTags.WATER) ? 0 : feet.getY() - landing.getY() - 3;
@@ -428,6 +438,10 @@ public final class SteveMoves {
     private boolean dig(ServerLevel level, SteveMemory memory, BlockPos p) {
         BlockState state = level.getBlockState(p);
         if (state.getDestroySpeed(level, p) < 0) return refuse("bedrock", "This doesn't break. Nothing breaks this.");
+        if (holdsHim(level, p)) {
+            lastRefusal = "standing on it over a drop";
+            return false;
+        }
         for (Direction d : Direction.values()) {
             BlockPos n = p.relative(d);
             if (n.equals(steve.blockPosition()) || n.equals(steve.blockPosition().above())) continue;

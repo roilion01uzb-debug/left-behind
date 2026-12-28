@@ -435,6 +435,8 @@ public final class SteveWork {
         pausedUntil = 0;
         // Told to stay, and then asked to get something: that's what he does now. (He said yes and stood there for ten minutes.)
         steve.stopStaying();
+        // And he doesn't stand there looking at you for another twenty seconds first.
+        steve.offToWork();
         if (r.item() == Items.TORCH && r.count() == 0) lightsLeft = 6;
     }
 
@@ -1329,8 +1331,9 @@ public final class SteveWork {
             // In the middle of a jump to put a block under himself he can reach further than he will in a moment.
             boolean busy = steve.moves().digging()
                     || steve.moves().active() && !steve.onGround() && !steve.isInWater() && !steve.onClimbable();
-            // Where he went to stand may be a long arm away. That's still an arm.
-            if (!busy && Reach.touches(level, steve, pos, stand != null || noStand > 0 ? Reach.ARM : reach)) {
+            // Where he went to stand may be a long arm away. That's still an arm. What he's standing on he doesn't break
+            // when there's nothing under it: he steps off first.
+            if (!busy && !(dig && steve.moves().holdsHim(level, pos)) && Reach.touches(level, steve, pos, stand != null || noStand > 0 ? Reach.ARM : reach)) {
                 steve.getNavigation().stop();
                 steve.moves().reset();
                 stuck = 0;

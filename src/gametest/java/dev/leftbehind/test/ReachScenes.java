@@ -174,6 +174,28 @@ final class ReachScenes {
         check(waits(context, server, 900, s -> !is(s, Blocks.COAL_ORE, 0, 7, 5)), "coal high up in a wall: he climbs for it (" + doing(server) + ")");
         context.takeScreenshot("reach_high");
 
+        // He's standing on the coal, and there's nothing under it. He gets it without going down with it.
+        floor(context, server);
+        server.runOnServer(s -> {
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++) for (int y = -5; y <= -2; y++) put(s, Blocks.AIR, x, y, z);
+            put(s, Blocks.COAL_ORE, 0, -1, 0);
+        });
+        ask(server, Items.COAL, 1, false);
+        check(waits(context, server, 600, s -> !is(s, Blocks.COAL_ORE, 0, -1, 0)), "coal under his own feet, over a drop: he gets it (" + doing(server) + ")");
+        context.waitTicks(30);
+        check(server.computeOnServer(s -> steve(s).getY() > mid.getY() - 2 && steve(s).getHealth() >= steve(s).getMaxHealth()),
+                "and he's still up here in one piece (" + doing(server) + ")");
+
+        // You ask in the middle of a conversation. He says yes, and goes.
+        floor(context, server);
+        server.runOnServer(s -> {
+            put(s, Blocks.COAL_ORE, 0, 0, 7);
+            steve(s).startTalking(me(s));
+        });
+        context.waitTicks(10);
+        ask(server, Items.COAL, 1, false);
+        check(waits(context, server, 110, s -> steve(s).getZ() > mid.getZ() + 1.5), "asked while you talk: he's on his way within a few seconds (" + doing(server) + ")");
+
         // His table is behind the window.
         floor(context, server, new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.STICK, 4), new ItemStack(Items.COBBLESTONE, 6));
         server.runOnServer(s -> {

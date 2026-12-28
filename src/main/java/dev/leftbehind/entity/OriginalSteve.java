@@ -316,6 +316,11 @@ public class OriginalSteve extends PathfinderMob {
         return talkTicks > 0;
     }
 
+    /** You asked him for something: he finishes his sentence, and then he goes and does it. */
+    void offToWork() {
+        talkTicks = Math.min(talkTicks, 50);
+    }
+
     public void stopTalking() {
         talkTicks = 0;
         talkingTo = null;

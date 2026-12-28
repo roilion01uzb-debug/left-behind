@@ -3386,7 +3386,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         // How often he talks is what "company" looks at. The others look at what he says.
-        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE"))) {
+        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE")) && !"film".equals(System.getenv("LB_REACH"))) {
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
                 if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
             });
