@@ -1086,7 +1086,7 @@ public final class SteveWork {
         if (near != null) return near;
         BlockPos known = recall(level, anchor, match);
         if (known != null) return new Gather(known, match, count, anchor, Lines.ON_IT);
-        return request != null && request.item() == item && lookedFor < 3 ? lookFor(anchor, match) : null;
+        return request != null && request.item() == item && lookedFor < 4 ? lookFor(anchor, match) : null;
     }
 
     /** Where in the world an item comes from, if he can get it himself. */
@@ -1906,17 +1906,28 @@ public final class SteveWork {
         return best;
     }
 
-    /** You asked, and there's none in sight from where he stands: he goes and has a look, a few places round about. */
+    /** Where he was when you asked, and which way he went to look first. */
+    private BlockPos lookedFrom = BlockPos.ZERO;
+    private double lookedWay;
+
+    /** You asked, and there's none in sight from where he stands: he goes and has a look, once in every direction. */
     private Job lookFor(ServerPlayer anchor, BlockMatch match) {
+        if (lookedFor == 0) {
+            lookedFrom = steve.blockPosition();
+            lookedWay = steve.getRandom().nextDouble() * Math.PI * 2;
+        }
+        // The other side first, then the two in between.
+        double way = lookedWay + new double[] {0, Math.PI, Math.PI / 2, Math.PI * 1.5}[lookedFor % 4];
         lookedFor++;
-        return new Task("look for", null, 300, (l, m, t) -> {
+        BlockPos out = lookedFrom.offset((int) Math.round(Math.cos(way) * 11), 0, (int) Math.round(Math.sin(way) * 11));
+        return new Task("look for", null, 400, (l, m, t) -> {
             if (t.target() == null) {
-                BlockPos p = StoryDirector.surfaceNear(l, steve.blockPosition(), 7, 15);
-                if (p == null || p.distSqr(anchor.blockPosition()) > 30 * 30) return t.ticks() > 20;
+                BlockPos p = StoryDirector.surfaceNear(l, out, 0, 4);
+                if (p == null || Math.abs(p.getY() - lookedFrom.getY()) > 12) return t.ticks() > 5;
                 t.target(p);
             }
             if (t.ticks() % 10 == 0 && find(l, anchor, match, 14) != null) return true;
-            return t.walk(t.target(), 2.0, 1.1);
+            return t.walk(t.target(), 2.0, 1.15);
         });
     }
 

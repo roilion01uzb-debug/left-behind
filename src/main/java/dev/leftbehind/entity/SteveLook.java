@@ -55,19 +55,25 @@ final class SteveLook extends LookControl {
      */
     static final class AboutGoal extends Goal {
         private final OriginalSteve steve;
+        /** True: only for something that has just turned up, and that comes before looking at you for no reason. */
+        private final boolean news;
+        /** What he has had a look at, and when. */
+        private final java.util.Map<Integer, Integer> known = new java.util.HashMap<>();
         private @Nullable LivingEntity who;
         private Vec3 where = Vec3.ZERO;
         private int left;
 
-        AboutGoal(OriginalSteve steve) {
+        AboutGoal(OriginalSteve steve, boolean news) {
             this.steve = steve;
+            this.news = news;
             setFlags(EnumSet.of(Flag.LOOK));
         }
 
         @Override
         public boolean canUse() {
-            if (steve.getRandom().nextFloat() >= 0.03f) return false;
             who = null;
+            if (news) return turnedUp();
+            if (steve.getRandom().nextFloat() >= 0.03f) return false;
             if (steve.getRandom().nextFloat() < 0.5f) {
                 List<LivingEntity> near = steve.level().getEntitiesOfClass(LivingEntity.class, steve.getBoundingBox().inflate(12, 4, 12),
                         e -> e != steve && e.isAlive() && !e.isInvisible() && !(e instanceof Player p && p.isSpectator()) && steve.getSensing().hasLineOfSight(e));
@@ -84,6 +90,20 @@ final class SteveLook extends LookControl {
                 if (where.distanceToSqr(eye) < 2 * 2) return false;
             }
             return true;
+        }
+
+        /** Something alive came near that wasn't there before. */
+        private boolean turnedUp() {
+            if ((steve.tickCount + steve.getId()) % 8 != 0) return false;
+            known.values().removeIf(at -> steve.tickCount - at > 20 * 40);
+            for (LivingEntity e : steve.level().getEntitiesOfClass(LivingEntity.class, steve.getBoundingBox().inflate(8, 3, 8),
+                    e -> e != steve && e.isAlive() && !e.isInvisible() && !(e instanceof Player))) {
+                boolean before = known.containsKey(e.getId());
+                if (!before && !steve.getSensing().hasLineOfSight(e)) continue;
+                known.put(e.getId(), steve.tickCount);
+                if (!before && who == null) who = e;
+            }
+            return who != null;
         }
 
         @Override

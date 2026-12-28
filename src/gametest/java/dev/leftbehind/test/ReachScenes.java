@@ -15,11 +15,14 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * His hands and his eyes (LB_QUICK=reach). He gets coal only when he can see it and get at it: not from under the floor, not
@@ -262,7 +265,7 @@ final class ReachScenes {
         });
         ask(server, Items.COAL, 1, false);
         boolean on = waits(context, server, 200, s -> mid.offset(0, 1, 3).equals(steve(s).work().jobTarget()) && steve(s).eyesOn() != null
-                && steve(s).eyesOn().distanceToSqr(net.minecraft.world.phys.Vec3.atCenterOf(mid.offset(0, 1, 3))) < 0.5);
+                && steve(s).eyesOn().distanceToSqr(Vec3.atCenterOf(mid.offset(0, 1, 3))) < 0.5);
         check(on, "his eyes are on the coal he's breaking (" + doing(server) + ")");
     }
 
@@ -294,25 +297,29 @@ final class ReachScenes {
         // A sheep comes by, and he has nothing to do.
         server.runOnServer(s -> steve(s).stopTalking());
         around(server, 0, 4.2);
-        // Two and a half blocks to his left, and half way to you.
+        // It walks past between the two of you.
         server.runOnServer(s -> {
-            OriginalSteve st = steve(s);
-            double a = Math.toRadians(52);
-            ServerPlayer you = me(s);
-            net.minecraft.world.phys.Vec3 to = you.position().subtract(st.position()).normalize().yRot((float) a).scale(2.6);
             var sheep = net.minecraft.world.entity.EntityTypes.SHEEP.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
-            sheep.snapTo(st.getX() + to.x, st.getY(), st.getZ() + to.z, 0, 0);
+            sheep.setNoAi(true);
+            pass(s, sheep, 0);
             s.overworld().addFreshEntity(sheep);
         });
-        FaceScenes.roll(context, 160);
-        server.runOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, new net.minecraft.world.phys.AABB(mid).inflate(30)).forEach(net.minecraft.world.entity.Entity::discard));
+        for (int t = 0; t < 110; t++) {
+            int at = t;
+            server.runOnServer(s -> s.overworld().getEntitiesOfClass(Sheep.class, new AABB(mid).inflate(30)).forEach(sheep -> pass(s, sheep, at / 110.0)));
+            FaceScenes.roll(context, 1);
+        }
+        server.runOnServer(s -> s.overworld().getEntitiesOfClass(Sheep.class, new AABB(mid).inflate(30)).forEach(net.minecraft.world.entity.Entity::discard));
         // Coal with a stone on top of it.
-        server.runOnServer(s -> steve(s).orderNothing());
+        server.runOnServer(s -> {
+            steve(s).orderNothing();
+            steve(s).stopTalking();
+        });
         floor(context, server);
         server.runOnServer(s -> {
             for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) put(s, Blocks.STONE, x, y, z);
             put(s, Blocks.COAL_ORE, 0, 1, 5);
-            me(s).teleportTo(s.overworld(), mid.getX() + 4.6, mid.getY(), mid.getZ() + 0.4, java.util.Set.of(), 60f, 8f, false);
+            me(s).teleportTo(s.overworld(), mid.getX() + 4.6, mid.getY(), mid.getZ() + 0.4, java.util.Set.of(), 46f, 8f, false);
             steve(s).teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
         });
         ask(server, Items.COAL, 1, false);
@@ -322,6 +329,19 @@ final class ReachScenes {
         });
         for (int t = 0; t < 200 && server.computeOnServer(s -> is(s, Blocks.COAL_ORE, 0, 1, 5)); t++) FaceScenes.roll(context, 1);
         FaceScenes.roll(context, 50);
+        context.waitTicks(10);
         FaceScenes.save();
+    }
+
+    /** How far along its way past him the sheep is: from 0 to 1, two blocks in front of him. */
+    private static void pass(MinecraftServer s, net.minecraft.world.entity.LivingEntity sheep, double way) {
+        OriginalSteve st = steve(s);
+        Vec3 to = me(s).position().subtract(st.position()).multiply(1, 0, 1).normalize();
+        Vec3 side = new Vec3(-to.z, 0, to.x);
+        Vec3 at = st.position().add(to.scale(1.7)).add(side.scale(4.5 - way * 9));
+        float yaw = (float) Math.toDegrees(Math.atan2(side.x, -side.z));
+        sheep.snapTo(at.x, st.getY(), at.z, yaw, 0);
+        sheep.yBodyRot = yaw;
+        sheep.yHeadRot = yaw;
     }
 }

@@ -242,8 +242,9 @@ public class OriginalSteve extends PathfinderMob {
                 return dev.leftbehind.story.Discs.dance(OriginalSteve.this) != null;
             }
         });
+        this.goalSelector.addGoal(10, new SteveLook.AboutGoal(this, true));
         this.goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 12.0F));
-        this.goalSelector.addGoal(12, new SteveLook.AboutGoal(this));
+        this.goalSelector.addGoal(12, new SteveLook.AboutGoal(this, false));
     }
 
     // ---- memory helpers -------------------------------------------------
