@@ -1304,6 +1304,7 @@ public final class SteveWork {
         private @Nullable BlockPos stand;
         private int standTicks;
         private Vec3 standFrom = Vec3.ZERO;
+        private int standFor;
         private int noStand;
         private int rest;
         private int handsTicks;
@@ -1367,6 +1368,8 @@ public final class SteveWork {
                     stand = path.getTarget().immutable();
                     standTicks = 0;
                     standFrom = Vec3.ZERO;
+                    // Out of a valley and round the back takes longer than two steps to the side.
+                    standFor = 100 + path.getNodeCount() * 12;
                     noStand = 0;
                     steve.moves().reset();
                     steve.getNavigation().moveTo(path, speed);
@@ -1379,7 +1382,7 @@ public final class SteveWork {
                 double off = dx * dx + dz * dz;
                 boolean done = steve.getNavigation().isDone();
                 standTicks++;
-                boolean lost = standTicks > 160;
+                boolean lost = standTicks > standFor;
                 if (done && standTicks % 15 == 0 && (off > 1 || Math.abs(stand.getY() - steve.getY()) > 0.6)) {
                     // Something stopped him on the way: he sets off again.
                     net.minecraft.world.level.pathfinder.Path path = steve.getNavigation().createPath(stand, 0);
