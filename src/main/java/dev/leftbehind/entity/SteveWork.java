@@ -1324,11 +1324,6 @@ public final class SteveWork {
                 handsTicks = 0;
                 stoodAt.clear();
             }
-            if (++handsTicks % 160 == 0) {
-                LeftBehind.LOGGER.info("Steve's {}: still not at {} {}, he's at {}, {}, {}", name(), level.getBlockState(pos).getBlock().getName().getString(),
-                        pos.toShortString(), steve.blockPosition().toShortString(), stand == null ? "nowhere to stand" : "going to stand at " + stand.toShortString(),
-                        steve.moves().describe());
-            }
             // In the middle of a jump to put a block under himself he can reach further than he will in a moment.
             boolean busy = steve.moves().digging()
                     || steve.moves().active() && !steve.onGround() && !steve.isInWater() && !steve.onClimbable();
@@ -1338,7 +1333,13 @@ public final class SteveWork {
                 steve.getNavigation().stop();
                 steve.moves().reset();
                 stuck = 0;
+                handsTicks = 0;
                 return true;
+            }
+            if (++handsTicks % 160 == 0) {
+                LeftBehind.LOGGER.info("Steve's {}: still not at {} {}, he's at {}, {}, {}", name(), level.getBlockState(pos).getBlock().getName().getString(),
+                        pos.toShortString(), steve.blockPosition().toShortString(), stand == null ? "nowhere to stand" : "going to stand at " + stand.toShortString(),
+                        steve.moves().describe());
             }
             if (Vec3.atCenterOf(pos).distanceToSqr(steve.getEyePosition()) > 7 * 7) {
                 stand = null;
