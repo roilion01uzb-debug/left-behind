@@ -1430,6 +1430,8 @@ public final class SteveWork {
         private final BlockMatch match;
         private int left;
         private final ServerPlayer anchor;
+        private @Nullable BlockPos sawAt;
+        private Block saw = Blocks.AIR;
         private int progress;
         private int needed;
         private final @Nullable String line;
@@ -1454,7 +1456,14 @@ public final class SteveWork {
             BlockPos pos = target;
             if (pos == null) return true;
             BlockState state = level.getBlockState(pos);
-            if (!match.test(level, pos, state)) return next(level);
+            // He saw it, so he knows it's there, also when something has fallen on top of it since.
+            if (!pos.equals(sawAt)) {
+                if (!match.test(level, pos, state)) return next(level);
+                sawAt = pos;
+                saw = state.getBlock();
+            } else if (!state.is(saw)) {
+                return next(level);
+            }
             if (!spoke && line != null) {
                 spoke = true;
                 Reactions.work(steve, "gather", line);

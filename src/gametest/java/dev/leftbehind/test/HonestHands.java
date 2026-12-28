@@ -27,6 +27,7 @@ final class HonestHands {
     private static BlockState[] before;
     private static BlockPos corner = BlockPos.ZERO;
     private static Vec3 eyeBefore = Vec3.ZERO;
+    private static boolean busyBefore;
 
     private HonestHands() {}
 
@@ -54,8 +55,9 @@ final class HonestHands {
             BlockState was = before[z * W * W + y * W + x];
             if (was.getBlock() != now[i].getBlock() && counts(was, now[i])) changed.add(p.immutable());
         }
+        boolean busy = steve.work().busy() || steve.moves().active();
         // A lot at once is the test building something, or something blowing up.
-        if (before != null && !changed.isEmpty() && changed.size() <= 3 && (steve.work().busy() || steve.moves().active())) {
+        if (before != null && !changed.isEmpty() && changed.size() <= 3 && (busy || busyBefore)) {
             for (BlockPos c : changed) {
                 BlockState was = before[(c.getZ() - corner.getZ()) * W * W + (c.getY() - corner.getY()) * W + c.getX() - corner.getX()];
                 boolean gone = level.getBlockState(c).isAir();
@@ -68,6 +70,7 @@ final class HonestHands {
                 LeftBehind.LOGGER.info("[hands] WRONG {}", what);
             }
         }
+        busyBefore = busy;
         before = now;
         corner = from;
         eyeBefore = steve.getEyePosition();
