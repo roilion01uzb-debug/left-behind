@@ -1308,6 +1308,7 @@ public final class SteveWork {
         /** How many blocks he puts under himself there. */
         private int raise;
         private int noStand;
+        private int lookAgain;
         private int rest;
         private int handsTicks;
         private final Set<Long> stoodAt = new HashSet<>();
@@ -1323,6 +1324,7 @@ public final class SteveWork {
                 handsOn = pos.immutable();
                 stand = null;
                 noStand = 0;
+                lookAgain = 0;
                 rest = 0;
                 handsTicks = 0;
                 stoodAt.clear();
@@ -1353,15 +1355,13 @@ public final class SteveWork {
                 if (!steve.moves().toward(level, memory, pos)) refused++;
                 return false;
             }
-            if (rest > 0) {
-                rest--;
-                return false;
-            }
             BlockPos cover = dig ? Reach.inTheWay(level, steve, pos) : null;
             if (cover != null && !Reach.touches(level, steve, cover, Reach.ARM)) cover = null;
             // Leaves: nobody walks round a tree for those.
             if (cover != null && level.getBlockState(cover).is(BlockTags.LEAVES) && steve.moves().mineAt(level, memory, cover)) return false;
-            if (stand == null && noStand % 40 == 0) {
+            // Every second or so, and not in the middle of a jump: from there no way leads anywhere.
+            if (stand == null && --lookAgain <= 0 && (steve.onGround() || steve.isInWater() || steve.onClimbable())) {
+                lookAgain = 25;
                 // Not at the very end of his arm: he never stands exactly in the middle.
                 List<BlockPos> places = Reach.stands(level, steve, pos, Reach.ARM - 0.4, 16, stoodAt);
                 net.minecraft.world.level.pathfinder.Path path = places.isEmpty() ? null
@@ -1378,7 +1378,8 @@ public final class SteveWork {
                         raise = up;
                     }
                 }
-                if (path != null && path.canReach()) {
+                if (path == null || !path.canReach()) stoodAt.clear();
+                else {
                     stand = path.getTarget().immutable();
                     standTicks = 0;
                     standFrom = Vec3.ZERO;
@@ -1421,10 +1422,15 @@ public final class SteveWork {
                     stoodAt.add(stand.asLong());
                     stand = null;
                     noStand = 0;
+                    lookAgain = 0;
                 }
                 return false;
             }
             noStand++;
+            if (rest > 0) {
+                rest--;
+                return false;
+            }
             // Nowhere to stand: what's on top of it comes away first. A digging, climbing, bridging sort of way otherwise.
             if (cover != null && steve.moves().mineAt(level, memory, cover)) return false;
             if (!steve.moves().toward(level, memory, pos)) {
