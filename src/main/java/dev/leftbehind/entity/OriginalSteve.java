@@ -1071,7 +1071,7 @@ public class OriginalSteve extends PathfinderMob {
         }
         Vec3 target = Vec3.atCenterOf(smashTarget);
         getLookControl().setLookAt(target);
-        if (distanceToSqr(target) > 3.2 * 3.2) {
+        if (distanceToSqr(target) > 3.2 * 3.2 || !Reach.touches(level, this, smashTarget, Reach.ARM)) {
             if (getNavigation().isDone() || tickCount % 20 == 0) getNavigation().moveTo(target.x, target.y, target.z, 1.0);
             if (++stuckTicks > 160) {
                 smashTarget = null;

@@ -1745,8 +1745,10 @@ public final class SteveWork {
         @Override
         boolean tick(ServerLevel level, SteveMemory memory) {
             if (!to.isAlive() || to.level() != level) return true;
-            if (steve.distanceToSqr(to) > 3.2 * 3.2) {
-                walkTo(to.blockPosition(), 3.0, 1.1);
+            // Not through a wall either.
+            boolean sees = steve.getSensing().hasLineOfSight(to);
+            if (steve.distanceToSqr(to) > 3.2 * 3.2 || !sees && ticks < limit - 200) {
+                walkTo(to.blockPosition(), sees ? 3.0 : 1.2, 1.1);
                 return false;
             }
             steve.getNavigation().stop();
