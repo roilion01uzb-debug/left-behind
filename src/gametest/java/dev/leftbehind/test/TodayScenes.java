@@ -330,8 +330,15 @@ final class TodayScenes {
             for (String id : TodayBook.get().thing("minecraft:warden").ids()) m.clearFlag("met:" + id);
             m.clearFlag("met:minecraft:bee");
         });
-        server.runCommand("execute at @p run summon minecraft:bee ~2 ~1 ~4 {NoAI:1b,Silent:1b,Tags:[\"shown\"]}");
+        // If he says hello first, he's quiet for a while after it. That's not what this is about.
         fresh(server);
+        context.waitTicks(40);
+        server.runOnServer(s -> {
+            SteveVoice.reset();
+            SteveVoice.RECENT.clear();
+            dev.leftbehind.story.Manners.rested(SteveMemory.get(s));
+        });
+        server.runCommand("execute at @p run summon minecraft:bee ~2 ~1 ~4 {NoAI:1b,Silent:1b,Tags:[\"shown\"]}");
         TodayBook.Thing bee = TodayBook.get().thing("minecraft:bee");
         String see = bee == null ? "" : (bee.see().isEmpty() ? bee.say() : bee.see()).getFirst();
         String said = waits(context, server, 200, see);
