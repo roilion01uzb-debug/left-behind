@@ -133,6 +133,8 @@ public final class Reach {
         List<BlockPos> floor = new ArrayList<>();
         for (BlockPos p : BlockPos.betweenClosed(pos.offset(-4, -5, -4), pos.offset(4, 3, 4))) {
             if (p.equals(pos) || p.above().equals(pos) || not.contains(p.asLong())) continue;
+            // On top of it only if there's nothing else.
+            if (p.below().equals(pos)) continue;
             BlockState under = level.getBlockState(p.below());
             if (under.getCollisionShape(level, p.below()).isEmpty() && under.getFluidState().isEmpty()) continue;
             if (!SteveNavigation.passable(level, p) || !SteveNavigation.passable(level, p.above())) continue;
@@ -147,6 +149,9 @@ public final class Reach {
             out.add(p);
             if (out.size() >= most) break;
         }
+        BlockPos top = pos.above();
+        if (out.isEmpty() && !not.contains(top.asLong()) && !level.getBlockState(pos).getCollisionShape(level, pos).isEmpty()
+                && SteveNavigation.passable(level, top) && SteveNavigation.passable(level, top.above())) out.add(top);
         return out;
     }
 }
