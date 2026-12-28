@@ -1346,7 +1346,9 @@ public final class SteveWork {
                         pos.toShortString(), steve.blockPosition().toShortString(), stand == null ? "nowhere to stand" : "going to stand at " + stand.toShortString(),
                         steve.moves().describe());
             }
-            if (Vec3.atCenterOf(pos).distanceToSqr(steve.getEyePosition()) > 7 * 7) {
+            // On his way to where he'll stand the door may be further off than that. Then he goes on, he doesn't turn back.
+            double far = Vec3.atCenterOf(pos).distanceToSqr(steve.getEyePosition());
+            if (far > 7 * 7 && (stand == null || far > 24 * 24)) {
                 stand = null;
                 return walkTo(pos, 1.0, speed) && Reach.touches(level, steve, pos, Reach.ARM);
             }
