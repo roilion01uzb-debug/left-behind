@@ -2,6 +2,7 @@ package dev.leftbehind.today;
 
 import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.memory.SteveMemory;
+import dev.leftbehind.story.Manners;
 import dev.leftbehind.story.Reactions;
 import java.util.ArrayList;
 import java.util.List;
@@ -18,22 +19,27 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
  * What Steve notices by himself: the first time he stands in front of something that came after his time, or that one of your
- * mods brought. Once per thing, and with a good pause in between, so it stays something he says and doesn't become a tour.
+ * mods brought. Only when he stands there and sees it himself, once per thing, and with long pauses in between (see Manners
+ * too), so it stays something he says and doesn't become a tour.
  */
 public final class Eyes {
     private Eyes() {}
 
     /** Seconds between two such remarks: about a thing he has a line for, and about one he only knows from his list. */
-    private static final int PAUSE = 100;
-    private static final int LONG_PAUSE = 220;
+    private static final int PAUSE = 600;
+    private static final int LONG_PAUSE = 1200;
+    /** How close he has to stand to a block to say something about it. */
+    private static final double CLOSE = 9;
     /** How many of an update's things he points out just because they're new. */
     private static final int PER_UPDATE = 3;
 
@@ -75,7 +81,7 @@ public final class Eyes {
         BlockPos at = player.blockPosition();
         for (int i = 0; i < 40; i++) {
             BlockPos p = at.offset(random.nextInt(15) - 7, random.nextInt(7) - 2, random.nextInt(15) - 7);
-            if (level.getBlockState(p).isAir() || !open(level, p)) continue;
+            if (level.getBlockState(p).isAir()) continue;
             if (block(level, steve, memory, p, random)) return true;
         }
         if (level.getGameTime() % 160 >= 20) return false;
@@ -90,16 +96,22 @@ public final class Eyes {
         return false;
     }
 
-    /** Something he could see: not buried in the rock. */
-    private static boolean open(ServerLevel level, BlockPos p) {
-        for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) if (!level.getBlockState(p.relative(d)).canOcclude()) return true;
-        return false;
+    /** He sees it from where he stands: close enough, and nothing in between. */
+    private static boolean sees(ServerLevel level, OriginalSteve steve, BlockPos p) {
+        Vec3 eyes = steve.getEyePosition(), at = Vec3.atCenterOf(p);
+        if (eyes.distanceToSqr(at) > CLOSE * CLOSE) return false;
+        BlockHitResult hit = level.clip(new ClipContext(eyes, eyes.add(at.subtract(eyes).scale(1.05)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, steve));
+        return hit.getType() == HitResult.Type.MISS || hit.getBlockPos().equals(p);
     }
 
     private static boolean block(ServerLevel level, OriginalSteve steve, SteveMemory memory, BlockPos p, RandomSource random) {
         BlockState state = level.getBlockState(p);
         Identifier id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
-        return !memory.flag("met:" + id) && !ours(id) && notice(steve, memory, id, false, "mod_see_block", state.getBlock().getName().getString(), random);
+        if (memory.flag("met:" + id) || ours(id) || Ages.age(id, false) == Ages.Age.OLD || !sees(level, steve, p)) return false;
+        if (!notice(steve, memory, id, false, "mod_see_block", state.getBlock().getName().getString(), random)) return false;
+        steve.getLookControl().setLookAt(p.getX() + 0.5, p.getY() + 0.5, p.getZ() + 0.5);
+        Manners.gesture(steve, "point");
+        return true;
     }
 
     private static boolean ours(Identifier id) {
@@ -132,7 +144,7 @@ public final class Eyes {
         if (lines.isEmpty()) return false;
         String line = lines.get(random.nextInt(lines.size()));
         name = dev.leftbehind.talk.Today.sentence(name);
-        if (!Reactions.remarkAs(steve, "sight", 5, line + " " + name + ", from " + Mods.name(id.getNamespace()) + ".", line)) return false;
+        if (!Reactions.remarkAs(steve, "sight", 5, "", line, " " + name + ", from " + Mods.name(id.getNamespace()) + ".")) return false;
         memory.setFlag(key);
         memory.setFlag("met:" + id);
         pause(steve, memory, LONG_PAUSE);
@@ -166,7 +178,7 @@ public final class Eyes {
 
     // ---- when it's quiet -----------------------------------------------------------------------------
 
-    /** Now and then, with nothing going on: that you have mods, what he thinks of one of them, how it was in his day. */
+    /** That you have mods, once; and very rarely, with nothing going on, how it was in his day. What he thinks of one mod, or of an update, he keeps until you ask. */
     private static boolean muse(ServerLevel level, OriginalSteve steve, SteveMemory memory, ServerPlayer player) {
         long now = level.getGameTime();
         // Not the first thing he says when he meets you.
@@ -174,37 +186,21 @@ public final class Eyes {
         if (now < memory.counter("cd_today_muse") || level.isDarkOutside() || level.getRandom().nextInt(20) != 0) return false;
         TodayBook book = TodayBook.get();
         RandomSource random = level.getRandom();
-        List<Mods.Mod> mods = Mods.list();
-        List<Mods.Mod> known = new ArrayList<>();
         boolean changes = false;
-        for (Mods.Mod m : mods) {
+        for (Mods.Mod m : Mods.list()) {
             changes |= m.adds();
-            if (!book.mod(m.id()).isEmpty()) {
-                TodayBook.Kind kind = Mods.kind(m);
-                changes |= kind == null || !kind.id().equals("speed") && !kind.id().equals("looks") && !kind.id().equals("screen");
-                if (!memory.flag("met:mod:" + m.id())) known.add(m);
-            }
+            if (book.mod(m.id()).isEmpty()) continue;
+            TodayBook.Kind kind = Mods.kind(m);
+            changes |= kind == null || !kind.id().equals("speed") && !kind.id().equals("looks") && !kind.id().equals("screen");
         }
         boolean said;
         if (changes && !memory.flag("mods_said")) {
             said = Reactions.remark(steve, "today", 60, book.pool("mods_first").toArray(new String[0]));
             if (said) memory.setFlag("mods_said");
-        } else if (!known.isEmpty() && random.nextBoolean()) {
-            Mods.Mod m = known.get(random.nextInt(known.size()));
-            String line = book.mod(m.id()).get(random.nextInt(book.mod(m.id()).size()));
-            said = Reactions.remarkAs(steve, "today", 60, m.name() + ". " + line, line);
-            if (said) memory.setFlag("met:mod:" + m.id());
         } else {
-            TodayBook.Update current = Ages.current();
-            if (current != null && !memory.flag("met:update:" + current.version())) {
-                String line = current.say().get(random.nextInt(current.say().size()));
-                said = Reactions.remarkAs(steve, "today", 60, current.version() + ". " + line, line);
-                if (said) memory.setFlag("met:update:" + current.version());
-            } else {
-                said = Reactions.remark(steve, "today", 60, book.pool("old_days").toArray(new String[0]));
-            }
+            said = Manners.speak(steve, Manners.Why.THOUGHT, "today", 1200, book.pool("old_days").toArray(new String[0]));
         }
-        if (said) memory.setCounter("cd_today_muse", now + 20 * (600 + random.nextInt(600)));
+        if (said) memory.setCounter("cd_today_muse", now + 20 * (1800 + random.nextInt(1800)));
         return said;
     }
 }

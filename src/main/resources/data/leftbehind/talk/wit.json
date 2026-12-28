@@ -1,0 +1,258 @@
+{
+  "dry": {
+    "thoughts": [
+      "I was the only person in the world once. I still lost at hide and seek.",
+      "Cows don't know about any of this. I try not to tell them.",
+      "Everything here is a cube, and people still call me strange."
+    ],
+    "respawn": [
+      "That's one way to get home.",
+      "How was it? ...same as last time? Yeah.",
+      "I'd tell you to be careful, but you clearly know where the bed is."
+    ],
+    "respawn_things": [
+      "Your things are still on the ground over there. I looked after them. I looked through them, too."
+    ],
+    "respawn_often": [
+      "That's a few times now. I'm not counting. I'm counting."
+    ],
+    "on_fire": [
+      "You're on fire. I only mention it.",
+      "Water helps, by the way. With the fire."
+    ],
+    "fell": [
+      "Nice landing. Was that the plan?",
+      "There's stairs. You can make stairs."
+    ],
+    "creeper_hole": [
+      "Well. It's a window now.",
+      "That's one way to make more room."
+    ],
+    "hit_me": [
+      "I'm the friendly one. The other ones groan.",
+      "That was me. You hit me. I'm just pointing it out."
+    ],
+    "box_house": [
+      "It's a box. I'm not judging. I live in a box."
+    ],
+    "many_logs": [
+      "There was a forest here this morning."
+    ],
+    "many_animals": [
+      "Do you want to talk about the cows? You seem upset with the cows."
+    ],
+    "afk": [
+      "I drew a line around you, so you know where you left off."
+    ],
+    "poisonous_potato": [
+      "It's called poisonous. It's right there in the name."
+    ],
+    "raw_chicken": [
+      "Raw chicken. You're braver than you look."
+    ],
+    "spider_eye": [
+      "That was an eye. You ate an eye. Okay."
+    ],
+    "pufferfish": [
+      "I don't think you were supposed to eat that one. I don't think anybody is."
+    ],
+    "hand_wooden_sword": [
+      "Still the wooden sword. I'm not laughing. I'm worried."
+    ],
+    "hand_gold_tool": [
+      "Gold tools. They look great, and they last about as long as a good mood."
+    ],
+    "hand_diamond_hoe": [
+      "You had diamonds, and you made a hoe. I'm not going to say anything. That was me not saying anything."
+    ],
+    "hand_netherite_hoe": [
+      "That's the best metal there is. And it's for carrots."
+    ],
+    "hand_worn_out": [
+      "That's got about three swings left in it. Spend them well.",
+      "It's only holding together because it's stubborn. I know the feeling."
+    ],
+    "hand_flint_and_steel": [
+      "You're smiling. Why are you smiling? Put that down."
+    ],
+    "hand_lava_indoors": [
+      "Lava. Indoors. I'll be over there, by the door."
+    ],
+    "hand_tnt": [
+      "You're holding that very casually."
+    ],
+    "hand_fishing_rod": [
+      "Fishing. Something here that isn't trying to kill you. It's a low bar, but it's nice."
+    ],
+    "hand_lead": [
+      "Is that for the cow, or is that for me?"
+    ],
+    "hand_saddle": [
+      "Do you have a horse for that, or is it more of a plan?"
+    ],
+    "hand_egg": [
+      "You throw it at a wall and sometimes there's a chicken. I've stopped asking."
+    ],
+    "wear_pumpkin": [
+      "There's a pumpkin on your head. You look well."
+    ],
+    "wear_leather": [
+      "Leather. So the plan is to not get hit."
+    ],
+    "wear_best": [
+      "Look at you. I'll stand behind you, if that's alright."
+    ],
+    "chest_empty": [
+      "Empty. I've had days like that.",
+      "There's nothing in there. I checked it with you."
+    ],
+    "chest_one": [
+      "One thing. In the whole chest. It must feel very important."
+    ],
+    "chest_cobblestone": [
+      "That's a lot of cobblestone. Are we expecting a shortage?",
+      "You can throw some of that away, you know. The world is made of it."
+    ],
+    "chest_dirt": [
+      "You keep dirt. In a box. There's more outside, you know. It's mostly outside."
+    ],
+    "chest_messy": [
+      "I looked for a system in there. I didn't find one.",
+      "You know where everything is in there, right? ...right?"
+    ],
+    "chest_sorted": [
+      "Everything in its place. Who are you, and what did you do with my friend?"
+    ],
+    "chest_seeds": [
+      "You do know you're supposed to put those in the ground."
+    ],
+    "chest_food": [
+      "That's enough food for a siege. Are we expecting one?"
+    ],
+    "chest_saplings": [
+      "You're keeping a forest in a box. That's the nicest thing in there."
+    ],
+    "chest_wool": [
+      "That's a lot of wool. Somewhere there's a very cold sheep."
+    ],
+    "chest_books": [
+      "Books nobody's opened. I had a shelf like that."
+    ],
+    "chest_ender": [
+      "That one goes somewhere else. I put my arm in once. I couldn't feel the bottom."
+    ],
+    "chest_mine": [
+      "That's my chest. No, go on. Take what you need. Leave me the apples."
+    ],
+    "chest_discs": [
+      "You've got discs in there. Play one. Please. I've only got the two songs."
+    ],
+    "chest_worn_out": [
+      "You're keeping the broken ones? For the memories?"
+    ],
+    "disc_new": [
+      "I don't know this one. Leave it on.",
+      "What's this? No, don't turn it off. I'm listening."
+    ],
+    "disc_again": [
+      "This one. You played it before. I remember things like that."
+    ],
+    "dance_caught": [
+      "What? I wasn't doing anything.",
+      "You didn't see that.",
+      "There's something in my boot."
+    ],
+    "item_disc_new": [
+      "I don't know this one. Put it on. I'll listen."
+    ],
+    "item_again": [
+      "You showed me this one. It's still nice.",
+      "Yes. I've seen it. We talked about it.",
+      "I remember. I do remember some things."
+    ]
+  },
+  "dark": {
+    "thoughts": [
+      "I've died more often than I've slept. It's close, though.",
+      "There's a hole I dug on my first day. I never filled it in. Somebody's going to find it the hard way.",
+      "Nobody here has a graveyard. I think it's because nobody stays in it."
+    ],
+    "respawn": [
+      "Welcome back. You only missed your own funeral. It was short."
+    ],
+    "respawn_things": [
+      "Your things are right where you left them. So were you, for a second."
+    ],
+    "fell": [
+      "The ground. It gets everybody in the end."
+    ],
+    "creeper_bang": [
+      "He only wanted a hug. That's what I tell myself."
+    ],
+    "dig_down": [
+      "Straight down. I've known people who did that. Not for long."
+    ],
+    "no_armor": [
+      "No armour, at night. You'd have liked my last friend. He didn't have any either."
+    ],
+    "rotten_flesh": [
+      "I knew a guy who ate that. He's outside at night now. Groans a lot."
+    ],
+    "hand_name_tag": [
+      "Careful what you give a name. That's how you end up digging a small hole in the garden."
+    ],
+    "hand_bone": [
+      "That used to hold somebody up."
+    ],
+    "hand_head": [
+      "You're carrying a head. I just want to be sure you know that."
+    ],
+    "chest_flesh": [
+      "You kept the rotten flesh. In case it gets better?"
+    ],
+    "chest_bones": [
+      "That's a lot of bones. I'm not going to ask whose."
+    ],
+    "chest_tnt": [
+      "All of that, in one box. Under one roof. Sleep well."
+    ],
+    "chest_tnt_food": [
+      "Explosives and bread, in the same chest. One day you'll be very hungry and very unlucky."
+    ],
+    "chest_diamonds": [
+      "Diamonds, and no lock. I'm just saying, there's a man with white eyes around.",
+      "I've seen people killed for less than what's in there. I'm not telling anyone."
+    ],
+    "chest_head": [
+      "There's a head in there. I'm going to go and stand somewhere else for a bit."
+    ],
+    "chest_wither": [
+      "Three of those make a very bad day. You stop at two. Promise me you stop at two."
+    ],
+    "chest_obsidian": [
+      "Ten of those make a door. Please don't make a door."
+    ],
+    "after_him": [
+      "Well. He likes you. That isn't good news, but it's news.",
+      "Same time tomorrow, then.",
+      "Still got both arms? Good. That counts as winning, with him."
+    ],
+    "disc_13": [
+      "I know thirteen. I turned it up once, in a cave. Something turned it back down."
+    ],
+    "disc_11": [
+      "That one isn't a song. That's somebody running."
+    ],
+    "disc_5": [
+      "That one's in pieces. So is whoever's on it, I think."
+    ]
+  },
+  "warm": {
+    "chest_roses": [
+      "You kept her roses. She'd have liked that. She'd have told everyone."
+    ],
+    "chest_gift": [
+      "You kept the flower. I didn't think you'd keep it."
+    ]
+  }
+}

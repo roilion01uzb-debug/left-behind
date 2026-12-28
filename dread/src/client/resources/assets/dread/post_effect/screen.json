@@ -11,6 +11,20 @@
                     "sampler_name": "In",
                     "target": "minecraft:main",
                     "bilinear": true
+                },
+                {
+                    "sampler_name": "Ice",
+                    "location": "dread:frost",
+                    "width": 1600,
+                    "height": 900,
+                    "bilinear": true
+                },
+                {
+                    "sampler_name": "Glass",
+                    "location": "dread:glass",
+                    "width": 1920,
+                    "height": 1280,
+                    "bilinear": true
                 }
             ],
             "output": "swap",
@@ -24,7 +38,13 @@
                     { "name": "PresenceSide", "type": "float", "value": 0.0 },
                     { "name": "PresenceBehind", "type": "float", "value": 0.0 },
                     { "name": "Pinch", "type": "float", "value": 0.0 },
-                    { "name": "Time", "type": "float", "value": 0.0 }
+                    { "name": "Time", "type": "float", "value": 0.0 },
+                    { "name": "Broken", "type": "float", "value": 0.0 },
+                    { "name": "BrokenReach", "type": "float", "value": 0.0 },
+                    { "name": "BrokenX", "type": "float", "value": 0.0 },
+                    { "name": "BrokenY", "type": "float", "value": 0.0 },
+                    { "name": "BrokenSeed", "type": "float", "value": 0.0 },
+                    { "name": "Frost", "type": "float", "value": 0.0 }
                 ]
             }
         },

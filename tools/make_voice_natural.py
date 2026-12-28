@@ -6,8 +6,7 @@ of the person with Qwen3-TTS VoiceDesign (Apache-2.0), so none of them is anybod
 line in that voice, and the line is then listened to by a speech recogniser: if the words don't match, it is recorded
 again with another seed, up to four times, and the best one is kept.
 
-Herobrine keeps his own voice (tools/make_voice.py). The two tools write the same files and index, so run
-make_voice.py first for his new lines and this one for everybody else's.
+Herobrine is recorded by tools/make_his_voice.py.
 
 It is slow (two to three times the length of the speech on a few CPU cores), so it saves as it goes: stop it whenever
 you like and run it again, and it carries on where it was. What each line was recorded with is kept in
@@ -53,8 +52,8 @@ MOODS = {
 
 # Steve and Rana talk like people, not like actors ("why is she forcing or pretending to talk?"): how little and how much
 # their voices may move whatever the mood, no sighs or gasps before the words, and a trace of the room they're in.
-# These are the numbers of the samples Temur picked.
-PLAIN = {"steve": (0.70, 0.85), "rana": (0.70, 0.80)}
+# These are the numbers of the samples that were picked. Steve since 1.2: a warm, tired, dry man in his late forties.
+PLAIN = {"steve": (0.75, 0.88), "rana": (0.70, 0.80)}
 
 
 # Said the way people say it, whatever the subtitle spells out.
@@ -66,11 +65,13 @@ SHORT = [
 NAMES = {"I", "Steve", "Herobrine", "Rana", "Alex", "Black", "Beast"}
 
 
-def flowing(s):
+def flowing(s, join=True):
     """Written lines are full of full stops, and stopping at every one of them is what sounds read out. People run a
     short sentence into the one next to it: "Hey. You're back." is said "Hey, you're back." One at a time, though."""
     for a, b in SHORT:
         s = re.sub(a, b, s)
+    if not join:
+        return s
     parts = re.split(r"(?<=[.])\s+", s)
     out, joined = parts[0], False
     for part in parts[1:]:
@@ -86,10 +87,10 @@ def flowing(s):
     return out
 
 
-def spoken(text):
+def spoken(text, speaker=""):
     """What the model reads: no stage marks, shouting in normal case, and pauses it understands."""
     s = re.sub(r"([.!?])\s*\.\.\.\s*(\w)", lambda m: m[1] + " " + m[2].upper(), mv.spoken_text(text))
-    s = flowing(s)
+    s = flowing(s, join=speaker != "steve")  # he takes his time, and his voice runs them together by itself
     s = re.sub(r"^\.\.\.\s*", "", s)
     s = s.replace("...", ", ").replace(" ,", ",").replace(",,", ",")
     s = re.sub(r"\s+", " ", s).strip(" ,")
@@ -161,7 +162,7 @@ class Booth:
         if speaker in PLAIN:
             low, high = PLAIN[speaker]
             temperature, before = min(max(temperature, low), high), None
-        want = spoken(text)
+        want = spoken(text, speaker)
         seed = int(mv.fnv(speaker + text), 16) % (2 ** 31)
         rng = np.random.default_rng(seed)
         line = f"{before} {want}" if before and rng.random() < chance else want

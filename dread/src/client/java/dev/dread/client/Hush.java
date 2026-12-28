@@ -1,5 +1,6 @@
 package dev.dread.client;
 
+import dev.dread.DreadMod;
 import net.minecraft.client.Minecraft;
 import net.minecraft.sounds.SoundSource;
 
@@ -11,6 +12,9 @@ public final class Hush {
     private static float applied = 1.0F;
 
     private Hush() {}
+
+    /** Sounds from here don't step back when something else does: the voices themselves. Only his silence takes them too. */
+    public static final java.util.Set<String> VOICES = new java.util.HashSet<>();
 
     public static void duck(int ticks) {
         duck = Math.max(duck, ticks);
@@ -25,9 +29,9 @@ public final class Hush {
         return silence > 0;
     }
 
-    /** What every sound that isn't Dread's is multiplied with (see SoundEngineMixin). */
-    public static float gain() {
-        return gain;
+    /** What a sound from this mod is multiplied with (see SoundEngineMixin). */
+    public static float gain(String namespace) {
+        return DreadMod.MOD_ID.equals(namespace) || silence <= 0 && VOICES.contains(namespace) ? 1.0F : gain;
     }
 
     public static void reset() {

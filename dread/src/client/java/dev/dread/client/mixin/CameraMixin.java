@@ -2,6 +2,7 @@ package dev.dread.client.mixin;
 
 import dev.dread.client.DreadShake;
 import dev.dread.client.Stare;
+import dev.dread.client.Turn;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
@@ -31,7 +32,10 @@ public abstract class CameraMixin {
     @Inject(method = "alignWithEntity", at = @At("HEAD"))
     private void dread$pull(float partialTicks, CallbackInfo ci) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && !mc.isPaused()) Stare.pull(mc.player, partialTicks);
+        if (mc.player != null && !mc.isPaused()) {
+            Stare.pull(mc.player, partialTicks);
+            Turn.pull(mc.player, partialTicks);
+        }
     }
 
     @Inject(method = "alignWithEntity", at = @At("TAIL"))

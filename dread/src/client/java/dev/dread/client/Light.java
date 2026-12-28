@@ -2,8 +2,14 @@ package dev.dread.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -17,6 +23,15 @@ import net.minecraft.util.LightCoordsUtil;
  * colour it had. So with a pack on, the same shapes go through the type of glowing eyes instead, which packs keep as it is and let bloom.
  */
 public final class Light {
+    /**
+     * The game's lightning, except that it isn't solid: the game lets each layer of light hide the ones behind it, and where
+     * several lie in one another they flickered through each other in stripes.
+     */
+    private static final RenderType GLOW = RenderType.create("dread_light", RenderSetup.builder(RenderPipelines.register(
+            RenderPipeline.builder(RenderPipelines.LIGHTNING_SNIPPET).withLocation(Identifier.fromNamespaceAndPath("dread", "pipeline/light"))
+                    .withColorTargetState(new ColorTargetState(BlendFunction.LIGHTNING))
+                    .withDepthStencilState(new DepthStencilState(DepthStencilState.DEFAULT.depthTest(), false)).build()))
+            .setOitPipelines(RenderPipelines.OIT_LIGHTNING).sortOnUpload().createRenderSetup());
     /** Its middle is plain white. */
     private static final RenderType EYES = RenderTypes.eyes(Identifier.fromNamespaceAndPath("dread", "textures/gui/glow.png"));
 
@@ -25,7 +40,7 @@ public final class Light {
     /** Give every point a place and a colour, nothing else. */
     public static void draw(OrderedSubmitNodeCollector collector, PoseStack pose, SubmitNodeCollector.CustomGeometryRenderer shape) {
         if (ShaderPacks.drawingShadows()) return;
-        if (!ShaderPacks.on()) collector.submitCustomGeometry(pose, RenderTypes.lightning(), shape);
+        if (!ShaderPacks.on()) collector.submitCustomGeometry(pose, GLOW, shape);
         else collector.submitCustomGeometry(pose, EYES, (p, buffer) -> shape.render(p, new Glow(buffer)));
     }
 

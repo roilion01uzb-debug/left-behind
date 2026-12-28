@@ -210,7 +210,7 @@ public final class StoryLog {
             Pending p = PENDING.get(player.getUUID());
             if (p == null || now < p.from() || player.distanceToSqr(steve) > 20 * 20 || StoryDirector.activeHerobrine() != null) continue;
             PENDING.remove(player.getUUID());
-            SteveVoice.steve(steve, EXPLAIN.get(p.id()));
+            Manners.speak(steve, Manners.Why.STORY, "explain_" + p.id(), 5, EXPLAIN.get(p.id()));
             return;
         }
     }

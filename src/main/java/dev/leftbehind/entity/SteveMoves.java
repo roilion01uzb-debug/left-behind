@@ -202,7 +202,7 @@ public final class SteveMoves {
         pillarFrom = null;
         memory.observe("did_pillar");
         if (memory.setFlag("steve_pillared")) {
-            SteveVoice.steve(steve, memory.habit("saw_pillar") > 0 ? "Jump, and put a block under you. I saw you do it."
+            Reactions.work(steve, "pillar", memory.habit("saw_pillar") > 0 ? "Jump, and put a block under you. I saw you do it."
                     : "Jump, and put a block under you. Jump, block. Jump, block.");
         }
         return true;
@@ -243,7 +243,7 @@ public final class SteveMoves {
             if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, -2);
             return place(level, floor);
         }
-        if (memory.setFlag("steve_stairs_down")) SteveVoice.steve(steve, "Never dig straight down. Somebody taught me that. I don't remember who.");
+        if (memory.setFlag("steve_stairs_down")) Reactions.work(steve, "stairs_down", "Never dig straight down. Somebody taught me that. I don't remember who.");
         stepTo = front.below().immutable();
         stepTicks = 0;
         return true;
@@ -271,7 +271,7 @@ public final class SteveMoves {
                 if (!place(level, front.below())) return false;
                 memory.observe("did_bridge");
                 if (memory.setFlag("steve_bridged")) {
-                    SteveVoice.steve(steve, memory.habit("saw_bridge") > 0 ? "Crouch at the edge, put the block down. Like you."
+                    Reactions.work(steve, "bridge", memory.habit("saw_bridge") > 0 ? "Crouch at the edge, put the block down. Like you."
                             : "Crouch at the edge so you don't fall. Then the block. Then breathe.");
                 }
                 return true;
@@ -442,7 +442,7 @@ public final class SteveMoves {
         if (!StoryDirector.griefingAllowed(level) || !his && (!SteveWork.diggable(state) || nearHome(level, p) && !drowning)) {
             lastRefusal = "wall: " + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath()
                     + (nearHome(level, p) ? " near a home" : "");
-            Reactions.remark(steve, "moves_wall", 40, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
+            Reactions.remark(steve, "moves_wall", 600, "That's somebody's wall. I won't break it.", "Not through there. Somebody built that.");
             reset();
             return false;
         }
@@ -513,14 +513,14 @@ public final class SteveMoves {
 
     private boolean noBlocks() {
         lastRefusal = "no blocks";
-        Reactions.remark(steve, "moves_noblocks", 40, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
+        Reactions.remark(steve, "moves_noblocks", 900, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
                 "I've got nothing to build with. Give me some dirt?");
         return false;
     }
 
     private boolean refuse(String why, String... lines) {
         lastRefusal = why;
-        Reactions.remark(steve, "moves_" + why, 40, lines);
+        Reactions.remark(steve, "moves_" + why, 600, lines);
         reset();
         return false;
     }

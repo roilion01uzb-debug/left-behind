@@ -17,7 +17,7 @@ public final class DreadShake {
 
     public static float[] offset(float partial) {
         float amount = Math.max(Math.max(Stare.tremble(partial), Bolts.kick() * 1.4F), jolt * 1.6F) * DreadConfig.shake;
-        amount += Frames.impact() > 0.0F ? 0.8F * DreadConfig.shake : 0.0F;
+        amount += Frames.impact() ? 0.8F * DreadConfig.shake : 0.0F;
         if (amount < 0.01F) return new float[] {0.0F, 0.0F};
         double t = System.nanoTime() / 1.0E9;
         // Several unrelated sines: a rough, unpredictable shake instead of a wobble.

@@ -62,3 +62,4 @@ dependencies {
     // Iris and Sodium for testing with a shader pack: LB_IRIS=/path/iris.jar,/path/sodium.jar
     if (System.getenv('LB_IRIS')) gametestRuntimeOnly files(System.getenv('LB_IRIS').split(','))
 }
+

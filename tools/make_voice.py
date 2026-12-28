@@ -124,6 +124,17 @@ def today_lines():
     return out
 
 
+WIT = os.path.join(os.path.dirname(TALK), "wit.json")
+# Dry lines are said flat, that's the joke. The dark ones a little lower, the warm ones warm.
+WIT_MOOD = {"dry": "calm", "dark": "hushed", "warm": "warm"}
+
+
+def wit_lines():
+    """(text, mood) for every line in wit.json: his humor, the dry and the dark."""
+    data = json.load(open(WIT))
+    return [(line, WIT_MOOD[tone]) for tone in WIT_MOOD for pool in data[tone].values() for line in pool]
+
+
 JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryDirector.java", "story/Relics.java",
               "entity/Herobrine.java", "story/Dialogue.java", "talk/Talk.java", "story/Scenes.java", "story/Caves.java",
               # 0.6: Steve at work, what he understands, what he learns, and Herobrine learning you.
@@ -184,6 +195,7 @@ NOT_LINES = {
 }
 # 0.9: titles, chapter names and goals, the choice window's buttons, and memories shown on screen. Read, not said.
 NOT_LINES |= {
+    "Where are my diamonds?",
     "An Ending", "His Ending", "The True Ending", "The Secret Ending", "BEFORE THE SEED", "Before the Seed", "HE LET YOU GO",
     "IT'S ALL A DREAM", "LEFT BEHIND", "LEFT BEHIND II", "NOTHING LEFT", "ONE WITH HIM", "THE LAST HOUSE", "THE MIDDLE",
     "The Middle", "He waits.", "He wanted you to see it.", "There was no next time.", "Nothing is left.", "Nobody remembers building it.",
@@ -631,6 +643,8 @@ def collect():
         lines.setdefault(("steve", text), mood(text, ctx, "steve"))
     for text, ctx in today_lines():
         lines.setdefault(("steve", text), mood(text, ctx, "steve"))
+    for text, feel in wit_lines():
+        lines.setdefault(("steve", text), feel)
     for speaker, text, ctx in java_lines():
         lines.setdefault((speaker, text), mood(text, ctx, speaker))
     for speaker, text in testimony_lines():
@@ -651,7 +665,7 @@ DEMO = [
 ]
 
 
-# Mod sound effects made of words. They replace the old wordless synth noises (Temur, 2026-11-24:
+# Mod sound effects made of words. They replace the old wordless synth noises (2026-11-24:
 # "change the weird creepy cannibal sound"). Each lands at assets/leftbehind/sounds/<path>.ogg.
 EFFECTS = [
     ("herobrine/whisper_1", "ear", "turn around"),
@@ -721,6 +735,8 @@ def main():
             path = os.path.join(ASSETS, "sounds", speaker, h + ".ogg")
             if h in old.get(speaker, {}) and os.path.exists(path):
                 results.append((speaker, text, m, old[speaker][h] / 20))  # recorded before, keep it
+            elif speaker == "herobrine":
+                print(f"for make_his_voice.py: {text}")
             else:
                 items.append((speaker, text, m, path))
         print(f"{len(items)} new lines to record, {len(results)} kept", flush=True)

@@ -626,6 +626,8 @@ public class Herobrine extends PathfinderMob {
         if (!searching && unseen > 20 * 6) {
             searching = true;
             Dread.interrupt(this);
+            // Dread: under the open sky he has another way of looking for you.
+            if (level.canSeeSky(target.blockPosition())) Dread.sky(target, 130, position());
             Fx.stopSound(target, ModSounds.CHASE);
             Fx.dread(target, 0.55f);
             whisper(target, HerobrineMind.lostSight(target));
@@ -728,6 +730,12 @@ public class Herobrine extends PathfinderMob {
         add(bag, Command.COPIES, far ? 1 : 3);
         add(bag, Command.SILENCE, 1);
         BlockPos at = target.blockPosition();
+        // Dread: the ground only splits where the two of you stand on the same piece of it.
+        if (dist < 22 && target.onGround() && Math.abs(target.getY() - getY()) < 3) add(bag, Command.CRACK, 4);
+        if (level.canSeeSky(at)) add(bag, Command.STORM, far ? 3 : 2);
+        // If you won't look at him, he sees to it that you do.
+        boolean looking = target.getViewVector(1f).dot(getEyePosition().subtract(target.getEyePosition()).normalize()) > 0.4;
+        add(bag, Command.TURN, looking ? 1 : 4);
         if (level.canSeeSky(at) && !level.isDarkOutside()) add(bag, Command.NIGHT, 3);
         if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at) >= 7) add(bag, Command.LIGHTS, 4);
         bag.removeIf(c -> c == lastCommand);

@@ -205,7 +205,21 @@ public class OriginalSteve extends PathfinderMob {
         this.goalSelector.addGoal(7, new WorkGoal());
         this.goalSelector.addGoal(8, new FollowPlayerGoal());
         this.goalSelector.addGoal(9, new OpenDoorGoal(this, true));
-        this.goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.8));
+        this.goalSelector.addGoal(10, new WaterAvoidingRandomStrollGoal(this, 0.8) {
+            @Override
+            public boolean canUse() {
+                return !dancing() && super.canUse();
+            }
+
+            @Override
+            public boolean canContinueToUse() {
+                return !dancing() && super.canContinueToUse();
+            }
+
+            private boolean dancing() {
+                return dev.leftbehind.story.Discs.dance(OriginalSteve.this) != null;
+            }
+        });
         this.goalSelector.addGoal(11, new LookAtPlayerGoal(this, Player.class, 12.0F));
         this.goalSelector.addGoal(12, new RandomLookAroundGoal(this));
     }
@@ -406,7 +420,7 @@ public class OriginalSteve extends PathfinderMob {
             helpTicks++;
             getLookControl().setLookAt(near, 20f, 20f);
             if (helpTicks % 10 == 0) Fx.burst(this, ParticleTypes.HAPPY_VILLAGER, 2);
-            if (helpTicks == 20) Reactions.remark(this, "down_helped", 5, "You came.", "It's you. Good. It's you.");
+            if (helpTicks == 20) Reactions.tell(this, "down_helped", 5, "You came.", "It's you. Good. It's you.");
         }
         if (helpTicks >= 80) getUp(level, memory, near);
         else if (downTicks <= 0) getUp(level, memory, null);
@@ -458,6 +472,7 @@ public class OriginalSteve extends PathfinderMob {
         if (talkTicks > 0) talkTicks--;
         if (memory == null) return;
         if (tickCount % 20 == 0 && !memory.mood().inEpisode()) memory.addCounter("steve_age", 20);
+        dev.leftbehind.face.Expression.tick(this, memory);
         // A copy of what he carries goes into the world's memory, so it can't be lost with him.
         if (tickCount % 200 == 0 && isAlive()) {
             memory.belongings = work.snapshot();
@@ -490,6 +505,7 @@ public class OriginalSteve extends PathfinderMob {
             body.tick(level, memory);
         }
         if (!episode) {
+            dev.leftbehind.story.Glances.tick(level, this, memory);
             if (getState() != STATE_NORMAL && !Scenes.sleepwalking() && !(getState() == STATE_SIT && (dev.leftbehind.dream.Aftermath.sitting() || dev.leftbehind.dream.FalseHome.steveSitting()
                     || dev.leftbehind.dream.Endings.steveSitting() || work.chores().together().sitting()))) {
                 setState(STATE_NORMAL);
@@ -535,7 +551,7 @@ public class OriginalSteve extends PathfinderMob {
             }
             if (best == null) continue;
             setTarget(best);
-            Reactions.remark(this, "defend", 60, "Leave them alone!", "Not this one.", "Behind you!");
+            Reactions.warn(this, "defend", 300, "Leave them alone!", "Not this one.", "Behind you!");
             return;
         }
     }
@@ -624,6 +640,8 @@ public class OriginalSteve extends PathfinderMob {
             });
             if (after.atLeast(AngerStage.RESENTMENT)) Journal.unlock(level.getServer(), "note_anger");
             if (after.atLeast(AngerStage.RETALIATION)) Progress.grant(player, "angry");
+        } else if (r.trust >= 50f && r.anger < 20f && dev.leftbehind.story.WitBook.say(this, "hit_me", dev.leftbehind.story.Manners.Why.NEED, 1200)) {
+            return hurt;
         } else if (random.nextInt(3) == 0) {
             say("Stop.", "Hey!", "That hurt.", "...again?");
         }
@@ -672,12 +690,12 @@ public class OriginalSteve extends PathfinderMob {
         Relationship r = memory.relationship(player.getUUID());
         Mood mood = memory.mood();
         if (mood == Mood.RAMPAGE) {
-            Reactions.remark(this, "rampage_touch", 5, "...", "It was right here. It was RIGHT HERE.", "Who put this here? Who put YOU here?");
+            Reactions.tell(this, "rampage_touch", 5, "...", "It was right here. It was RIGHT HERE.", "Who put this here? Who put YOU here?");
             return InteractionResult.SUCCESS_SERVER;
         }
         if (mood == Mood.FLEEING || mood == Mood.TRAUMA) {
             if (r.trust >= 60f) {
-                Reactions.remark(this, "trauma_touch", 4, "Don't go.", "Is it you? Is it really you?", "Just... stay. Don't say anything.");
+                Reactions.tell(this, "trauma_touch", 4, "Don't go.", "Is it you? Is it really you?", "Just... stay. Don't say anything.");
                 comfortTicks += 60;
             } else {
                 say("Don't touch me!", "Get back!");
@@ -1016,7 +1034,7 @@ public class OriginalSteve extends PathfinderMob {
                 if (player.distanceToSqr(this) < 2.6 * 2.6 && !player.isCreative() && !player.isSpectator()) {
                     swingArm();
                     player.hurtServer(level, damageSources().mobAttack(this), 4f);
-                    Reactions.remark(this, "rampage_hit", 8, "Get out of my house.", "You're not supposed to be here.", "...");
+                    Reactions.tell(this, "rampage_hit", 8, "Get out of my house.", "You're not supposed to be here.", "...");
                 }
             }
         }
@@ -1350,7 +1368,7 @@ public class OriginalSteve extends PathfinderMob {
             homeNight = true;
             SteveMemory memory = memory();
             if (memory != null && level() instanceof ServerLevel level && !level.isBrightOutside()) {
-                Reactions.remark(OriginalSteve.this, "home_night", 6000, "I'm going home for the night. I'm just over there.",
+                Reactions.tell(OriginalSteve.this, "home_night", 2400, "I'm going home for the night. I'm just over there.",
                         "Goodnight. I'll be in my house. Knock if you need me.", "I'll sleep at my place. It's close.");
             }
         }

@@ -5,6 +5,8 @@ import dev.leftbehind.memory.AngerStage;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModSounds;
 import dev.leftbehind.story.StoryDirector;
+import dev.leftbehind.story.Manners;
+import dev.leftbehind.story.Reactions;
 import dev.leftbehind.story.StoryLog;
 import dev.leftbehind.story.SteveVoice;
 import java.util.UUID;
@@ -149,7 +151,7 @@ public final class SteveTogether {
                 return false;
             }
             for (ItemStack s : work.take(what, n)) chores.toss(l, you, s);
-            SteveVoice.steve(steve, steve.getRandom(), lines);
+            Reactions.tell(steve, "look_out", 900, lines);
             m.relationship(you.getUUID()).addTrust(0.5f);
             m.addCounter("looked_out", 1);
             return true;
@@ -187,8 +189,8 @@ public final class SteveTogether {
     /** He found something and wants you to see it. Asked for ("show me something"), he looks harder and says so if there's nothing. */
     SteveWork.@Nullable Job comeSee(ServerLevel level, SteveMemory memory, ServerPlayer you, boolean asked) {
         long now = level.getGameTime();
-        if (!asked && (memory.trust(you.getUUID()) < 25f || memory.counter("steve_age") < 20 * 60 * 5
-                || !memory.cooldown("come_see", now, 20 * 60 * 6))) return null;
+        if (!asked && (memory.trust(you.getUUID()) < 25f || memory.counter("steve_age") < 20 * 60 * 5 || !Manners.free(steve)
+                || !memory.cooldown("come_see", now, 20 * 60 * 18))) return null;
         Sight sight = sight(level, memory, you, asked);
         if (sight == null) {
             if (!asked) memory.setCounter("cd_come_see", now + 1200);
@@ -207,6 +209,7 @@ public final class SteveTogether {
                     }
                     steve.getNavigation().stop();
                     steve.getLookControl().setLookAt(you);
+                    if (!asked) Manners.spoke(steve, Manners.Why.REMARK);
                     SteveVoice.steve(steve, sight.invite());
                     t.stage = 1;
                     t.counter = 0;
@@ -333,9 +336,10 @@ public final class SteveTogether {
 
     private SteveWork.@Nullable Job askToPlay(ServerLevel level, SteveMemory memory, ServerPlayer you) {
         long now = level.getGameTime();
+        // Once a day at most, and when you've ignored him or said no, not again for days.
         if (!level.isBrightOutside() || memory.trust(you.getUUID()) < 45f || steve.distanceToSqr(you) > 16 * 16
-                || memory.counter("steve_age") < 20 * 60 * 10
-                || !memory.cooldown("play_offer", now, 20 * 60 * 15)) return null;
+                || memory.counter("steve_age") < 20 * 60 * 10 || !Manners.free(steve)
+                || !memory.cooldown("play_offer", now, 20 * 60 * 30)) return null;
         return work.new Task("asking to play", null, 20 * 40, (l, m, t) -> {
             if (!you.isAlive()) return true;
             if (t.stage == 0) {
@@ -347,6 +351,7 @@ public final class SteveTogether {
                 steve.getLookControl().setLookAt(you);
                 offerTo = you.getUUID();
                 offerUntil = l.getGameTime() + 20 * 30;
+                Manners.spoke(steve, Manners.Why.REMARK);
                 SteveVoice.steve(steve, steve.getRandom(), "Do you want to play something? Hide and seek. I hide, you find me. Say yes.",
                         "Can we play a game? Just one. I'll hide. You look. Yes?");
                 t.stage = 1;
@@ -356,7 +361,8 @@ public final class SteveTogether {
             if (offerTo == null) return true;
             if (l.getGameTime() >= offerUntil) {
                 offerTo = null;
-                SteveVoice.steve(steve, steve.getRandom(), "Okay. Maybe later.", "That's alright. Another time.");
+                m.setCounter("cd_play_offer", l.getGameTime() + 20 * 60 * 80);
+                Manners.gesture(steve, "shrug");
                 return true;
             }
             return false;
@@ -366,6 +372,7 @@ public final class SteveTogether {
     /** No to "want to play?". */
     public void decline() {
         offerTo = null;
+        if (steve.memory() != null) steve.memory().setCounter("cd_play_offer", steve.level().getGameTime() + 20 * 60 * 80);
         SteveVoice.steve(steve, steve.getRandom(), "Oh. Okay. Maybe later.", "That's alright. I'll ask again some other time.");
     }
 
@@ -529,8 +536,9 @@ public final class SteveTogether {
                 }
                 steve.getNavigation().stop();
                 steve.getLookControl().setLookAt(you);
-                SteveVoice.steve(steve, asked ? (dusk ? "Okay. Just for a minute. It's nearly gone." : "Sure. Just for a minute.")
-                        : "Sit with me a minute. The sun's going down.");
+                // The first time he says what he's sitting down for. Later you know.
+                if (asked) SteveVoice.steve(steve, dusk ? "Okay. Just for a minute. It's nearly gone." : "Sure. Just for a minute.");
+                else if (!Manners.said(m, "Sit with me a minute. The sun's going down.")) Reactions.tell(steve, "sit", 5, "Sit with me a minute. The sun's going down.");
                 sat = true;
                 t.stage = 1;
                 t.counter = 0;
@@ -543,19 +551,19 @@ public final class SteveTogether {
             t.counter++;
             if (away > 10 * 10) {
                 sat = false;
-                SteveVoice.steve(steve, steve.getRandom(), "Okay. Another time.", "Oh. Okay. I'll just sit a bit more, then.");
+                if (asked) SteveVoice.steve(steve, steve.getRandom(), "Okay. Another time.", "Oh. Okay. I'll just sit a bit more, then.");
                 return true;
             }
             if (t.counter == 20 * 10) {
-                String line = SUNSET[(int) (m.counter("sunsets") % SUNSET.length)];
-                m.addCounter("sunsets", 1);
-                SteveVoice.steve(steve, line);
+                // One thought for each of the first evenings. After that he just sits.
+                long evening = m.addCounter("sunsets", 1) - 1;
+                if (evening < SUNSET.length) SteveVoice.steve(steve, SUNSET[(int) evening]);
                 m.relationship(you.getUUID()).addTrust(1f);
                 StoryLog.beat(l.getServer(), you, "sunset");
             }
             if (t.counter > 20 * 30) {
                 sat = false;
-                SteveVoice.steve(steve, l.isDarkOutside() ? "Okay. Night now. Let's stay close." : "Thank you. For sitting.");
+                Reactions.remark(steve, "sat", 5, l.isDarkOutside() ? "Okay. Night now. Let's stay close." : "Thank you. For sitting.");
                 return true;
             }
             return false;
@@ -621,7 +629,7 @@ public final class SteveTogether {
                     m.setCounter("fire_x", at.getX());
                     m.setCounter("fire_y", at.getY());
                     m.setCounter("fire_z", at.getZ());
-                    SteveVoice.steve(steve, steve.getRandom(), "There. A fire. Come and sit, it's warm.",
+                    Reactions.remark(steve, "fire_made", 5, "There. A fire. Come and sit, it's warm.",
                             "It's too dark to do anything else. So, a fire.");
                     m.addCounter("fires", 1);
                     m.relationship(you.getUUID()).addTrust(1f);
@@ -645,12 +653,12 @@ public final class SteveTogether {
             else steve.getLookControl().setLookAt(you);
             if (!l.getBlockState(at).is(Blocks.CAMPFIRE)) return doneSitting(l);
             if (steve.distanceToSqr(you) > 16 * 16) {
-                SteveVoice.steve(steve, steve.getRandom(), "Wait. I'm coming with you.", "You're leaving? Hold on. Not without me.");
+                Reactions.remark(steve, "leaving_fire", 1200, "Wait. I'm coming with you.", "You're leaving? Hold on. Not without me.");
                 return doneSitting(l);
             }
             long time = l.getOverworldClockTime() % 24000;
             if (time > 23000 || time < 12000) {
-                SteveVoice.steve(steve, steve.getRandom(), "It's getting light. We made it.", "Morning. That was a good fire.");
+                Reactions.remark(steve, "fire_morning", 5, "It's getting light. We made it.", "Morning. That was a good fire.");
                 return doneSitting(l);
             }
             if (t.counter == 20 * 12 && m.cooldown("fire_talk", l.getGameTime(), 20 * 100)) {

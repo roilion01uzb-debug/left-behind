@@ -4,6 +4,10 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import dev.leftbehind.client.talk.SpeechBubble;
 import com.mojang.blaze3d.vertex.PoseStack;
+import dev.leftbehind.client.face.BodyLanguage;
+import dev.leftbehind.client.face.FaceClient;
+import dev.leftbehind.client.face.FaceFrame;
+import dev.leftbehind.client.face.SteveFace;
 import dev.leftbehind.entity.OriginalSteve;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -24,13 +28,14 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
 
     @Override
     public PersonRenderState createRenderState() {
-        return new PersonRenderState();
+        return new SteveRenderState();
     }
 
     @Override
     public void extractRenderState(OriginalSteve entity, PersonRenderState state, float partialTicks) {
         super.extractRenderState(entity, state, partialTicks);
         state.pose = entity.getState();
+        if (state instanceof SteveRenderState s) face(entity, s, partialTicks);
         SpeechBubble.extract(entity, state, partialTicks);
         // Sitting on the ground, his words come from lower down too.
         if ((state.pose == OriginalSteve.STATE_SIT || state.pose == OriginalSteve.STATE_COWER || state.pose == OriginalSteve.STATE_HURT) && state.speechAttachment != null) {
@@ -42,9 +47,23 @@ public class OriginalSteveRenderer extends HumanoidMobRenderer<OriginalSteve, Pe
         }
     }
 
+    /** His face and body language for this frame. */
+    private static void face(OriginalSteve entity, SteveRenderState s, float partial) {
+        int age = FaceClient.age();
+        SteveFace face = FaceClient.face(entity.getId());
+        boolean hurt = entity.hurtTime > 0 && entity.isAlive();
+        s.sinceHurt = hurt ? 10 - entity.hurtTime + partial : 1000.0F;
+        face.body(s, age, partial);
+        float headYaw = net.minecraft.util.Mth.rotLerp(partial, entity.yHeadRotO, entity.yHeadRot);
+        FaceFrame frame = face.frame(entity, age, partial, headYaw, entity.isSleeping() || !entity.isAlive(), hurt);
+        s.faceTexture = FaceClient.texture(entity.getId(), frame);
+        if (BodyLanguage.crouchedBack(s)) s.isCrouching = true;
+    }
+
     @Override
     public Identifier getTextureLocation(PersonRenderState state) {
-        return STEVE;
+        // His own skin, with his face as it is right now.
+        return state instanceof SteveRenderState s && s.faceTexture != null ? s.faceTexture : STEVE;
     }
 
     @Override

@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.1.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.2.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.1.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.2.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -34,12 +34,12 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **You can hear him (new in 0.4).** Around 700 of his lines are recorded with a natural voice and real emotion:
   calm, warm, curious, sad, hushed at night, scared, panicking and angry. He takes a breath before he says something
   frightening and sighs before something sad. The voice comes from where he stands, and his words type out at the
-  pace he says them. Herobrine whispers in your head, in Steve's own voice gone wrong.
+  pace he says them. Herobrine speaks low and calm, as if from the back of a cave.
   The volume is the game's **Voice/Speech** slider. Lines built from what you tell him (your answers, words you teach him)
   are text only, and the recordings never say your name.
 
 - **His words appear above his head**, typed out as he says them, and as a **subtitle just above your hotbar**
-  when he is behind you or too far to read. Herobrine's whispers show up as grey subtitles.
+  when he is behind you or too far to read. What Herobrine says in your head shows up as grey subtitles.
 - **Just type near him.** Within about 10 blocks he hears you if he can see you; once you are talking, 20 blocks is fine;
   say "Steve" and he hears you from 40. Slang and typos are fine ("u ok?", "wru doing", "helloooo").
 - **He starts conversations himself.** He says hello when you come back, asks your name the first time you meet,
@@ -60,6 +60,42 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### What's new in 1.2: a Steve who doesn't narrate
+
+He used to say about six things a minute while you played. Now he does his work without telling you about it, and most of
+the time he's just there.
+
+- **He's quiet, and then he says something.** Four to nine minutes go by between two remarks. A warning comes at once, and
+  only for something you haven't seen: behind you, not in front of you. The story still gets its words.
+- **Once.** He remembers every line he has said. A thing gets its remark when you're both standing in front of it, and after
+  that a nod, or a look, or nothing.
+- **He's dry about it.** Around a hundred new lines, some of them dark. You'll hear them when you die, when you fall, when
+  you've dug straight down, and when a creeper has made a window.
+- **He looks at what you're holding, and into your chest while it's open.** He has opinions about hoes made of diamonds. He
+  also remembers what was in there: ask "where are my diamonds?" and he'll tell you.
+- **He listens to music.** Put a disc on and he comes to know it: he has heard "cat" and "13" before, anything newer is new to
+  him, and he tells you to leave it on. Once he knows a disc, he dances to it a little, in time with it, until he notices you
+  watching.
+- **A new voice.** Warm, tired and dry, a man in his late forties. All 2,241 of his lines are recorded again.
+- **A face.** He looks at you, blinks, smiles, frowns and moves his lips to what he says, and he talks with his hands.
+- Tell him "you talk too much" and he'll talk even less. "You're so quiet" gives him permission. "What song is
+  this?" works while a disc plays. Asking him to sing doesn't.
+
+### Also new in 1.2: Herobrine's own voice
+
+- **Herobrine has a voice of his own.** A deep Danish man who never raises his voice: slow, exact and threatening, and no
+  echo. He is made up, not a copy of anybody. All 288 of his lines are recorded again, and you can hear him from far off.
+  Everything else gets quieter while he talks.
+- **What he does looks real.** Lightning, frost, broken glass and storm clouds come from photographs, fire and smoke from
+  simulations. Lightning crawls over the ground before it strikes.
+- **Three new commands.** `/weather thunder`: he looks down out of the sky and lightning walks about you, and the ground glows
+  before each strike. `/fill`: the ground splits from his feet to yours and then opens, so step to the side. `/rotate`: if
+  you won't look at him, he turns your head.
+- **More of him.** Pieces of the ground hang round him while he writes. When all of him moves, he goes through a rip in the
+  air. When he gets you, your view breaks like a window. Mist and frost come with his ghost, ash with the real one. Lose him
+  under the open sky, and the clouds draw together into a head with two eyes.
+- **Caves sound different.** The game's cave noises are replaced by 20 of the mod's own.
 
 ### What's new in 1.1: Steve knows today's world
 
@@ -239,7 +275,7 @@ A pass over the places nobody built and the things that happen to you, fixing wh
   underground and when Steve is far away, and each act lets it come a little closer. You hear it as a low drone
   under everything, and the edges of the screen slowly darken.
 - **The woods aren't empty.** A twig snaps behind you. A tree off to the side shakes and drops its leaves as if
-  something went through it. Footsteps keep time with yours. Something breathes close by. A shape passes the corner
+  something went through it. Footsteps keep time with yours. Something hums one low note close by. A shape passes the corner
   of your eye. Late in the story, a figure stands between the trees, and is gone the moment you look straight at it.
   If Steve is with you, he heard it too.
 - **A chase you can survive.** When Herobrine hunts you, your heartbeat speeds up as he gets closer and you hear his
@@ -589,9 +625,9 @@ Sometimes they leave something behind.
 
 - Screen effects: dread vignette with a heartbeat pulse, a picture that stutters and tears, blinding lightning, blackouts, camera shake.
 - An ambience director that gets worse with each act: low drones, howling wind, knocking behind you when you are indoors,
-  footsteps in the grass, cave sounds, and later whispers and breathing right behind your shoulder, a picture that stutters, and something in the dark that looks back.
-- Original sounds and music, made for this mod with `tools/make_sounds.py` and `tools/make_voice.py`,
-  so there is nothing borrowed in the jar. Every sound effect has a subtitle.
+  footsteps in the grass, cave sounds, and later his voice right behind your shoulder, a picture that stutters, and something in the dark that looks back.
+- Original sounds and music, made for this mod with `tools/make_sounds.py` and `tools/make_voice.py`. The few recordings
+  that come from other people are listed in [CREDITS.md](CREDITS.md). Every sound effect has a subtitle.
 
 ## Settings (operators)
 

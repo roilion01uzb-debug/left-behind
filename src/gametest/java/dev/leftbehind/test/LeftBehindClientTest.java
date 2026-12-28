@@ -3042,6 +3042,18 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             log("{}: {}", piece, dev.leftbehind.dream.LastFight.status());
             if (!server.computeOnServer(s -> dev.leftbehind.dream.LastFight.found(piece))) throw new AssertionError("Never got " + piece + ": " + dev.leftbehind.dream.LastFight.status());
         }
+        // Going down costs a piece, and he's quick: whatever he took back in the meantime, you fetch again.
+        for (int tries = 0; tries < 24; tries++) {
+            var lost = server.computeOnServer(s -> java.util.Arrays.stream(dev.leftbehind.dream.LastFight.Piece.values()).filter(q -> !dev.leftbehind.dream.LastFight.found(q)).findFirst().orElse(null));
+            if (lost == null) break;
+            server.runOnServer(s -> {
+                var p = me(s);
+                if (!dev.leftbehind.dream.LastFight.down(p)) p.teleportTo(lost.at().x, p.level().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                        net.minecraft.util.Mth.floor(lost.at().x), net.minecraft.util.Mth.floor(lost.at().z)), lost.at().z);
+            });
+            boolean again = waitFor(context, server, 20 * 7, s -> dev.leftbehind.dream.LastFight.found(lost));
+            log("{} fetched again {}: {}", lost, again, dev.leftbehind.dream.LastFight.status());
+        }
         // Steve writes one word, in the air, and the other one's command block breaks.
         boolean writes = waitFor(context, server, 20 * 60, s -> {
             var steve = dev.leftbehind.story.StoryDirector.findSteve(dev.leftbehind.dream.DreamWorld.level(s));
@@ -3373,16 +3385,23 @@ public class LeftBehindClientTest implements FabricClientGameTest {
 
     @Override
     public void runTest(ClientGameTestContext context) {
+        // How often he talks is what "company" looks at. The others look at what he says.
+        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE"))) {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
+                if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
+            });
+        }
         // Nobody touches the keyboard here, and after ten minutes of that the game drops to 10 frames a second: a long
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
         boolean film = "today".equals(System.getenv("LB_QUICK")) && "film".equals(System.getenv("LB_TODAY"));
-        if (film || java.util.Set.of("survival", "night", "stuck").contains(String.valueOf(System.getenv("LB_QUICK")))) {
+        if (film || java.util.Set.of("survival", "night", "stuck", "company").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
                 if (film) TodayScenes.film(context, world.getServer());
+                else if ("company".equals(System.getenv("LB_QUICK"))) CompanyScenes.run(context, world.getServer());
                 else if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
                 else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
                 else survivalRun(context, world.getServer());
@@ -3432,8 +3451,16 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 togetherRun(context, server);
                 return;
             }
+            if ("glances".equals(System.getenv("LB_QUICK"))) {
+                GlanceScenes.run(context, server);
+                return;
+            }
             if ("today".equals(System.getenv("LB_QUICK"))) {
                 TodayScenes.run(context, server);
+                return;
+            }
+            if ("face".equals(System.getenv("LB_QUICK"))) {
+                FaceScenes.run(context, server);
                 return;
             }
             if ("dread".equals(System.getenv("LB_QUICK"))) {
@@ -3561,6 +3588,11 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             if (!gotLogs) throw new AssertionError("Steve chopped but never handed over the logs");
 
             // He watches you make something new, learns the recipe, and offers. Say yes and he makes one, from scratch.
+            // (He doesn't offer in the middle of saying something else.)
+            waitFor(context, server, 1200, s -> {
+                var steve = dev.leftbehind.story.StoryDirector.findSteve(s.overworld());
+                return steve != null && dev.leftbehind.story.Manners.free(steve);
+            });
             server.runCommand("execute at " + STEVE + " anchored eyes rotated ~ 0 run tp @a ^ ^ ^4 facing entity " + STEVE + " eyes");
             context.waitTicks(10);
             server.runOnServer(s -> {

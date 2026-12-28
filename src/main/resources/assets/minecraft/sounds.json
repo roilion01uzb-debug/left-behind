@@ -1,0 +1,28 @@
+{
+  "ambient.cave": {
+    "replace": true,
+    "subtitle": "subtitles.ambient.cave",
+    "sounds": [
+      "leftbehind:cave/cave_01",
+      "leftbehind:cave/cave_02",
+      "leftbehind:cave/cave_03",
+      "leftbehind:cave/cave_04",
+      "leftbehind:cave/cave_05",
+      "leftbehind:cave/cave_06",
+      "leftbehind:cave/cave_07",
+      "leftbehind:cave/cave_08",
+      "leftbehind:cave/cave_09",
+      "leftbehind:cave/cave_10",
+      "leftbehind:cave/cave_11",
+      "leftbehind:cave/cave_12",
+      "leftbehind:cave/cave_13",
+      "leftbehind:cave/cave_14",
+      "leftbehind:cave/cave_15",
+      "leftbehind:cave/cave_16",
+      "leftbehind:cave/cave_17",
+      "leftbehind:cave/cave_18",
+      "leftbehind:cave/cave_19",
+      "leftbehind:cave/cave_20"
+    ]
+  }
+}

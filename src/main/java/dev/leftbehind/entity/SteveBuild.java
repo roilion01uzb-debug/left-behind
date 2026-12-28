@@ -187,10 +187,10 @@ public final class SteveBuild {
             blueprint(level, plan);
             dev.leftbehind.LeftBehind.LOGGER.info("Steve goes back to his house at {} ({} blocks to do)", site.toShortString(), plan.spots.size());
             if (SteveHome.built(memory)) {
-                SteveVoice.steve(steve, steve.getRandom(), "Somebody broke my house. ...I'll fix it. It's still mine.",
+                Reactions.remark(steve, "mend", 5, "Somebody broke my house. ...I'll fix it. It's still mine.",
                         "My house has holes in it. I'm going to mend it.");
             } else {
-                SteveVoice.steve(steve, steve.getRandom(), "Back to my house. I'm not finished with it.",
+                Reactions.remark(steve, "back_to_house", 5, "Back to my house. I'm not finished with it.",
                         "I'm going to finish my house. I left it half done.");
             }
             return true;
@@ -261,7 +261,7 @@ public final class SteveBuild {
             SteveVoice.steve(steve, "A shelter. Quick, before dark. Dirt is fine. Dirt is enough.");
         }
         if (wall != Blocks.DIRT && memory.habit("builds_with:" + BuiltInRegistries.BLOCK.getKey(wall)) > 0) {
-            Reactions.remark(steve, "build_match", 600, "I'll use the same blocks you build with. So it matches.");
+            Reactions.work(steve, "build_match", "I'll use the same blocks you build with. So it matches.");
         }
         memory.observe("asked_build");
         return true;
@@ -761,7 +761,7 @@ public final class SteveBuild {
                 if (need == Items.TORCH || door) p.spots.remove(p.index);
                 return null;
             }
-            Reactions.remark(steve, "build_fetch", 90, "I need more wood. Back in a minute.", "More blocks. Hold on.",
+            Reactions.work(steve, "build_fetch", "I need more wood. Back in a minute.", "More blocks. Hold on.",
                     "Not enough. I'll get more and come back.");
             return get;
         }
@@ -1031,10 +1031,10 @@ public final class SteveBuild {
         for (int i = 0; i < p.spots.size(); i++) if (p.spots.get(i).pos().getY() < p.origin.getY() + p.height()) wallsEnd = i;
         if (p.stage == 0 && p.index > p.spots.size() / 4) {
             p.stage = 1;
-            Reactions.remark(steve, "build_quarter", 60, "It's starting to look like something.", "Look. Walls. Real walls.");
+            Reactions.work(steve, "build_quarter", "It's starting to look like something.", "Look. Walls. Real walls.");
         } else if (p.stage == 1 && p.index > wallsEnd) {
             p.stage = 2;
-            Reactions.remark(steve, "build_roof", 60, "The walls are up. Now the roof.", "Roof next. A house isn't a house without a roof.");
+            Reactions.work(steve, "build_roof", "The walls are up. Now the roof.", "Roof next. A house isn't a house without a roof.");
         }
     }
 
@@ -1048,7 +1048,7 @@ public final class SteveBuild {
                 memory.setCounter("home_day", level.getOverworldClockTime() / 24000L + 1);
                 dev.leftbehind.story.StoryLog.beat(level.getServer(), null, "steve_home");
             } else {
-                SteveVoice.steve(steve, steve.getRandom(), "There. Mended. It's still mine.", "Fixed. Nobody's taking this one.");
+                Reactions.remark(steve, "mended", 5, "There. Mended. It's still mine.", "Fixed. Nobody's taking this one.");
             }
             memory.addCounter("builds_done", 1);
             memory.setCounter("base_x", p.origin.getX());

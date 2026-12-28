@@ -44,7 +44,7 @@ public final class Dialogue {
     public static String greeting(ServerLevel level, OriginalSteve steve, ServerPlayer player, SteveMemory memory, Relationship r) {
         long time = level.getGameTime();
         if (r.stage().atLeast(AngerStage.PROVOCATION)) {
-            return pick(steve, "Leave me alone.", "I don't want to talk to you.", "You know what you did.");
+            return pick(steve, memory, "Leave me alone.", "I don't want to talk to you.", "You know what you did.");
         }
         // Things that happened since they last spoke come first.
         if (r.hasMark("removed_pending")) {
@@ -61,22 +61,27 @@ public final class Dialogue {
             return "You were gone a long time. Everything stopped while you were gone. Did you know it does that?";
         }
         if (!memory.nightLog.isEmpty() && memory.breaches > 0 && r.firstTime("asked_night_" + memory.breaches)) {
-            return pick(steve, "Your house looks different. Did you change something?", "I was here all night. Wasn't I?",
+            return pick(steve, memory, "Your house looks different. Did you change something?", "I was here all night. Wasn't I?",
                     "My hands hurt. Did I fall?");
         }
         if (memory.sanity < 40f) {
-            return pick(steve, "Do you ever feel like you've done all this before?", "Don't let him look at me.",
+            return pick(steve, memory, "Do you ever feel like you've done all this before?", "Don't let him look at me.",
                     "Is it today? It keeps being today.");
         }
         if (r.trust >= 60f) {
-            return pick(steve, "I'm glad you're here.", "You're not like the others.", "I was hoping you'd come over.", "Hey. It's you.");
+            return pick(steve, memory, "I'm glad you're here.", "You're not like the others.", "I was hoping you'd come over.", "Hey. It's you.");
         }
-        if (level.isDarkOutside()) return pick(steve, "You should be inside.", "It's late. I'll keep watch.", "Hi. Stay near the light.");
-        return pick(steve, "Hi.", "Nice day.", "What are you building?", "I'm just watching. Is that alright?", "Hello again.");
+        if (level.isDarkOutside()) return pick(steve, memory, "You should be inside.", "It's late. I'll keep watch.", "Hi. Stay near the light.");
+        return pick(steve, memory, "Hi.", "Nice day.", "What are you building?", "I'm just watching. Is that alright?", "Hello again.");
     }
 
     private static String pick(OriginalSteve steve, String... lines) {
         return lines[steve.getRandom().nextInt(lines.length)];
+    }
+
+    /** One he hasn't said yet, or the one he said longest ago. */
+    private static String pick(OriginalSteve steve, SteveMemory memory, String... lines) {
+        return Manners.freshest(memory, steve.getRandom(), List.of(lines));
     }
 
     // ---- asking ---------------------------------------------------------------------

@@ -8,8 +8,8 @@ import dev.leftbehind.memory.Relationship;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.story.Dialogue;
 import dev.leftbehind.story.Journal;
+import dev.leftbehind.story.Manners;
 import dev.leftbehind.story.Progress;
-import dev.leftbehind.story.Reactions;
 import dev.leftbehind.story.Scenes;
 import dev.leftbehind.story.Sense;
 import dev.leftbehind.story.SteveVoice;
@@ -79,6 +79,8 @@ public final class Talk {
         long lastHeard = -100000;
         long lastNear = -100000;
         long nextInit;
+        /** You came over to him: until then he may tell you what's on his mind. */
+        long invitedUntil;
         @Nullable String pendingQ;
         long askedAt;
         @Nullable String topic;
@@ -260,13 +262,16 @@ public final class Talk {
             return;
         }
         if (s.quietUntil > c.now) {
-            if (sorry != null && score(sorry, text) > 0) s.quietUntil = 0;
+            TalkBook.Intent more = intentById("talk_more");
+            if (sorry != null && score(sorry, text) > 0 || more != null && score(more, text) > 0) s.quietUntil = 0;
             else return;
         }
         // Asking him to sleep, and answering "You'll still be here, right?": always the same way, never the AI.
         if (SleepTalk.handle(c, text)) return;
         // Just back from a crossing: mostly he doesn't want to talk, and what he does say isn't up to the AI.
         if (dev.leftbehind.dream.Aftermath.hear(c.player, c.steve, text)) return;
+        // How much he talks is yours to say: before any question of his, and before the AI.
+        if (aboutHisVoice(c, text)) return;
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.
@@ -323,6 +328,23 @@ public final class Talk {
         else Answers.toAnything(c, text, raw);
     }
 
+    private static final Pattern WHICH_SONG = Pattern.compile(" (?:what|which|whats)\\b.*\\b(?:song|music|tune|disc) ");
+
+    private static boolean aboutHisVoice(Ctx c, String text) {
+        if (WHICH_SONG.matcher(text).find() && dev.leftbehind.story.Discs.tell(c.player)) {
+            say(c, "which_song", List.of(List.of("It's written on the disc. There.")));
+            return true;
+        }
+        for (String id : List.of("talk_less", "talk_more")) {
+            TalkBook.Intent intent = intentById(id);
+            TalkBook.Reply reply = intent == null || score(intent, text) == 0 ? null : firstReply(c, intent.replies());
+            if (reply == null) continue;
+            run(c, id, reply);
+            return true;
+        }
+        return false;
+    }
+
     private static void countTalk(Ctx c) {
         c.rel.talks++;
         if (c.memory.cooldown("talk_trust_" + c.player.getUUID(), c.now, 1200)) c.rel.addTrust(0.5f);
@@ -373,7 +395,10 @@ public final class Talk {
         if (e.flag() != null) c.memory.setFlag(e.flag());
         if (e.mark() != null) c.rel.firstTime(e.mark());
         if (e.topic() != null) c.session.topic = e.topic();
-        if (e.quiet() > 0) c.session.quietUntil = c.now + e.quiet();
+        if (e.quiet() > 0) {
+            c.session.quietUntil = c.now + e.quiet();
+            Manners.hush(c.memory, c.now, Math.max(e.quiet(), 20 * 60 * 20));
+        }
         if (e.action() != null) action(c, e.action());
         if (e.end()) {
             c.steve.stopTalking();
@@ -398,6 +423,8 @@ public final class Talk {
             case "free" -> c.steve.orderNothing();
             case "come" -> c.steve.getNavigation().moveTo(c.player, 1.1);
             case "jump" -> c.steve.getJumpControl().jump();
+            case "talk_less" -> Manners.talkative(c.memory, 1);
+            case "talk_more" -> Manners.talkative(c.memory, c.memory.counter("talk_less") > 0 ? 0 : -1);
             default -> { }
         }
     }
@@ -607,13 +634,13 @@ public final class Talk {
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || !player.isAlive() || player.distanceToSqr(steve) > 9 * 9) continue;
             Session s = session(player);
-            boolean wasAway = now - s.lastNear > 6000;
+            long away = s.lastNear == 0 ? Long.MAX_VALUE : now - s.lastNear;
             s.lastNear = now;
             if (busy || s.quietUntil > now || !steve.hasLineOfSight(player)) continue;
             Ctx c = new Ctx(player, steve, level, memory);
             if (c.rel.stage().atLeast(AngerStage.PROVOCATION)) continue;
-            if (wasAway) {
-                greet(c);
+            if (away > 6000) {
+                greet(c, away > 24000);
                 return;
             }
             if (now < s.nextInit) continue;
@@ -622,14 +649,24 @@ public final class Talk {
                 s.nextInit = now + 200;
                 continue;
             }
-            initiate(c);
-            int base = c.rel.trust >= 60f ? 1800 : c.rel.trust >= 35f ? 2400 : 3000;
-            s.nextInit = now + base + c.random.nextInt(base / 2);
+            // You came to him, or you're sitting together. Otherwise he keeps it to himself most of the time.
+            boolean asked = now < s.invitedUntil, sitting = steve.work().chores().together().sitting();
+            if (!asked && !Manners.free(steve)) {
+                s.nextInit = now + 200;
+                continue;
+            }
+            if (initiate(c, asked || sitting)) {
+                if (!asked) Manners.spoke(steve, Manners.Why.REMARK);
+                s.nextInit = now + (sitting ? 1200 : 12000) + c.random.nextInt(6000);
+            } else {
+                s.nextInit = now + 2400;
+            }
             return;
         }
     }
 
-    private static void greet(Ctx c) {
+    /** You're back. After a day he says so, if he has something he didn't say the last time. Otherwise a nod will do. */
+    private static void greet(Ctx c, boolean longAway) {
         c.steve.startTalking(c.player);
         c.session.lastExchange = c.now;
         if (c.rel.firstTime("met")) {
@@ -639,16 +676,21 @@ public final class Talk {
             c.memory.setDirty();
             return;
         }
+        boolean happened = c.rel.hasMark("removed_pending") || c.rel.hasMark("died_pending") || c.rel.hasMark("missed_pending");
         String line = Dialogue.greeting(c.level, c.steve, c.player, c.memory, c.rel);
-        say(c, line);
+        if (happened || longAway && Manners.fresh(c.memory, line, c.now)) {
+            say(c, line);
+            Manners.spoke(c.steve, Manners.Why.REMARK);
+        } else Manners.gesture(c.steve, "nod");
         c.session.nextInit = Math.max(c.session.nextInit, c.now + 500);
     }
 
-    private static void initiate(Ctx c) {
+    /** Asks you something, or tells you one of his stories if this is a moment for a story. False if he has nothing. */
+    private static boolean initiate(Ctx c, boolean time) {
         TalkBook book = TalkBook.get();
         if (c.rel.note("name") == null && !c.rel.hasMark("q_q_name")) {
             ask(c, book.questions.get("q_name"));
-            return;
+            return true;
         }
         float roll = c.random.nextFloat();
         if (roll < 0.55f) {
@@ -659,11 +701,10 @@ public final class Talk {
             }
             if (!ready.isEmpty()) {
                 ask(c, ready.get(c.random.nextInt(ready.size())));
-                return;
+                return true;
             }
         }
-        if (roll < 0.85f && tellStory(c, false)) return;
-        Reactions.idleThought(c.steve, c.memory, c.level);
+        return time && tellStory(c, false);
     }
 
     // ---- right-clicking him, right-clicking Herobrine --------------------------------------------
@@ -692,12 +733,14 @@ public final class Talk {
         if (c.rel.firstTime("met")) {
             say(c, "Oh. Hello. You can see me? Most of them just walk through.");
             s.nextInit = c.now + 100;
+            s.invitedUntil = c.now + 400;
             return;
         }
         String greeting = Dialogue.greeting(level, steve, player, c.memory, c.rel);
         say(c, greeting);
         // He has things to say, if you came over to listen.
         s.nextInit = Math.min(s.nextInit, c.now + 90);
+        s.invitedUntil = c.now + 400;
     }
 
     public static void herobrineInteract(Herobrine herobrine, ServerPlayer player) {
@@ -722,10 +765,16 @@ public final class Talk {
         speak(c, List.of(line));
     }
 
-    /** Picks one of the variants, not the same one as last time if there's a choice, and says it. */
+    /** Picks one of the variants, one he hasn't used yet if there is one and never the same as last time, and says it. */
     static void say(Ctx c, String key, @Nullable List<List<String>> variants) {
         if (variants == null || variants.isEmpty()) return;
-        int index = c.random.nextInt(variants.size());
+        List<Integer> unsaid = new ArrayList<>();
+        for (int i = 0; i < variants.size(); i++) {
+            List<String> v = variants.get(i);
+            String first = v.isEmpty() ? null : voiceText(v.getFirst());
+            if (first != null && !Manners.said(c.memory, first)) unsaid.add(i);
+        }
+        int index = unsaid.isEmpty() ? c.random.nextInt(variants.size()) : unsaid.get(c.random.nextInt(unsaid.size()));
         Integer last = c.session.lastVariant.get(key);
         if (variants.size() > 1 && last != null && last == index) index = (index + 1) % variants.size();
         c.session.lastVariant.put(key, index);

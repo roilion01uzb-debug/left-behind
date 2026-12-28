@@ -239,7 +239,7 @@ public final class SteveMining {
             phase = Phase.TUNNEL;
             tunnelLen = 0;
             if (!what.equals("stone")) {
-                dev.leftbehind.story.Reactions.remark(steve, "trip_depth", 600, "Here. This deep is right. Now I look at the walls.",
+                dev.leftbehind.story.Reactions.work(steve, "trip_depth", "Here. This deep is right. Now I look at the walls.",
                         "Deep enough. Now the tunnels.");
             }
             return false;
@@ -354,7 +354,7 @@ public final class SteveMining {
         BlockState st = level.getBlockState(best);
         LeftBehind.LOGGER.info("Steve's {} trip: mining {} at {}", what, BuiltInRegistries.BLOCK.getKey(st.getBlock()).getPath(), best.toShortString());
         if (st.is(SteveWork.DIAMOND) && memory.setFlag("steve_diamond_trip")) {
-            SteveVoice.steve(steve, "Oh. Oh, these are the blue ones. People used to fight over these.");
+            dev.leftbehind.story.Reactions.tell(steve, "blue_ones", 5, "Oh. Oh, these are the blue ones. People used to fight over these.");
         }
         return true;
     }

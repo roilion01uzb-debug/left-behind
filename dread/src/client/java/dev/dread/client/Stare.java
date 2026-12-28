@@ -80,6 +80,7 @@ public final class Stare {
         Minecraft.getInstance().getSoundManager().stop(DreadSounds.STARE_DRONE.location(), null);
         if (gotYou) {
             DreadSoundPlayer.head(DreadSounds.STARE_CUT, 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
+            Glass.crack(form == Form.GHOST ? 0.7F : 1.0F);
             if (form != Form.GHOST) Whispers.say("command_9", 1.0F);
             afterTicks = 12;
         } else {
@@ -200,6 +201,19 @@ public final class Stare {
         return rawWhite(partial) * fadeOut * (form == Form.GHOST ? 0.8F : 1.0F) * (0.3F + 0.7F * held(partial));
     }
 
+    /** How much of the storm behind him is lit, 0 to 1. It fades after the white does. */
+    public static float storm(float partial) {
+        if (age < 0) return 0.0F;
+        float t = sinceFlash + partial, fadeOut = 1.0F - smooth(0.84F, 0.87F, progress(partial));
+        float lit = DreadConfig.reduceFlashing ? 0.6F * smooth(0.0F, 6.0F, t) * (1.0F - smooth(8.0F, 30.0F, t)) : t < 5.0F ? 1.0F : (float) Math.exp(-(t - 5.0F) / 8.0F) * (0.88F + 0.12F * Mth.sin(t * 2.3F));
+        return lit * fadeOut * held(partial);
+    }
+
+    /** Which strike this is, from 1. */
+    public static int strikes() {
+        return nextStrike;
+    }
+
     private static float rawWhite(float partial) {
         float t = sinceFlash + partial;
         if (DreadConfig.reduceFlashing) {
@@ -265,7 +279,7 @@ public final class Stare {
      */
     public static void pull(LocalPlayer player, float partial) {
         float now = age + partial;
-        float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.2F);
+        float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.5F);
         lastPull = now;
         if (age < 0 || !DreadConfig.cameraPull || player.level() == null) return;
         Entity who = player.level().getEntity(entityId);
@@ -278,7 +292,7 @@ public final class Stare {
         float off = angle(player, who, partial);
         float strength = smooth(0.0F, 0.25F, progress(partial)) * (1.0F - smooth(48.0F, 72.0F, off)) * (form == Form.GHOST ? 0.6F : 1.0F);
         // The nearer to his face, the gentler, so it settles instead of snapping; never more than 50 degrees a second.
-        float step = Math.min(off * 3.0F, 50.0F) * strength * dt;
+        float step = Math.min(off * (1.0F - (float) Math.exp(-3.0F * strength * dt)), 50.0F * strength * dt);
         float k = off < 0.01F ? 0.0F : Math.min(1.0F, step / off);
         float yaw = player.getYRot() + Mth.wrapDegrees(wantYaw - player.getYRot()) * k;
         float pitch = player.getXRot() + (wantPitch - player.getXRot()) * k;

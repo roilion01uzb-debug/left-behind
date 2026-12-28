@@ -35,6 +35,9 @@ public final class Casting {
     private static final List<Strike> STRIKES = new ArrayList<>();
     private static final List<Dark> DARKS = new ArrayList<>();
     private static final List<Gaze> GAZES = new ArrayList<>();
+    private static final List<Split> SPLITS = new ArrayList<>();
+    /** How long the crack needs to reach you and open. */
+    private static final int OPENS = 24;
 
     private static final class Cast {
         final Entity who;
@@ -59,8 +62,11 @@ public final class Casting {
         final Vec3 at;
         int in;
         final int more;
+        /** The rest of a storm: how far from you each one comes down, or 0 to follow your steps. */
+        final double spread;
 
-        Strike(ServerLevel level, Entity who, ServerPlayer target, Vec3 at, int in, int more) {
+        Strike(ServerLevel level, Entity who, ServerPlayer target, Vec3 at, int in, int more, double spread) {
+            this.spread = spread;
             this.level = level;
             this.who = who;
             this.target = target;
@@ -83,6 +89,28 @@ public final class Casting {
             this.level = level;
             this.torches = torches;
             this.left = left;
+        }
+    }
+
+    /** The ground on its way open, from here to there. */
+    private static final class Split {
+        final ServerLevel level;
+        final Entity who;
+        final Vec3 from, to;
+        int in = OPENS;
+
+        Split(ServerLevel level, Entity who, Vec3 from, Vec3 to) {
+            this.level = level;
+            this.who = who;
+            this.from = from;
+            this.to = to;
+        }
+
+        /** How far from the line, along the ground. */
+        double off(Vec3 at) {
+            Vec3 d = to.subtract(from).multiply(1, 0, 1), p = at.subtract(from).multiply(1, 0, 1);
+            double t = Math.max(0.0, Math.min(1.0, p.dot(d) / Math.max(0.01, d.lengthSqr())));
+            return p.subtract(d.scale(t)).length();
         }
     }
 
@@ -109,6 +137,7 @@ public final class Casting {
             STRIKES.clear();
             DARKS.clear();
             GAZES.clear();
+            SPLITS.clear();
         });
     }
 
@@ -174,10 +203,23 @@ public final class Casting {
             for (ServerPlayer p : s.level.players()) if (p != s.target && p.distanceToSqr(s.at) < 96 * 96) Dread.bolt(p, s.at, false);
             for (ServerPlayer p : s.level.players()) {
                 if (p.distanceToSqr(s.at) < 2.3 * 2.3 && !p.isSpectator()) {
-                    p.hurtServer(s.level, s.level.damageSources().lightningBolt(), 6.0F);
+                    if (p.hurtServer(s.level, s.level.damageSources().lightningBolt(), 6.0F)) Dread.glass(p, 0.5F);
                 }
             }
-            if (s.more > 0) STRIKES.add(new Strike(s.level, s.who, s.target, s.target.position(), 15, s.more - 1));
+            if (s.more > 0) STRIKES.add(new Strike(s.level, s.who, s.target, near(s.level, s.target, s.spread, s.more), 15, s.more - 1, s.spread));
+        }
+        for (Split s : List.copyOf(SPLITS)) {
+            if (--s.in > 0) continue;
+            SPLITS.remove(s);
+            for (ServerPlayer p : s.level.players()) {
+                // In the air over it is as good as beside it.
+                if (p.isSpectator() || p.position().distanceToSqr(s.who.position()) < 1.0 || s.off(p.position()) > 1.25 || Math.abs(p.getY() - s.to.y) > 6 || !p.onGround()) continue;
+                if (p.hurtServer(s.level, s.level.damageSources().magic(), 7.0F)) {
+                    p.setDeltaMovement(p.getDeltaMovement().add(0, 0.85, 0));
+                    p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
+                    Dread.glass(p, 0.6F);
+                }
+            }
         }
         for (Iterator<Dark> it = DARKS.iterator(); it.hasNext(); ) {
             Dark d = it.next();
@@ -202,7 +244,7 @@ public final class Casting {
         // Aimed at you, and he can't see you: it finds nobody.
         if (c.script.command.aimed && !(c.who instanceof Mob mob ? mob.hasLineOfSight(p) : p.hasLineOfSight(c.who))) return false;
         switch (c.script.command) {
-            case STRIKE -> STRIKES.add(new Strike(level, c.who, p, p.position(), 14, 2));
+            case STRIKE -> STRIKES.add(new Strike(level, c.who, p, p.position(), 14, 2, 0.0));
             case BEHIND -> {
                 Vec3 look = p.getViewVector(1.0F).multiply(1, 0, 1);
                 if (look.lengthSqr() < 1.0E-3) look = Vec3.directionFromRotation(0, p.getYRot());
@@ -225,9 +267,44 @@ public final class Casting {
             case LIFT -> p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 2, true, false, false), c.who);
             case DARK -> p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 110, 0, true, false, false), c.who);
             case LIGHTS -> lights(level, p);
+            case STORM -> {
+                Dread.sky(p, 110, c.who.position());
+                // Three at a time, one after another: there is always a way through.
+                for (int i = 0; i < 3; i++) STRIKES.add(new Strike(level, c.who, p, near(level, p, 7.5, i + 1), 20 + i * 5, 6, 7.5));
+            }
+            case CRACK -> {
+                Vec3 d = p.position().subtract(c.who.position()).multiply(1, 0, 1);
+                double length = Math.min(26.0, d.length() + 4.0);
+                Vec3 to = c.who.position().add(d.lengthSqr() < 0.01 ? new Vec3(1, 0, 0) : d.normalize().scale(length));
+                Dread.crack(c.who, p, to, OPENS);
+                SPLITS.add(new Split(level, c.who, c.who.position(), to));
+            }
+            case TURN -> {
+                Vec3 d = c.who.position().subtract(p.position()).multiply(1, 0, 1);
+                Dread.turn(p, c.who);
+                // Half as far away as he was, or six steps: whichever is further.
+                if (d.length() > 8.0) {
+                    Vec3 spot = stand(level, p.position(), d.normalize(), Math.max(6.0, d.length() * 0.5));
+                    if (spot != null) {
+                        Dread.sendTracking(c.who, p, DreadPayload.of(DreadPayload.STEP_OUT, c.who.getId(), 0.0F));
+                        c.who.snapTo(spot.x, spot.y, spot.z, c.who.getYRot(), 0.0F);
+                        face(c.who, p);
+                    }
+                }
+            }
             default -> { } // COPIES, SILENCE, NIGHT: only something the client sees or hears
         }
         return true;
+    }
+
+    /** Where the next one comes down: where you are, or somewhere round you. Every third one of a storm means you. */
+    private static Vec3 near(ServerLevel level, ServerPlayer p, double spread, int n) {
+        if (spread <= 0.0 || n % 3 == 0) return p.position();
+        double a = p.getRandom().nextDouble() * Math.PI * 2, r = 2.5 + p.getRandom().nextDouble() * (spread - 2.5);
+        double x = p.getX() + Math.cos(a) * r, z = p.getZ() + Math.sin(a) * r;
+        BlockPos.MutableBlockPos pos = BlockPos.containing(x, p.getY() + 5, z).mutable();
+        for (int i = 0; i < 12 && level.getBlockState(pos.below()).getCollisionShape(level, pos.below()).isEmpty(); i++) pos.move(0, -1, 0);
+        return new Vec3(x, pos.getY(), z);
     }
 
     private static void face(Entity who, Entity at) {

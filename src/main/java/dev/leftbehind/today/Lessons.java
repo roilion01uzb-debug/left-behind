@@ -110,7 +110,7 @@ public final class Lessons {
         OriginalSteve steve = StoryDirector.findSteve(server.overworld());
         if (steve == null || server.overworld().getGameTime() > unsaidUntil) {
             unsaid = "";
-        } else if (Reactions.remark(steve, unsaid, 20, TodayBook.get().pool(unsaid.equals("trees_fall") ? "tree_fell" : "vein_out").toArray(new String[0]))) {
+        } else if (Reactions.story(steve, unsaid, 20, TodayBook.get().pool(unsaid.equals("trees_fall") ? "tree_fell" : "vein_out").toArray(new String[0]))) {
             SteveMemory.get(server).setFlag(unsaid + "_seen");
             unsaid = "";
         }

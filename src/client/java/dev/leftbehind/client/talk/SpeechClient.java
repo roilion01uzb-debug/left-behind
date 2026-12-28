@@ -72,6 +72,10 @@ public final class SpeechClient {
             typing = Mth.clamp(payload.text().length() / (voiceTicks * 0.9F), 0.35F, TYPING);
         }
         Line line = new Line(payload.entityId(), payload.speaker(), payload.color(), payload.text(), age, payload.ticks(), payload.style(), typing);
+        // The speaker's mouth moves with it.
+        if (payload.style() == SpeechPayload.SPOKEN) {
+            dev.leftbehind.client.face.LipSync.start(payload.entityId(), voiceTicks > 0 && PLAYING.containsKey(payload.entityId()) ? payload.voice() : "", payload.text(), typing);
+        }
         if (payload.style() == SpeechPayload.SPOKEN && payload.entityId() >= 0) BUBBLES.put(payload.entityId(), line);
         SUBTITLES.addLast(line);
         while (SUBTITLES.size() > 3) SUBTITLES.removeFirst();
@@ -83,10 +87,16 @@ public final class SpeechClient {
         if (client.level == null) return false;
         Identifier id = Identifier.fromNamespaceAndPath(VOICE_NAMESPACE, payload.voice());
         if (client.getSoundManager().getSoundEvent(id) == null) return false;
+        // While he speaks the rest of the world steps back, and he is heard from as far away as he can be seen: every word of his counts.
+        boolean his = "???".equals(payload.speaker());
+        if (his) {
+            dev.dread.client.Hush.VOICES.add(VOICE_NAMESPACE);
+            dev.dread.client.Hush.duck(Math.min(VoiceIndex.ticks(payload.voice()), 200));
+        }
         SoundInstance sound;
         Entity speaker = payload.entityId() >= 0 ? client.level.getEntity(payload.entityId()) : null;
         if (payload.style() == SpeechPayload.SPOKEN && speaker != null) {
-            sound = new EntityBoundSoundInstance(SoundEvent.createVariableRangeEvent(id), SoundSource.VOICE, 1.0F, 1.0F, speaker, client.level.getRandom().nextLong());
+            sound = new EntityBoundSoundInstance(SoundEvent.createVariableRangeEvent(id), SoundSource.VOICE, his ? 3.0F : 1.0F, 1.0F, speaker, client.level.getRandom().nextLong());
         } else {
             sound = new SimpleSoundInstance(id, SoundSource.VOICE, 1.0F, 1.0F, client.level.getRandom(), false, 0, SoundInstance.Attenuation.NONE, 0, 0, 0, true);
         }

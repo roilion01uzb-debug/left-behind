@@ -6,8 +6,8 @@ import net.minecraft.util.RandomSource;
 
 /**
  * Effect frames, of two kinds. A slip: for a moment you see double, two pictures of the world sliding apart and together
- * again, as if somebody else was looking through your eyes. And impact frames, the ones an animator draws for a blow: one
- * or two frames of nothing but black and white when a command runs.
+ * again, as if somebody else was looking through your eyes. And impact frames: when a command runs there is, for a tick or
+ * two, more light than you can see in, and then your eyes have to get used to the dark again.
  */
 public final class Frames {
     private static final RandomSource RANDOM = RandomSource.create();
@@ -16,7 +16,10 @@ public final class Frames {
     private static float slipO;
     private static float seed;
     private static int impact;
-    private static int impactLength;
+    private static int impactLength = 1;
+    /** Your eyes recovering: 1 right after it, then less and less. */
+    private static float after;
+    private static float afterO;
 
     private Frames() {}
 
@@ -30,11 +33,13 @@ public final class Frames {
         ticks = Math.max(ticks, length);
     }
 
-    /** Black and white for this many ticks (never, if flashing is turned down). */
+    /** Blinded for this many ticks (never, if flashing is turned down). */
     public static void impact(int length) {
         if (DreadConfig.reduceFlashing) return;
         impact = length;
-        impactLength = length;
+        impactLength = Math.max(1, length);
+        after = 1.0F;
+        afterO = 1.0F;
     }
 
     public static void reset() {
@@ -42,6 +47,8 @@ public final class Frames {
         slip = 0.0F;
         slipO = 0.0F;
         impact = 0;
+        after = 0.0F;
+        afterO = 0.0F;
     }
 
     public static void tick() {
@@ -49,11 +56,13 @@ public final class Frames {
         if (ticks > 0) ticks--;
         slip += ((ticks > 0 ? 1.0F : 0.0F) - slip) * (ticks > 0 ? 0.3F : 0.16F);
         if (slip < 0.01F && ticks <= 0) slip = 0.0F;
+        afterO = after;
         if (impact > 0) impact--;
+        else after = after < 0.02F ? 0.0F : after * 0.8F;
     }
 
     public static boolean active() {
-        return slip > 0.0F || impact > 0;
+        return slip > 0.0F || impact > 0 || afterO > 0.0F;
     }
 
     /** How far apart the two pictures are, 0 to 1. */
@@ -65,9 +74,14 @@ public final class Frames {
         return seed;
     }
 
-    /** 0 none, 1 white on black, 2 black on white. */
-    public static float impact() {
-        if (impact <= 0) return 0.0F;
-        return (impactLength - impact) % 2 == 0 ? 1.0F : 2.0F;
+    /** Is this moment an impact frame? */
+    public static boolean impact() {
+        return impact > 0;
+    }
+
+    /** What the screen shows of it: 1 to 2 while it lasts, and from 1 down to 0 while your eyes recover. */
+    public static float blind(float partial) {
+        if (impact > 0) return 1.001F + 0.998F * Mth.clamp((impactLength - impact + partial) / impactLength, 0.0F, 1.0F);
+        return Mth.lerp(partial, afterO, after);
     }
 }
