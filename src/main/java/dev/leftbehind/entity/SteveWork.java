@@ -1354,7 +1354,8 @@ public final class SteveWork {
             // Leaves: nobody walks round a tree for those.
             if (cover != null && level.getBlockState(cover).is(BlockTags.LEAVES) && steve.moves().mineAt(level, memory, cover)) return false;
             if (stand == null && noStand % 40 == 0) {
-                List<BlockPos> places = Reach.stands(level, steve, pos, Reach.ARM, 16, stoodAt);
+                // Not at the very end of his arm: he never stands exactly in the middle.
+                List<BlockPos> places = Reach.stands(level, steve, pos, Reach.ARM - 0.4, 16, stoodAt);
                 net.minecraft.world.level.pathfinder.Path path = places.isEmpty() ? null
                         : steve.getNavigation().createPath(new HashSet<>(places), 0);
                 if (path != null && path.canReach()) {
