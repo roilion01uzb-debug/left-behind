@@ -417,9 +417,13 @@ final class TodayScenes {
         change(context, server, true, "Hollowlight-v0.18.zip", "shaders.hollow_on");
         // He has already sat down with you for a sunset today: while he does that, he's quiet.
         server.runOnServer(s -> SteveMemory.get(s).cooldown("sunset", s.overworld().getGameTime(), 20000));
-        server.runCommand("time set 12000");
-        fresh(server);
-        String sun = waits(context, server, 20 * 60, "#shaders.sunset");
+        // He only remarks on it now and then (one chance in twelve each time he looks), so the evening lasts a while here.
+        String sun = "";
+        for (int i = 0; i < 6 && sun.isEmpty(); i++) {
+            server.runCommand("time set 12000");
+            fresh(server);
+            sun = waits(context, server, 20 * 40, "#shaders.sunset");
+        }
         check(!sun.isEmpty(), "sundown in this light -> " + sun);
         server.runCommand("time set 1000");
         server.runOnServer(s -> Shaders.receive(me(s), new ShaderPayload(false, false, "")));
