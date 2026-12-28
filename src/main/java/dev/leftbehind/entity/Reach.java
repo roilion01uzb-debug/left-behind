@@ -40,6 +40,15 @@ public final class Reach {
         return level.getBlockState(pos).canBeReplaced() ? fills(level, steve, eye, pos, reach) : clear(level, steve, eye, pos, reach, ClipContext.Block.COLLIDER);
     }
 
+    /** Nothing next to it that a block could go against. */
+    static boolean alone(ServerLevel level, BlockPos pos) {
+        for (Direction d : Direction.values()) {
+            BlockState state = level.getBlockState(pos.relative(d));
+            if (!state.canBeReplaced() && !state.getShape(level, pos.relative(d)).isEmpty()) return false;
+        }
+        return true;
+    }
+
     /**
      * Could he put a block here? It goes against the side of one that's there already, and that side he has to see: the floor
      * under it, the wall behind it. With nothing around it at all, seeing the spot will do.

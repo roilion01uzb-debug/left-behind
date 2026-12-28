@@ -217,6 +217,11 @@ public final class SteveMoves {
         if (SteveNavigation.passable(level, front)) {
             // Nothing to step on: he builds the step.
             if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, 2);
+            // At a ledge the step needs something to stand on itself: a block against the side of this one first.
+            if (SteveNavigation.passable(level, front.below())
+                    && (Reach.alone(level, front) || !Reach.fills(level, steve, steve.getEyePosition(), front, Reach.ARM))) {
+                return leanOver(level, front.below(), feet, feet, front);
+            }
             return place(level, front);
         }
         if (!SteveNavigation.passable(level, front.above())) return dig(level, memory, front.above());

@@ -212,6 +212,20 @@ final class ReachScenes {
         check(waits(context, server, 110, s -> steve(s).getZ() > mid.getZ() + 1.5), "asked while you talk: he's on his way within a few seconds (" + doing(server) + ")");
         waits(context, server, 300, s -> !is(s, Blocks.COAL_ORE, 0, 0, 7));
 
+        // Up from a ledge, with nothing in front of him: he can't hang a step in the air.
+        floor(context, server, new ItemStack(Items.COBBLESTONE, 32));
+        server.runOnServer(s -> {
+            for (int x = -6; x <= 6; x++) for (int z = -6; z <= 9; z++) for (int y = 0; y < 3; y++) put(s, z <= 0 ? Blocks.STONE : Blocks.AIR, x, y, z);
+            for (int x = -1; x <= 1; x++) for (int y = 5; y <= 7; y++) put(s, Blocks.STONE, x, y, 4);
+            put(s, Blocks.COAL_ORE, 0, 8, 4);
+            steve(s).teleportTo(mid.getX() + 0.5, mid.getY() + 3, mid.getZ() + 0.5);
+            me(s).teleportTo(mid.getX() + 0.5, mid.getY() + 3, mid.getZ() - 4.5);
+            HonestHands.anew();
+        });
+        context.waitTicks(10);
+        ask(server, Items.COAL, 1, false);
+        check(waits(context, server, 900, s -> !is(s, Blocks.COAL_ORE, 0, 8, 4)), "coal above a ledge: he builds his way up to it (" + doing(server) + ")");
+
         // His table is behind the window.
         floor(context, server, new ItemStack(Items.OAK_PLANKS, 6), new ItemStack(Items.STICK, 4), new ItemStack(Items.COBBLESTONE, 6));
         server.runOnServer(s -> {
