@@ -70,6 +70,9 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **His eyes are on what he's looking at.** The block he's working on, you, a sheep that walks by. They get there first, his
   head comes after, and then his shoulders. With you he looks aside for a moment now and then, and while he works he looks
   up at you.
+- **He goes when you ask.** After "get me coal" he used to stand there looking at you for up to 20 seconds.
+- **He keeps the ground under his feet.** He doesn't mine the block he stands on when there's a cave under it, he leans out
+  over the edge to place the next block of a bridge, and he no longer locks himself in with a step behind his own door.
 
 ### What's new in 1.2: a Steve who doesn't narrate
 
