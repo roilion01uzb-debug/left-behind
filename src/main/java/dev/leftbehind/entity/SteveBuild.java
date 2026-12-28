@@ -926,6 +926,7 @@ public final class SteveBuild {
             s = new Spot(s.pos(), other);
             p.spots.set(p.index, s);
         }
+        s = handy(level, p, s);
         Item need = itemFor(s.state());
         t.target(s.pos());
         // Never put a block where he (or you) is standing.
@@ -1012,6 +1013,25 @@ public final class SteveBuild {
         p.index++;
         milestones(p);
         return false;
+    }
+
+    /**
+     * The next one is out of reach from here, and another one of the same row isn't: that one first, before he walks round.
+     * It takes the other one's place in the order.
+     */
+    private Spot handy(ServerLevel level, Plan p, Spot s) {
+        if (p.digProgress > 0 || Reach.touches(level, steve, s.pos(), 4.2)) return s;
+        for (int i = p.index + 1; i < Math.min(p.spots.size(), p.index + 24); i++) {
+            Spot other = p.spots.get(i);
+            if (other.pos().getY() != s.pos().getY() || other.state().isAir() != s.state().isAir() || other.state().isSolid() != s.state().isSolid()) break;
+            if (other.state().getBlock() instanceof DoorBlock || done(level, other) || !Reach.touches(level, steve, other.pos(), 4.2)) continue;
+            Item item = itemFor(other.state());
+            if (item != null && work.count(item) == 0 || other.state().isSolid() && steve.getBoundingBox().intersects(new AABB(other.pos()))) continue;
+            p.spots.set(i, s);
+            p.spots.set(p.index, other);
+            return other;
+        }
+        return s;
     }
 
     /**

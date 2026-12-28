@@ -84,6 +84,8 @@ final class HonestHands {
     /** Things that come and go by themselves don't count. */
     private static boolean counts(BlockState was, BlockState now) {
         if (was.is(BlockTags.LEAVES) || now.is(BlockTags.LEAVES)) return false;
+        // Their other half comes by itself, and stands in the way of the first one.
+        if (now.is(BlockTags.DOORS) || now.is(BlockTags.BEDS)) return false;
         if (was.canBeReplaced() && now.canBeReplaced()) return false;
         if (!was.getFluidState().isEmpty() && now.isAir() || !now.getFluidState().isEmpty()) return false;
         if (was.is(Blocks.GRASS_BLOCK) && now.is(Blocks.DIRT) || was.is(Blocks.DIRT) && now.is(Blocks.GRASS_BLOCK)) return false;
