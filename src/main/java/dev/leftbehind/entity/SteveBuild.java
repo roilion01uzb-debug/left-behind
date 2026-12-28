@@ -68,6 +68,8 @@ public final class SteveBuild {
         /** How long he has been trying to get within reach of the next block, and the ones he already gave up on once. */
         int waiting;
         final java.util.Set<BlockPos> missed = new java.util.HashSet<>();
+        /** How often he took his own steps back because he ran out of blocks. */
+        int takenBack;
 
         Plan(String kind, BlockPos origin, Direction front, UUID owner, Block wall) {
             this.kind = kind;
@@ -693,7 +695,7 @@ public final class SteveBuild {
             p.tidyRounds++;
             java.util.Set<BlockPos> house = new java.util.HashSet<>();
             for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
-            for (BlockPos q : steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2))) {
+            for (BlockPos q : scaffolding(level, p)) {
                 if (!house.contains(q)) p.spots.add(new Spot(q, Blocks.AIR.defaultBlockState()));
             }
             int left = p.spots.size() - p.index;
@@ -706,6 +708,11 @@ public final class SteveBuild {
         Spot s = p.spots.get(p.index);
         Item need = itemFor(s.state());
         if (need != null && work.count(need) == 0) {
+            // What he put down to stand on is his too. He takes that back before he looks for more.
+            if (p.takenBack < 6 && takeBack(level, p, need)) {
+                p.takenBack++;
+                return next(level, memory, anchor);
+            }
             int total = 0;
             for (int i = p.index; i < p.spots.size(); i++) {
                 BlockState st = p.spots.get(i).state();
@@ -746,7 +753,7 @@ public final class SteveBuild {
                 p.spots.set(p.index, new Spot(s.pos(), (work.count(p.wall.asItem()) > 0 ? p.wall : planksFor(Blocks.AIR)).defaultBlockState()));
                 return next(level, memory, anchor);
             }
-            if (get == null && s.pos().getY() < p.origin.getY() && need != Items.DIRT) {
+            if (get == null && need != Items.DIRT && (s.pos().getY() < p.origin.getY() || p.kind.equals("shelter") && s.state().is(p.wall))) {
                 // No stone to be had: a house stands on dirt just as well.
                 p.spots.set(p.index, new Spot(s.pos(), Blocks.DIRT.defaultBlockState()));
                 return next(level, memory, anchor);
@@ -766,6 +773,22 @@ public final class SteveBuild {
             return get;
         }
         return work.new Task("build", s.pos(), 1600, (l, m, t) -> step(l, m, t));
+    }
+
+    /** Puts his own steps of this kind, all but the one he's standing on, in front of what comes next. False if there are none. */
+    private boolean takeBack(ServerLevel level, Plan p, Item need) {
+        java.util.Set<BlockPos> house = new java.util.HashSet<>();
+        for (Spot q : p.spots) if (!q.state().isAir()) house.add(q.pos());
+        int n = 0;
+        for (BlockPos q : scaffolding(level, p)) {
+            if (house.contains(q) || level.getBlockState(q).getBlock().asItem() != need || q.equals(steve.blockPosition().below())) continue;
+            p.spots.add(p.index + n++, new Spot(q, Blocks.AIR.defaultBlockState()));
+        }
+        return n > 0;
+    }
+
+    private List<BlockPos> scaffolding(ServerLevel level, Plan p) {
+        return steve.moves().placedIn(level, p.origin.offset(-3, -STEEP, -3), p.origin.offset(p.size() + 2, p.height() + 2, p.size() + 2));
     }
 
     /** Over the ground the house stands on, up to the top of a tree. */
@@ -835,7 +858,11 @@ public final class SteveBuild {
 
     /** What he can use instead of a block he has run out of, or null. */
     private @Nullable BlockState instead(ServerLevel level, Plan p, BlockState want) {
-        return p.kind.equals("shelter") && want.is(Blocks.DIRT) ? atHand() : otherWood(level, p, want);
+        if (!p.kind.equals("shelter")) return otherWood(level, p, want);
+        if (want.is(Blocks.DIRT)) return atHand();
+        // Out of stone: whatever he has. It only has to last until morning.
+        if (!want.is(p.wall) || !(work.buildingBlock() instanceof BlockItem any)) return otherWood(level, p, want);
+        return any.getBlock().defaultBlockState();
     }
 
     /** A shelter is for right now: before he digs for dirt, he uses the blocks he carries. A few stay for a furnace. */

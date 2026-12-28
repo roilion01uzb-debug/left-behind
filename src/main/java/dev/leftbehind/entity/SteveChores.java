@@ -150,7 +150,8 @@ public final class SteveChores {
     }
 
     private SteveWork.@Nullable Job store(ServerLevel level, ServerPlayer anchor) {
-        if (extra() < 24) return null;
+        // Not in the middle of building something: those are the blocks for it.
+        if (extra() < 24 || build.building()) return null;
         BlockPos chest = find(level, anchor.blockPosition(), 16, 4, st -> st.is(Blocks.CHEST) || st.is(Blocks.BARREL) || st.is(Blocks.TRAPPED_CHEST));
         if (chest == null) return null;
         return work.new Task("store", chest, 500, (l, m, t) -> {
