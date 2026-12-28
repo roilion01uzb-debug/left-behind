@@ -108,7 +108,7 @@ final class SteveLook extends LookControl {
 
         @Override
         public void start() {
-            left = 24 + steve.getRandom().nextInt(who == null ? 40 : 70);
+            left = news ? 60 + steve.getRandom().nextInt(60) : 24 + steve.getRandom().nextInt(who == null ? 40 : 70);
         }
 
         @Override

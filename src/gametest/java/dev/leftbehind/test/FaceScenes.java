@@ -362,6 +362,21 @@ final class FaceScenes {
         }
     }
 
+    private static String heard = "";
+
+    /** Rolls on, and writes down which of his recordings starts when. */
+    static void listen(ClientGameTestContext context, int ticks) {
+        for (int i = 0; i < ticks; i++) {
+            roll(context, 1);
+            String last = String.valueOf(SteveVoice.RECENT.peekLast());
+            float t = context.computeOnClient(c -> LipSync.time(shown(c).getId(), c.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+            if (t < 0 || last.equals(heard)) continue;
+            heard = last;
+            String voice = VoiceIndex.sound(VoiceIndex.STEVE, last.substring(last.indexOf(": ") + 2));
+            if (voice != null) VOICES.add(Math.round((frame - 1 - t) * 50) + " " + voice);
+        }
+    }
+
     static void roll(ClientGameTestContext context, int ticks) {
         for (int i = 0; i < ticks; i++) {
             context.waitTick();

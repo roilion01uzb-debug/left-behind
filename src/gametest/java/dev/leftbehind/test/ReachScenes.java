@@ -322,13 +322,15 @@ final class ReachScenes {
             me(s).teleportTo(s.overworld(), mid.getX() + 4.6, mid.getY(), mid.getZ() + 0.4, java.util.Set.of(), 46f, 8f, false);
             steve(s).teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
         });
-        ask(server, Items.COAL, 1, false);
-        waits(context, server, 200, s -> mid.offset(0, 1, 5).equals(steve(s).work().jobTarget()));
+        // He has seen it. Then it's covered, and then you ask.
+        FaceScenes.roll(context, 50);
         server.runOnServer(s -> {
             for (int x = -1; x <= 1; x++) for (int y = 0; y < 3; y++) put(s, Blocks.STONE, x, y, 4);
         });
-        for (int t = 0; t < 200 && server.computeOnServer(s -> is(s, Blocks.COAL_ORE, 0, 1, 5)); t++) FaceScenes.roll(context, 1);
-        FaceScenes.roll(context, 50);
+        FaceScenes.roll(context, 20);
+        ask(server, Items.COAL, 1, false);
+        for (int t = 0; t < 200 && server.computeOnServer(s -> is(s, Blocks.COAL_ORE, 0, 1, 5)); t++) FaceScenes.listen(context, 1);
+        FaceScenes.listen(context, 70);
         context.waitTicks(10);
         FaceScenes.save();
     }
