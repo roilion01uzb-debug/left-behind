@@ -286,8 +286,18 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             var memory = memory(s);
             var build = dev.leftbehind.story.StoryDirector.findSteve(level).work().chores().build();
             var step = dev.leftbehind.entity.SteveHome.doorstep(level, memory);
-            boolean open = step != null && level.getBlockState(step).getCollisionShape(level, step).isEmpty()
-                    && level.getBlockState(step.above()).getCollisionShape(level, step.above()).isEmpty();
+            java.util.function.Predicate<net.minecraft.core.BlockPos> air = q -> level.getBlockState(q).getCollisionShape(level, q).isEmpty();
+            // The ground there may be a block higher: a step up is a way out as well.
+            boolean open = step != null && air.test(step.above()) && (air.test(step)
+                    || air.test(step.above(2)) && air.test(step.above(2).relative(dev.leftbehind.entity.SteveHome.front(level, memory).getOpposite())));
+            if (step != null && !open) for (int y = 3; y >= -1; y--) {
+                StringBuilder row = new StringBuilder();
+                for (int d = -1; d <= 4; d++) {
+                    var q = step.relative(dev.leftbehind.entity.SteveHome.front(level, memory), d - 1).above(y);
+                    row.append(level.getBlockState(q).getBlock().getName().getString()).append(" | ");
+                }
+                log("in front of the door, y {}: {}", y, row);
+            }
             // Nothing of his scaffolding left against the walls.
             int left = 0;
             var o = dev.leftbehind.entity.SteveHome.origin(memory);
