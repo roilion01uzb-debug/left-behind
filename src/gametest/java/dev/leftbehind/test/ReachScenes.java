@@ -152,6 +152,15 @@ final class ReachScenes {
         check(waits(context, server, 400, s -> !is(s, Blocks.COAL_ORE, 0, -1, 7)), "then the coal (" + doing(server) + ")");
         check(waits(context, server, 100, s -> steve(s).work().count(Items.COAL) > 0 || me(s).getInventory().contains(new ItemStack(Items.COAL))), "and he has it");
 
+        // Round the corner of a wall. He goes and looks, instead of saying there isn't any.
+        floor(context, server);
+        server.runOnServer(s -> {
+            for (int x = -4; x <= 4; x++) for (int y = 0; y < 5; y++) for (int z = 3; z < 6; z++) put(s, Blocks.STONE, x, y, z);
+            put(s, Blocks.COAL_ORE, 0, 1, 5);
+        });
+        ask(server, Items.COAL, 1, false);
+        check(waits(context, server, 1400, s -> !is(s, Blocks.COAL_ORE, 0, 1, 5)), "coal behind a wall: he goes and looks for it (" + doing(server) + ")");
+
         // High up in a wall.
         floor(context, server, new ItemStack(Items.COBBLESTONE, 16));
         server.runOnServer(s -> {
@@ -284,19 +293,28 @@ final class ReachScenes {
         }
         // A sheep comes by, and he has nothing to do.
         server.runOnServer(s -> steve(s).stopTalking());
-        server.runCommand(String.format(java.util.Locale.ROOT, "summon sheep %d %d %d", mid.getX() + 4, mid.getY(), mid.getZ() + 3));
-        around(server, 15, 3.2);
-        FaceScenes.roll(context, 200);
-        server.runCommand("kill @e[type=sheep]");
+        around(server, 0, 4.2);
+        // Two and a half blocks to his left, and half way to you.
+        server.runOnServer(s -> {
+            OriginalSteve st = steve(s);
+            double a = Math.toRadians(52);
+            ServerPlayer you = me(s);
+            net.minecraft.world.phys.Vec3 to = you.position().subtract(st.position()).normalize().yRot((float) a).scale(2.6);
+            var sheep = net.minecraft.world.entity.EntityTypes.SHEEP.create(s.overworld(), net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+            sheep.snapTo(st.getX() + to.x, st.getY(), st.getZ() + to.z, 0, 0);
+            s.overworld().addFreshEntity(sheep);
+        });
+        FaceScenes.roll(context, 160);
+        server.runOnServer(s -> s.overworld().getEntitiesOfClass(net.minecraft.world.entity.animal.sheep.Sheep.class, new net.minecraft.world.phys.AABB(mid).inflate(30)).forEach(net.minecraft.world.entity.Entity::discard));
         // Coal with a stone on top of it.
         server.runOnServer(s -> steve(s).orderNothing());
         floor(context, server);
         server.runOnServer(s -> {
             for (int x = -2; x <= 2; x++) for (int y = 0; y < 3; y++) for (int z = 5; z < 8; z++) put(s, Blocks.STONE, x, y, z);
             put(s, Blocks.COAL_ORE, 0, 1, 5);
-            me(s).teleportTo(s.overworld(), mid.getX() + 3.6, mid.getY(), mid.getZ() + 1.2, java.util.Set.of(), 42f, 14f, false);
+            me(s).teleportTo(s.overworld(), mid.getX() + 4.6, mid.getY(), mid.getZ() + 0.4, java.util.Set.of(), 60f, 8f, false);
+            steve(s).teleportTo(mid.getX() + 0.5, mid.getY(), mid.getZ() + 0.5);
         });
-        context.waitTicks(5);
         ask(server, Items.COAL, 1, false);
         waits(context, server, 200, s -> mid.offset(0, 1, 5).equals(steve(s).work().jobTarget()));
         server.runOnServer(s -> {

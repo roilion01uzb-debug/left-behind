@@ -94,6 +94,10 @@ public final class SteveWork {
     /** Blocks he gave up on (couldn't reach). */
     private final Set<Long> unreachable = new HashSet<>();
     private long unreachableSince;
+    /** Ore he has seen in passing and left where it was. He knows where to go when he needs it. */
+    private final java.util.LinkedHashSet<Long> noted = new java.util.LinkedHashSet<>();
+    /** How often he has gone to look for the thing you asked for. */
+    private int lookedFor;
 
     /** Something he offered a player ("Do you want them?"), waiting for a yes or a no. */
     private @Nullable Offer offer;
@@ -425,6 +429,7 @@ public final class SteveWork {
 
     public void ask(Request r) {
         request = r;
+        lookedFor = 0;
         job = null;
         thinkCooldown = 0;
         pausedUntil = 0;
@@ -1076,7 +1081,12 @@ public final class SteveWork {
         if (pick != null && !hasPickaxe(pick)) {
             return knows(memory, pick) ? prepare(level, memory, pick, anchor, griefing, 1) : null;
         }
-        return gather(level, anchor, match, Math.max(1, Math.min(need, 16)), Lines.ON_IT);
+        int count = Math.max(1, Math.min(need, 16));
+        Job near = gather(level, anchor, match, count, Lines.ON_IT);
+        if (near != null) return near;
+        BlockPos known = recall(level, anchor, match);
+        if (known != null) return new Gather(known, match, count, anchor, Lines.ON_IT);
+        return request != null && request.item() == item && lookedFor < 3 ? lookFor(anchor, match) : null;
     }
 
     /** Where in the world an item comes from, if he can get it himself. */
@@ -1868,6 +1878,48 @@ public final class SteveWork {
         return first == null ? null : new Gather(first, match, count, anchor, line);
     }
 
+    /** A look around as he goes: ore that shows in a wall, near enough to make out. */
+    void lookAround(ServerLevel level) {
+        BlockPos at = steve.blockPosition();
+        for (BlockPos p : BlockPos.betweenClosed(at.offset(-12, -6, -12), at.offset(12, 8, 12))) {
+            if (!SteveMining.isOre(level.getBlockState(p)) || noted.contains(p.asLong()) || !exposed(level, p) || !Reach.sees(level, steve, p, 16)) continue;
+            noted.add(p.asLong());
+            if (noted.size() > 96) noted.remove(noted.iterator().next());
+        }
+    }
+
+    /** The nearest of the ore he has seen that would do, further off than he can see from here. */
+    private @Nullable BlockPos recall(ServerLevel level, ServerPlayer anchor, BlockMatch match) {
+        BlockPos best = null;
+        for (var it = noted.iterator(); it.hasNext(); ) {
+            BlockPos p = BlockPos.of(it.next());
+            if (!level.isLoaded(p)) continue;
+            BlockState state = level.getBlockState(p);
+            if (!SteveMining.isOre(state)) {
+                it.remove();
+                continue;
+            }
+            if (unreachable.contains(p.asLong()) || p.distSqr(steve.blockPosition()) > 40 * 40 || p.distSqr(anchor.blockPosition()) > 40 * 40
+                    || SteveMoves.nearHome(level, p) || !match.test(level, p, state)) continue;
+            if (best == null || p.distSqr(steve.blockPosition()) < best.distSqr(steve.blockPosition())) best = p;
+        }
+        return best;
+    }
+
+    /** You asked, and there's none in sight from where he stands: he goes and has a look, a few places round about. */
+    private Job lookFor(ServerPlayer anchor, BlockMatch match) {
+        lookedFor++;
+        return new Task("look for", null, 300, (l, m, t) -> {
+            if (t.target() == null) {
+                BlockPos p = StoryDirector.surfaceNear(l, steve.blockPosition(), 7, 15);
+                if (p == null || p.distSqr(anchor.blockPosition()) > 30 * 30) return t.ticks() > 20;
+                t.target(p);
+            }
+            if (t.ticks() % 10 == 0 && find(l, anchor, match, 14) != null) return true;
+            return t.walk(t.target(), 2.0, 1.1);
+        });
+    }
+
     /** The nearest matching block he could reach, near him and not too far from the player, away from anyone's home. */
     private @Nullable BlockPos find(ServerLevel level, ServerPlayer anchor, BlockMatch match, int radius) {
         BlockPos origin = steve.blockPosition();
@@ -1898,7 +1950,7 @@ public final class SteveWork {
         // cave under his feet any more than you do.
         int looks = 0;
         for (BlockPos p : found) {
-            if (level.getBlockState(p).is(BlockTags.LOGS) || Reach.sees(level, steve, p, radius * 1.8)) return p;
+            if (level.getBlockState(p).is(BlockTags.LOGS) || noted.contains(p.asLong()) || Reach.sees(level, steve, p, radius * 1.8)) return p;
             if (++looks >= 60) break;
         }
         return null;

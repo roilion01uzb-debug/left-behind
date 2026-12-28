@@ -144,6 +144,11 @@ public class OriginalSteve extends PathfinderMob {
         return new SteveNavigation(this, level);
     }
 
+    @Override
+    protected net.minecraft.world.entity.ai.control.BodyRotationControl createBodyControl() {
+        return new SteveTurn(this);
+    }
+
     /** Asleep, he lies still. */
     @Override
     protected boolean isImmobile() {
@@ -285,6 +290,7 @@ public class OriginalSteve extends PathfinderMob {
                 && !dev.leftbehind.dream.Endings.steveSitting()) gaze = null;
         if (gaze != null) getLookControl().setLookAt(gaze.x, gaze.y, gaze.z, 10f, 40f);
         tellEyes();
+        if (tickCount % 40 == 0) work.lookAround(level);
         // On a ladder with the next step straight overhead, Minecraft's walking picks a random direction and he runs
         // off the side of it. He just goes up: hands, feet.
         var move = getMoveControl();
