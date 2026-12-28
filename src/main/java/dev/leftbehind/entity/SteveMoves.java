@@ -84,6 +84,7 @@ public final class SteveMoves {
         mining = null;
         pillarFrom = null;
         stepTo = null;
+        lean = null;
         climb = null;
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
     }
@@ -94,6 +95,7 @@ public final class SteveMoves {
      */
     public boolean toward(ServerLevel level, SteveMemory memory, BlockPos goal) {
         if (steve.tickCount - lastUsed > 40) climb = null; // that was for something else
+        if (steve.tickCount - lastUsed > 10) lean = null;
         lastUsed = steve.tickCount;
         steve.getNavigation().stop();
         if (mining != null) return mineTick(level, memory);
@@ -102,6 +104,7 @@ public final class SteveMoves {
             stepTick();
             return true;
         }
+        if (lean != null) return leanTick(level);
         if (steve.getPose() == Pose.CROUCHING) steve.setPose(Pose.STANDING);
         return decide(level, memory, goal);
     }
@@ -242,7 +245,7 @@ public final class SteveMoves {
                 return refuse("lava", "Lava down there. Not that way.");
             }
             if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, -2);
-            return place(level, floor);
+            return leanOver(level, floor, front.below(), feet, front);
         }
         if (memory.setFlag("steve_stairs_down")) Reactions.work(steve, "stairs_down", "Never dig straight down. Somebody taught me that. I don't remember who.");
         stepTo = front.below().immutable();
@@ -267,9 +270,7 @@ public final class SteveMoves {
             if (SteveNavigation.passable(level, front.below(2)) || level.getFluidState(front.below(2)).is(FluidTags.LAVA)) {
                 if (steve.work().buildingBlock() == null) return emptyHanded(level, memory, feet, front, dy);
                 // A gap. He crouches at the edge and bridges it, the way you do.
-                steve.setPose(Pose.CROUCHING);
-                steve.getLookControl().setLookAt(front.getX() + 0.5, front.getY() - 1, front.getZ() + 0.5, 30f, 90f);
-                if (!place(level, front.below())) return false;
+                if (!leanOver(level, front.below(), front, feet, front)) return false;
                 memory.observe("did_bridge");
                 if (memory.setFlag("steve_bridged")) {
                     Reactions.work(steve, "bridge", memory.habit("saw_bridge") > 0 ? "Crouch at the edge, put the block down. Like you."
@@ -280,6 +281,38 @@ public final class SteveMoves {
         }
         stepTo = front.immutable();
         stepTicks = 0;
+        return true;
+    }
+
+    /** A block that goes against the side of what he's standing on, and where he goes from there. */
+    private record Lean(BlockPos put, BlockPos then, Vec3 edge) {}
+
+    private @Nullable Lean lean;
+    private int leanTicks;
+
+    /** From the middle of a block nobody sees its side: he crouches out over the edge first, the way you do. */
+    private boolean leanOver(ServerLevel level, BlockPos put, BlockPos then, BlockPos feet, BlockPos front) {
+        Vec3 edge = Vec3.atBottomCenterOf(feet).add((front.getX() - feet.getX()) * 0.66, 0, (front.getZ() - feet.getZ()) * 0.66);
+        lean = new Lean(put.immutable(), then.immutable(), edge);
+        leanTicks = 0;
+        return leanTick(level);
+    }
+
+    private boolean leanTick(ServerLevel level) {
+        Lean l = lean;
+        if (l == null) return true;
+        steve.setPose(Pose.CROUCHING);
+        steve.getLookControl().setLookAt(l.put().getX() + 0.5, l.put().getY(), l.put().getZ() + 0.5, 30f, 90f);
+        if (!SteveNavigation.passable(level, l.put())) {
+            lean = null; // somebody else put one there
+        } else if (Reach.fills(level, steve, steve.getEyePosition(), l.put(), Reach.ARM) || ++leanTicks > 30) {
+            lean = null;
+            if (!place(level, l.put())) return false;
+            stepTo = l.then();
+            stepTicks = 0;
+        } else {
+            steve.getMoveControl().setWantedPosition(l.edge().x, l.edge().y, l.edge().z, 0.45);
+        }
         return true;
     }
 

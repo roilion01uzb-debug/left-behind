@@ -797,7 +797,7 @@ public final class SteveBuild {
         };
     }
 
-    /** The door of what he's building or of his house, and the step in front of it, two high. */
+    /** The door of what he's building or of his house, and the steps in front of it and behind it, two high. */
     boolean doorway(SteveMemory memory, BlockPos q) {
         Plan p = plan != null ? plan : saved;
         if (p != null && doorway(p.origin, p.size(), p.front, q)) return true;
@@ -809,7 +809,9 @@ public final class SteveBuild {
         if (front == null) return false;
         BlockPos door = door(o, size, front);
         BlockPos step = door.relative(front);
-        return q.equals(door) || q.equals(door.above()) || q.equals(step) || q.equals(step.above());
+        // From a block right behind the door he'd hit his head on the way out, and there's no other way.
+        BlockPos in = door.relative(front.getOpposite());
+        return q.equals(door) || q.equals(door.above()) || q.equals(step) || q.equals(step.above()) || q.equals(in) || q.equals(in.above());
     }
 
     /** Part of a house of his, finished or not. He doesn't take wood or stone from his own walls. */
