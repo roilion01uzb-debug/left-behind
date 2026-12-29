@@ -228,7 +228,12 @@ public final class Notice {
     private static void told(ServerPlayer player, @Nullable OriginalSteve steve) {
         Level now = level(player);
         Level before = LAST.put(player.getUUID(), now);
-        if (before == null || now.ordinal() <= before.ordinal() || steve == null || steve.inEpisode() || steve.distanceToSqr(player) > 20 * 20) return;
+        if (before == null || now.ordinal() <= before.ordinal()) return;
+        if (steve == null || steve.inEpisode() || steve.distanceToSqr(player) > 20 * 20) {
+            // Nobody there to tell you. Then you feel it yourself.
+            if (now == Level.FOLLOWING || now == Level.CLOSE) words(player, now.says + " " + now.helps);
+            return;
+        }
         switch (now) {
             case LISTENING -> Reactions.tell(steve, "notice_listening", 1200, "He can hear you now. Don't ask me how I know. Stay close tonight.",
                     "Talk quieter. He's listening. Not to me this time.", "Something turned its head just now. A long way off. Put a torch down.");
@@ -238,6 +243,11 @@ public final class Notice {
                     "He's nearly here. Shut the door. Stay where I can see you.", "This is how it was right before he came for me. Stay with me tonight.");
             default -> { }
         }
+    }
+
+    /** Above the things in your hands, small. */
+    private static void words(ServerPlayer player, String text) {
+        player.sendOverlayMessage(net.minecraft.network.chat.Component.literal(text).withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     /** A night's sleep with Steve nearby puts a lot of ground between you and him. Alone, less. */
@@ -259,6 +269,8 @@ public final class Notice {
             OriginalSteve steve = StoryDirector.findSteve(level);
             if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 24 * 24) {
                 Reactions.warn(steve, "hush_full", 300, "It's quiet. He's coming. He's coming right now.", "No birds. Get behind me. Now.");
+            } else {
+                words(player, Level.COMING.says + " " + Level.COMING.helps);
             }
             return;
         }

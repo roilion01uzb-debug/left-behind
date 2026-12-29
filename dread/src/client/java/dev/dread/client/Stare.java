@@ -2,6 +2,7 @@ package dev.dread.client;
 
 import dev.dread.DreadSounds;
 import dev.dread.api.Command;
+import dev.dread.api.Dread;
 import dev.dread.api.Form;
 import dev.dread.client.api.DreadAnimations;
 import net.minecraft.client.Minecraft;
@@ -14,8 +15,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * The death stare, as one timeline over its length (p goes 0 to 1):
  * <ol>
- *   <li>0 to 0.2, the lock: cellos swell, your eyes are drawn to his face, the world drains and narrows, and he sinks
- *       into his shadow form;</li>
+ *   <li>0 to 0.2, the lock: cellos swell, the world drains and narrows, and he sinks into his shadow form. Look him in the
+ *       face and your eyes are drawn there from then on; don't, and all of it stays at the edge of what you see;</li>
  *   <li>0.2: his screech, and the first strike. Lightning hits around him, each strike blinding the whole screen white
  *       except his black, smoking shape and his eyes; and each one leaves him standing closer. If it is all of him, each strike also leaves one more piece of the
  *       command standing there: /kill, and your name;</li>
@@ -46,6 +47,11 @@ public final class Stare {
     /** How much he has you: 1 while you look at him, falling as you turn away. */
     private static float held = 1.0F;
     private static float heldO = 1.0F;
+    /** You looked him in the face yourself. Before that nothing pulls at your eyes, and it can't catch you. */
+    private static boolean met;
+    private static int looking;
+    /** How much of it you get from the corner of your eye. */
+    private static final float ASIDE = 0.45F;
     /** It ran, and this is how: ticks since, and whether you were still looking. */
     private static int sinceEnd = 999;
     private static boolean caught;
@@ -64,8 +70,10 @@ public final class Stare {
         afterTicks = 0;
         sinceEnd = 999;
         lastPull = -1.0F;
-        held = 1.0F;
-        heldO = 1.0F;
+        met = false;
+        looking = 0;
+        held = ASIDE;
+        heldO = ASIDE;
         DreadSoundPlayer.head(DreadSounds.STARE_DRONE, form == Form.GHOST ? 0.92F : 1.0F, form == Form.GHOST ? 0.7F : 1.0F);
         DreadSoundPlayer.head(DreadSounds.HEARTBEAT, 1.0F, 0.8F);
         if (mc.level != null) DreadAnimations.play(entity, "stare", 1.0F);
@@ -126,8 +134,11 @@ public final class Stare {
         age++;
         Entity who = mc.level.getEntity(entityId);
         heldO = held;
-        boolean looking = who != null && angle(mc.player, who, 1.0F) < 40.0F && mc.player.hasLineOfSight(who);
-        held = Mth.clamp(held + (looking ? 0.12F : -0.1F), 0.15F, 1.0F);
+        boolean sees = who != null && mc.player.hasLineOfSight(who);
+        looking = sees && mc.player.distanceToSqr(who) < Dread.MEETS_WITHIN * Dread.MEETS_WITHIN && angle(mc.player, who, 1.0F) < Dread.MEETS ? looking + 1 : 0;
+        if (looking >= Dread.MEETS_FOR) met = true;
+        float to = !sees || angle(mc.player, who, 1.0F) >= 40.0F ? 0.15F : met ? 1.0F : ASIDE;
+        held = to > held ? Math.min(to, held + 0.12F) : Math.max(to, held - 0.1F);
         float p = progress(0.0F);
         float[] strikes = form == Form.GHOST ? GHOST_STRIKES : STRIKES;
         if (nextStrike == 0 && p >= strikes[0]) DreadSoundPlayer.head(DreadSounds.STARE_SCREECH, form == Form.GHOST ? 0.85F : 1.0F, form == Form.GHOST ? 0.6F : 0.9F);
@@ -281,7 +292,7 @@ public final class Stare {
         float now = age + partial;
         float dt = lastPull < 0.0F ? 0.0F : Mth.clamp((now - lastPull) / 20.0F, 0.0F, 0.5F);
         lastPull = now;
-        if (age < 0 || !DreadConfig.cameraPull || player.level() == null) return;
+        if (age < 0 || !met || !DreadConfig.cameraPull || player.level() == null) return;
         Entity who = player.level().getEntity(entityId);
         if (who == null) return;
         Vec3 eye = player.getEyePosition(partial);

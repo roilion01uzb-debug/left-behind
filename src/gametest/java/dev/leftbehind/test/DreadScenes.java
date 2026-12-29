@@ -263,12 +263,28 @@ final class DreadScenes {
         look(server, "0.5 ~ 0.5 0 0");
         context.waitTicks(5);
         summon(context, server, 12, Form.REAL);
-        // Look away a little first, so the pull has somewhere to go.
+        int[] ended = {-1};
+        // Never look at his face, and it has nothing to hold you by.
         look(server, "~ ~ ~ 30 10");
         context.waitTicks(5);
-        int[] ended = {-1};
-        int length = server.computeOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
+        server.runOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
         context.waitTicks(2);
+        for (int guard = 0; guard < 200 && stareAt(context) < 0.6F; guard++) context.waitTicks(1);
+        shot(context, tag + "s0_not_looking");
+        float aside = offHim(context);
+        for (int guard = 0; guard < 200 && stareAt(context) < 2.0F; guard++) context.waitTicks(1);
+        context.waitTicks(3);
+        LOG.info("DREAD stare not looked at: ended {}, {} degrees off him", ended[0], aside);
+        if (ended[0] != 0 || aside < 25) throw new AssertionError("Never looked at him: ended " + ended[0] + ", " + aside + " degrees off");
+        context.waitTicks(40);
+
+        // Look at him, then away a little, so the pull has somewhere to go.
+        look(server, "~ ~ ~ 0 0");
+        context.waitTicks(5);
+        ended[0] = -1;
+        int length = server.computeOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
+        context.waitTicks(12);
+        look(server, "~ ~ ~ 25 8");
         int[] marks = {13, 21, 26, 35, 48, 58, 68, 74, 81, 88, 93};
         float off = 180;
         for (int mark : marks) {

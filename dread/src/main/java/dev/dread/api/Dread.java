@@ -80,8 +80,10 @@ public final class Dread {
     /**
      * The death stare. The world drains and your eyes are drawn to him; lightning comes down around him, and each strike
      * blinds everything white except his black shape and his eyes. If it is all of him, every strike leaves one more piece
-     * of a command standing in the white: /kill, and then your name. Whoever is still looking when it runs is caught.
-     * Turning away, or getting something solid between you, is the whole answer, and it says so in red.
+     * of a command standing in the white: /kill, and then your name. It only takes hold of somebody who looks him in the
+     * face themselves ({@link #meets}); from then on their eyes are drawn to him, and whoever is still looking when it
+     * runs is caught. Not looking, turning away, or getting something solid between you, is the whole answer, and it says
+     * so in red.
      *
      * <p>Dread only tells you who was caught. What it costs them is up to you: the real one kills, a ghost of him takes
      * half of what you have.
@@ -98,6 +100,17 @@ public final class Dread {
         animate(who, STARE);
         Casting.gaze(player, who, Math.round(length * 0.95F), end == null ? caught -> { } : end);
         return length;
+    }
+
+    /** How close to his face somebody's eyes have to come before the stare has them, in degrees, and from how far off. */
+    public static final float MEETS = 12.0F;
+    public static final double MEETS_WITHIN = 16.0;
+    /** And for how long at a stretch, in ticks: sweeping past his face while you look around isn't looking at it. */
+    public static final int MEETS_FOR = 7;
+
+    /** Are they looking him in the face right now, near enough to see it? */
+    public static boolean meets(ServerPlayer player, Entity who) {
+        return player.distanceToSqr(who) < MEETS_WITHIN * MEETS_WITHIN && looksAt(player, who, MEETS);
     }
 
     /** Is this player looking at them, within this many degrees, with nothing solid in the way? */

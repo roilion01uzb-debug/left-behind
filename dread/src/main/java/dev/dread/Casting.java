@@ -120,6 +120,9 @@ public final class Casting {
         final Entity who;
         final Consumer<Boolean> end;
         int left;
+        /** They have looked him in the face themselves. Until then he has nothing to hold them by. */
+        boolean met;
+        int looking;
 
         Gaze(ServerPlayer player, Entity who, int left, Consumer<Boolean> end) {
             this.player = player;
@@ -202,7 +205,8 @@ public final class Casting {
         for (Strike s : List.copyOf(STRIKES)) {
             if (--s.in > 0) continue;
             STRIKES.remove(s);
-            if (s.target.isRemoved() || s.target.level() != s.level) continue;
+            // His storm goes when he does.
+            if (s.target.isRemoved() || s.target.level() != s.level || s.who.isRemoved()) continue;
             Dread.bolt(s.target, s.at, false);
             for (ServerPlayer p : s.level.players()) if (p != s.target && p.distanceToSqr(s.at) < 96 * 96) Dread.bolt(p, s.at, false);
             for (ServerPlayer p : s.level.players()) {
@@ -219,6 +223,7 @@ public final class Casting {
                 // In the air over it is as good as beside it.
                 if (p.isSpectator() || p.position().distanceToSqr(s.who.position()) < 1.0 || s.off(p.position()) > 1.25 || Math.abs(p.getY() - s.to.y) > 6 || !p.onGround()) continue;
                 if (hit(p, s.level, s.level.damageSources().magic(), 7.0F)) {
+                    softly(p);
                     p.setDeltaMovement(p.getDeltaMovement().add(0, 0.85, 0));
                     p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
                     Dread.glass(p, 0.6F);
@@ -233,10 +238,14 @@ public final class Casting {
             it.remove();
         }
         for (Gaze g : List.copyOf(GAZES)) {
+            if (!g.met && !g.who.isRemoved() && !g.player.isRemoved()) {
+                g.looking = Dread.meets(g.player, g.who) ? g.looking + 1 : 0;
+                g.met = g.looking >= Dread.MEETS_FOR;
+            }
             if (--g.left > 0 && !g.player.isRemoved() && !g.who.isRemoved()) continue;
             if (!GAZES.remove(g)) continue;
             if (g.player.isRemoved()) continue;
-            boolean caught = !g.who.isRemoved() && Dread.looksAt(g.player, g.who, 40.0F);
+            boolean caught = g.met && !g.who.isRemoved() && Dread.looksAt(g.player, g.who, 25.0F);
             Dread.sendTo(g.player, DreadPayload.of(DreadPayload.STARE_END, g.who.getId(), caught ? 1.0F : 0.0F));
             g.end.accept(caught);
         }
@@ -244,7 +253,15 @@ public final class Casting {
 
     /** Did it hit? Somebody in creative feels it as well, it just costs them nothing. */
     private static boolean hit(ServerPlayer p, ServerLevel level, net.minecraft.world.damagesource.DamageSource how, float damage) {
-        return HARMLESS.contains(p.getUUID()) || p.getAbilities().invulnerable || p.hurtServer(level, how, damage);
+        if (HARMLESS.contains(p.getUUID()) || p.getAbilities().invulnerable) return true;
+        // What he writes wears you down. What ends you is his eyes, or his hand.
+        float most = Math.min(damage, p.getHealth() + p.getAbsorptionAmount() - 1.0F);
+        return most <= 0.0F || p.hurtServer(level, how, most);
+    }
+
+    /** He throws you in the air. With little left in you, you come down softly: the fall isn't what kills you either. */
+    private static void softly(ServerPlayer p) {
+        if (p.getHealth() <= 8.0F) p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 160, 0, true, false, false));
     }
 
     /** From now on (or no longer) what he does to this player looks the same and costs nothing. */
@@ -279,7 +296,10 @@ public final class Casting {
                 p.teleportTo(level, spot.x, spot.y, spot.z, java.util.Set.of(), yaw, 0.0F, false);
                 p.resetFallDistance();
             }
-            case LIFT -> p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 2, true, false, false), c.who);
+            case LIFT -> {
+                p.addEffect(new MobEffectInstance(MobEffects.LEVITATION, 50, 2, true, false, false), c.who);
+                softly(p);
+            }
             case DARK -> p.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, 110, 0, true, false, false), c.who);
             case LIGHTS -> lights(level, p);
             case STORM -> {
