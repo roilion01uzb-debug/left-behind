@@ -140,11 +140,20 @@ final class FairScenes {
 
         // Your eyes only sweep past his face.
         hunt(context, server);
+        context.waitTicks(30);
         faceHim(server);
         context.waitTicks(4);
         server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~50 0");
         for (int i = 0; i < 60 && stares(context); i++) context.waitTicks(2);
         check(health(server) == 20f && hunting(server), "a glance isn't enough: health " + health(server));
+
+        // You were looking right where he steps in, and you look away.
+        hunt(context, server);
+        faceHim(server);
+        context.waitTicks(15);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~50 0");
+        for (int i = 0; i < 60 && stares(context); i++) context.waitTicks(2);
+        check(health(server) == 20f && hunting(server), "there is time to look away: health " + health(server));
 
         // The first time you do look at him.
         hunt(context, server);
@@ -171,6 +180,7 @@ final class FairScenes {
             server.runOnServer(s -> {
                 me(s).setHealth(20f);
                 dev.leftbehind.memory.SteveMemory.get(s).clearFlag("death_stare_seen");
+                dev.leftbehind.story.Sense.set(me(s), 0f);
                 Herobrine h = new Herobrine(dev.leftbehind.registry.ModEntities.HEROBRINE, s.overworld());
                 h.snapTo(me(s).getX(), me(s).getY(), me(s).getZ() + 45, 180f, 0f);
                 h.setForm(Form.REAL);

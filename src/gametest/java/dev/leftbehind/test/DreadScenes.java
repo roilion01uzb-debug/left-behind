@@ -283,14 +283,14 @@ final class DreadScenes {
         context.waitTicks(5);
         ended[0] = -1;
         int length = server.computeOnServer(s -> Dread.stare(me(s), him(s), Form.REAL, 0, caught -> ended[0] = caught ? 1 : 0));
-        context.waitTicks(12);
-        look(server, "~ ~ ~ 25 8");
+        context.waitTicks(2);
         int[] marks = {13, 21, 26, 35, 48, 58, 68, 74, 81, 88, 93};
         float off = 180;
         for (int mark : marks) {
             // Screenshots take game time too, so wait by the stare's own clock, not by counting ticks.
             for (int guard = 0; guard < 200 && stareAt(context) < mark / 100.0F; guard++) context.waitTicks(1);
             shot(context, tag + "s1_stare_" + mark);
+            if (mark == 35) look(server, "~ ~ ~ 25 8");
             if (mark == 81) off = offHim(context);
         }
         for (int guard = 0; guard < 60 && stareAt(context) < 2.0F; guard++) context.waitTicks(1);

@@ -135,7 +135,7 @@ public final class Stare {
         Entity who = mc.level.getEntity(entityId);
         heldO = held;
         boolean sees = who != null && mc.player.hasLineOfSight(who);
-        looking = sees && angle(mc.player, who, 1.0F) < Dread.meetsAt(mc.player.distanceTo(who)) ? looking + 1 : 0;
+        looking = sees && progress(0.0F) >= Dread.MEETS_AFTER && angle(mc.player, who, 1.0F) < Dread.meetsAt(mc.player.distanceTo(who)) ? looking + 1 : 0;
         if (looking >= Dread.MEETS_FOR) met = true;
         float to = !sees || angle(mc.player, who, 1.0F) >= 40.0F ? 0.15F : met ? 1.0F : ASIDE;
         held = to > held ? Math.min(to, held + 0.12F) : Math.max(to, held - 0.1F);

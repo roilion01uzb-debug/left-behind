@@ -106,6 +106,8 @@ public final class Dread {
     public static final double MEETS_WITHIN = 72.0;
     /** And for how long at a stretch, in ticks: sweeping past his face while you look around isn't looking at it. */
     public static final int MEETS_FOR = 7;
+    /** What part of the stare goes by before looking counts: time to see that it's him, and to look away. */
+    public static final float MEETS_AFTER = 0.2F;
 
     /** Are they looking him in the face right now, near enough to see it? */
     public static boolean meets(ServerPlayer player, Entity who) {

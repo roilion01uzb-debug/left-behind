@@ -123,11 +123,14 @@ public final class Casting {
         /** They have looked him in the face themselves. Until then he has nothing to hold them by. */
         boolean met;
         int looking;
+        /** Until this much is left, looking doesn't count yet. */
+        final int from;
 
         Gaze(ServerPlayer player, Entity who, int left, Consumer<Boolean> end) {
             this.player = player;
             this.who = who;
             this.left = left;
+            this.from = Math.round(left * (1.0F - Dread.MEETS_AFTER / 0.95F));
             this.end = end;
         }
     }
@@ -239,7 +242,7 @@ public final class Casting {
         }
         for (Gaze g : List.copyOf(GAZES)) {
             if (!g.met && !g.who.isRemoved() && !g.player.isRemoved()) {
-                g.looking = Dread.meets(g.player, g.who) ? g.looking + 1 : 0;
+                g.looking = g.left <= g.from && Dread.meets(g.player, g.who) ? g.looking + 1 : 0;
                 g.met = g.looking >= Dread.MEETS_FOR;
             }
             if (--g.left > 0 && !g.player.isRemoved() && !g.who.isRemoved()) continue;

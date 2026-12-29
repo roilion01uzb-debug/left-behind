@@ -66,8 +66,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **His stare only has you if you look him in the face yourself.** When he comes for you he steps into the corner of your
   view, never where you're already looking, and the screen says "Don't look at his eyes." Look past him, turn away or get a
   wall in between and nothing pulls at you. Sweeping past his face while you look around isn't looking at it.
-- **From far off it counts too.** If you look right at him while he's looking at you, with a spyglass, with a zoom or in third person, he stares
-  back from where he stands, however far that is.
+- **From far off it counts too.** If you look right at him while he's looking at you, with a spyglass, a zoom or in third
+  person, he stares back from where he stands, up to 72 blocks away.
 - **The first time, he lets you live and he leaves.** It costs half of what you have. The second time it kills.
 - **What he writes can't kill you.** Lightning, the storm and the splitting ground hurt, but they leave you half a heart.
   Only his stare and his touch end you.

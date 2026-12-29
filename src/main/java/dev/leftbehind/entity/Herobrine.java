@@ -609,15 +609,21 @@ public class Herobrine extends PathfinderMob {
     }
 
     /**
-     * He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. Off to one side, never
+     * He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. Off to one side, not
      * where your eyes already are: whether you look at his face is up to you.
      */
     private boolean comeInFront(ServerLevel level, ServerPlayer player) {
+        double side = random.nextBoolean() ? 1 : -1;
+        if (comeTo(level, player, new double[]{8, 9, 7, 10, 6, 11}, 0.6 * side, -0.6 * side, 0.75 * side, -0.75 * side, 0.48 * side, -0.48 * side)) return true;
+        // In a tunnel there is no side. Then he's straight ahead, a little further off, and you have a moment to look away.
+        return comeTo(level, player, new double[]{11, 10, 12, 9, 8, 7}, 0.3 * side, -0.3 * side, 0.15 * side, -0.15 * side, 0);
+    }
+
+    private boolean comeTo(ServerLevel level, ServerPlayer player, double[] distances, double... aside) {
         Vec3 look = player.getViewVector(1f);
         double base = Math.atan2(look.z, look.x);
-        for (double d : new double[]{8, 9, 7, 10, 6, 11}) {
-            double side = random.nextBoolean() ? 1 : -1;
-            for (double off : new double[]{0.6 * side, -0.6 * side, 0.75 * side, -0.75 * side, 0.48 * side, -0.48 * side}) {
+        for (double d : distances) {
+            for (double off : aside) {
                 BlockPos at = BlockPos.containing(player.getX() + Math.cos(base + off) * d, player.getY(), player.getZ() + Math.sin(base + off) * d);
                 for (int dy = 1; dy >= -3; dy--) {
                     BlockPos feet = at.above(dy);
