@@ -61,6 +61,15 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### New: everything Herobrine can do, on command
+
+- **`/leftbehind show`** (operators) brings him out and plays all 24 of his effects, one after another, with the name of each
+  at the top of the screen and what to do about it above the hotbar. It takes about four minutes.
+- `/leftbehind show next` goes on to the next one, `/leftbehind show stop` ends it, and `/leftbehind show storm` (or any other
+  name, press Tab for the list) plays only that one.
+- He is only acting. You can't be hurt while he does, in survival either; the story doesn't count it as a visit; and
+  afterwards your torches, your eyes and your place are what they were. It looks best in the dark.
+
 ### Fixed in 1.2.1: his hands and his eyes
 
 - **His hands follow your rules.** He breaks, places and uses only what he could reach from where he stands with nothing in
@@ -660,6 +669,7 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind status` | Act, Steve's mood and memory, each player's trust, anger and how sensed they are |
 | `/leftbehind summon` | Brings Steve to you (and revives him) |
 | `/leftbehind act <1-4>` | Jumps to an act |
+| `/leftbehind show` | Everything Herobrine can do, one after another; `next`, `stop`, or the name of one effect |
 | `/leftbehind herobrine` | Herobrine appears near Steve |
 | `/leftbehind herobrine watch` | Herobrine appears and watches you |
 | `/leftbehind herobrine hunt` | Herobrine hunts you right now |

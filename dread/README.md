@@ -138,6 +138,9 @@ screen out of photographs. `Fx` draws them: `matter` lies in the light of its pl
 
 ## Trying it
 
+With Left Behind, `/leftbehind show` plays every effect in a row, named, on a Herobrine who can't hurt you
+(`next`, `stop`, or the name of one). By hand:
+
 `/dread command <strike|behind|come|lift|dark|copies|silence|lights|night|storm|crack|turn> [who]`, `/dread stare [who] [ticks]`,
 `/dread presence <0..1>`, `/dread whisper <phrase>`, `/dread bolt`, `/dread frames`, `/dread sky`, `/dread glass`, `/dread stop`,
 `/dread animate <who> <clip>`, `/dread shadow <who> <ticks>`, `/dread vanish <who>`, `/dread shatter <who>` (operators).

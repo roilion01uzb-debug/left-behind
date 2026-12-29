@@ -65,6 +65,7 @@ public class LeftBehind implements ModInitializer {
             dev.leftbehind.today.Lessons.reset();
             dev.leftbehind.story.Glances.reset();
             dev.leftbehind.story.Discs.reset();
+            dev.leftbehind.story.Show.reset();
             dev.leftbehind.ai.SteveAi.reload();
             if (dev.leftbehind.ai.SteveAi.enabled()) LOGGER.info("Steve's AI brain is on ({}).", dev.leftbehind.ai.SteveAi.config().provider);
         });
@@ -77,7 +78,9 @@ public class LeftBehind implements ModInitializer {
             Caves.tick(server);
             dev.leftbehind.story.Tunnels.tick(server);
             dev.leftbehind.today.Lessons.tick(server);
+            dev.leftbehind.story.Show.tick(server);
         });
+        dev.leftbehind.story.Show.register();
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> LeftBehindCommand.register(dispatcher));
         LOGGER.info("Left Behind loaded. He is already here.");
     }
