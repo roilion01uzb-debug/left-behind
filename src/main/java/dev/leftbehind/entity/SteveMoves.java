@@ -487,6 +487,10 @@ public final class SteveMoves {
 
     // ---- breaking and placing --------------------------------------------------------------
 
+    /** How high he was when he started on the block, and for how many ticks he hasn't got at it. */
+    private double mineFrom;
+    private int lost;
+
     private BlockPos dryAt = BlockPos.ZERO;
     private int drySince, dryLast;
 
@@ -531,9 +535,18 @@ public final class SteveMoves {
         return startMine(level, p);
     }
 
+    /** Digging in water he stays at the height he started from, as long as he has air. Bobbing up and down he'd never get through. */
+    private void tread() {
+        if (steve.getAirSupply() < 80) return;
+        Vec3 v = steve.getDeltaMovement();
+        steve.setDeltaMovement(v.x * 0.6, Mth.clamp((mineFrom - steve.getY()) * 0.3, -0.12, 0.2), v.z * 0.6);
+    }
+
     private boolean startMine(ServerLevel level, BlockPos p) {
         mining = p.immutable();
         progress = 0;
+        lost = 0;
+        mineFrom = steve.getY();
         BlockState state = level.getBlockState(p);
         ItemStack tool = steve.work().bestTool(state);
         needed = SteveWork.breakTicks(level, p, state, tool);
@@ -544,10 +557,14 @@ public final class SteveMoves {
     private boolean mineTick(ServerLevel level, SteveMemory memory) {
         BlockPos p = mining;
         if (p == null) return true;
-        if (progress % 10 == 0 && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
-            reset(); // something carried him off, or it's behind another block now
+        boolean wet = steve.isInWater() || level.getFluidState(steve.blockPosition().below()).is(FluidTags.WATER);
+        if (wet) tread();
+        if ((wet || progress % 10 == 0 || lost > 0) && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
+            // Something carried him off, or it's behind another block now. In water that happens all the time: he waits a moment.
+            if (++lost > (wet ? 40 : 0)) reset();
             return true;
         }
+        lost = 0;
         BlockState state = level.getBlockState(p);
         if (state.isAir() || !state.getFluidState().isEmpty() && state.getCollisionShape(level, p).isEmpty()) {
             mining = null;
