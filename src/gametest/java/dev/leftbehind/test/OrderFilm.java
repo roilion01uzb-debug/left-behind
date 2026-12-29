@@ -64,7 +64,10 @@ final class OrderFilm {
         server.runCommand("leftbehind sanity 90");
         FaceScenes.set(context, server);
         listen(context);
-        context.runOnClient(m -> m.options.fov().set(70));
+        context.runOnClient(m -> {
+            m.options.fov().set(70);
+            m.options.gamma().set(0.7);
+        });
         // Open country.
         BlockPos plain = get(server, s -> s.overworld().findClosestBiome3d(h -> h.is(Biomes.PLAINS), me(s).blockPosition(), 6400, 32, 64).getFirst());
         server.runCommand("execute in overworld positioned " + plain.getX() + " 0 " + plain.getZ() + " run spreadplayers ~ ~ 0 8 false @p");
@@ -92,14 +95,21 @@ final class OrderFilm {
                 p = new BlockPos(p.getX(), s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.getX(), p.getZ()), p.getZ());
                 s.overworld().setBlock(p, Blocks.STONE_BUTTON.defaultBlockState().setValue(ButtonBlock.FACE, AttachFace.FLOOR), 3);
             }
-            steve(s).teleportTo(at.getX() + 0.5, at.getY(), at.getZ() + 3.6);
-            steve(s).orderStay();
         });
         Vec3 stones = Vec3.atBottomCenterOf(at);
         Vec3 from = stones.add(-0.6, 1.7, -4.2);
         cam(server, from, stones);
-        context.waitTicks(60);
+        context.waitTicks(80);
+        server.runCommand("leftbehind summon");
+        context.waitTicks(10);
+        int ground = get(server, s -> s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, at.getX(), at.getZ() + 3));
+        server.runOnServer(s -> {
+            steve(s).teleportTo(at.getX() + 0.5, ground, at.getZ() + 3.6);
+            steve(s).orderStay();
+        });
+        context.waitTicks(40);
         server.runOnServer(s -> steve(s).startTalking(me(s)));
+        LeftBehind.LOGGER.info("[film] stones at {}, Steve at {}", at, get(server, s -> steve(s).position()));
         glide(context, server, 40, from, stones, from, stones.add(0, 0.4, 0.8));
         say(server, "Do you ever count things without meaning to? I've been doing it all day. Seven. It's always seven.");
         glide(context, server, 50, from, stones.add(0, 0.4, 0.8), from.add(0.3, 0, 0.5), stones.add(0, 1.6, 3.6));
@@ -114,10 +124,10 @@ final class OrderFilm {
         Direction out = get(server, s -> s.overworld().getBlockState(at).getValue(LecternBlock.FACING));
         Vec3 book = Vec3.atCenterOf(at);
         Vec3 away = Vec3.atLowerCornerOf(out.getUnitVec3i());
-        Vec3 far = book.add(away.scale(-13)).add(0, 2.2, 0);
+        Vec3 far = book.add(away.scale(15)).add(0, 2.4, 0);
         cam(server, far, book.add(0, 2, 0));
         context.waitTicks(100);
-        glide(context, server, 60, far, book.add(0, 2, 0), book.add(away.scale(-9)).add(0, 1.6, 0), book.add(0, 1.5, 0));
+        glide(context, server, 70, far, book.add(0, 2, 0), book.add(away.scale(6)).add(0, 1.4, 0), book.add(0, 1, 0));
         // The book says seven.
         Vec3 reader = book.add(away.scale(1.6)).add(0, 1.1, 0);
         cam(server, reader, book.add(0, 0.4, 0));
@@ -146,7 +156,7 @@ final class OrderFilm {
     }
 
     private static void hallway(ClientGameTestContext context, TestServerContext server) {
-        server.runCommand("time set 37500");
+        server.runCommand("time set 36950");
         BlockPos at = spot(context, server, 3);
         Direction dir = Direction.EAST;
         server.runOnServer(s -> Structures.build(s.overworld(), memory(s), Structures.Kind.HALLWAY, at, dir));
@@ -205,8 +215,10 @@ final class OrderFilm {
         Vec3 inside = Vec3.atBottomCenterOf(p[6].relative(dir, 3)).add(0, 1.62, 0);
         Vec3 doorway = Vec3.atBottomCenterOf(p[6].relative(dir, -8)).add(0, 1.4, 0);
         for (int t = 0; t < 400 && get(server, s -> memory(s).counter("st_machine_seen")) < 10; t++) context.waitTick();
+        context.runOnClient(m -> m.options.fov().set(42));
         cam(server, inside, doorway);
         glide(context, server, 200, inside, doorway, inside, doorway);
+        context.runOnClient(m -> m.options.fov().set(70));
     }
 
     private static void box(ClientGameTestContext context, TestServerContext server) {

@@ -409,6 +409,8 @@ public final class Structures {
         BlockPos room = start.relative(dir, HALL_LENGTH + 3);
         for (int f = -3; f <= 3; f++) slice(level, room.relative(dir, f), dir, 3, 4, null, random);
         for (int l = -4; l <= 4; l++) for (int h = -1; h <= 4; h++) set(level, room.relative(dir, 4).relative(right, l).above(h), oldStone(random));
+        // The room is wider and higher than the hallway: the wall you come through goes all the way across.
+        for (int l = -4; l <= 4; l++) for (int h = -1; h <= 4; h++) if (Math.abs(l) > 2 || h > 3) set(level, room.relative(dir, -4).relative(right, l).above(h), oldStone(random));
         // A doorway into it from the hallway.
         for (int h = 0; h < 3; h++) set(level, room.relative(dir, -4).above(h), Blocks.AIR.defaultBlockState());
         for (int l = -1; l <= 1; l++) for (int h = 0; h < 3; h++) set(level, room.relative(dir, -4).relative(right, l).above(h), Blocks.AIR.defaultBlockState());
