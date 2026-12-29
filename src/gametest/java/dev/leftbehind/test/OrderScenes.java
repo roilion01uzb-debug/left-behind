@@ -255,6 +255,9 @@ final class OrderScenes {
     private static void late(ClientGameTestContext context, TestServerContext server) {
         // A night Steve loses.
         clearOff(context, server);
+        // He may have been left behind asleep, a hundred blocks back.
+        server.runCommand("leftbehind summon");
+        check(waits(context, server, 200, s -> StoryDirector.findSteve(s.overworld()) != null), "Steve is here for his night");
         server.runOnServer(s -> memory(s).setFlag("passed_sleepwalk"));
         server.runCommand("time set 109500");
         hurry(server);
