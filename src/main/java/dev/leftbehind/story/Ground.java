@@ -66,6 +66,7 @@ public final class Ground extends SavedData {
         } finally {
             covering = null;
         }
+        sweep(level, before.keySet());
         Map<BlockState, Integer> index = new HashMap<>();
         Kept kept = new Kept(new ArrayList<>(), new ArrayList<>(), new ArrayList<>(), new ArrayList<>());
         java.util.function.ToIntFunction<BlockState> number = state -> index.computeIfAbsent(state, s -> {
@@ -80,6 +81,17 @@ public final class Ground extends SavedData {
         Ground ground = get(level.getServer());
         ground.places.put(key, kept);
         ground.setDirty();
+    }
+
+    /** The grass and flowers it was built over don't leave seeds and petals lying about on the floor. */
+    private static void sweep(ServerLevel level, java.util.Set<BlockPos> built) {
+        if (built.isEmpty()) return;
+        net.minecraft.world.phys.AABB box = null;
+        for (BlockPos p : built) {
+            net.minecraft.world.phys.AABB one = new net.minecraft.world.phys.AABB(p);
+            box = box == null ? one : box.minmax(one);
+        }
+        for (var item : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, box.inflate(1.5), e -> e.tickCount == 0)) item.discard();
     }
 
     /** Everything the story puts down goes through here. */

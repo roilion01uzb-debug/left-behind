@@ -191,7 +191,7 @@ public final class LampHouse {
             // The lever goes back by itself.
             case 15 -> {
                 pull(level, lever, false);
-                Haunt.shape(player, standing(level, outside));
+                Haunt.shape(player, inTheDoorway(level, player, at, dir));
             }
             case 19 -> {
                 pull(level, lever, true);
@@ -218,6 +218,20 @@ public final class LampHouse {
         } else if (here >= 150) {
             Reactions.tell(steve, "lamps_far", 600, "Redstone runs out of breath. Fifteen steps, and then it needs something in the middle to push it on.");
         }
+    }
+
+    /** As far off as you can still see all of him through the doorway. On a slope that's nearer, at the worst on the threshold. */
+    private static Vec3 inTheDoorway(ServerLevel level, ServerPlayer player, BlockPos at, Direction dir) {
+        for (int away = -8; away < -1; away++) {
+            Vec3 feet = standing(level, p(at, dir, 4, 0, away));
+            if (Math.abs(feet.y - at.getY()) <= 2.5 && seen(level, player, feet.add(0, 1.6, 0)) && seen(level, player, feet.add(0, 0.7, 0))) return feet;
+        }
+        return Vec3.atBottomCenterOf(p(at, dir, 4, 0, 0));
+    }
+
+    private static boolean seen(ServerLevel level, ServerPlayer player, Vec3 point) {
+        return level.clip(new net.minecraft.world.level.ClipContext(player.getEyePosition(), point, net.minecraft.world.level.ClipContext.Block.COLLIDER,
+                net.minecraft.world.level.ClipContext.Fluid.NONE, player)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
     }
 
     private static Vec3 standing(ServerLevel level, BlockPos at) {
