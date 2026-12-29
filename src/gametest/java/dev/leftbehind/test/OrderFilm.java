@@ -79,8 +79,10 @@ final class OrderFilm {
         if (only.contains("h")) hallway(context, server);
         if (only.contains("l")) lamps(context, server);
         if (only.contains("b")) box(context, server);
-        FaceScenes.save();
         FaceScenes.note("heard.txt", List.copyOf(HEARD));
+        // The last pictures are only handed over once the game has drawn a few more.
+        context.waitTicks(40);
+        FaceScenes.save();
     }
 
     // ---- the scenes ----------------------------------------------------------------------------------
