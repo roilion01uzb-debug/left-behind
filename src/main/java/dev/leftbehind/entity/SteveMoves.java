@@ -385,7 +385,12 @@ public final class SteveMoves {
         }
         // On a spire: he takes it down under himself, as long as there's more of it below.
         if (dy < 0 && level.getBlockState(feet.below(2)).isFaceSturdy(level, feet.below(2), Direction.UP)) return dig(level, memory, feet.below());
-        return noBlocks();
+        // A gap, and you're on the other side of it: down into it, then, and up again over there.
+        BlockPos over = dy >= 0 && open ? landing(level, front) : null;
+        if (hurt(level, feet, over) <= bearable) return stepOff(over);
+        lastRefusal = "no blocks: goal " + dy + " up, " + (open ? "open" : "shut") + " in front, " + (over == null ? "no floor" : feet.getY() - over.getY() + " down");
+        noBlocks();
+        return false;
     }
 
     /** Part of a tree that grew there. */
@@ -621,7 +626,7 @@ public final class SteveMoves {
     }
 
     private boolean noBlocks() {
-        lastRefusal = "no blocks";
+        if (!lastRefusal.startsWith("no blocks")) lastRefusal = "no blocks";
         Reactions.remark(steve, "moves_noblocks", 900, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
                 "I've got nothing to build with. Give me some dirt?");
         return false;
