@@ -81,6 +81,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   - Stuck? Ask Steve what to do while you stand at it. He starts with a hint and gets plainer each time you ask.
 - **The older relics have their own moment now** when you find them: the tree, the house, the pyramid, the middle, the
   glass pillar.
+- **Steve gets out of more places.** Shut in a flooded shaft he holds still in the water while he digs and goes out through
+  the side, and at a cliff or a gap with nothing to build with he digs stairs or climbs down instead of standing there.
 - `/leftbehind order` says what's going on and what's next, `/leftbehind order next` skips the waiting.
 
 ### New in 1.3.0: everything Herobrine can do, on command
