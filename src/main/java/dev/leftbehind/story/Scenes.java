@@ -91,7 +91,8 @@ public final class Scenes {
 
     /** Once a second, from the story director: is it time for a scene? */
     public static void consider(ServerLevel level, SteveMemory memory, OriginalSteve steve) {
-        if (busy() || memory.mood() != Mood.NORMAL || StoryDirector.activeHerobrine() != null) return;
+        // The first of each comes when it's its turn (Order). After that they come back now and then, when nothing else is on.
+        if (busy() || memory.mood() != Mood.NORMAL || StoryDirector.activeHerobrine() != null || !Order.free(level, memory)) return;
         // Not while he's in the middle of something with you (hide and seek, a sunset, showing you something), or getting over a crossing.
         if (steve.work().chores().together().busy() || dev.leftbehind.dream.Aftermath.withdrawn()) return;
         int act = memory.act();
@@ -106,7 +107,7 @@ public final class Scenes {
         if (hour > 11600 && hour < 12500 && memory.counter("hill_checked") != day + 1 && act <= 3) {
             memory.setCounter("hill_checked", day + 1);
             long last = memory.counter("hill_day");
-            int chance = last == 0 ? 70 : (day + 1 - last >= 3 ? 35 : 0);
+            int chance = last == 0 ? 0 : (day + 1 - last >= 3 ? 35 : 0);
             if (random.nextInt(100) < chance) startHill(level, memory, steve);
             return;
         }
@@ -114,7 +115,7 @@ public final class Scenes {
         if (act >= 2 && hour > 17500 && hour < 21000 && memory.counter("walk_checked") != day + 1) {
             memory.setCounter("walk_checked", day + 1);
             long last = memory.counter("walk_day");
-            int chance = last == 0 ? 60 : (day + 1 - last >= 3 ? 30 : 0);
+            int chance = last == 0 ? 0 : (day + 1 - last >= 3 ? 30 : 0);
             if (random.nextInt(100) < chance) startSleepwalk(level, memory, steve);
         }
     }
@@ -481,6 +482,11 @@ public final class Scenes {
         phase = newPhase;
         phaseTicks = 0;
         nextLine = 20;
+    }
+
+    /** For the tests: whatever is playing is over. */
+    public static void stop(ServerLevel level) {
+        if (busy()) end(StoryDirector.findSteve(level));
     }
 
     private static void end(@Nullable OriginalSteve steve) {

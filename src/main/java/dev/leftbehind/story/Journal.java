@@ -160,6 +160,10 @@ public final class Journal {
                 "\"The first night I dug down. Straight down, then straight along, as far as I could, because up there everything "
                 + "could see me.\n\nI made a room at the end. A bed, a table, a chest. I put words on the walls so I wouldn't forget "
                 + "what he told me. I forgot anyway.\"");
+        add("mem_lamp", Section.MEMORY, "Leave It On",
+                "\"When redstone came I built a light that would stay on without me. A lever, a line, a lamp. I wanted to see it from far away "
+                + "and know which way was back.\n\nThe first night, somebody was standing under it. I kept it on anyway. "
+                + "I thought, at least now I know where he is.\"");
         add("mem_house", Section.MEMORY, "The First House",
                 "\"I woke up next to a house I hadn't built. Planks and mossy stone. Two torches. And chests with one of everything "
                 + "that existed, as if someone had packed for me.\n\n"
@@ -229,6 +233,18 @@ public final class Journal {
         add("page_box", Section.PAGE, "Torn Page: Inside",
                 "I counted the days on the wall. I stopped at thirty-two because I couldn't remember if I had already counted "
                 + "that one.\n\nIf someone opens this: it's not for keeping me in.");
+        add("page_count", Section.PAGE, "Torn Page: Eight",
+                "Eight. It's always one more than you were told.\n\n"
+                + "There's a hallway too. There are words on the wall on the way down, and I thought that was somebody losing his mind. "
+                + "It's what the door at the end wants to hear. All of it, in the order you walked past it.\n\n"
+                + "Every time I got it wrong a light went out. Not the one next to me. The one by the stairs.");
+        add("page_lamps", Section.PAGE, "Torn Page: Fifteen",
+                "Found a house with a lever in it and a lamp that doesn't go on. I put the dust back and it still didn't.\n\n"
+                + "Redstone gets fifteen blocks and then it's tired. Something in the middle has to take it and push it on. "
+                + "Put it so that it points where the light should go.\n\nI got it to work. I wish I hadn't. You could see it for miles.");
+        add("page_knock", Section.PAGE, "Torn Page: Manners",
+                "It knocks and then it waits. So I knocked back. The same number.\n\nIt liked that. It knocked again, a different number. "
+                + "I got that right too.\n\nIt was about to knock a third time and I understood that it was the last one, and I ran.");
         add("page_8", Section.PAGE, "Torn Page: Last Entry",
                 "I had it wrong. He isn't the oldest thing here. He's only the oldest thing with a face.\n\n"
                 + "Something decided where every hill would go before anyone was here to see a hill. Something counted this world out, "
@@ -281,11 +297,15 @@ public final class Journal {
                 "In the tunnels he walks when I walk. When I stop, he takes one more step. Then the lights I left behind me start going out.\n\n"
                 + "If I turn round and walk straight at him, he's gone, and the torches are burning again. It only works before the last light goes.");
         add("note_pillars", Section.NOTE, "Count Them",
-                "Seven stone pillars in a ring, out in the open, with a red torch on each. A sign in the middle: count them.\n\n"
-                + "I counted seven. I looked away. I counted eight.");
+                "Seven stone pillars in a ring, out in the open, with a red torch on each. A book in the middle: how many?\n\n"
+                + "I counted seven. I looked away. I counted eight. The lights burn for whatever page the book is open on.");
         add("note_hallway", Section.NOTE, "The Stairs",
                 "Stone stairs going straight down out of the grass, with a frame around them, like a door with no door in it. "
                 + "Nobody built it. It was just there one morning.");
+        add("note_lamps", Section.NOTE, "A Light That Stays On",
+                "A stone house with its walls coming down. Redstone all along the floor, from a lever by the door to a lamp at the back, "
+                + "with pieces missing. A sign: it doesn't reach.\n\nWhat's missing is in the chest. Two of the holes want dust. "
+                + "The third one wants something stronger.");
         add("note_ghost_form", Section.NOTE, "Half of Him",
                 "You can see the trees through him. The grass doesn't move when he does, and he makes no sound at all.\n\n"
                 + "This isn't him. It's what's left of him out here while the rest is shut away somewhere. "

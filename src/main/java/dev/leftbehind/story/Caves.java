@@ -103,7 +103,7 @@ public final class Caves {
                 v.next = time + 900 + random.nextInt(900);
                 return v;
             });
-            if (time < visit.next || busy(visit) || StoryDirector.isHunted(player) || Tunnels.active(player)) continue;
+            if (time < visit.next || Order.live(level) || busy(visit) || StoryDirector.isHunted(player) || Tunnels.active(player)) continue;
             int gap = act <= 1 ? 6000 : act == 2 ? 2400 : 1600;
             visit.next = time + gap + random.nextInt(gap);
             int event = choose(level, memory, player, visit, act, random);

@@ -3407,13 +3407,14 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         // test then waits on frames and takes twice as long.
         context.runOnClient(c -> c.options.inactivityFpsLimit().set(net.minecraft.client.InactivityFpsLimit.MINIMIZED));
         boolean film = "today".equals(System.getenv("LB_QUICK")) && "film".equals(System.getenv("LB_TODAY"));
-        if (film || java.util.Set.of("survival", "night", "stuck", "company").contains(String.valueOf(System.getenv("LB_QUICK")))) {
+        if (film || java.util.Set.of("survival", "night", "stuck", "company", "order").contains(String.valueOf(System.getenv("LB_QUICK")))) {
             // A real world this time (the usual test world is flat, with no trees, stone or ore).
             try (TestSingleplayerContext world = context.worldBuilder().setUseConsistentSettings(false)
                     .adjustSettings(s -> s.setSeed(System.getenv().getOrDefault("LB_SEED", "left behind"))).create()) {
                 context.waitTicks(40);
                 if (film) TodayScenes.film(context, world.getServer());
                 else if ("company".equals(System.getenv("LB_QUICK"))) CompanyScenes.run(context, world.getServer());
+                else if ("order".equals(System.getenv("LB_QUICK"))) OrderScenes.line(context, world.getServer());
                 else if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
                 else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
                 else survivalRun(context, world.getServer());
@@ -3465,6 +3466,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("reach".equals(System.getenv("LB_QUICK"))) {
                 ReachScenes.run(context, server);
+                return;
+            }
+            if ("puzzle".equals(System.getenv("LB_QUICK"))) {
+                OrderScenes.puzzles(context, server);
                 return;
             }
             if ("glances".equals(System.getenv("LB_QUICK"))) {
@@ -3920,7 +3925,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 int x = (int) memory.counter("st_pillars_x"), y = (int) memory.counter("st_pillars_y"), z = (int) memory.counter("st_pillars_z");
                 double a = Math.PI * 2 * memory.counter("st_pillars_gap") / 8;
                 float yaw = (float) Math.toDegrees(Math.atan2(Math.cos(a), -Math.sin(a)));
-                player.teleportTo(s.overworld(), x + 0.5, y, z + 0.5, java.util.Set.of(), yaw, 0f, false);
+                // Beside the book, not on it.
+                player.teleportTo(s.overworld(), x + 0.5 + 1.4, y, z + 0.5 + 1.4, java.util.Set.of(), yaw, 0f, false);
             });
             boolean eight = waitFor(context, server, 300, s -> dev.leftbehind.memory.SteveMemory.get(s).flag("st_pillars_done"));
             server.runCommand("execute as @a at @s run tp @s ~ ~ ~ ~180 0");

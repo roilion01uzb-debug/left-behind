@@ -32,13 +32,16 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Places nobody built, which show up near you as the story goes on, each with something that happens there.
+ * Places nobody built, which show up near you as the story goes on, each with something that happens there and something to
+ * work out. When each one's turn is, {@link Order} knows; the riddles themselves are in {@link Puzzles} and {@link LampHouse}.
  *
  * <ul>
- *   <li><b>The Pillars</b> (from day 2): seven stone pillars in a ring. Stand in the middle and look away, and there are eight.</li>
- *   <li><b>The Hallway</b> (from day 3): stairs going down into a long straight hallway with words on the walls, ending in
- *   a small room someone lived in. When you reach the room, the lights behind you go out one by one.</li>
- *   <li><b>The Obsidian Box</b> (from day 4): a closed cube of obsidian with no way in. Something inside knocks.</li>
+ *   <li><b>The Pillars</b>: seven stone pillars in a ring, and a book that asks how many. Look away, and there are eight.</li>
+ *   <li><b>The Hallway</b>: stairs going down into a long straight hallway with words on the walls, and at the end an iron
+ *   door that wants to hear them. Behind it a small room someone lived in. When you reach the room, the lights behind you go
+ *   out one by one.</li>
+ *   <li><b>The Lamp House</b>: a line of redstone that doesn't reach its lamp. Mend it, and somebody sees the light.</li>
+ *   <li><b>The Obsidian Box</b>: a closed cube of obsidian. Something inside knocks. You can knock back.</li>
  * </ul>
  *
  * Positions are saved in the story memory, like the relics.
@@ -46,11 +49,12 @@ import org.jspecify.annotations.Nullable;
 public final class Structures {
     private Structures() {}
 
-    public enum Kind { PILLARS, HALLWAY, BOX }
+    public enum Kind { PILLARS, HALLWAY, BOX, MACHINE }
 
-    private static final int HALL_DEPTH = 9;
-    private static final int HALL_LENGTH = 34;
-    private static final String[] HALL_WORDS = {"you are", "not the", "first one", "he", "followed"};
+    static final int HALL_DEPTH = 9;
+    static final int HALL_LENGTH = 34;
+    /** On the walls on the way in, one after the other. */
+    static final String[] HALL_WORDS = {"you are", "not the", "first one", "he", "followed"};
 
     /** Torches still to put out in the hallway, nearest the entrance first. Not saved: it happens while you're there. */
     private static final List<BlockPos> TORCHES_OUT = new ArrayList<>();
@@ -59,16 +63,7 @@ public final class Structures {
     public static void resetTransient() {
         TORCHES_OUT.clear();
         knockCooldown = 0;
-    }
-
-    /** Every five seconds, from the story director. */
-    static void tick(ServerLevel level, SteveMemory memory, long time) {
-        long day = level.getOverworldClockTime() / 24000L;
-        if (StoryDirector.griefingAllowed(level) && time % 100 == 0) {
-            if (day >= 1 && !memory.flag("st_pillars")) tryPlace(level, memory, Kind.PILLARS);
-            else if (day >= 2 && !memory.flag("st_hallway")) tryPlace(level, memory, Kind.HALLWAY);
-            else if ((day >= 3 || memory.act() >= 2) && !memory.flag("st_box")) tryPlace(level, memory, Kind.BOX);
-        }
+        Puzzles.resetTransient();
     }
 
     /** Every second, from the story director: what happens when you're there. */
@@ -76,14 +71,17 @@ public final class Structures {
         if (memory.flag("st_pillars")) pillarsSecond(level, memory);
         if (memory.flag("st_hallway")) hallwaySecond(level, memory);
         if (memory.flag("st_box")) boxSecond(level, memory);
+        if (memory.flag("st_machine")) LampHouse.second(level, memory);
     }
 
-    /** Puts out one hallway torch every half second while it's happening. Called every tick. */
+    /** Puts out one light in the hallway, the next one every half second while it's happening. Called every tick. */
     public static void serverTick(ServerLevel level) {
         if (TORCHES_OUT.isEmpty() || level.getGameTime() % 10 != 0) return;
         BlockPos pos = TORCHES_OUT.removeFirst();
-        if (level.getBlockState(pos).is(Blocks.REDSTONE_WALL_TORCH)) {
-            level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
+        BlockState light = level.getBlockState(pos);
+        boolean lamp = light.is(Blocks.REDSTONE_LAMP);
+        if (light.is(Blocks.REDSTONE_WALL_TORCH) || lamp && light.getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT)) {
+            level.setBlock(pos, lamp ? Blocks.REDSTONE_LAMP.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
             for (ServerPlayer player : level.players()) {
                 if (player.blockPosition().distSqr(pos) < 48 * 48) {
                     Fx.soundTo(player, Vec3.atCenterOf(pos), ModSounds.TORCH_OUT, SoundSource.BLOCKS, 0.8f, 0.9f + level.getRandom().nextFloat() * 0.2f);
@@ -94,78 +92,150 @@ public final class Structures {
 
     // ---- placing ---------------------------------------------------------------------
 
-    private static void tryPlace(ServerLevel level, SteveMemory memory, Kind kind) {
-        if (level.getRandom().nextInt(4) != 0) return;
+    /**
+     * Puts one somewhere near a player where there's room for it, and remembers what the ground was like. With {@code nearer},
+     * the one nobody found goes first: grass again, as if it had never been there.
+     */
+    static boolean put(ServerLevel level, SteveMemory memory, Kind kind, boolean nearer) {
         ServerPlayer player = StoryDirector.randomPlayer(level);
-        if (player == null || player.getY() < level.getSeaLevel() - 8) return;
-        BlockPos at = switch (kind) {
-            case PILLARS -> Relics.flatGround(level, player.blockPosition(), 48, 80, 5);
-            case HALLWAY -> Relics.flatGround(level, player.blockPosition(), 40, 70, 3);
-            case BOX -> Relics.flatGround(level, player.blockPosition(), 44, 76, 3);
-        };
-        if (at == null) return;
+        if (player == null || player.getY() < level.getSeaLevel() - 8) return false;
+        int least = nearer ? 33 : 40;
+        int most = nearer ? 52 : 74;
+        BlockPos at = Relics.flatGround(level, player.blockPosition(), least, most, switch (kind) {
+            case PILLARS, MACHINE -> 5;
+            case HALLWAY, BOX -> 3;
+        });
+        if (at == null) return false;
         Direction dir = Direction.Plane.HORIZONTAL.getRandomDirection(level.getRandom());
-        if (kind == Kind.HALLWAY && !hallwayFits(level, at, dir)) return;
-        build(level, memory, kind, at, dir);
+        if (kind == Kind.HALLWAY && !hallwayFits(level, at, dir)) return false;
+        String key = key(kind);
+        if (nearer) Ground.putBack(level, key);
+        Ground.cover(level, key, () -> raise(level, memory, kind, at, dir));
+        return true;
     }
 
-    /** Builds one now (also used by the test command). */
+    /** Builds one now (the test command). It counts as the one thing that's going on. */
     public static BlockPos build(ServerLevel level, SteveMemory memory, Kind kind, BlockPos at, Direction dir) {
+        Ground.forget(level, key(kind));
+        raise(level, memory, kind, at, dir);
+        Order.built(level, memory, key(kind));
+        return at;
+    }
+
+    private static void raise(ServerLevel level, SteveMemory memory, Kind kind, BlockPos at, Direction dir) {
         String key = key(kind);
-        switch (kind) {
-            case PILLARS -> buildPillars(level, memory, at);
-            case HALLWAY -> buildHallway(level, at, dir);
-            case BOX -> buildBox(level, at);
-        }
+        // A new one: nothing has happened here yet.
+        memory.flags.removeIf(flag -> flag.startsWith(key + "_"));
+        memory.counters.keySet().removeIf(counter -> counter.startsWith(key + "_"));
         memory.setFlag(key);
-        memory.clearFlag(key + "_found");
-        memory.clearFlag(key + "_done");
         memory.setCounter(key + "_x", at.getX());
         memory.setCounter(key + "_y", at.getY());
         memory.setCounter(key + "_z", at.getZ());
         memory.setCounter(key + "_dir", dir.get2DDataValue());
+        switch (kind) {
+            case PILLARS -> buildPillars(level, memory, at);
+            case HALLWAY -> buildHallway(level, memory, at, dir);
+            case BOX -> buildBox(level, memory, at, dir);
+            case MACHINE -> LampHouse.build(level, at, dir);
+        }
         memory.setDirty();
         dev.leftbehind.LeftBehind.LOGGER.info("Placed {} at {}", kind, at.toShortString());
-        return at;
     }
 
-    private static String key(Kind kind) {
-        return switch (kind) {
-            case PILLARS -> "st_pillars";
-            case HALLWAY -> "st_hallway";
-            case BOX -> "st_box";
-        };
+    static String key(Kind kind) {
+        return "st_" + kind.name().toLowerCase(java.util.Locale.ROOT);
     }
 
-    private static BlockPos pos(SteveMemory memory, Kind kind) {
+    static boolean placed(SteveMemory memory, Kind kind) {
+        return memory.flag(key(kind));
+    }
+
+    static boolean found(SteveMemory memory, Kind kind) {
+        return memory.flag(key(kind) + "_found");
+    }
+
+    /** What belongs to it has happened. */
+    static boolean done(SteveMemory memory, Kind kind) {
+        return memory.flag(key(kind) + "_done");
+    }
+
+    static BlockPos pos(SteveMemory memory, Kind kind) {
         String key = key(kind);
         return new BlockPos((int) memory.counter(key + "_x"), (int) memory.counter(key + "_y"), (int) memory.counter(key + "_z"));
     }
 
-    private static Direction dir(SteveMemory memory, Kind kind) {
+    static Direction dir(SteveMemory memory, Kind kind) {
         return Direction.from2DDataValue((int) memory.counter(key(kind) + "_dir"));
+    }
+
+    /** Is somebody there right now, close enough that it's about to happen, or in the middle of it? */
+    static boolean somebodyAt(ServerLevel level, SteveMemory memory, Kind kind) {
+        BlockPos at = pos(memory, kind);
+        for (ServerPlayer player : level.players()) {
+            if (player.isSpectator()) continue;
+            if (kind == Kind.HALLWAY ? inHallway(memory, player.blockPosition(), 1) : false) return true;
+            if (horizontalDistSqr(player.blockPosition(), at) < 14 * 14 && Math.abs(player.getY() - at.getY()) < 12) return true;
+        }
+        return false;
+    }
+
+    /** Down there: on the stairs, in the hallway or in the room, or no further than {@code beside} blocks outside its walls. */
+    static boolean inHallway(SteveMemory memory, BlockPos where, int beside) {
+        BlockPos at = pos(memory, Kind.HALLWAY);
+        Direction dir = dir(memory, Kind.HALLWAY);
+        int dx = where.getX() - at.getX();
+        int dz = where.getZ() - at.getZ();
+        int along = dx * dir.getStepX() + dz * dir.getStepZ();
+        int across = Math.abs(dx * dir.getClockWise().getStepX() + dz * dir.getClockWise().getStepZ());
+        int down = at.getY() - where.getY();
+        if (along < 0 || along > HALL_DEPTH + HALL_LENGTH + 7 || down < Math.min(along, HALL_DEPTH) - 4 || down > HALL_DEPTH + 1) return false;
+        return across <= (along >= HALL_DEPTH + HALL_LENGTH ? 3 : 1) + beside;
+    }
+
+    /** Somebody found it and never came back. It ends by itself, and that's worse. */
+    static void leave(ServerLevel level, SteveMemory memory, Kind kind) {
+        memory.setFlag(key(kind) + "_done");
+        ServerPlayer player = StoryDirector.randomPlayer(level);
+        BlockPos at = pos(memory, kind);
+        level.getChunk(at);
+        switch (kind) {
+            case PILLARS -> {
+                raisePillar(level, memory, (int) memory.counter("st_pillars_gap"));
+                StoryLog.beat(level.getServer(), player, "pillars_alone");
+            }
+            case HALLWAY -> StoryLog.beat(level.getServer(), player, "hallway_alone");
+            case MACHINE -> {
+                LampHouse.mend(level, memory);
+                StoryLog.beat(level.getServer(), player, "lamps_alone");
+            }
+            case BOX -> {
+                Puzzles.breakOpen(level, memory);
+                StoryLog.beat(level.getServer(), player, "box_alone");
+                Freed.out(level, player, false);
+            }
+        }
     }
 
     /** Somewhere for the test command to put one: in front of the player, on the ground. */
     public static @Nullable BlockPos spotFor(ServerLevel level, ServerPlayer player, Kind kind) {
         Direction facing = player.getDirection();
-        int ahead = kind == Kind.PILLARS ? 14 : 8;
+        int ahead = kind == Kind.PILLARS ? 14 : kind == Kind.MACHINE ? 10 : 8;
         BlockPos base = player.blockPosition().relative(facing, ahead);
         int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, base.getX(), base.getZ());
         return new BlockPos(base.getX(), y, base.getZ());
     }
 
-    private static void set(ServerLevel level, BlockPos pos, BlockState state) {
-        level.setBlock(pos, state, 3);
+    static void set(ServerLevel level, BlockPos pos, BlockState state) {
+        Ground.set(level, pos, state);
     }
 
-    private static BlockState oldStone(RandomSource random) {
+    static BlockState oldStone(RandomSource random) {
         int r = random.nextInt(10);
         return r < 5 ? Blocks.STONE_BRICKS.defaultBlockState() : r < 8 ? Blocks.MOSSY_STONE_BRICKS.defaultBlockState()
                 : Blocks.CRACKED_STONE_BRICKS.defaultBlockState();
     }
 
-    private static void sign(ServerLevel level, BlockPos pos, Direction facing, String... lines) {
+    static void sign(ServerLevel level, BlockPos pos, Direction facing, String... lines) {
         set(level, pos, Blocks.DARK_OAK_WALL_SIGN.defaultBlockState().setValue(WallSignBlock.FACING, facing));
         if (level.getBlockEntity(pos) instanceof SignBlockEntity sign) {
             sign.updateText(text -> {
@@ -179,7 +249,7 @@ public final class Structures {
 
     // ---- the pillars -------------------------------------------------------------------
 
-    private static BlockPos pillarSpot(BlockPos center, int i) {
+    static BlockPos pillarSpot(BlockPos center, int i) {
         double a = Math.PI * 2 * i / 8;
         return center.offset((int) Math.round(Math.cos(a) * 7), 0, (int) Math.round(Math.sin(a) * 7));
     }
@@ -188,23 +258,21 @@ public final class Structures {
         RandomSource random = level.getRandom();
         int gap = random.nextInt(8);
         memory.setCounter("st_pillars_gap", gap);
-        for (int i = 0; i < 8; i++) if (i != gap) buildPillar(level, pillarSpot(center, i), random);
-        // The middle: bare gravel, and one sign.
+        for (int i = 0; i < 8; i++) if (i != gap) buildPillar(level, memory, i, pillarSpot(center, i), random);
+        // The middle: a round of bare gravel, all one height, and the book.
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 if (dx * dx + dz * dz > 5) continue;
-                int y = Places.groundY(level, center.getX() + dx, center.getZ() + dz);
-                BlockPos top = new BlockPos(center.getX() + dx, y - 1, center.getZ() + dz);
+                BlockPos top = center.offset(dx, -1, dz);
+                for (int down = 1; down < 4 && level.getBlockState(top.below(down)).canBeReplaced(); down++) set(level, top.below(down), Blocks.COBBLESTONE.defaultBlockState());
                 set(level, top, Blocks.GRAVEL.defaultBlockState());
-                for (int up = 1; up < 3; up++) if (!level.getBlockState(top.above(up)).isAir()) set(level, top.above(up), Blocks.AIR.defaultBlockState());
+                for (int up = 1; up < 4; up++) if (!level.getBlockState(top.above(up)).isAir()) set(level, top.above(up), Blocks.AIR.defaultBlockState());
             }
         }
-        int y = Places.groundY(level, center.getX(), center.getZ());
-        BlockPos signPos = new BlockPos(center.getX(), y, center.getZ());
-        Relics.placeSign(level, signPos, "count them");
+        Puzzles.buildCount(level, memory, center, gap);
     }
 
-    private static void buildPillar(ServerLevel level, BlockPos spot, RandomSource random) {
+    private static void buildPillar(ServerLevel level, SteveMemory memory, int i, BlockPos spot, RandomSource random) {
         int y = Places.groundY(level, spot.getX(), spot.getZ());
         BlockPos base = new BlockPos(spot.getX(), y, spot.getZ());
         int height = 5 + random.nextInt(4);
@@ -214,11 +282,18 @@ public final class Structures {
             set(level, base.above(dy), s);
         }
         set(level, base.above(height), Blocks.REDSTONE_TORCH.defaultBlockState());
+        memory.setCounter("st_pillars_top" + i, y + height);
+    }
+
+    /** The eighth. */
+    static void raisePillar(ServerLevel level, SteveMemory memory, int gap) {
+        buildPillar(level, memory, gap, pillarSpot(pos(memory, Kind.PILLARS), gap), level.getRandom());
     }
 
     private static void pillarsSecond(ServerLevel level, SteveMemory memory) {
-        if (memory.flag("st_pillars_done")) return;
         BlockPos center = pos(memory, Kind.PILLARS);
+        Puzzles.countSecond(level, memory, center);
+        if (memory.flag("st_pillars_done")) return;
         boolean inRing = false;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator()) continue;
@@ -235,18 +310,20 @@ public final class Structures {
                         "Seven. There's always seven. Until there isn't.");
             }
             if (d > 6 * 6 || Math.abs(player.getY() - center.getY()) > 8) continue;
-            // Standing in the ring with his back to the gap: the gap fills in.
+            // Standing in the ring with his back to the gap: the gap fills in. Or somebody has told the book how many.
             int gap = (int) memory.counter("st_pillars_gap");
             BlockPos gapPos = pillarSpot(center, gap);
             Vec3 toGap = Vec3.atCenterOf(gapPos).subtract(player.position());
             Vec3 view = player.getViewVector(1f);
             boolean lookingAtGap = new Vec3(view.x, 0, view.z).normalize().dot(new Vec3(toGap.x, 0, toGap.z).normalize()) > 0.3;
-            if (lookingAtGap) {
+            boolean told = memory.flag("st_pillars_told");
+            if (lookingAtGap && !told) {
                 memory.setCounter("st_pillars_away", 0);
                 continue;
             }
-            if (memory.addCounter("st_pillars_away", 1) < 4) continue;
-            buildPillar(level, gapPos, level.getRandom());
+            // Reading takes a while: he waits until you have had the book open for a bit.
+            if (!told && memory.addCounter("st_pillars_away", 1) < 12) continue;
+            raisePillar(level, memory, gap);
             memory.setFlag("st_pillars_done");
             Fx.soundTo(player, Vec3.atCenterOf(gapPos), ModSounds.STONE_GRIND, SoundSource.BLOCKS, 1.0f, 0.8f);
             Herobrine.whisper(player, "eight. count again");
@@ -297,7 +374,7 @@ public final class Structures {
         }
     }
 
-    private static void buildHallway(ServerLevel level, BlockPos at, Direction dir) {
+    private static void buildHallway(ServerLevel level, SteveMemory memory, BlockPos at, Direction dir) {
         RandomSource random = level.getRandom();
         Direction right = dir.getClockWise();
         BlockState stairs = Blocks.STONE_BRICK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, dir.getOpposite());
@@ -345,10 +422,12 @@ public final class Structures {
             chest.setItem(11, new ItemStack(Items.ROTTEN_FLESH, 3));
             chest.setItem(15, new ItemStack(Items.COAL, 5));
             chest.setItem(16, new ItemStack(Items.STRING, 2));
+            chest.setItem(4, Journal.tornPage("page_lamps"));
         }
         set(level, room.relative(dir, 3).above(2).relative(right, -1),
                 Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.FACING, dir.getOpposite()));
         sign(level, room.relative(dir, 3).above(1).relative(right, -1), dir.getOpposite(), "this was", "my room");
+        Puzzles.buildDoor(level, memory, start, dir);
     }
 
     private static void hallwaySecond(ServerLevel level, SteveMemory memory) {
@@ -357,7 +436,7 @@ public final class Structures {
         BlockPos start = at.relative(dir, HALL_DEPTH).below(HALL_DEPTH);
         BlockPos room = start.relative(dir, HALL_LENGTH + 3);
         for (ServerPlayer player : level.players()) {
-            if (!memory.flag("st_hallway_found") && player.blockPosition().distSqr(at) < 8 * 8) {
+            if (!memory.flag("st_hallway_found") && (player.blockPosition().distSqr(at) < 8 * 8 || inHallway(memory, player.blockPosition(), 0))) {
                 memory.setFlag("st_hallway_found");
                 Journal.unlock(level.getServer(), "note_hallway");
                 StoryLog.beat(level.getServer(), player, "hallway");
@@ -373,6 +452,8 @@ public final class Structures {
             for (int i = 0; i < HALL_LENGTH; i++) {
                 if (i % 6 == 3) TORCHES_OUT.add(start.relative(dir, i).relative(right, 1).above(1));
             }
+            for (int i = 0; i < HALL_WORDS.length; i++) TORCHES_OUT.add(Puzzles.doorLamp(start, dir, i));
+            memory.setFlag("st_hallway_open");
             Herobrine.whisper(player, "you walked all this way");
             Fx.soundTo(player, Vec3.atCenterOf(start), ModSounds.FAR_STEPS, SoundSource.HOSTILE, 1.0f, 1.0f);
             if (memory.highestTrust() >= 20f) Journal.unlock(level.getServer(), "mem_hallway");
@@ -387,7 +468,7 @@ public final class Structures {
 
     // ---- the obsidian box ---------------------------------------------------------------
 
-    private static void buildBox(ServerLevel level, BlockPos at) {
+    private static void buildBox(ServerLevel level, SteveMemory memory, BlockPos at, Direction dir) {
         for (int dx = -2; dx <= 2; dx++) {
             for (int dz = -2; dz <= 2; dz++) {
                 for (int dy = -1; dy <= 4; dy++) {
@@ -412,6 +493,9 @@ public final class Structures {
         sign(level, at.offset(1, 1, 0), Direction.WEST, "it is quiet", "in here");
         sign(level, at.offset(-1, 1, 0), Direction.EAST, "IIII IIII", "IIII IIII", "IIII IIII", "IIII II");
         set(level, at.offset(0, 2, -1), Blocks.REDSTONE_WALL_TORCH.defaultBlockState().setValue(RedstoneWallTorchBlock.FACING, Direction.SOUTH));
+        // He got out before you ever saw it: it stands open, broken from the inside.
+        if (memory.flag(HerobrineMind.FREE)) Puzzles.breakOpen(level, memory);
+        else Puzzles.buildKnocker(level, at, dir);
     }
 
     private static void boxSecond(ServerLevel level, SteveMemory memory) {
@@ -429,6 +513,16 @@ public final class Structures {
         for (ServerPlayer player : level.players()) {
             double d = player.blockPosition().distSqr(at);
             if (d > 16 * 16) continue;
+            if (memory.flag(HerobrineMind.FREE) && opened) {
+                if (d > 7 * 7) continue;
+                memory.setFlag("st_box_found");
+                memory.setFlag("st_box_done");
+                Journal.unlock(level.getServer(), "note_box");
+                StoryLog.beat(level.getServer(), player, "box_empty");
+                OriginalSteve steve = nearSteve(level, player);
+                if (steve != null) Reactions.story(steve, "box", 60, "It's open. Look at the edges. It broke outwards.");
+                return;
+            }
             if (memory.setFlag("st_box_found")) {
                 Journal.unlock(level.getServer(), "note_box");
                 StoryLog.beat(level.getServer(), player, "box");
@@ -449,7 +543,7 @@ public final class Structures {
                 return;
             }
             // Something inside knocks when you come close. It stops when you stand right next to it.
-            if (d < 10 * 10 && d > 3 * 3 && --knockCooldown <= 0) {
+            if (d < 10 * 10 && d > 3 * 3 && !Puzzles.knocking() && --knockCooldown <= 0) {
                 knockCooldown = 3 + level.getRandom().nextInt(4);
                 Fx.soundTo(player, Vec3.atCenterOf(at.above()), ModSounds.KNOCK, SoundSource.HOSTILE, 1.0f, 0.75f + level.getRandom().nextFloat() * 0.2f);
             }
@@ -458,12 +552,12 @@ public final class Structures {
 
     // ---- helpers ----------------------------------------------------------------------
 
-    private static @Nullable OriginalSteve nearSteve(ServerLevel level, ServerPlayer player) {
+    static @Nullable OriginalSteve nearSteve(ServerLevel level, ServerPlayer player) {
         OriginalSteve steve = StoryDirector.findSteve(level);
         return steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 24 * 24 ? steve : null;
     }
 
-    private static double horizontalDistSqr(BlockPos a, BlockPos b) {
+    static double horizontalDistSqr(BlockPos a, BlockPos b) {
         double dx = a.getX() - b.getX();
         double dz = a.getZ() - b.getZ();
         return dx * dx + dz * dz;

@@ -84,7 +84,7 @@ public final class SteveTogether {
         if (!willing(level, memory, you)) return null;
         SteveWork.Job help = lookOut(level, memory, you);
         if (help != null) return help;
-        if (!idle || steve.tickCount < nextIdle) return null;
+        if (!idle || steve.tickCount < nextIdle || dev.leftbehind.story.Order.live(level)) return null;
         nextIdle = steve.tickCount + 400 + steve.getRandom().nextInt(400);
         SteveWork.Job job = sunset(level, memory, you, false);
         if (job == null) job = fire(level, memory, you);
