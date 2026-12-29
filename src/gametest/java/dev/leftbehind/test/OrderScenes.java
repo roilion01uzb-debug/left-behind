@@ -148,6 +148,7 @@ final class OrderScenes {
         String half = System.getenv().getOrDefault("LB_ORDER", "");
         if (half.equals("late")) server.runOnServer(s -> {
             for (String id : List.of("pillars", "hill", "hallway", "lamps", "tree", "box")) memory(s).setFlag("passed_" + id);
+            memory(s).setCounter("order_rest", 500);
         });
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");

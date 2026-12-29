@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.2.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.3.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.2.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.3.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -25,7 +25,7 @@ helped him remember and lived through his memory breaches. It doesn't move on by
 - **Torn pages**: pieces of an old diary. They are found inside relics, dropped by ghosts and left where Herobrine stood.
 - **Relics**: things nobody built start appearing near you. A tree with no leaves and a sign. A starting house with a chest.
   A brick pyramid. Something at 0, 0. Bring Steve near one and he remembers.
-- **25 advancements** in their own "Left Behind" tab track all of it.
+- **36 advancements** in their own "Left Behind" tab track all of it.
 
 ### A Steve who talks (new in 0.3)
 
