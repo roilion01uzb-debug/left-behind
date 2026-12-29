@@ -214,7 +214,7 @@ public final class Puzzles {
             if (!torch.is(Blocks.REDSTONE_TORCH)) continue;
             boolean lit = say == 0 || n++ < say;
             if (torch.getValue(RedstoneTorchBlock.LIT) != lit) {
-                level.setBlock(at, torch.setValue(RedstoneTorchBlock.LIT, lit), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+                level.setBlock(at, torch.setValue(RedstoneTorchBlock.LIT, lit), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_ON_PLACE);
             }
         }
     }

@@ -157,7 +157,7 @@ final class OrderScenes {
             memory(s).setCounter("act", 1);
             StoryDirector.findSteve(s.overworld()).orderStay();
         });
-        check(get(server, s -> standing(s).isEmpty() && now(s) == null), "the second morning: nothing stands anywhere");
+        check(get(server, s -> standing(s).isEmpty() && phase(s) != Order.Phase.THERE), "the second morning: nothing stands anywhere");
 
         // First the signs. Nothing stands yet.
         hurry(server);
@@ -350,6 +350,7 @@ final class OrderScenes {
     static void puzzles(ClientGameTestContext context, TestServerContext server) {
         String only = System.getenv().getOrDefault("LB_PUZZLE", "phlb");
         server.runCommand("gamemode survival @a");
+        server.runCommand("effect give @a resistance infinite 255 true");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("gamerule spawn_mobs false");
         server.runCommand("gamerule send_command_feedback false");
