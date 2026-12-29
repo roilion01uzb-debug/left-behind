@@ -85,8 +85,10 @@ public final class Dread {
     /**
      * The death stare. The world drains and your eyes are drawn to him; lightning comes down around him, and each strike
      * blinds everything white except his black shape and his eyes. If it is all of him, every strike leaves one more piece
-     * of a command standing in the white: /kill, and then your name. Whoever is still looking when it runs is caught.
-     * Turning away, or getting something solid between you, is the whole answer, and it says so in red.
+     * of a command standing in the white: /kill, and then your name. It only takes hold of somebody who looks him in the
+     * face themselves ({@link #meets}); from then on their eyes are drawn to him, and whoever is still looking when it
+     * runs is caught. Not looking, turning away, or getting something solid between you, is the whole answer, and it says
+     * so in red.
      *
      * <p>Dread only tells you who was caught. What it costs them is up to you: the real one kills, a ghost of him takes
      * half of what you have.
@@ -103,6 +105,27 @@ public final class Dread {
         animate(who, STARE);
         Casting.gaze(player, who, Math.round(length * 0.95F), end == null ? caught -> { } : end);
         return length;
+    }
+
+    /** From how far off the stare still has somebody who looks him in the face. */
+    public static final double MEETS_WITHIN = 72.0;
+    /** And for how long at a stretch, in ticks: sweeping past his face while you look around isn't looking at it. */
+    public static final int MEETS_FOR = 7;
+    /** What part of the stare goes by before looking counts: time to see that it's him, and to look away. */
+    public static final float MEETS_AFTER = 0.2F;
+
+    /** Are they looking him in the face right now, near enough to see it? */
+    public static boolean meets(ServerPlayer player, Entity who) {
+        float degrees = meetsAt(player.distanceTo(who));
+        return degrees > 0.0F && looksAt(player, who, degrees);
+    }
+
+    /**
+     * How close to his face somebody's eyes have to come at this distance, in degrees: near him it is hard to miss, far off
+     * you have to look right at him, with a spyglass or without. 0 if that is too far.
+     */
+    public static float meetsAt(double distance) {
+        return distance > MEETS_WITHIN ? 0.0F : (float) Math.clamp(Math.toDegrees(Math.atan2(2.1, distance)), 3.0, 12.0);
     }
 
     /** Is this player looking at them, within this many degrees, with nothing solid in the way? */

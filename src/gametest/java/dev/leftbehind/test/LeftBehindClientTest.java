@@ -2531,10 +2531,12 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         net.minecraft.world.phys.Vec3 from = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null ? null : dev.leftbehind.story.StoryDirector.activeHerobrine().position());
         if (from == null) throw new AssertionError("No hunt");
         server.runCommand("execute as @p at @s run tp @s ~ ~ ~ facing " + from.x + " " + (from.y + 1.6) + " " + from.z);
-        for (int i = 0; i < 4; i++) {
-            context.waitTicks(18);
+        for (int i = 0; i < 3; i++) {
+            context.waitTicks(16);
             context.takeScreenshot("144_stare_" + i);
         }
+        // Look away before it runs. (Caught, he'd let you go: it would be the first time.)
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~120 20");
         net.minecraft.world.phys.Vec3 still = server.computeOnServer(s -> dev.leftbehind.story.StoryDirector.activeHerobrine() == null ? null : dev.leftbehind.story.StoryDirector.activeHerobrine().position());
         boolean held = still != null && still.distanceTo(from) < 0.5;
         boolean came = waitFor(context, server, 200, s -> {
@@ -3472,6 +3474,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             }
             if ("puzzle".equals(System.getenv("LB_QUICK"))) {
                 OrderScenes.puzzles(context, server);
+                return;
+            }
+            if ("fair".equals(System.getenv("LB_QUICK"))) {
+                FairScenes.run(context, server);
                 return;
             }
             if ("boat".equals(System.getenv("LB_QUICK"))) {
