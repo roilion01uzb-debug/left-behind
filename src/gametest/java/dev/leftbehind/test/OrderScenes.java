@@ -416,6 +416,9 @@ final class OrderScenes {
         check(waits(context, server, 60, s -> torches(s, at) == 4), "page four: four of them burn: " + get(server, s -> torches(s, at)));
         context.takeScreenshot("411_page_four");
         check(!get(server, s -> memory(s).flag("st_pillars_told")), "four isn't an answer");
+        close(server);
+        ask(context, server, "steve what do we do here?", "Look at the lights");
+        ask(context, server, "steve i'm stuck, any hint?", "Count the pillars");
         page(server, at, 7);
         check(waits(context, server, 200, s -> memory(s).flag("st_pillars_done")), "page seven, left open: and then there are eight");
         context.waitTicks(20);
@@ -440,6 +443,16 @@ final class OrderScenes {
         context.takeScreenshot("413_the_chest");
         hud(context, true);
         check(get(server, s -> now(s) == null), "and that was it");
+    }
+
+    /** You ask Steve, who stands next to you, and he says something with this in it. */
+    private static void ask(ClientGameTestContext context, TestServerContext server, String what, String answer) {
+        server.runCommand("execute at @p run tp @e[type=leftbehind:original_steve,limit=1] ~1 ~ ~1");
+        context.waitTicks(20);
+        server.runOnServer(s -> dev.leftbehind.story.SteveVoice.RECENT.clear());
+        context.runOnClient(c -> c.player.connection.sendChat(what));
+        check(waits(context, server, 160, s -> String.join(" / ", dev.leftbehind.story.SteveVoice.RECENT).contains(answer)),
+                "\"" + what + "\" -> " + get(server, s -> String.join(" / ", dev.leftbehind.story.SteveVoice.RECENT)));
     }
 
     private static int torches(MinecraftServer s, BlockPos center) {
@@ -559,6 +572,7 @@ final class OrderScenes {
             context.waitTicks(20);
             LeftBehind.LOGGER.info("[order]    " + get(server, s -> LampHouse.current(s.overworld(), memory(s))));
             check(!get(server, s -> lit(s, p[4])), dir + ": only dust, and it doesn't reach");
+            if (dir == Direction.NORTH) ask(context, server, "steve how does this work?", "Follow the line");
             server.runOnServer(s -> s.overworld().removeBlock(p[2], false));
             repeater(context, server, p);
             context.waitTicks(20);

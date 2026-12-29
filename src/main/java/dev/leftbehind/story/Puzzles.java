@@ -100,6 +100,49 @@ public final class Puzzles {
         if (steve != null) Reactions.tell(steve, key, 60, lines);
     }
 
+    // ---- asking Steve ----------------------------------------------------------------------------------
+
+    /** You asked him what to do and there's a riddle in front of you: he helps, plainer every time you ask. Null if there's none. */
+    public static @Nullable String hint(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        if (player.level() != player.level().getServer().overworld()) return null;
+        BlockPos feet = player.blockPosition();
+        if (memory.flag("st_hallway") && memory.counter("st_hallway_words") > 0 && !memory.flag("st_hallway_open") && Structures.inHallway(memory, feet, 0)) {
+            return plainer(memory, "hallway", "There are words on the wall all the way down. Somebody put them there in that order.",
+                    "Start with the first sign after the stairs. Find its button. Then the next sign.",
+                    "You are. Not the. First one. He. Followed. In that order. Please don't make me say it again.");
+        }
+        if (memory.flag("st_pillars") && !memory.flag("st_pillars_solved") && at(memory, Structures.Kind.PILLARS, feet, 12)
+                && player.level().getBlockState(Structures.pos(memory, Structures.Kind.PILLARS)).is(Blocks.LECTERN)) {
+            if (memory.flag("st_pillars_done")) {
+                return plainer(memory, "pillars_eight", "Count them again. I know. I know there were seven.", "Eight. It's eight now. Turn to eight and leave it open.");
+            }
+            return plainer(memory, "pillars", "Look at the lights. They burn for whatever page it's on.",
+                    "Count the pillars. Turn to that page. Then leave the book alone for a moment.");
+        }
+        if (memory.flag("st_machine") && !memory.flag("st_machine_done") && at(memory, Structures.Kind.MACHINE, feet, 12)) {
+            return plainer(memory, "machine", "Follow the line with your eyes. Wherever it stops, something's missing.",
+                    "Two bits of dust. And the repeater goes in the gap in the middle row. It pushes the light along.",
+                    "The repeater has to point the right way. Stand so you're looking where the light should go, then put it down.");
+        }
+        if (memory.flag("st_box") && !memory.flag("st_box_done") && at(memory, Structures.Kind.BOX, feet, 10)
+                && player.level().getBlockState(boxButton(memory)).is(Blocks.STONE_BUTTON)) {
+            return plainer(memory, "box", "What do we do? We leave. That's what we do.",
+                    "It's counting. It wants the same number back. I'm only telling you so you know what not to do.",
+                    "Three times right and it opens. I'd rather you didn't. You're going to, aren't you?");
+        }
+        return null;
+    }
+
+    private static boolean at(SteveMemory memory, Structures.Kind kind, BlockPos feet, int within) {
+        BlockPos at = Structures.pos(memory, kind);
+        return Structures.horizontalDistSqr(feet, at) < within * within && Math.abs(feet.getY() - at.getY()) < 10;
+    }
+
+    private static String plainer(SteveMemory memory, String id, String... hints) {
+        return hints[(int) Math.min(hints.length, memory.addCounter("hint_" + id, 1)) - 1];
+    }
+
     // ---- how many? ---------------------------------------------------------------------------------
 
     /** How long a page has to stay open to be an answer, in seconds. */

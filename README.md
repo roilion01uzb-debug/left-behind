@@ -78,6 +78,7 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   - *The Lamp House* (new): a line of redstone that doesn't reach its lamp. Mend it with what's in the chest. Somebody will
     see the light.
   - *The Obsidian Box*: it knocks. You can knock back. Nobody says you should.
+  - Stuck? Ask Steve what to do while you stand at it. He starts with a hint and gets plainer each time you ask.
 - **The older relics have their own moment now** when you find them: the tree, the house, the pyramid, the middle, the
   glass pillar.
 - `/leftbehind order` says what's going on and what's next, `/leftbehind order next` skips the waiting.
