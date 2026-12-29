@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(ClientClockManager.class)
 public abstract class ClockMixin {
     @ModifyVariable(method = "handleUpdates", at = @At("HEAD"), argsOnly = true)
-    private Map<Holder<WorldClock>, ClockNetworkState> dread$midnight(Map<Holder<WorldClock>, ClockNetworkState> said) {
-        return Midnight.see(said);
+    private Map<Holder<WorldClock>, ClockNetworkState> dread$midnight(Map<Holder<WorldClock>, ClockNetworkState> said, long gameTime) {
+        return Midnight.see(gameTime, said);
     }
 }

@@ -128,6 +128,11 @@ public final class Dread {
         return Casting.start(target, who, command, seed, feints, mercy, end);
     }
 
+    /** While this is on, his commands do everything to this player except hurt them: for showing him to somebody. Not saved. */
+    public static void harmless(ServerPlayer player, boolean on) {
+        Casting.harmless(player, on);
+    }
+
     /** Is he writing right now? */
     public static boolean casting(Entity who) {
         return Casting.casting(who);

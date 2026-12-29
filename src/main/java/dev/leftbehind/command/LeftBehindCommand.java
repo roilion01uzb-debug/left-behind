@@ -100,6 +100,7 @@ public final class LeftBehindCommand {
                         .then(Commands.literal("hunt").executes(ctx -> herobrine(ctx.getSource(), "hunt")))
                         .then(Commands.literal("glimpse").executes(ctx -> herobrine(ctx.getSource(), "glimpse")))
                         .then(Commands.literal("ahead").executes(ctx -> herobrine(ctx.getSource(), "ahead"))))
+                .then(ShowCommand.node())
                 .then(Commands.literal("structure")
                         .then(Commands.literal("pillars").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.PILLARS)))
                         .then(Commands.literal("hallway").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.HALLWAY)))

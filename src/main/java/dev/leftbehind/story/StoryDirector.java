@@ -97,6 +97,7 @@ public final class StoryDirector {
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         if (level.players().isEmpty()) return;
+        if (Show.playing() != null) return; // the story waits until he has finished showing off
         long time = level.getGameTime();
         if (time % 5 == 0) Sense.tick(server, time);
         SteveMemory memory = SteveMemory.get(server);
@@ -715,6 +716,15 @@ public final class StoryDirector {
     }
 
     // ---- Herobrine ---------------------------------------------------------------
+
+    /** He is busy with a show: no second one comes in the meantime, and the story doesn't count it as a visit. */
+    static void lend(Herobrine acting) {
+        activeHerobrine = acting;
+    }
+
+    static void giveBack(@Nullable Herobrine acting) {
+        if (activeHerobrine == acting) activeHerobrine = null;
+    }
 
     public static void clearActiveHerobrine() {
         activeHerobrine = null;
