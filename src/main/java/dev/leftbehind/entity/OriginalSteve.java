@@ -1166,7 +1166,7 @@ public class OriginalSteve extends PathfinderMob {
         public void start() {
             getNavigation().stop();
             // Shut in under water, what he has already dug stays dug.
-            if (!isInWater() || !moves.digging()) moves.reset();
+            if (!isInWater() || !moves.underWay()) moves.reset();
         }
 
         @Override
@@ -1545,7 +1545,7 @@ public class OriginalSteve extends PathfinderMob {
             if (tickCount % 20 == 0) {
                 net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 1);
                 // Floating at the top of a flooded shaft it looks as if he could just walk off. He digs that block out first.
-                boolean reachable = path != null && path.canReach() && !(isInWater() && (moves.digging() || tickCount - floatsSince > 60));
+                boolean reachable = path != null && path.canReach() && !(isInWater() && (moves.underWay() || tickCount - floatsSince > 60));
                 noWay = reachable || flying ? 0 : noWay + 20;
                 if (!moves.active() || reachable) getNavigation().moveTo(path, pace(distanceToSqr(target)));
                 if (reachable) moves.reset();
@@ -1580,7 +1580,7 @@ public class OriginalSteve extends PathfinderMob {
             target = null;
             getNavigation().stop();
             // The water has him for a moment: what he has already dug stays dug.
-            if (!isInWater() || !moves.digging()) moves.reset();
+            if (!isInWater() || !moves.underWay()) moves.reset();
         }
     }
 

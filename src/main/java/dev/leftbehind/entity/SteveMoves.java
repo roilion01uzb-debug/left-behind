@@ -61,6 +61,11 @@ public final class SteveMoves {
         return mining != null;
     }
 
+    /** Digging, or on his way through what he has just dug. */
+    boolean underWay() {
+        return mining != null || stepTo != null;
+    }
+
     boolean wantsUp() {
         return wantsUp && active();
     }
@@ -341,6 +346,12 @@ public final class SteveMoves {
         steve.getMoveControl().setWantedPosition(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.9);
         double dx = to.getX() + 0.5 - steve.getX();
         double dz = to.getZ() + 0.5 - steve.getZ();
+        // In water he'd float past the opening. First to its height, then through.
+        if (steve.isInWater() && steve.getAirSupply() >= 60) {
+            double up = to.getY() + 0.1 - steve.getY();
+            boolean level = up < 0.1 && up > -1.0;
+            steve.setDeltaMovement(level ? Mth.clamp(dx * 0.25, -0.13, 0.13) : 0, Mth.clamp(up * 0.3, -0.16, 0.24), level ? Mth.clamp(dz * 0.25, -0.13, 0.13) : 0);
+        }
         if ((dx * dx + dz * dz < 0.3 * 0.3 && Math.abs(steve.getY() - to.getY()) < 0.6) || ++stepTicks > 40) stepTo = null;
     }
 
