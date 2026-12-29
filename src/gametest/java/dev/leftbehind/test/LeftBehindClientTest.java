@@ -2914,6 +2914,9 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         if (!steps.startsWith("footsteps+") || after > 46) throw new AssertionError("Turning round did nothing: " + steps + " " + after);
 
         // The animals: look where they look.
+        // (Fresh ones: the others may have wandered off by now, or Steve was hungry.)
+        for (String at : new String[] {"~6 ~ ~3", "~7 ~ ~-3", "~4 ~ ~5"}) server.runCommand("execute at @p run summon cow " + at);
+        context.waitTicks(5);
         if (!haunt(server, "animals")) throw new AssertionError("The animals didn't stare");
         var spot = server.computeOnServer(s -> dev.leftbehind.story.Haunt.stareSpot());
         context.waitTicks(40);
