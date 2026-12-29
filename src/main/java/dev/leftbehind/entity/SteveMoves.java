@@ -422,7 +422,8 @@ public final class SteveMoves {
     private static @Nullable BlockPos landing(ServerLevel level, BlockPos from) {
         for (int down = 0; down <= 24; down++) {
             BlockPos p = from.below(down);
-            if (level.getFluidState(p).is(FluidTags.WATER)) return p;
+            // Water to land in, not water that is on its way down itself: that only counts where it has reached the ground.
+            if (level.getFluidState(p).is(FluidTags.WATER) && level.getFluidState(p).isSource()) return p;
             BlockPos floor = p.below();
             if (SteveNavigation.passable(level, floor)) continue;
             BlockState st = level.getBlockState(floor);
