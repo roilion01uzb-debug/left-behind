@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.21
+# Hollowlight Shaders v0.22
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,7 +7,7 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.21.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+2. Put `Hollowlight-v0.22.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
 3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
    lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
    your game (`/hollowlight capture`, see below). Needs Fabric API.
@@ -107,6 +107,31 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
 
+## Fog by biome (v0.22)
+Every biome has a fog color of its own now. It lies over the far land and the low sky, and the clouds near the horizon take a
+little of it. Blocks close to you stay clear.
+- **Deserts** are sand yellow, **badlands** orange, **savannas** gold, **swamps** green, **jungles** and **dark forests** green in
+  their own tones, **birch** and **dappled forests** pale gold, **taigas** cold blue green, **snow** icy white, **cherry groves**
+  pink, the **pale garden** grey violet, **mushroom fields** mauve, warm seas turquoise. Plains and oceans keep almost the sky's own color.
+- **Cave biomes** color their air: lush caves green, the deep dark teal, dripstone caves amber, sulfur caves yellow. They stay
+  dark; rock stands out black in front of the colored distance. Ordinary caves are as before.
+- **The Nether:** each of its five biomes has its color, far away and in the open distance.
+- **It follows the light.** The color belongs to the biome, the brightness to the sky in that direction: the fog is dim at night,
+  greyer in the rain and thinner around sunset, so the sunset still shows. On high mountains it thins out.
+- **Crossing a border** blends over a few seconds.
+- **Biomes from mods and data packs** work too. If such a biome has a fog color of its own, that color is used by day and in the
+  night; if not, it gets the color of its kind (forest, desert, cold ...). Nether biomes from mods keep the game's color, and so
+  does the End.
+- *Atmosphere > Biome fog* sets the strength; 0 turns it off.
+- If you also use a pack or mod that colors fog (Visual Effects+, Atmospherics), Hollowlight draws its own fog in its place.
+
+**What it costs:** close to nothing. In the test renderer a frame in a swamp took 473 ms with this version and 470 ms with v0.21, and
+the pass that draws the fog 21.5 ms against 21.2 (1280x720, middle of eight frames from two places, on a computer without a
+graphics card). In the game, one run each of `/hollowlight bench quick` at 1920x1080, v0.22 was not slower either. How many
+frames you get on your card only your own `/hollowlight bench` can tell.
+
+The idea comes from the resource pack Visual Effects+ and the mod Atmospherics; colors and code are our own.
+
 ## Normals and shine, no parallax (v0.21)
 Blocks have normals and shine now, and nothing else. The light still falls on the shape of every brick, board and stone, joints
 are still a little darker, and smooth blocks still mirror. But the face of a block stays flat: nothing is pushed into it, so
@@ -125,8 +150,7 @@ So it saves on the shadows and keeps the rest of High's look:
 - **Shadows reach 96 blocks instead of 128.** The game draws the land a second time for them, and this is a little over half as
   much land. The shadow map shrinks with it (2048 instead of 2560), so near you shadows are as sharp as on High.
 - **Fewer samples where you can't see it:** 8 for soft shadows (12 on High), 6 for ambient occlusion (8), 8 for light shafts
-  (10). In the test pictures each of these changed at most 0.3% of the
-  pixels by more than 10 of 255.
+  (10). In the test pictures each of these changed at most 0.3% of the pixels by more than 10 of 255.
 - **The clouds are at their best quality** (Max; High has the step below), and water, bloom, mirroring and effects are as on High.
 
 Measured in the game with `/hollowlight bench quick` at 1920x1080 with the Left Behind block pack (Part 4), on an open field: a
@@ -895,7 +919,14 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.21)
+## Testing done (v0.6 to v0.22)
+**v0.22** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at render distance 10 in a normal world, each place next to v0.21:
+desert, badlands, swamp, cherry grove, pale garden, dark forest, plains, lush caves, dripstone caves, the deep dark, the warped
+and the crimson forest; some also at sunset, at night, in rain and with the 2D sky, and with two biomes of a made-up mod that
+have their own fog colors. The other biomes were seen only in the test renderer. There, standing still, at most 0.53% of the pixels
+change from frame to frame, as with v0.21, and 90 frames over the day, weather and places have no broken number. All 136
+settings combinations compile (11288 programs).
+
 **v0.21** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 next to v0.20 with the Left Behind block pack: a forest
 in the morning, a wide view, a house, floors, a room by torchlight and a dark room of sculk. In the test renderer: standing still
 with the laptop preset, at most 0.53% of the pixels change from frame to frame (under water; 0.51% with v0.20, and 0.25% or less
@@ -1141,6 +1172,13 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.22** (fog by biome)
+- New: every biome colors its far land and its low sky; cave biomes color their air, and so does each part of the Nether.
+  *Atmosphere > Biome fog*.
+- Fixed: a fine grid of dots along the edges of what the water mirrors (boats, posts, the shore).
+- Fixed: purple holes in the far distance of the Nether, most of all in the warped forest.
+- Everything else is as in v0.21. The companion mod stays at 0.4.0.
+
 **v0.21** (normals and shine, a laptop preset)
 - Changed: blocks have normals and shine but no parallax, in every preset. *Materials > Block materials > With depth* brings it back.
 - New preset, and the default: *Gaming laptop (RTX 3050 Ti)*, the look of High with cheaper shadows and the best clouds.
