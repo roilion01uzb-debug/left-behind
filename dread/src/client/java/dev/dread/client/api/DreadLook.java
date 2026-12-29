@@ -1,6 +1,7 @@
 package dev.dread.client.api;
 
 import dev.dread.api.Form;
+import dev.dread.client.Behind;
 import dev.dread.client.Giants;
 import dev.dread.client.ShaderPacks;
 import dev.dread.client.Stare;
@@ -69,6 +70,7 @@ public final class DreadLook {
     /** How far he has come apart, 0 to 1. */
     public static float unravel(int entityId, float ageInTicks) {
         if (copyPass) return copyUnravel;
+        if (Behind.hides(entityId)) return 1.0F;
         String shot = DreadAnimations.shot(entityId);
         if (shot == null) return 0.0F;
         float t = DreadAnimations.shotSeconds(entityId, ageInTicks);

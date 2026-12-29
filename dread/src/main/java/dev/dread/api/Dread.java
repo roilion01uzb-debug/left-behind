@@ -1,5 +1,6 @@
 package dev.dread.api;
 
+import dev.dread.BehindYou;
 import dev.dread.Casting;
 import dev.dread.Removals;
 import dev.dread.net.DreadPayload;
@@ -214,6 +215,16 @@ public final class Dread {
      */
     public static void through(Entity who, ServerPlayer player, @Nullable Consumer<Boolean> end) {
         Casting.through(who, player, end);
+    }
+
+    /**
+     * He is gone from this player's sight, and then he is behind them: his shadow falls past their feet, the ground trembles a
+     * little, the picture draws in from his side. They turn round and he turns with them, once or twice; then he is there, for a
+     * blink. He does nothing to them, and it works for a ghost as well as for all of him. {@code end} hears whether they saw him;
+     * it is up to you what he does then (as a rule: {@link #vanish}).
+     */
+    public static void behindYou(ServerPlayer player, Entity who, @Nullable Consumer<Boolean> end) {
+        BehindYou.begin(who, player, end);
     }
 
     /** Eyes open in the dark all round this player, one pair after another, for so many ticks. Look straight at them and they shut. */

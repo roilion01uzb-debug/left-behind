@@ -63,6 +63,8 @@ public record DreadPayload(int kind, int entity, float a, float b, double x, dou
     public static final int THROUGH = 21;
     /** Eyes open round you, everywhere: a = for how many ticks, b = how many pairs. */
     public static final int WATCHED = 22;
+    /** He, entity, has gone from sight and is behind you: a = which moment of it (see BehindYou). */
+    public static final int BEHIND = 23;
 
     public static final Type<DreadPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("dread", "fx"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DreadPayload> CODEC = StreamCodec.of(

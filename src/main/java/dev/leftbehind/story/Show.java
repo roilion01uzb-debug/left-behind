@@ -66,6 +66,11 @@ public final class Show {
             new Part("eyes", "You are being watched", "Look round. They shut when you look at them", null, 0, 330, (s, t) -> {
                 if (t == 5) Dread.watched(s.player, 215, 16);
             }),
+            new Part("back", "He's behind you, isn't he?", "Stand still, then turn round. Then turn round again", Form.GHOST, 7, 300, (s, t) -> {
+                if (t == 20) Dread.behindYou(s.player, s.him(), seen -> {
+                    if (s.him != null) s.him.vanish(s.level, false);
+                });
+            }),
             new Part("real", "All of him", "Out of his prison, with the command block at his hand", Form.REAL, 4.5, 190, Show::real),
             new Part("shadow", "His shadow", "What the lightning leaves of him", Form.REAL, 5, 110, (s, t) -> {
                 if (t == 10) Dread.shadow(s.him(), 80);
@@ -266,7 +271,7 @@ public final class Show {
             }
             if (--wait > 0) return;
         }
-        if (him != null && him.gone() && !part.name().equals("leave")) {
+        if (him != null && him.gone() && !part.name().equals("leave") && !part.name().equals("back")) {
             // Something took him away in the middle of it. Again, then.
             begin(at);
             return;

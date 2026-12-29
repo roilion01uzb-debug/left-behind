@@ -191,7 +191,8 @@ void main() {
         float here = luma(g);
         float round = 0.25 * (luma(pic(uv + vec2(o.x, 0.0))) + luma(pic(uv - vec2(o.x, 0.0))) + luma(pic(uv + vec2(0.0, o.y))) + luma(pic(uv - vec2(0.0, o.y))));
         float sharp = max(0.0, here + (here - round) * 0.7);
-        vec3 plate = pow(sharp, 0.86) * vec3(0.93, 1.0, 1.10);
+        vec3 plate = 1.12 * pow(sharp, 0.70) * vec3(0.93, 1.0, 1.10);
+        plate = plate / (1.0 + 0.12 * plate);
         plate *= 1.0 - 0.5 * smoothstep(0.35, 0.95, length((texCoord - 0.5) * vec2(1.3, 1.0)));
         g = mix(g, plate, Stopped * 0.93);
     }

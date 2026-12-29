@@ -51,6 +51,7 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
     private static final RenderType BLANK = RenderTypes.entityCutout(WHITE);
     private static final RenderType GLOW = RenderTypes.eyes(WHITE);
     private static final RenderType PIECES = RenderTypes.entityTranslucent(SKIN);
+    private static final RenderType THIN = RenderTypes.entityTranslucentCull(SKIN);
 
     public HerobrineRenderer(EntityRendererProvider.Context context) {
         super(context, new PersonModel(context.bakeLayer(ModelLayers.PLAYER)), 0.5F);
@@ -201,11 +202,17 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
                 float r = 0.5F * shade, g = 0.72F * shade, b = 1.0F * shade;
                 if (pack) {
                     float dim = Mth.lerp((state.dreadMoon - 5) / 8.0F, 1.0F, 0.52F);
-                    r = 0.66F * shade * dim;
-                    g = 0.76F * shade * dim;
-                    b = 0.88F * shade * dim;
+                    r = 0.54F * shade * dim;
+                    g = 0.70F * shade * dim;
+                    b = 0.92F * shade * dim;
                 }
                 float a = Mth.lerp(dark, 0.7F, 0.88F) + breathe;
+                if (pack) {
+                    // Light alone can't be seen in front of a bright sky, and then his eyes would hang there by themselves.
+                    // So he takes some of what is behind him away first, most of all behind his head.
+                    new DreadBody().color(0.0F, 0.0F, 0.0F, 0.82F).fade(1.5F, 0.3F).waver(0.09F, t).unravel(state.dreadUnravel).light(LightCoordsUtil.pack(0, 15))
+                            .submit(model, state, poseStack, collector.order(1), THIN);
+                }
                 Vec3 far = state.dreadFurtherBehind.add(Mth.sin(t * 0.031F) * 0.05, 0.02, Mth.cos(t * 0.027F) * 0.05);
                 Vec3 near = state.dreadBehind.add(Mth.sin(t * 0.043F + 2.0F) * 0.035, 0.01, Mth.cos(t * 0.037F + 1.0F) * 0.035);
                 echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.15F, far, 1.05F);
@@ -223,7 +230,7 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
                 for (int i = 0; i < 3; i++) {
                     float k = dark * (0.34F - 0.08F * i);
                     Vec3 lean = new Vec3(Mth.sin(t * 0.05F + i * 2.1F) * 0.07, 0.03 + 0.05 * i, Mth.cos(t * 0.043F + i * 1.7F) * 0.07).scale(dark);
-                    new DreadBody().color(0.02F, 0.015F, 0.03F, k).fade(0.5F, 0.0F).waver(0.05F, t + i * 40.0F).unravel(state.dreadUnravel).light(LightCoordsUtil.FULL_BRIGHT)
+                    new DreadBody().color(0.0F, 0.0F, 0.0F, k).fade(0.5F, 0.0F).waver(0.05F, t + i * 40.0F).unravel(state.dreadUnravel).light(LightCoordsUtil.pack(0, 15))
                             .at(lean, 1.03F + 0.035F * i).submit(model, state, poseStack, collector.order(2), PIECES);
                 }
             }

@@ -50,18 +50,20 @@ public final class GhostEyes {
     /** @param ticks for everything that moves by itself; everybody's a little different */
     public static void hollows(OrderedSubmitNodeCollector to, PoseStack pose, Place place, float strength) {
         Fx.draw(to, pose, Fx.matter("ghost_hollow"), (p, buffer) -> {
-            for (Eye eye : place.find(p)) flat(buffer, eye, 0.004F, 0.17F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.93F * strength * Math.min(1.0F, eye.open * 2.0F) * eye.seen());
+            for (Eye eye : place.find(p)) flat(buffer, eye, 0.004F, 0.17F, 0.0F, 0.0F, 1.0F, 1.0F, 0.0F, 0.0F, 0.0F, 0.93F * strength * Math.min(1.0F, eye.open * 2.0F) * eye.seen(), LightCoordsUtil.pack(0, 15));
         });
     }
 
     public static void light(OrderedSubmitNodeCollector to, PoseStack pose, Place place, float ticks, float strength) {
+        // A shader pack makes light brighter than it is, and then it is a lamp again.
+        float calm = ShaderPacks.on() ? 0.6F : 1.0F;
         Fx.draw(to, pose, Fx.light("ghost_eye"), (p, buffer) -> {
             Eye[] eyes = place.find(p);
             for (int i = 0; i < eyes.length; i++) {
                 float t = ticks + i * 53.0F;
                 // It sinks and comes back, slowly, and never both alike.
                 float burns = 0.78F + 0.16F * Mth.sin(t * 0.052F) + 0.06F * Mth.sin(t * 0.37F + 1.0F);
-                float much = strength * burns * Math.min(1.0F, eyes[i].open * 3.0F) * eyes[i].seen();
+                float much = calm * strength * burns * Math.min(1.0F, eyes[i].open * 3.0F) * eyes[i].seen();
                 float frame = t * 0.32F;
                 int k = Mth.floor(frame);
                 float f = frame - k;
@@ -89,7 +91,7 @@ public final class GhostEyes {
         int f = Math.floorMod(frame, 36);
         float u0 = (f % 6 + 0.01F) / 6.0F, u1 = (f % 6 + 0.99F) / 6.0F, v0 = (f / 6 + 0.01F) / 6.0F, v1 = (f / 6 + 0.99F) / 6.0F;
         float k = Fx.dim(much);
-        flat(to, eye, 0.012F, 0.15F, mirrored ? u1 : u0, v0, mirrored ? u0 : u1, v1, k, k, k, 1.0F);
+        flat(to, eye, 0.012F, 0.15F, mirrored ? u1 : u0, v0, mirrored ? u0 : u1, v1, k, k, k, 1.0F, LightCoordsUtil.FULL_BRIGHT);
     }
 
     /** Everything is drawn a little nearer than it is and that much smaller: it looks the same, and his own echoes don't cut through it. */
@@ -99,13 +101,13 @@ public final class GhostEyes {
     }
 
     /** A picture lying on his face over the eye. */
-    private static void flat(VertexConsumer to, Eye eye, float before, float size, float u0, float v0, float u1, float v1, float r, float g, float b, float a) {
+    private static void flat(VertexConsumer to, Eye eye, float before, float size, float u0, float v0, float u1, float v1, float r, float g, float b, float a, int light) {
         if (a <= 0.004F) return;
         float k = nearer(eye);
         for (int i = 0; i < 4; i++) {
             float x = (i == 0 || i == 3 ? -size : size) * eye.size, y = (i < 2 ? -size : size) * eye.size * eye.open;
             Fx.point(to, k * (eye.at.x + eye.right.x * x + eye.up.x * y + eye.out.x * before), k * (eye.at.y + eye.right.y * x + eye.up.y * y + eye.out.y * before),
-                    k * (eye.at.z + eye.right.z * x + eye.up.z * y + eye.out.z * before), x < 0 ? u0 : u1, y < 0 ? v1 : v0, r, g, b, a, LightCoordsUtil.FULL_BRIGHT);
+                    k * (eye.at.z + eye.right.z * x + eye.up.z * y + eye.out.z * before), x < 0 ? u0 : u1, y < 0 ? v1 : v0, r, g, b, a, light);
         }
     }
 

@@ -38,7 +38,7 @@ public final class Still {
         // Out of the ground on every side, near enough to walk up to.
         double yaw = Math.toRadians(mc.player.getYRot());
         for (int i = 0; i < 11; i++) {
-            double a = yaw + (i < 7 ? (i - 3) * 0.33 : 1.3 + (i - 7) * 1.0) + (RANDOM.nextDouble() - 0.5) * 0.2, r = 2.6 + (i * 5 % 7) * 0.85;
+            double a = yaw + (i < 7 ? (i - 3) * 0.33 : 1.3 + (i - 7) * 1.0) + (RANDOM.nextDouble() - 0.5) * 0.2, r = 3.0 + (i * 5 % 7) * 0.95;
             Vec3 at = mc.player.position().add(-Math.sin(a) * r, 0, Math.cos(a) * r);
             double top = Ground.height(mc, at, 4);
             if (Double.isNaN(top)) continue;
@@ -92,6 +92,7 @@ public final class Still {
         if (age == FLIES && time.runsNormally()) {
             time.setFrozen(true);
             frozen = true;
+            Debris.clear(mc.player.getEyePosition());
             Hush.silence(left);
             DreadSoundPlayer.head(DreadSounds.RIFT_SHUT, 0.6F, 0.8F);
             DreadShake.jolt(0.8F);

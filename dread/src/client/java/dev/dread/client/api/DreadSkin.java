@@ -54,8 +54,8 @@ public final class DreadSkin {
                         int c = image.getPixel(x, y);
                         if (ARGB.alpha(c) == 0) continue;
                         float r = ARGB.red(c) / 255.0F, g = ARGB.green(c) / 255.0F, b = ARGB.blue(c) / 255.0F;
-                        float luma = 0.299F * r + 0.587F * g + 0.114F * b, want = 0.36F + 0.62F * luma, much = Math.min(6.0F, want / Math.max(0.02F, luma));
-                        float grey = 0.35F + 0.35F * (1.0F - luma);
+                        float luma = 0.299F * r + 0.587F * g + 0.114F * b, want = 0.13F + 0.92F * luma, much = Math.min(6.0F, want / Math.max(0.02F, luma));
+                        float grey = 0.74F;
                         image.setPixel(x, y, ARGB.color(ARGB.alpha(c), part(r * much, want, grey), part(g * much, want, grey), part(b * much, want, grey)));
                     }
                 }

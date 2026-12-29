@@ -232,7 +232,7 @@ public final class Casting {
 
     /** Is he writing, or still busy with what he wrote? */
     public static boolean casting(Entity who) {
-        return CASTS.containsKey(who.getUUID()) || GIANTS.stream().anyMatch(g -> g.who == who) || STILLS.stream().anyMatch(s -> s.who == who) || PASSES.stream().anyMatch(p -> p.who == who);
+        return CASTS.containsKey(who.getUUID()) || GIANTS.stream().anyMatch(g -> g.who == who) || STILLS.stream().anyMatch(s -> s.who == who) || PASSES.stream().anyMatch(p -> p.who == who) || BehindYou.is(who);
     }
 
     public static void through(Entity who, ServerPlayer target, @Nullable Consumer<Boolean> end) {
@@ -242,6 +242,7 @@ public final class Casting {
     }
 
     public static void interrupt(Entity who) {
+        BehindYou.interrupt(who);
         for (Giant g : List.copyOf(GIANTS)) {
             if (g.who != who) continue;
             GIANTS.remove(g);
@@ -265,6 +266,7 @@ public final class Casting {
     }
 
     public static void forget(ServerPlayer player) {
+        BehindYou.forget(player);
         GAZES.removeIf(g -> g.player == player);
         STRIKES.removeIf(s -> s.target == player);
         STILLS.removeIf(s -> s.target == player);
@@ -368,7 +370,7 @@ public final class Casting {
             // In the air when it passes: it rolls on under you.
             if (far < w.at - 0.7) w.over.add(p.getUUID());
             if (!p.onGround() || !w.over.add(p.getUUID())) continue;
-            if (!hit(p, w.level, w.level.damageSources().magic(), 5.0F)) continue;
+            if (!spare(p, w.level, w.level.damageSources().magic(), 4.0F)) continue;
             Vec3 out = d.multiply(1, 0, 1).normalize().scale(0.5);
             p.setDeltaMovement(p.getDeltaMovement().add(out.x, 0.7, out.z));
             p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
@@ -389,7 +391,7 @@ public final class Casting {
             // He has all the time in the world, and now he is here.
             STILLS.remove(s);
             Dread.still(s.target, s.who, 0);
-            if (hit(s.target, s.level, s.level.damageSources().magic(), 8.0F)) {
+            if (spare(s.target, s.level, s.level.damageSources().magic(), 6.0F)) {
                 Vec3 out = to.multiply(1, 0, 1).normalize().scale(1.1);
                 s.target.setDeltaMovement(out.x, 0.45, out.z);
                 s.target.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(s.target));
@@ -430,7 +432,7 @@ public final class Casting {
         if (near && !p.through) {
             p.through = true;
             Dread.sendTo(p.target, new DreadPayload(DreadPayload.THROUGH, p.who.getId(), 0.0F, 0.0F, way.x, way.y, way.z, ""));
-            hit(p.target, (ServerLevel) p.who.level(), p.who.level().damageSources().freeze(), 3.0F);
+            spare(p.target, (ServerLevel) p.who.level(), p.who.level().damageSources().freeze(), 2.0F);
             p.target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2, true, false, false), p.who);
         }
         if (p.way != null && ++p.after > 8) {
@@ -438,6 +440,12 @@ public final class Casting {
             Dread.animate(p.who, "auto");
             if (p.end != null) p.end.accept(p.through);
         }
+    }
+
+    /** A hit that hurts and never kills: nobody dies of something they can hardly have known how to get out of. */
+    private static boolean spare(ServerPlayer p, ServerLevel level, net.minecraft.world.damagesource.DamageSource how, float damage) {
+        float most = Math.min(damage, p.getHealth() + p.getAbsorptionAmount() - 1.0F);
+        return most < 0.5F || hit(p, level, how, most);
     }
 
     /** Did it hit? Somebody in creative feels it as well, it just costs them nothing. */

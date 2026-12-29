@@ -753,6 +753,22 @@
     ],
     "subtitle": "subtitles.dread.whisper.command_15"
   },
+  "whisper.back_1": {
+    "sounds": [
+      {
+        "name": "dread:whisper/back_1"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.back_1"
+  },
+  "whisper.back_2": {
+    "sounds": [
+      {
+        "name": "dread:whisper/back_2"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.back_2"
+  },
   "whisper.mind_1": {
     "sounds": [
       {

@@ -54,6 +54,7 @@ public final class DreadClient implements ClientModInitializer {
             Debris.submit(context);
             Waves.submit(context);
             Watchers.submit(context);
+            Behind.submit(context);
             Rifts.submit(context);
             SkyEyes.submit(context);
             Ash.submit(context);
@@ -85,6 +86,7 @@ public final class DreadClient implements ClientModInitializer {
             case DreadPayload.WAVE -> Waves.begin(new Vec3(p.x(), p.y(), p.z()), p.a(), p.b());
             case DreadPayload.STILL -> Still.begin(p.entity(), Math.round(p.a()));
             case DreadPayload.THROUGH -> Passing.begin(new Vec3(p.x(), p.y(), p.z()));
+            case DreadPayload.BEHIND -> Behind.receive(p.entity(), Math.round(p.a()));
             case DreadPayload.WATCHED -> Watchers.begin(Math.round(p.a()), Math.round(p.b()));
             default -> { }
         }
@@ -152,6 +154,7 @@ public final class DreadClient implements ClientModInitializer {
         Waves.reset();
         Passing.reset();
         Watchers.reset();
+        Behind.reset();
         LEFT.clear();
     }
 
@@ -188,6 +191,7 @@ public final class DreadClient implements ClientModInitializer {
         Giants.tick(mc);
         Passing.tick();
         Watchers.tick(mc);
+        Behind.tick(mc);
         SkyEyes.tick(mc);
         Cold.tick(mc);
         Glass.tick();

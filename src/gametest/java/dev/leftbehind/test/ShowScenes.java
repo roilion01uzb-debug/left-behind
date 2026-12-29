@@ -40,8 +40,8 @@ final class ShowScenes {
 
     /** When to look, counted from the moment his command runs, or from the beginning of the part. */
     private static final Map<String, int[]> LOOK = Map.ofEntries(
-            Map.entry("ghost", new int[] {30, 80, 110}), Map.entry("leave", new int[] {24, 30}), Map.entry("through", new int[] {40, 52, 56, 60, 68, 90}),
-            Map.entry("eyes", new int[] {60, 130, 200, 268, 290}), Map.entry("giant", new int[] {6, 20, 36, 52, 62, 70, 80, 110, 200}), Map.entry("freeze", new int[] {5, 14, 40, 80, 130, 174}), Map.entry("real", new int[] {20, 95, 145}),
+            Map.entry("ghost", new int[] {30, 80, 110}), Map.entry("leave", new int[] {24, 30}), Map.entry("through", new int[] {44, 53, 56, 58, 60, 62, 66, 80}),
+            Map.entry("back", new int[] {26, 40, 92, 124, 137, 146, 158, 172, 187, 196, 199, 204, 212}), Map.entry("eyes", new int[] {60, 130, 200, 266, 270, 274, 278, 282, 286}), Map.entry("giant", new int[] {6, 20, 36, 52, 62, 70, 80, 110, 200}), Map.entry("freeze", new int[] {5, 14, 40, 80, 130, 174}), Map.entry("real", new int[] {20, 95, 145}),
             Map.entry("shadow", new int[] {45}), Map.entry("rift", new int[] {14, 24, 58}), Map.entry("walk", new int[] {40, 100, 146}),
             Map.entry("strike", new int[] {-8, 10, 14, 16, 29, 31, 45}), Map.entry("crack", new int[] {-6, 10, 28, 45}), Map.entry("storm", new int[] {20, 45, 70}),
             Map.entry("lights", new int[] {-20, 10, 70}), Map.entry("dark", new int[] {15}), Map.entry("lift", new int[] {25}), Map.entry("come", new int[] {6, 20}),
@@ -61,6 +61,7 @@ final class ShowScenes {
         // Typed by the player, as an operator (a test world has no cheats).
         server.runOnServer(s -> s.getPlayerList().op(me(s).nameAndId()));
         server.runCommand("gamemode survival @a");
+        server.runCommand("gamerule send_command_feedback false");
         server.runCommand("leftbehind settings hunt false");
         context.runOnClient(c -> c.getWindow().setWindowed(shader != null ? 854 : 1280, shader != null ? 480 : 720));
         context.waitTicks(60);
@@ -69,6 +70,8 @@ final class ShowScenes {
         for (int i = 0; i < at.length; i++) server.runCommand("execute at @p run place feature minecraft:" + trees[i % 3] + " ~" + at[i][0] + " ~ ~" + at[i][1]);
         server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 0 0");
         context.waitTicks(20);
+
+        context.runOnClient(c -> c.gui.hud.getChat().clearMessages(true));
 
         Vec3 start = server.computeOnServer(s -> me(s).position());
         long day = server.computeOnServer(s -> SteveMemory.get(s).counter("herobrine_day"));
@@ -102,7 +105,7 @@ final class ShowScenes {
             }
             part(context, server, tag, String.format("%02d_%s", i + 1, name), name);
             // These throw you, and nobody puts you back: you walk.
-            if (List.of("through", "giant", "freeze").contains(name)) {
+            if (List.of("through", "back", "giant", "freeze").contains(name)) {
                 for (int guard = 0; guard < 400 && name.equals(server.computeOnServer(s -> Show.playing())); guard++) context.waitTicks(1);
                 server.runCommand("tp @p " + start.x + " " + start.y + " " + start.z + " 0 0");
             }
@@ -131,12 +134,19 @@ final class ShowScenes {
                 // Do what the hints say.
                 if (name.equals("behind") && age == from + 14) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~180 0");
                 if (name.equals("storm") && age == from + 4) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ -18");
+                // You turn round, and round again, and round again.
+                if (name.equals("back") && (age >= 134 && age < 140 || age >= 154 && age < 160 || age >= 184 && age < 190)) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~30 0");
+                if (name.equals("back") && age == 193) server.runCommand("execute as @p at @s anchored eyes run tp @s ~ ~ ~ facing entity @e[type=leftbehind:herobrine,limit=1] eyes");
                 // The first one where you stand, then out of the way.
                 if (name.equals("strike") && age == from + 19) server.runCommand("execute as @p at @s run tp @s ^ ^ ^-4");
                 if (name.equals("sky") && age == 6) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ -20");
                 context.waitTicks(1);
             }
             shot(context, tag + file + "_" + n++);
+            if (name.equals("back") && (n == 2 || n == 3)) {
+                boolean hidden = n == 2;
+                if (!context.computeOnClient(c -> hidden ? dev.dread.client.Behind.hides(theirs(c)) : dev.dread.client.Behind.there())) throw new AssertionError(hidden ? "He is still to be seen" : "He isn't behind you");
+            }
             if (command && mark > 5 && n == (LOOK.get(name)[0] < 0 ? 2 : 1)) check(context, server, name);
         }
         if (name.equals("storm") || name.equals("sky")) {

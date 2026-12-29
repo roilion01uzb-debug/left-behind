@@ -35,6 +35,7 @@ public final class DreadMod implements ModInitializer {
         DreadSounds.init();
         Removals.init();
         Casting.init();
+        BehindYou.init();
         PayloadTypeRegistry.clientboundPlay().register(DreadPayload.TYPE, DreadPayload.CODEC);
         CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> register(dispatcher));
     }
@@ -83,6 +84,12 @@ public final class DreadMod implements ModInitializer {
                                 .executes(c -> {
                                     Dread.through(EntityArgument.getEntity(c, "who"), c.getSource().getPlayerOrException(), null);
                                     return ok(c, "through");
+                                })))
+                .then(Commands.literal("behind")
+                        .then(Commands.argument("who", EntityArgument.entity())
+                                .executes(c -> {
+                                    Dread.behindYou(c.getSource().getPlayerOrException(), EntityArgument.getEntity(c, "who"), null);
+                                    return ok(c, "behind");
                                 })))
                 .then(Commands.literal("stop").executes(c -> {
                     Dread.stop(c.getSource().getPlayerOrException());
