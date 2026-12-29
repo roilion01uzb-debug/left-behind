@@ -83,6 +83,9 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   glass pillar.
 - **Steve gets out of more places.** Shut in a flooded shaft he holds still in the water while he digs and goes out through
   the side, and at a cliff or a gap with nothing to build with he digs stairs or climbs down instead of standing there.
+- **Steve in your boat.** He has his own seat now, behind you and at your height (he used to sit inside you). Get in near him
+  and he gets in too, with empty hands; get out and he gets out. Tell him to stay and you go alone. An empty boat no longer
+  picks him up, and Herobrine neither.
 - `/leftbehind order` says what's going on and what's next, `/leftbehind order next` skips the waiting.
 
 ### New in 1.3.0: everything Herobrine can do, on command
