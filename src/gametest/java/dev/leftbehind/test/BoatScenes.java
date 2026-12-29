@@ -45,6 +45,20 @@ final class BoatScenes {
         return false;
     }
 
+    private static <T> T get(TestServerContext server, java.util.function.Function<MinecraftServer, T> what) {
+        return server.computeOnServer(what::apply);
+    }
+
+    private static Entity boat(MinecraftServer s) {
+        for (Entity e : s.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.vehicle.boat.AbstractBoat) return e;
+        throw new AssertionError("no boat");
+    }
+
+    private static String where(TestServerContext server) {
+        return get(server, s -> "he's at " + steve(s).blockPosition().toShortString() + (steve(s).isPassenger() ? " in a boat" : "") + (steve(s).isInWater() ? " in the water" : "")
+                + ", you at " + me(s).blockPosition().toShortString() + (me(s).isPassenger() ? " in a boat" : ""));
+    }
+
     static void run(ClientGameTestContext context, TestServerContext server) {
         server.runCommand("gamemode survival @a");
         server.runCommand("leftbehind settings hunt false");
@@ -71,12 +85,31 @@ final class BoatScenes {
         server.runCommand("give @p iron_pickaxe");
         server.runCommand("execute positioned " + c + " run summon minecraft:oak_boat ~ ~ ~ {Rotation:[90f,0f]}");
         context.waitTicks(40);
-        // He was in it first, then you got in: the picture Temur sent.
-        server.runCommand("ride " + STEVE + " mount " + BOAT);
-        context.waitTicks(20);
+        // An empty boat doesn't pick him up like a sheep, and Herobrine neither.
+        check(!get(server, s -> steve(s).startRiding(boat(s))), "an empty boat doesn't pick him up");
+        // Told to stay he lets you go alone.
+        server.runOnServer(s -> steve(s).orderStay());
         server.runCommand("ride @p mount " + BOAT);
-        context.waitTicks(40);
-        seats(context, server, "he first");
+        server.runCommand("tp " + BOAT + " " + (mid.getX() + 8.5) + " " + (mid.getY() + 1) + " " + (mid.getZ() + 2.5));
+        context.waitTicks(100);
+        check(get(server, s -> !steve(s).isPassenger()), "told to stay, he stays on the bank");
+        server.runOnServer(s -> steve(s).orderNothing());
+        server.runCommand("give " + STEVE + " iron_pickaxe");
+        server.runOnServer(s -> steve(s).setItemSlot(net.minecraft.world.entity.EquipmentSlot.MAINHAND, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE)));
+        check(waits(context, server, 200, s -> steve(s).getVehicle() != null && steve(s).getVehicle() == me(s).getVehicle()), "you're in a boat, so he gets in: " + where(server));
+        context.waitTicks(30);
+        seats(context, server, "in the boat");
+        check(get(server, s -> steve(s).getMainHandItem().isEmpty()), "nothing in his hands in there");
+        context.runOnClient(m -> {
+            for (Entity e : m.player.getVehicle().getPassengers()) {
+                if (!(e instanceof OriginalSteve he)) continue;
+                var st = m.getEntityRenderDispatcher().getRenderer(he).createRenderState(he, 1f);
+                if (st instanceof dev.leftbehind.client.render.SteveRenderState r) {
+                    LeftBehind.LOGGER.info("[boat] pose {} crouching {} state {} passenger {} walk {} talking {} feelings {} gesture {} head {}", he.getPose(), r.isCrouching, r.pose, r.isPassenger,
+                            r.walkAnimationSpeed, r.talking, java.util.Arrays.toString(r.feelings), r.gesture, r.xRot);
+                }
+            }
+        });
         context.runOnClient(m -> m.options.setCameraType(CameraType.THIRD_PERSON_BACK));
         for (int yaw : new int[]{0, 180, 90}) {
             context.runOnClient(m -> {
@@ -87,6 +120,19 @@ final class BoatScenes {
             context.takeScreenshot("boat_" + yaw);
         }
         context.runOnClient(m -> m.options.setCameraType(CameraType.FIRST_PERSON));
+        // Off you go: he sits still in there, and doesn't get out half way.
+        context.getInput().holdKeyFor(o -> o.keyUp, 40);
+        context.waitTicks(100);
+        check(get(server, s -> steve(s).getVehicle() != null && steve(s).getVehicle() == me(s).getVehicle()), "he's still in it after a stretch: " + where(server));
+        seats(context, server, "under way");
+        // You get out at the bank: so does he, and he's with you.
+        server.runCommand("ride @p dismount");
+        server.runCommand("tp @p " + (mid.getX() + 11.5) + " " + (mid.getY() + 1) + " " + (mid.getZ() + 0.5) + " 90 0");
+        check(waits(context, server, 100, s -> !steve(s).isPassenger()), "you get out, he gets out");
+        check(waits(context, server, 600, s -> steve(s).onGround() && !steve(s).isInWater() && steve(s).distanceTo(me(s)) < 10), "and he's back with you on land: " + where(server));
+        // Put in one by a command, he doesn't sit there forever either.
+        server.runCommand("ride " + STEVE + " mount " + BOAT);
+        check(waits(context, server, 100, s -> !steve(s).isPassenger()), "alone in a boat he gets out again");
         if (!WRONG.isEmpty()) throw new AssertionError(WRONG.size() + " wrong:\n" + String.join("\n", WRONG));
     }
 

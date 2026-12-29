@@ -487,6 +487,7 @@ public final class StoryDirector {
     public static boolean moveNear(ServerLevel level, Entity entity, BlockPos center, int minDist, int maxDist) {
         BlockPos pos = surfaceNear(level, center, minDist, maxDist);
         if (pos == null) return false;
+        entity.stopRiding();
         entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0f);
         return true;
     }

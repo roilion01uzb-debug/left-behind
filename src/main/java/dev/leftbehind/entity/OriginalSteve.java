@@ -91,6 +91,7 @@ public class OriginalSteve extends PathfinderMob {
     private long goHomeUntil;
     private final SteveWork work = new SteveWork(this);
     private final SteveBody body = new SteveBody(this);
+    private final SteveBoat boat = new SteveBoat(this);
     private final SteveMoves moves = new SteveMoves(this);
     private int provokeCooldown = 1200;
     private int idleLineCooldown = 1200;
@@ -153,6 +154,22 @@ public class OriginalSteve extends PathfinderMob {
     @Override
     protected boolean isImmobile() {
         return super.isImmobile() || isSleeping();
+    }
+
+    /** Boats and carts don't pick him up by themselves. See {@link SteveBoat}. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return boat.lets(vehicle) && super.canRide(vehicle);
+    }
+
+    /** Sitting in a boat he goes nowhere on his own feet. */
+    @Override
+    protected void updateControlFlags() {
+        super.updateControlFlags();
+        if (isPassenger()) {
+            goalSelector.setControlFlag(Goal.Flag.MOVE, false);
+            goalSelector.setControlFlag(Goal.Flag.JUMP, false);
+        }
     }
 
     public SteveBody body() {
@@ -532,6 +549,7 @@ public class OriginalSteve extends PathfinderMob {
                 Reactions.remark(this, "woke", 600, "Morning. I slept. I actually slept.", "I dreamed about a house. It had a red door.");
             }
         } else {
+            boat.tick(level, memory);
             body.tick(level, memory);
         }
         if (!episode) {

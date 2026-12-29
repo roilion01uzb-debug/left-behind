@@ -118,6 +118,12 @@ public class Herobrine extends PathfinderMob {
         this.setSilent(true);
     }
 
+    /** A boat doesn't pick this one up. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 1024.0)
