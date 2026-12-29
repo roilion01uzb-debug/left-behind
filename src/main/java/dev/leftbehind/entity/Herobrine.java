@@ -370,9 +370,13 @@ public class Herobrine extends PathfinderMob {
                 Dread.through(this, target, through -> vanish(level, true));
                 return;
             }
+            if (getsBehind(level, target, 2)) return;
             vanish(level, true);
             return;
         }
+        // You look back at him, for long enough to be sure. Then he isn't there any more, and you know where he is.
+        lookedBack = looked ? lookedBack + 1 : 0;
+        if (lookedBack == 26 && getsBehind(level, target, 2)) return;
         if (stalk && !looked) {
             unseenTicks++;
             Vec3 view = target.getViewVector(1f);
@@ -384,6 +388,58 @@ public class Herobrine extends PathfinderMob {
         // You look at each other for a while, and his head goes a little to one side.
         if (looked && random.nextInt(140) == 0) Dread.animate(this, Dread.TILT);
         if (tickCount % 5 == 0) senseTick(level);
+    }
+
+    /** How long you have been looking back at him. */
+    private int lookedBack;
+    /** He only tries it once each time he comes. */
+    private boolean behindDone;
+    /** In a hunt: where he was before he went behind you, and where he goes back to. */
+    private @Nullable Vec3 cameFrom;
+
+    /**
+     * Dread: he goes out of your sight, and then he is at your back. It does nothing to you, in a hunt either: afterwards he
+     * is gone, or as far off as he was. The first time for certain, after that one time in so many, some minutes apart.
+     */
+    private boolean getsBehind(ServerLevel level, ServerPlayer target, int oneIn) {
+        if (behindDone || isMasked() || performing || !Dread.hasClient(target) || Dread.casting(this)) return false;
+        if (!target.onGround() || target.isPassenger() || target.isSleeping() || target.isInWater()) return false;
+        behindDone = true;
+        SteveMemory memory = SteveMemory.get(level.getServer());
+        String me = target.getUUID().toString();
+        if (memory.flag("behind_" + me) && random.nextInt(oneIn) != 0) return false;
+        if (!memory.cooldown("behind_" + me, level.getGameTime(), 20 * 60 * 6)) return false;
+        memory.setFlag("behind_" + me);
+        getNavigation().stop();
+        if (mode == Mode.HUNT) {
+            cameFrom = position();
+            Fx.stopSound(target, ModSounds.CHASE);
+            Dread.behindYou(target, this, seen -> { });
+        } else {
+            lifetime = Math.max(lifetime, tickCount + 400);
+            Dread.behindYou(target, this, seen -> {
+                if (seen) StoryLog.beat(level.getServer(), target, "behind");
+                vanish(level, false);
+            });
+        }
+        dev.leftbehind.LeftBehind.LOGGER.info("Herobrine: behind {} ({})", target.getName().getString(), mode);
+        return true;
+    }
+
+    /** The hunt goes on, and not from two steps away: from where he was, or further. */
+    private void backToTheHunt(ServerLevel level, ServerPlayer target) {
+        Vec3 from = cameFrom;
+        cameFrom = null;
+        if (from == null) return;
+        Dread.stepOut(this);
+        snapTo(from.x, from.y, from.z, getYRot(), 0f);
+        if (distanceToSqr(target) < 12 * 12) blinkNear(level, target, 13, 19);
+        lastSeen = target.position();
+        unseen = 20;
+        stuckTicks = 0;
+        lastPos = null;
+        commandIn = Math.max(commandIn, 60);
+        Fx.soundTo(target, ModSounds.CHASE, SoundSource.HOSTILE, 0.9f, 1.0f);
     }
 
     /** Comes a few blocks closer along the line to you, while your back is turned. */
@@ -658,6 +714,10 @@ public class Herobrine extends PathfinderMob {
             vanish(level, false);
             return;
         }
+        if (cameFrom != null) {
+            if (Dread.casting(this)) return;
+            backToTheHunt(level, target);
+        }
         huntTicks++;
         Sense.set(target, 100f);
         if (taking > 0) {
@@ -692,6 +752,8 @@ public class Herobrine extends PathfinderMob {
             }
         } else {
             unseen++;
+            // You got a wall between you, and you stop to listen.
+            if (unseen == 45 && !searching && gap > 7 && huntTicks < 900 && !dev.leftbehind.dream.LastFight.active() && getsBehind(level, target, 2)) return;
         }
         if (!searching && unseen > 20 * 6) {
             searching = true;

@@ -106,6 +106,7 @@ public final class StoryLog {
             Map.entry("lost_time", "You lost a few seconds, and found yourself back where you had been."),
             Map.entry("door", "Your door opened by itself."),
             Map.entry("warned", "Herobrine stepped in front of you, let you see him, and let you go."),
+            Map.entry("behind", "You looked at Herobrine, and he wasn't there any more. He was behind you."),
             Map.entry("built", "Steve built a house."),
             Map.entry("steve_home", "Steve built a house of his own, near yours."),
             Map.entry("shown_house", "Steve walked you over to show you his house."),

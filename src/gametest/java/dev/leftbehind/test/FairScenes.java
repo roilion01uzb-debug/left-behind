@@ -116,8 +116,9 @@ final class FairScenes {
         server.runCommand("weather clear");
         context.waitTicks(240); // the act card
 
-        // FAIR_PART: l for his eyes, w for the warning, c for his commands. All together take six minutes.
-        String part = System.getenv().getOrDefault("FAIR_PART", "lcw");
+        // FAIR_PART: l for his eyes, w for the warning, c for his commands, b for when he's behind you. Best one at a time.
+        String part = System.getenv().getOrDefault("FAIR_PART", "lcwb");
+        if (part.contains("b")) behind(context, server);
         if (part.contains("c")) commands(context, server);
         if (part.contains("w")) warned(context, server);
         if (part.contains("l")) looks(context, server); // last: it ends with you dead
@@ -249,6 +250,115 @@ final class FairScenes {
         check(said.contains("He's close"), "alone, the screen tells you: \"" + said + "\"");
         context.takeScreenshot("fair_3_close");
         server.runOnServer(s -> Notice.set(me(s), 0f));
+    }
+
+    /** How far off he is, and how far round you'd have to turn to see him. */
+    private static String place(double[] at) {
+        return Math.round(at[0]) + " degrees, " + Math.round(at[1] * 10) / 10.0 + " blocks";
+    }
+
+    private static boolean does(TestServerContext server) {
+        return get(server, s -> him(s) != null && Dread.casting(him(s)));
+    }
+
+    /** Turns round until he's met, the way somebody would: half round, a look, and round again. */
+    private static boolean turnRound(ClientGameTestContext context, TestServerContext server, String shot) {
+        for (int turn = 0; turn < 5 && does(server); turn++) {
+            for (int i = 0; i < 9 && does(server); i++) {
+                server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~20 0");
+                context.waitTicks(1);
+            }
+            for (int i = 0; i < 24 && does(server); i++) {
+                context.waitTicks(1);
+                double[] at = toHim(server);
+                if (at[1] > 0 && at[1] < 4 && at[0] < 30) {
+                    context.waitTicks(3);
+                    context.takeScreenshot(shot);
+                    for (int j = 0; j < 30 && does(server); j++) context.waitTicks(1);
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static void visit(ClientGameTestContext context, TestServerContext server, int act) {
+        server.runCommand("kill @e[type=leftbehind:herobrine]");
+        server.runCommand("leftbehind act " + act);
+        context.waitTicks(30);
+        server.runCommand("tp @p 0.5 ~ 0.5 0 0");
+        server.runOnServer(s -> {
+            me(s).setHealth(20f);
+            dev.leftbehind.story.Sense.set(me(s), 0f);
+            Herobrine h = new Herobrine(dev.leftbehind.registry.ModEntities.HEROBRINE, s.overworld());
+            h.snapTo(me(s).getX() + 4, me(s).getY(), me(s).getZ() + 34, 180f, 0f);
+            s.overworld().addFreshEntity(h);
+            h.watchPlayer(me(s), 900, true);
+        });
+        context.waitTicks(15);
+    }
+
+    private static void behind(ClientGameTestContext context, TestServerContext server) {
+        // He watches from far off. As long as you don't look at him he only watches.
+        visit(context, server, 2);
+        server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 90 0");
+        context.waitTicks(40);
+        check(!does(server) && toHim(server)[1] > 25, "you don't look at him, and he only watches: " + place(toHim(server)));
+        faceHim(server);
+        boolean began = false;
+        for (int i = 0; i < 60 && !began; i++) {
+            context.waitTicks(1);
+            began = does(server);
+        }
+        check(began, "you look back at him, and he does something about it");
+        context.waitTicks(10);
+        context.takeScreenshot("fair_5_not_there");
+        context.waitTicks(45);
+        double[] at = toHim(server);
+        check(at[1] > 1 && at[1] < 3.5 && at[0] > 120, "he's behind you: " + place(at));
+        context.takeScreenshot("fair_6_his_shadow");
+        check(turnRound(context, server, "fair_7_face_to_face"), "you turn round, and there he is");
+        context.waitTicks(10);
+        check(get(server, s -> him(s) == null), "and then he's gone");
+        check(health(server) == 20f, "it doesn't hurt: " + health(server));
+        check(get(server, s -> dev.leftbehind.memory.SteveMemory.get(s).storyLog.stream().anyMatch(e -> e.contains("|behind"))), "the journal has it");
+
+        // The next one comes right after. He doesn't do it again so soon.
+        visit(context, server, 2);
+        faceHim(server);
+        boolean again = false;
+        for (int i = 0; i < 25 && !again; i++) {
+            context.waitTicks(2);
+            again = does(server);
+        }
+        check(!again, "not twice in a row");
+
+        // In a hunt, when you have got a wall between you and him.
+        server.runOnServer(s -> {
+            var memory = dev.leftbehind.memory.SteveMemory.get(s);
+            memory.clearFlag("behind_" + me(s).getUUID());
+            memory.setCounter("cd_behind_" + me(s).getUUID(), 0);
+        });
+        server.runCommand("leftbehind act 3");
+        context.waitTicks(200);
+        hunt(context, server);
+        for (int i = 0; i < 70 && stares(context); i++) context.waitTicks(2);
+        server.runCommand("fill -24 -60 -8 24 -52 -8 minecraft:stone");
+        server.runOnServer(s -> him(s).snapTo(0.5, me(s).getY(), -24.5, 0f, 0f));
+        began = false;
+        for (int i = 0; i < 100 && !began; i++) {
+            context.waitTicks(1);
+            began = does(server) && toHim(server)[1] < 4;
+        }
+        check(began, "behind the wall you hear nothing any more, and he's behind you: " + place(toHim(server)));
+        check(turnRound(context, server, "fair_8_in_a_hunt"), "you turn round, and there he is");
+        context.waitTicks(3);
+        at = toHim(server);
+        check(health(server) == 20f && get(server, s -> me(s).isAlive()), "in a hunt it doesn't hurt either: " + health(server));
+        check(hunting(server) && at[1] > 9, "and the hunt goes on from further off: " + place(at));
+        server.runCommand("kill @e[type=leftbehind:herobrine]");
+        server.runCommand("fill -24 -60 -8 24 -52 -8 minecraft:air");
+        context.waitTicks(30);
     }
 
     private static void commands(ClientGameTestContext context, TestServerContext server) {

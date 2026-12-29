@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.3.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.4.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.3.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.4.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -76,6 +76,19 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - **`/tick freeze`.** Everything stops in the air, except you and him. Every time you look he is nearer. Walk.
 - None of this can kill you: it hurts, and it leaves you at least half a heart.
 - All of them are in `/leftbehind show`, which has 29 parts now: `through`, `eyes`, `back`, `giant` and `freeze` are their names.
+
+### New in 1.4.0: he's behind you
+
+- **You look back at him, and he isn't there any more.** Then the ground trembles a little and somebody's shadow falls past
+  your feet from behind. Turn round and you only catch the edge of him, because he turns with you. Turn round again. It
+  happens when he watches you from far off and you look back at him, when you walk up to him, and in a hunt when you have
+  got a wall between you. It never hurts, and it's never twice in a row.
+- **The ghost has a new face and new eyes.** Dark hollows with a cold light deep inside them, and no more lamps.
+- **He goes straight through you**, as long as he is only a ghost. Step aside at the last moment and he misses.
+- **You are being watched.** Eyes open in the dark all round you, and shut when you look at them.
+- **The giant.** He writes himself as tall as a tower and stamps. The ground rolls towards you: jump over it.
+- **Time stands still**, for everything but you and him. Walk, or he reaches you.
+- All of it on command: `/leftbehind show back`, `through`, `eyes`, `giant`, `freeze`.
 
 ### New in 1.3.1: a fair Herobrine
 
