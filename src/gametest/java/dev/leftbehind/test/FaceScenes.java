@@ -377,6 +377,19 @@ final class FaceScenes {
         }
     }
 
+    /** The number of the next picture. */
+    static int frame() {
+        return frame;
+    }
+
+    static void note(String file, List<String> lines) {
+        try {
+            java.nio.file.Files.write(dir.resolve(file), lines);
+        } catch (java.io.IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        }
+    }
+
     static void roll(ClientGameTestContext context, int ticks) {
         for (int i = 0; i < ticks; i++) {
             context.waitTick();

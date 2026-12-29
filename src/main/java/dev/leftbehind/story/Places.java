@@ -18,7 +18,7 @@ public final class Places {
     private Places() {}
 
     private static final String[] RELICS = {"tree", "house", "pyramid", "zero", "pillar"};
-    private static final String[] STRUCTURES = {"st_pillars", "st_hallway", "st_box"};
+    private static final String[] STRUCTURES = {"st_pillars", "st_hallway", "st_machine", "st_box"};
 
     /** Something a person put there: the blocks you build with, light with, sleep and keep things in. */
     public static boolean made(BlockState s) {

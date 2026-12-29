@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.2.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.3.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.2.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.3.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -25,7 +25,7 @@ helped him remember and lived through his memory breaches. It doesn't move on by
 - **Torn pages**: pieces of an old diary. They are found inside relics, dropped by ghosts and left where Herobrine stood.
 - **Relics**: things nobody built start appearing near you. A tree with no leaves and a sign. A starting house with a chest.
   A brick pyramid. Something at 0, 0. Bring Steve near one and he remembers.
-- **25 advancements** in their own "Left Behind" tab track all of it.
+- **36 advancements** in their own "Left Behind" tab track all of it.
 
 ### A Steve who talks (new in 0.3)
 
@@ -61,7 +61,31 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
-### New: everything Herobrine can do, on command
+### New in 1.3.0: one thing at a time
+
+- **Every place and every big event waits for its turn.** The Pillars, the Hallway, the Lamp House, the Obsidian Box, the
+  old relics, Steve's evening on the hill, his sleepwalk and his first three bad nights stand in one line. The next one only
+  comes when the last one has happened, and some quiet minutes after that. The small things go on in between: the steps, the
+  haunts, the presence, Herobrine far off. While you are at a place, they leave it alone.
+- **Signs before it comes.** A sound a long way off, something small on the ground that wasn't there yesterday, a sentence
+  from Steve that he can't explain. The journal writes down what you saw, not what it means.
+- **Not found? It moves.** If nobody goes there, Steve looks that way, the journal says which direction, and after a while
+  it is gone from there (the ground is as it was) and stands nearer to you.
+- **Four puzzles, made of the game's own redstone:**
+  - *The Pillars*: a book on a lectern asks how many. As many lights burn as the page says. Seven is right until it isn't.
+  - *The Hallway*: an iron door at the end wants to hear a sentence, and there is a button for every word. Each wrong one
+    costs a light, the one furthest behind you first.
+  - *The Lamp House* (new): a line of redstone that doesn't reach its lamp. Mend it with what's in the chest. Somebody will
+    see the light.
+  - *The Obsidian Box*: it knocks. You can knock back. Nobody says you should.
+  - Stuck? Ask Steve what to do while you stand at it. He starts with a hint and gets plainer each time you ask.
+- **The older relics have their own moment now** when you find them: the tree, the house, the pyramid, the middle, the
+  glass pillar.
+- **Steve gets out of more places.** Shut in a flooded shaft he holds still in the water while he digs and goes out through
+  the side, and at a cliff or a gap with nothing to build with he digs stairs or climbs down instead of standing there.
+- `/leftbehind order` says what's going on and what's next, `/leftbehind order next` skips the waiting.
+
+### New in 1.3.0: everything Herobrine can do, on command
 
 - **`/leftbehind show`** (operators) brings him out and plays all 24 of his effects, one after another, with the name of each
   at the top of the screen and what to do about it above the hotbar. It takes about four minutes.
@@ -677,7 +701,8 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind herobrine hunt` | Herobrine hunts you right now |
 | `/leftbehind herobrine glimpse` | The first-evening glimpse: far off, gone when looked at |
 | `/leftbehind herobrine ahead` | Herobrine waits where you're going (needs a few of your places first) |
-| `/leftbehind structure <pillars\|hallway\|box>` | Builds a structure in front of you |
+| `/leftbehind structure <pillars\|hallway\|machine\|box>` | Builds a structure in front of you |
+| `/leftbehind order [next]` | What's going on and what comes next; `next` skips the waiting |
 | `/leftbehind breach` | Triggers a memory breach |
 | `/leftbehind calm` | Ends Steve's episode |
 | `/leftbehind ghost [0-2]` | Spawns one of the removed ones near you |

@@ -158,7 +158,9 @@ JAVA_FILES = ["story/Reactions.java", "entity/OriginalSteve.java", "story/StoryD
               # 0.9.7: somebody walking behind you in the tunnels.
               "story/Tunnels.java",
               # 0.9.8: Steve notices when he's noticed you, and when it goes quiet.
-              "story/Notice.java", "story/Haunt.java"]
+              "story/Notice.java", "story/Haunt.java",
+              # 1.3: the signs before something comes, the puzzles, and the light he built.
+              "story/Omens.java", "story/Puzzles.java", "story/LampHouse.java"]
 NOT_LINES = {
     # 1.1: a question quoted in a comment.
     "What is this?",

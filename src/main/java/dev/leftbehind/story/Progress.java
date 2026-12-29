@@ -188,7 +188,7 @@ public final class Progress {
 
     /** Called every few seconds. Moves the story on when its conditions are met. */
     public static void checkActs(MinecraftServer server, SteveMemory memory) {
-        if (memory.steveId == null || memory.mood().inEpisode()) return;
+        if (memory.steveId == null || memory.mood().inEpisode() || Order.live(server.overworld())) return;
         int act = memory.act();
         // Once the crossings have begun, they carry the story: Rana's crossing ends Act II, the false awakening Act III.
         if (act >= 2 && memory.flag("crossed")) {

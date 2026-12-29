@@ -74,7 +74,7 @@ public final class Presence {
             }
             if (now < 0.25f || Tunnels.active(player)) continue;
             long next = NEXT.computeIfAbsent(id, k -> time + 20 * 20);
-            if (time < next) continue;
+            if (time < next || Order.live(level)) continue;
             RandomSource random = level.getRandom();
             NEXT.put(id, time + (long) (20 * (20 + random.nextInt(35)) / Math.max(0.35f, now)));
             happen(level, memory, player, steve, now, FOREST.get(id), random);

@@ -133,7 +133,7 @@ public final class Haunt {
             while (trail.size() > 40) trail.removeFirst();
         }
         // Nothing before the second day, and nothing while something bigger is going on.
-        if (level.getOverworldClockTime() < 24000L || memory.mood().inEpisode() || Scenes.busy()) return;
+        if (level.getOverworldClockTime() < 24000L || memory.mood().inEpisode() || Scenes.busy() || Order.live(level)) return;
         if (StoryDirector.activeHerobrine() != null || !RUNNING.isEmpty()) return;
         for (ServerPlayer player : level.players()) {
             if (player.isSpectator() || player.isSleeping() || StoryDirector.isHunted(player) || Tunnels.active(player)) continue;
@@ -265,7 +265,7 @@ public final class Haunt {
     }
 
     /** Someone was standing there. Only for a moment, only on your screen: the dark shape of him, and then he smears away. */
-    private static void shape(ServerPlayer player, Vec3 at) {
+    static void shape(ServerPlayer player, Vec3 at) {
         if (!net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.canSend(player, HallucinationPayload.TYPE)) return;
         float face = (float) Math.toDegrees(Math.atan2(at.x - player.getX(), player.getZ() - at.z));
         net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(player,

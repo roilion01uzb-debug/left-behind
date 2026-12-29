@@ -270,7 +270,7 @@ public final class Notice {
 
     private static boolean busy(ServerLevel level, SteveMemory memory, ServerPlayer player) {
         Herobrine there = StoryDirector.activeHerobrine();
-        return memory.mood().inEpisode() || Scenes.busy() || Haunt.running() || Tunnels.active(player) || there != null && !there.gone()
+        return memory.mood().inEpisode() || Order.live(level) || Scenes.busy() || Haunt.running() || Tunnels.active(player) || there != null && !there.gone()
                 || player.isSleeping() || dev.leftbehind.dream.Crossing.preparing();
     }
 

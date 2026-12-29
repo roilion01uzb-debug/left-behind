@@ -63,6 +63,32 @@ public final class StoryLog {
             Map.entry("hallway", "A hallway went down into the ground, to Steve's old room."),
             Map.entry("box", "A box of black stone. Something knocks inside."),
             Map.entry("box_open", "You opened the box."),
+            Map.entry("pillars_counted", "You counted the pillars, and the ground opened."),
+            Map.entry("pillars_alone", "Nobody counted the pillars. An eighth one stands there now."),
+            Map.entry("hallway_said", "You said the words on the wall, and the door at the end of the hallway opened."),
+            Map.entry("hallway_alone", "The lights in the hallway went out, and nobody was there to see it."),
+            Map.entry("lamps", "A ruined house with a line of redstone on the floor. The light doesn't reach."),
+            Map.entry("lamps_lit", "You got the current to the lamp. Somebody came to look at the light."),
+            Map.entry("lamps_alone", "The lamp in the ruined house went on by itself."),
+            Map.entry("box_alone", "The knocking in the black box stopped. It's open, from the inside."),
+            Map.entry("box_empty", "A box of black stone, broken open. Whatever was in it had gone long ago."),
+            Map.entry("relic_tree", "A tree without a single leaf, and a sign that said stop."),
+            Map.entry("relic_house", "A small house of planks and green stone. The torches went out while you were in it."),
+            Map.entry("relic_pyramid", "A pyramid of brick, solid all through. Something knocked inside."),
+            Map.entry("relic_zero", "The middle of the world. Every compass means this place."),
+            Map.entry("relic_pillar", "A pillar of glass. The sky above it wasn't right."),
+            Map.entry("omen_pillars", "Seven pebbles lay in a ring. There was room for one more."),
+            Map.entry("omen_hallway", "A single stone step in the grass, going down to nothing."),
+            Map.entry("omen_lamps", "A line of red dust on the ground that started nowhere and led nowhere."),
+            Map.entry("omen_tree", "Dead leaves on the ground, and no tree."),
+            Map.entry("omen_box", "One block of black stone, sunk into the grass."),
+            Map.entry("omen_night_1", "A red torch stood in the open. Nobody had put it there."),
+            Map.entry("omen_night_2", "Another red torch, burning in the open."),
+            Map.entry("omen_night_3", "Another red torch. Closer this time."),
+            Map.entry("omen_sleepwalk", "The grass was worn down in a straight line, as if someone had walked there all night."),
+            Map.entry("omen_house", "One mossy stone and one plank, side by side. The start of something."),
+            Map.entry("omen_pyramid", "A single patch of brick in the ground."),
+            Map.entry("omen_pillar", "One block of glass, standing on its own."),
             Map.entry("free", "Herobrine got out of his prison. What you had met until then was only his ghost, half as strong."),
             Map.entry("torch_out", "Torches went out behind you."),
             Map.entry("cave", "Someone had been in the cave before you."),
@@ -235,6 +261,9 @@ public final class StoryLog {
         List<Component> out = new ArrayList<>();
         out.add(Component.literal("What to do next").withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
         for (String line : Progress.next(server, memory)) out.add(Component.literal(line));
+        // Something stands out there and it isn't over: which way.
+        String lead = Order.lead(player);
+        if (lead != null) out.add(Component.literal(lead).withStyle(ChatFormatting.DARK_RED));
         out.add(Component.literal(" "));
         String how = memory.flag("steve_gone") ? "" : " " + switch (memory.sanityStage()) {
             case STEADY -> "He's all right.";
