@@ -157,6 +157,20 @@ final class OrderScenes {
             memory(s).setCounter("act", 1);
             StoryDirector.findSteve(s.overworld()).orderStay();
         });
+        // In two halves, so that they can run side by side: early, up to the box, and late, from the first bad night on.
+        String half = System.getenv().getOrDefault("LB_ORDER", "");
+        if (!half.equals("late")) early(context, server);
+        else server.runOnServer(s -> {
+            for (String id : List.of("pillars", "hill", "hallway", "lamps", "tree", "box")) memory(s).setFlag("passed_" + id);
+            dev.leftbehind.story.Progress.setAct(s, memory(s), 2, false);
+        });
+        if (!half.equals("early")) late(context, server);
+        String end = get(server, s -> Order.describe(s.overworld(), memory(s)));
+        LeftBehind.LOGGER.info("[order] at the end: {}", end);
+        verdict();
+    }
+
+    private static void early(ClientGameTestContext context, TestServerContext server) {
         check(get(server, s -> standing(s).isEmpty() && phase(s) != Order.Phase.THERE), "the second morning: nothing stands anywhere");
 
         // First the signs. Nothing stands yet.
@@ -236,7 +250,9 @@ final class OrderScenes {
         place(context, server, Order.Step.LAMPS, "st_machine", 1, 73000, 404);
         place(context, server, Order.Step.TREE, "relic_tree", 2, 97000, 405);
         place(context, server, Order.Step.BOX, "st_box", 2, 98000, 406);
+    }
 
+    private static void late(ClientGameTestContext context, TestServerContext server) {
         // A night Steve loses.
         clearOff(context, server);
         server.runOnServer(s -> memory(s).setFlag("passed_sleepwalk"));
@@ -248,10 +264,12 @@ final class OrderScenes {
         server.runCommand("time set 109800");
         check(waits(context, server, 600, s -> StoryDirector.activeHerobrine() != null), "he comes for Steve after dark");
         server.runCommand("leftbehind breach");
-        check(waits(context, server, 300, s -> now(s) == null), "Steve lost that night, and that was it: " + get(server, OrderScenes::now));
+        context.waitTicks(100);
+        check(get(server, s -> now(s) == Order.Step.NIGHT_1), "as long as he isn't himself, nothing else is next: " + get(server, OrderScenes::now));
         server.runCommand("leftbehind calm");
         server.runCommand("kill @e[type=leftbehind:herobrine]");
-        context.waitTicks(40);
+        server.runCommand("execute at @p run tp " + STEVE + " ~2 ~ ~2");
+        check(waits(context, server, 900, s -> now(s) == null), "he comes back, and that was it: " + get(server, OrderScenes::now) + ", " + get(server, s -> memory(s).mood()));
         server.runCommand("leftbehind sanity 90");
         place(context, server, Order.Step.HOUSE, "relic_house", 2, 121000, 407);
         server.runOnServer(s -> {
@@ -260,9 +278,6 @@ final class OrderScenes {
         });
         place(context, server, Order.Step.PYRAMID, "relic_pyramid", 3, 122000, 408);
         place(context, server, Order.Step.PILLAR, "relic_pillar", 4, 123000, 409);
-        String end = get(server, s -> Order.describe(s.overworld(), memory(s)));
-        LeftBehind.LOGGER.info("[order] at the end: {}", end);
-        verdict();
     }
 
     /** Somewhere else, on the surface, in broad daylight, with nothing going on. */
