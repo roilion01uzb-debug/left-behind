@@ -385,11 +385,29 @@ public final class SteveMoves {
         }
         // On a spire: he takes it down under himself, as long as there's more of it below.
         if (dy < 0 && level.getBlockState(feet.below(2)).isFaceSturdy(level, feet.below(2), Direction.UP)) return dig(level, memory, feet.below());
+        // At the edge of a cliff: a staircase in the rock on another side of him.
+        if (dy < 0 && stairsBeside(level, memory, feet)) return true;
         // A gap, and you're on the other side of it: down into it, then, and up again over there.
-        BlockPos over = dy >= 0 && open ? landing(level, front) : null;
-        if (hurt(level, feet, over) <= bearable) return stepOff(over);
+        BlockPos over = open ? landing(level, front) : null;
+        if (dy >= 0 && hurt(level, feet, over) <= bearable) return stepOff(over);
         lastRefusal = "no blocks: goal " + dy + " up, " + (open ? "open" : "shut") + " in front, " + (over == null ? "no floor" : feet.getY() - over.getY() + " down");
         noBlocks();
+        return false;
+    }
+
+    /** One step down on whichever side there is ground to stand on under it. */
+    private boolean stairsBeside(ServerLevel level, SteveMemory memory, BlockPos feet) {
+        sides:
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos f = feet.relative(d);
+            if (SteveNavigation.passable(level, f.below(2))) continue;
+            for (BlockPos p : List.of(f.above(), f, f.below())) {
+                if (SteveNavigation.passable(level, p)) continue;
+                if (dig(level, memory, p)) return true;
+                continue sides;
+            }
+            return stepOff(f.below());
+        }
         return false;
     }
 

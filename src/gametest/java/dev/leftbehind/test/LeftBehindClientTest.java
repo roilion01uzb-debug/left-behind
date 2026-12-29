@@ -1743,7 +1743,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
             boolean tree = round < 4;
             if (only != null && round != Integer.parseInt(only)) continue;
             if (tree && round >= tops.size()) continue;
-            String what = tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
+            boolean cliff = round == 10 && n / 11 % 2 == 1; // every second time high above the ground
+            String what = cliff ? "a flooded hole up on a cliff" : tree ? (round % 2 == 0 ? "treetop, he comes to you" : "treetop, on his own") : round == 4 ? "stone spire" : round == 5 ? "ledge in the air" : round == 6 ? "hole in the ground"
                     : round == 7 ? "under a waterfall" : round == 8 ? "a creeper in the tunnel"
                     : round == 9 ? "a hole full of water" : "a flooded hole with a lid on it";
             final int r = round;
@@ -1772,8 +1773,8 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 }
                 if (r >= 9) {
                     // Six deep, one wide, and water running into it from the side.
-                    at = at.above(2);
-                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, -1, -3), at.offset(3, 7, 3))) {
+                    at = at.above(cliff ? 15 : 2);
+                    for (BlockPos p : BlockPos.betweenClosed(at.offset(-3, cliff ? -16 : -1, -3), at.offset(3, 7, 3))) {
                         level.setBlock(p, (p.getY() < at.getY() + 7 ? Blocks.STONE : Blocks.AIR).defaultBlockState(), 3);
                     }
                     for (int i = 0; i < 7; i++) level.setBlock(at.above(i), Blocks.AIR.defaultBlockState(), 3);
@@ -1820,7 +1821,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 });
             }
             // By hand a stone takes him four seconds. When you're at the foot of the hill it's a whole staircase of them.
-            for (int i = 0; i < (r == 6 || r == 10 ? 180 : 90) && took < 0; i++) {
+            for (int i = 0; i < (cliff ? 300 : r == 6 || r == 10 ? 180 : 90) && took < 0; i++) {
                 if (r >= 6 && i % 5 == 4 && i < 30) server.runOnServer(s -> {
                     var who = steve(s);
                     logSteve(s, "STUCK " + what);
