@@ -543,10 +543,12 @@ final class OrderScenes {
             use(server, p[1].below(), Direction.UP, new ItemStack(Items.REDSTONE));
             use(server, p[2].below(), Direction.UP, new ItemStack(Items.REDSTONE));
             context.waitTicks(20);
+            LeftBehind.LOGGER.info("[order]    " + get(server, s -> LampHouse.current(s.overworld(), memory(s))));
             check(!get(server, s -> lit(s, p[4])), dir + ": only dust, and it doesn't reach");
             server.runOnServer(s -> s.overworld().removeBlock(p[2], false));
             server.runOnServer(s -> s.overworld().setBlock(p[2], LampHouse.theRepeater(memory(s)), 3));
             context.waitTicks(20);
+            LeftBehind.LOGGER.info("[order]    " + get(server, s -> LampHouse.current(s.overworld(), memory(s))));
             check(get(server, s -> lit(s, p[4]) && lit(s, p[4].above())), dir + ": with the repeater the lamps are lit");
             check(get(server, s -> s.overworld().getBlockState(p[5]).getValue(TrapDoorBlock.OPEN)), dir + ": and the trapdoor is open");
             if (last) {

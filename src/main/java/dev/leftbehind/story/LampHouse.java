@@ -132,6 +132,12 @@ public final class LampHouse {
         for (int[] c : LINE) {
             if (!is(c, HOLES[0]) && !is(c, HOLES[1]) && !is(c, SLOT)) Structures.set(level, p(at, dir, c[0], 0, c[1]), Blocks.REDSTONE_WIRE.defaultBlockState());
         }
+        // Laid like this each piece only knows the ones after it. Now they look around, and join up.
+        for (int[] c : LINE) {
+            BlockPos pos = p(at, dir, c[0], 0, c[1]);
+            BlockState dust = level.getBlockState(pos);
+            if (dust.is(Blocks.REDSTONE_WIRE)) level.setBlock(pos, Block.updateFromNeighbourShapes(dust, level, pos), Block.UPDATE_ALL);
+        }
         // What's missing, in the corner. He never threw anything away.
         BlockPos parts = p(at, dir, 0, 0, 6);
         Structures.set(level, parts, Blocks.CHEST.defaultBlockState().setValue(HorizontalDirectionalBlock.FACING, dir.getOpposite()));
@@ -250,6 +256,19 @@ public final class LampHouse {
         Direction dir = Structures.dir(memory, Structures.Kind.MACHINE);
         return new BlockPos[] {p(at, dir, HOLES[0][0], 0, HOLES[0][1]), p(at, dir, HOLES[1][0], 0, HOLES[1][1]), p(at, dir, SLOT[0], 0, SLOT[1]),
                 p(at, dir, 0, 0, 1), p(at, dir, 8, 0, 5), p(at, dir, 7, -1, 6), p(at, dir, 4, 0, 0)};
+    }
+
+    /** How strong the current is along the line, from the lever to the lamp. */
+    public static String current(ServerLevel level, SteveMemory memory) {
+        BlockPos at = Structures.pos(memory, Structures.Kind.MACHINE);
+        Direction dir = Structures.dir(memory, Structures.Kind.MACHINE);
+        StringBuilder out = new StringBuilder(level.getBlockState(p(at, dir, 0, 0, 1)).toString()).append(' ');
+        for (int[] c : LINE) {
+            BlockState s = level.getBlockState(p(at, dir, c[0], 0, c[1]));
+            out.append(s.is(Blocks.REDSTONE_WIRE) ? " " + s.getValue(net.minecraft.world.level.block.RedstoneWireBlock.POWER)
+                    : s.is(Blocks.REPEATER) ? s.getValue(RepeaterBlock.POWERED) ? " >" : " |" : " _");
+        }
+        return out.toString();
     }
 
     public static BlockState theRepeater(SteveMemory memory) {

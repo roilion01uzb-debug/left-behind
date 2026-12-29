@@ -77,16 +77,18 @@ public final class Structures {
     /** Puts out one light in the hallway, the next one every half second while it's happening. Called every tick. */
     public static void serverTick(ServerLevel level) {
         if (TORCHES_OUT.isEmpty() || level.getGameTime() % 10 != 0) return;
-        BlockPos pos = TORCHES_OUT.removeFirst();
-        BlockState light = level.getBlockState(pos);
-        boolean lamp = light.is(Blocks.REDSTONE_LAMP);
-        if (light.is(Blocks.REDSTONE_WALL_TORCH) || lamp && light.getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT)) {
+        while (!TORCHES_OUT.isEmpty()) {
+            BlockPos pos = TORCHES_OUT.removeFirst();
+            BlockState light = level.getBlockState(pos);
+            boolean lamp = light.is(Blocks.REDSTONE_LAMP);
+            if (!light.is(Blocks.REDSTONE_WALL_TORCH) && !(lamp && light.getValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT))) continue;
             level.setBlock(pos, lamp ? Blocks.REDSTONE_LAMP.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
             for (ServerPlayer player : level.players()) {
                 if (player.blockPosition().distSqr(pos) < 48 * 48) {
                     Fx.soundTo(player, Vec3.atCenterOf(pos), ModSounds.TORCH_OUT, SoundSource.BLOCKS, 0.8f, 0.9f + level.getRandom().nextFloat() * 0.2f);
                 }
             }
+            return;
         }
     }
 
@@ -241,6 +243,9 @@ public final class Structures {
             sign.updateText(text -> {
                 var m = text.asMutable();
                 for (int i = 0; i < lines.length && i < 4; i++) m.setLine(i + (lines.length == 1 ? 1 : 0), Component.literal(lines[i]));
+                // You have to be able to read it down there in the dark.
+                m.setColor(net.minecraft.world.item.DyeColor.LIGHT_GRAY);
+                m.setTextGlowing(true);
                 return m.asImmutable();
             }, SignTextSlot.FRONT);
             sign.setWaxed(true);
