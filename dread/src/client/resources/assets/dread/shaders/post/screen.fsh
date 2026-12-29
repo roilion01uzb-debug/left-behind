@@ -32,6 +32,8 @@ layout(std140) uniform DreadFx {
     float BrokenY;
     float BrokenSeed;     // a different pane every time
     float Frost;          // 0..1 how far frost has grown in from the edges
+    float Stopped;        // 0..1 time stands still
+    float Passing;        // 0..1 something cold is going through you
 };
 
 layout(location = 0) out vec4 fragColor;
@@ -182,6 +184,24 @@ void main() {
     float v = smoothstep(0.28, 0.9, length((texCoord - vc) * vec2(1.4, 1.0)));
     g *= 1.0 - v * Presence * (0.55 + 0.3 * PresenceBehind);
     g = mix(g, vec3(dot(g, vec3(0.333))), Presence * 0.3);
+
+    // Time stands still: the colour has stopped as well. What is left is the grey of an old photograph, sharp and a little cold.
+    if (Stopped > 0.003) {
+        vec2 o = 1.0 / OutSize;
+        float here = luma(g);
+        float round = 0.25 * (luma(pic(uv + vec2(o.x, 0.0))) + luma(pic(uv - vec2(o.x, 0.0))) + luma(pic(uv + vec2(0.0, o.y))) + luma(pic(uv - vec2(0.0, o.y))));
+        float sharp = max(0.0, here + (here - round) * 0.7);
+        vec3 plate = pow(sharp, 0.86) * vec3(0.93, 1.0, 1.10);
+        plate *= 1.0 - 0.5 * smoothstep(0.35, 0.95, length((texCoord - 0.5) * vec2(1.3, 1.0)));
+        g = mix(g, plate, Stopped * 0.93);
+    }
+
+    // He goes through you: the light goes out from the edges, and what is left of it is his colour.
+    if (Passing > 0.003) {
+        float r = length((texCoord - 0.5) * vec2(1.25, 1.0));
+        vec3 his = vec3(luma(dim(uv, 0.02 * Passing, aspect, 0.0))) * vec3(0.55, 0.78, 1.15);
+        g = mix(g, his, Passing * 0.85) * (1.0 - Passing * (0.35 + 0.6 * smoothstep(0.1, 0.75, r)));
+    }
 
     // Frost: it grows in from the edges, feather by feather. You see the world through it bent and out of focus.
     if (Frost > 0.01) {

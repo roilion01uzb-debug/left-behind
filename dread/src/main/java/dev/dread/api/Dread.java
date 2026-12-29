@@ -49,6 +49,10 @@ public final class Dread {
     public static final String NOTICE = "notice";
     /** Somewhere else a moment ago, here now. */
     public static final String ARRIVE = "arrive";
+    /** One foot comes up and comes down. It lands {@link #STOMP_LANDS} ticks after it began. */
+    public static final String STOMP = "stomp";
+    public static final String STOMP_LEFT = "stomp_left";
+    public static final int STOMP_LANDS = 17;
 
     private Dread() {}
 
@@ -183,6 +187,38 @@ public final class Dread {
     /** This player's head is turned to someone. */
     public static void turn(ServerPlayer player, Entity to) {
         sendTo(player, DreadPayload.of(DreadPayload.TURN, to.getId(), 0.0F));
+    }
+
+    /** He grows until he is this many times his own size, and after so many ticks he is as he was. For everybody near; 0 ticks ends it. Only what you see. */
+    public static void giant(Entity who, @Nullable ServerPlayer also, int ticks, float size) {
+        sendTracking(who, also, new DreadPayload(DreadPayload.GIANT, who.getId(), ticks, size, Double.NaN, Double.NaN, Double.NaN, ""));
+    }
+
+    /** The ground rolls away from a place in a ring, this many blocks a tick and this far. Only what you see: who it hurts is up to you. */
+    public static void wave(ServerPlayer player, Vec3 from, float speed, float reach) {
+        sendTo(player, new DreadPayload(DreadPayload.WAVE, -1, speed, reach, from.x, from.y, from.z, ""));
+    }
+
+    /**
+     * For this player the world stands still for so many ticks (0 lets it go on): whatever flies, falls or walks hangs where
+     * it is, without a sound. Only {@code who} goes on, in steps: move him and he is there. The world itself, and what it
+     * can do to you, doesn't stop.
+     */
+    public static void still(ServerPlayer player, Entity who, int ticks) {
+        sendTo(player, DreadPayload.of(DreadPayload.STILL, who.getId(), ticks));
+    }
+
+    /**
+     * A ghost gathers himself and goes straight through this player, and a little further. Step aside at the last moment and
+     * he misses. {@code end} hears whether he went through.
+     */
+    public static void through(Entity who, ServerPlayer player, @Nullable Consumer<Boolean> end) {
+        Casting.through(who, player, end);
+    }
+
+    /** Eyes open in the dark all round this player, one pair after another, for so many ticks. Look straight at them and they shut. */
+    public static void watched(ServerPlayer player, int ticks, int pairs) {
+        sendTo(player, new DreadPayload(DreadPayload.WATCHED, -1, ticks, pairs, Double.NaN, Double.NaN, Double.NaN, ""));
     }
 
     /** Stops every effect on this player at once (the stare, presence, frames). */

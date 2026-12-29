@@ -52,6 +52,8 @@ public final class DreadClient implements ClientModInitializer {
             Embers.submit(context);
             Fumes.submit(context);
             Debris.submit(context);
+            Waves.submit(context);
+            Watchers.submit(context);
             Rifts.submit(context);
             SkyEyes.submit(context);
             Ash.submit(context);
@@ -79,6 +81,11 @@ public final class DreadClient implements ClientModInitializer {
             case DreadPayload.SKY -> SkyEyes.open(Math.round(p.a()), Double.isNaN(p.x()) ? null : new Vec3(p.x(), p.y(), p.z()));
             case DreadPayload.CRACK -> crack(p.entity(), new Vec3(p.x(), p.y(), p.z()), Math.round(p.a()));
             case DreadPayload.TURN -> Turn.to(p.entity());
+            case DreadPayload.GIANT -> Giants.begin(p.entity(), Math.round(p.a()), p.b());
+            case DreadPayload.WAVE -> Waves.begin(new Vec3(p.x(), p.y(), p.z()), p.a(), p.b());
+            case DreadPayload.STILL -> Still.begin(p.entity(), Math.round(p.a()));
+            case DreadPayload.THROUGH -> Passing.begin(new Vec3(p.x(), p.y(), p.z()));
+            case DreadPayload.WATCHED -> Watchers.begin(Math.round(p.a()), Math.round(p.b()));
             default -> { }
         }
     }
@@ -140,6 +147,11 @@ public final class DreadClient implements ClientModInitializer {
         Cold.reset();
         Glass.reset();
         Turn.stop();
+        Still.reset();
+        Giants.reset();
+        Waves.reset();
+        Passing.reset();
+        Watchers.reset();
         LEFT.clear();
     }
 
@@ -163,12 +175,19 @@ public final class DreadClient implements ClientModInitializer {
         Whispers.tick();
         Hush.tick();
         Midnight.tick(mc);
-        Cracks.tick(mc);
-        Embers.tick(mc);
-        Fumes.tick(mc);
-        Ash.tick();
-        Debris.tick(mc);
-        Rifts.tick(mc);
+        Still.tick(mc);
+        if (!Still.frozen()) {
+            Cracks.tick(mc);
+            Embers.tick(mc);
+            Fumes.tick(mc);
+            Ash.tick();
+            Debris.tick(mc);
+            Rifts.tick(mc);
+            Waves.tick(mc);
+        }
+        Giants.tick(mc);
+        Passing.tick();
+        Watchers.tick(mc);
         SkyEyes.tick(mc);
         Cold.tick(mc);
         Glass.tick();

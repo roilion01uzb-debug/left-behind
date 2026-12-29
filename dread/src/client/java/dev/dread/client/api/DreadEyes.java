@@ -72,11 +72,13 @@ public final class DreadEyes {
         root.translateAndRotate(stack);
         if (root.hasChild("head")) root.getChild("head").translateAndRotate(stack);
         Matrix4f head = stack.last().pose();
-        Vector3f right = head.transformDirection(new Vector3f(1, 0, 0)).normalize();
+        Vector3f right = head.transformDirection(new Vector3f(1, 0, 0));
+        float size = right.length();
+        right.normalize();
         Vector3f up = head.transformDirection(new Vector3f(0, -1, 0)).normalize();
         Vector3f out = head.transformDirection(new Vector3f(0, 0, -1)).normalize();
         GhostEyes.Eye[] eyes = new GhostEyes.Eye[2];
-        for (int i = 0; i < 2; i++) eyes[i] = new GhostEyes.Eye(head.transformPosition(new Vector3f((i == 0 ? -x : x) / 16.0F, -y / 16.0F, -z / 16.0F)), right, up, out);
+        for (int i = 0; i < 2; i++) eyes[i] = new GhostEyes.Eye(head.transformPosition(new Vector3f((i == 0 ? -x : x) / 16.0F, -y / 16.0F, -z / 16.0F)), right, up, out, size, 1.0F);
         return eyes;
     }
 

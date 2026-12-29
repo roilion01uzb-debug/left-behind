@@ -200,7 +200,7 @@ Fumes.puff(p.pos.add(0, p.size, 0), 0.2F + p.size);
     static void submit(LevelRenderContext context) {
         if (PIECES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
         for (Piece p : PIECES) {

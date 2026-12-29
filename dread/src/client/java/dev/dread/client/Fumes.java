@@ -155,6 +155,11 @@ final class Fumes {
         add(new Puff(Kind.MIST, at, speed, size, size * 0.012F, life, 0.70F, 0.78F, 0.86F, 0.30F));
     }
 
+    /** What a ghost is made of, torn off him. */
+    static void soul(Vec3 at, Vec3 speed, float size, int life) {
+        add(new Puff(Kind.PUFF, at, speed, size, size * 0.03F, life, 0.62F, 0.74F, 0.92F, 0.5F));
+    }
+
     static int count() {
         return PUFFS.size();
     }
@@ -183,7 +188,7 @@ final class Fumes {
     static void submit(LevelRenderContext context) {
         if (PUFFS.isEmpty() || ShaderPacks.drawingShadows()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         var camera = mc.gameRenderer.mainCamera();
         Vec3 cam = camera.position();
         Vec3 left = new Vec3(camera.leftVector()), up = new Vec3(camera.upVector());

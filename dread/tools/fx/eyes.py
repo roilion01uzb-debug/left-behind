@@ -64,7 +64,7 @@ def main():
         light = gaussian_filter(light, 0.7)
         white = np.clip(core * a, 0, 1)[..., None] ** 1.5
         cold = np.array([0.56, 0.77, 1.0])
-        sheet[N * (k // 6):N * (k // 6 + 1), N * (k % 6):N * (k % 6 + 1)] = light[..., None] * (cold + (1 - cold) * white * 0.8)
+        sheet[N * (k // 6):N * (k // 6 + 1), N * (k % 6):N * (k % 6 + 1)] = light[..., None] * (cold + (1 - cold) * white * 0.55)
     sheet /= np.percentile(sheet.max(axis=2), 99.7)
     # The pictures of light are read as a screen shows them.
     Image.fromarray((np.clip(sheet, 0, 1) * 255 + 0.5).astype(np.uint8)).save(os.path.join(OUT, 'ghost_eye.png'))

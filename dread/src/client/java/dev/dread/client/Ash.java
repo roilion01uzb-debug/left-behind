@@ -54,7 +54,7 @@ final class Ash {
     static void submit(LevelRenderContext context) {
         if (FLAKES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         Fx.draw(context.submitNodeCollector().order(3), context.poseStack(), Fx.matter("ash"), (p, to) -> {
             for (Flake f : FLAKES) {

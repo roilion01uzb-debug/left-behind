@@ -109,6 +109,18 @@ public final class DreadClips {
                 .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.12F, 0, 8, 0, SMOOTH), r(0.42F, 0, -10, 0, SMOOTH), r(0.75F, 0, 0, 0, SMOOTH)))
                 .addAnimation("head", rot(r(0, 6, 0, 0, SMOOTH), r(0.4F, 5, 4, 3, SMOOTH), r(0.75F, 6, 0, 0, SMOOTH)))
                 .build());
+        // Far too big, he doesn't hurry either: the foot comes up, waits, and comes down with all of him behind it.
+        for (int side = -1; side <= 1; side += 2) {
+            String near = side < 0 ? "right" : "left", other = side < 0 ? "left" : "right";
+            register(side < 0 ? "stomp" : "stomp_left", clip(1.9F)
+                    .addAnimation(near + "_leg", rot(r(0, 0, 0, 0, SMOOTH), r(0.45F, -58, 0, 0, SMOOTH), r(0.66F, -62, 0, 0, SMOOTH), r(0.85F, -9, 0, 0, SHARP), r(1.3F, -9, 0, 0, SMOOTH), r(1.9F, 0, 0, 0, SMOOTH)))
+                    .addAnimation(near + "_leg", pos(p(0, 0, 0, 0, SMOOTH), p(0.45F, 0, 3.4F, -1.5F, SMOOTH), p(0.66F, 0, 3.8F, -1.5F, SMOOTH), p(0.85F, 0, 0, -0.6F, SHARP), p(1.3F, 0, 0, -0.6F, SMOOTH), p(1.9F, 0, 0, 0, SMOOTH)))
+                    .addAnimation("body", rot(r(0, 0, 0, 0, SMOOTH), r(0.6F, -5, 0, side * -3, SMOOTH), r(0.85F, 9, 0, side * 2, SHARP), r(1.25F, 7, 0, 0, SMOOTH), r(1.9F, 0, 0, 0, SMOOTH)))
+                    .addAnimation("head", rot(r(0, 0, 0, 0, SMOOTH), r(0.6F, 10, 0, 0, SMOOTH), r(0.85F, 20, 0, 0, SHARP), r(1.4F, 18, 0, 0, SMOOTH), r(1.9F, 0, 0, 0, SMOOTH)))
+                    .addAnimation(near + "_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.6F, 16, 0, side * -9, SMOOTH), r(0.85F, -10, 0, side * -14, SHARP), r(1.9F, 0, 0, 0, SMOOTH)))
+                    .addAnimation(other + "_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.6F, -20, 0, side * 9, SMOOTH), r(0.85F, 12, 0, side * 14, SHARP), r(1.9F, 0, 0, 0, SMOOTH)))
+                    .build());
+        }
         // One arm comes up and stays: you.
         register("point", clip(2.4F)
                 .addAnimation("right_arm", rot(r(0, 0, 0, 0, SMOOTH), r(0.7F, -86, -4, 0, SMOOTH), r(1.8F, -88, -4, 0, SMOOTH), r(2.4F, 0, 0, 0, SMOOTH)))

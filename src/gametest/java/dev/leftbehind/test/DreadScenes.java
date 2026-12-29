@@ -78,9 +78,9 @@ final class DreadScenes {
             for (Form form : new Form[] {Form.GHOST, Form.REAL}) {
                 summon(context, server, 6, form);
                 String name = tag + "e_" + time + "_" + form.name().toLowerCase(java.util.Locale.ROOT) + "_";
-                // From the front (at his face), from the side, from behind, from below, and from far away.
-                String[] from = {"^ ^ ^2.2", "^2 ^ ^0.7", "^ ^ ^-2.2", "^0.7 ^-1.1 ^1.6", "^ ^ ^14"};
-                String[] called = {"front", "side", "behind", "below", "far"};
+                // From the front (at his face), from the side, from behind, from five steps, and from far away.
+                String[] from = {"^ ^ ^2.2", "^2 ^ ^0.7", "^ ^ ^-2.2", "^1.2 ^ ^5", "^ ^ ^14"};
+                String[] called = {"front", "side", "behind", "five", "far"};
                 for (int i = 0; i < from.length; i++) {
                     server.runCommand("execute at @e[type=leftbehind:herobrine,limit=1] rotated 180 0 anchored eyes run tp @p " + from[i] + " facing entity @e[type=leftbehind:herobrine,limit=1] eyes");
                     context.waitTicks(5);

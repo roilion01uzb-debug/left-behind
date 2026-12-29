@@ -36,6 +36,18 @@ public final class Casting {
     private static final List<Dark> DARKS = new ArrayList<>();
     private static final List<Gaze> GAZES = new ArrayList<>();
     private static final List<Split> SPLITS = new ArrayList<>();
+    private static final List<Giant> GIANTS = new ArrayList<>();
+    private static final List<Wave> WAVES = new ArrayList<>();
+    private static final List<Still> STILLS = new ArrayList<>();
+    private static final List<Pass> PASSES = new ArrayList<>();
+    /** How big he gets, for how long, and when his foot begins to come up. */
+    public static final float GIANT = 7.0F;
+    public static final int GIANT_TICKS = 196;
+    private static final int FIRST_STEP = 40, STEPS = 46;
+    private static final float ROLLS = 0.52F, ROLLS_FAR = 30.0F;
+    /** How long time stands still, and how often he takes a step in it. */
+    public static final int STILL_TICKS = 170;
+    private static final int STILL_STEP = 21;
     private static final java.util.Set<java.util.UUID> HARMLESS = new java.util.HashSet<>();
     /** How long the crack needs to reach you and open. */
     private static final int OPENS = 24;
@@ -115,6 +127,62 @@ public final class Casting {
         }
     }
 
+    private static final class Giant {
+        final ServerLevel level;
+        final ServerPlayer target;
+        final Entity who;
+        int age;
+
+        Giant(ServerLevel level, Entity who, ServerPlayer target) {
+            this.level = level;
+            this.who = who;
+            this.target = target;
+        }
+    }
+
+    /** The ground, rolling. It goes over everybody once. */
+    private static final class Wave {
+        final ServerLevel level;
+        final Vec3 from;
+        final java.util.Set<UUID> over = new java.util.HashSet<>();
+        float at;
+
+        Wave(ServerLevel level, Vec3 from) {
+            this.level = level;
+            this.from = from;
+        }
+    }
+
+    private static final class Still {
+        final ServerLevel level;
+        final ServerPlayer target;
+        final Entity who;
+        int age;
+
+        Still(ServerLevel level, Entity who, ServerPlayer target) {
+            this.level = level;
+            this.who = who;
+            this.target = target;
+        }
+    }
+
+    /** A ghost on his way through somebody. */
+    private static final class Pass {
+        final ServerPlayer target;
+        final Entity who;
+        final @Nullable Consumer<Boolean> end;
+        /** The way he goes, once he can't turn any more. */
+        @Nullable Vec3 way;
+        boolean through;
+        int age, after;
+
+        Pass(Entity who, ServerPlayer target, @Nullable Consumer<Boolean> end) {
+            this.who = who;
+            this.target = target;
+            this.end = end;
+        }
+    }
+
     private static final class Gaze {
         final ServerPlayer player;
         final Entity who;
@@ -140,6 +208,10 @@ public final class Casting {
             DARKS.clear();
             GAZES.clear();
             SPLITS.clear();
+            GIANTS.clear();
+            WAVES.clear();
+            STILLS.clear();
+            PASSES.clear();
             HARMLESS.clear();
         });
     }
@@ -158,11 +230,29 @@ public final class Casting {
         return player.getGameProfile().name();
     }
 
+    /** Is he writing, or still busy with what he wrote? */
     public static boolean casting(Entity who) {
-        return CASTS.containsKey(who.getUUID());
+        return CASTS.containsKey(who.getUUID()) || GIANTS.stream().anyMatch(g -> g.who == who) || STILLS.stream().anyMatch(s -> s.who == who) || PASSES.stream().anyMatch(p -> p.who == who);
+    }
+
+    public static void through(Entity who, ServerPlayer target, @Nullable Consumer<Boolean> end) {
+        PASSES.removeIf(p -> p.who == who);
+        PASSES.add(new Pass(who, target, end));
+        Dread.animate(who, Dread.RECEDE);
     }
 
     public static void interrupt(Entity who) {
+        for (Giant g : List.copyOf(GIANTS)) {
+            if (g.who != who) continue;
+            GIANTS.remove(g);
+            Dread.giant(who, g.target, 0, 1.0F);
+        }
+        for (Still s : List.copyOf(STILLS)) {
+            if (s.who != who) continue;
+            STILLS.remove(s);
+            Dread.still(s.target, who, 0);
+        }
+        PASSES.removeIf(p -> p.who == who);
         Cast old = CASTS.remove(who.getUUID());
         if (old == null) return;
         Dread.sendTracking(who, old.target, DreadPayload.of(DreadPayload.COMMAND_END, who.getId(), End.INTERRUPTED.ordinal()));
@@ -177,6 +267,11 @@ public final class Casting {
     public static void forget(ServerPlayer player) {
         GAZES.removeIf(g -> g.player == player);
         STRIKES.removeIf(s -> s.target == player);
+        STILLS.removeIf(s -> s.target == player);
+        GIANTS.removeIf(g -> g.target == player);
+        PASSES.removeIf(p -> p.target == player);
+        // It rolls on under everybody else.
+        for (Wave w : WAVES) w.over.add(player.getUUID());
         for (Dark d : DARKS) if (d.player == player) d.left = 0;
     }
 
@@ -225,6 +320,10 @@ public final class Casting {
                 }
             }
         }
+        for (Giant g : List.copyOf(GIANTS)) giant(g);
+        for (Wave w : List.copyOf(WAVES)) wave(w);
+        for (Still s : List.copyOf(STILLS)) still(s);
+        for (Pass p : List.copyOf(PASSES)) pass(p);
         for (Iterator<Dark> it = DARKS.iterator(); it.hasNext(); ) {
             Dark d = it.next();
             boolean gone = d.player.isRemoved() || d.player.level() != d.level;
@@ -239,6 +338,105 @@ public final class Casting {
             boolean caught = !g.who.isRemoved() && Dread.looksAt(g.player, g.who, 40.0F);
             Dread.sendTo(g.player, DreadPayload.of(DreadPayload.STARE_END, g.who.getId(), caught ? 1.0F : 0.0F));
             g.end.accept(caught);
+        }
+    }
+
+    private static void giant(Giant g) {
+        if (g.who.isRemoved() || ++g.age >= GIANT_TICKS) {
+            GIANTS.remove(g);
+            return;
+        }
+        int in = g.age - FIRST_STEP, step = in / STEPS;
+        if (in < 0 || step > 2) return;
+        boolean left = step % 2 == 1;
+        if (in % STEPS == 0) Dread.animate(g.who, left ? Dread.STOMP_LEFT : Dread.STOMP);
+        if (in % STEPS != Dread.STOMP_LANDS) return;
+        // Where his foot is, at that size.
+        Vec3 side = Vec3.directionFromRotation(0, g.who.getYRot() + (left ? -90 : 90)).scale(0.13 * GIANT), ahead = Vec3.directionFromRotation(0, g.who.getYRot()).scale(0.1 * GIANT);
+        Vec3 foot = g.who.position().add(side).add(ahead);
+        WAVES.add(new Wave(g.level, foot));
+        for (ServerPlayer p : g.level.players()) if (p.distanceToSqr(foot) < 96 * 96) Dread.wave(p, foot, ROLLS, ROLLS_FAR);
+    }
+
+    private static void wave(Wave w) {
+        w.at += ROLLS;
+        if (w.at > ROLLS_FAR) WAVES.remove(w);
+        for (ServerPlayer p : w.level.players()) {
+            Vec3 d = p.position().subtract(w.from);
+            double far = d.multiply(1, 0, 1).length();
+            if (p.isSpectator() || far > w.at + 0.4 || far < w.at - 1.2 || Math.abs(d.y) > 5 || w.over.contains(p.getUUID())) continue;
+            // In the air when it passes: it rolls on under you.
+            if (far < w.at - 0.7) w.over.add(p.getUUID());
+            if (!p.onGround() || !w.over.add(p.getUUID())) continue;
+            if (!hit(p, w.level, w.level.damageSources().magic(), 5.0F)) continue;
+            Vec3 out = d.multiply(1, 0, 1).normalize().scale(0.5);
+            p.setDeltaMovement(p.getDeltaMovement().add(out.x, 0.7, out.z));
+            p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
+            Dread.glass(p, 0.4F);
+        }
+    }
+
+    private static void still(Still s) {
+        if (s.who.isRemoved() || s.target.isRemoved() || !s.target.isAlive() || s.target.level() != s.level || ++s.age >= STILL_TICKS) {
+            STILLS.remove(s);
+            return;
+        }
+        s.who.setDeltaMovement(Vec3.ZERO);
+        if (s.age < 34 || (s.age - 34) % STILL_STEP != 0) return;
+        Vec3 to = s.target.position().subtract(s.who.position());
+        double far = to.multiply(1, 0, 1).length();
+        if (far < 2.6 && Math.abs(to.y) < 2.5) {
+            // He has all the time in the world, and now he is here.
+            STILLS.remove(s);
+            Dread.still(s.target, s.who, 0);
+            if (hit(s.target, s.level, s.level.damageSources().magic(), 8.0F)) {
+                Vec3 out = to.multiply(1, 0, 1).normalize().scale(1.1);
+                s.target.setDeltaMovement(out.x, 0.45, out.z);
+                s.target.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(s.target));
+                Dread.glass(s.target, 0.8F);
+            }
+            return;
+        }
+        // Never the same step twice, but slower than you walk. A wall stops him.
+        double next = Math.max(2.2, far - 1.9 - s.target.getRandom().nextDouble() * 0.9);
+        Vec3 spot = stand(s.level, s.target.position(), to.multiply(-1, 0, -1).normalize(), next);
+        if (spot == null || spot.distanceTo(s.who.position()) > 7 || s.target.position().distanceTo(spot) < 1.8) return;
+        s.who.snapTo(spot.x, spot.y, spot.z, s.who.getYRot(), 0.0F);
+        face(s.who, s.target);
+    }
+
+    /** He draws back, comes, can't turn once he is close, and is gone a few steps behind you. */
+    private static void pass(Pass p) {
+        if (p.who.isRemoved() || p.target.isRemoved() || !p.target.isAlive() || p.target.level() != p.who.level() || ++p.age > 120) {
+            PASSES.remove(p);
+            if (p.end != null) p.end.accept(false);
+            return;
+        }
+        Vec3 to = p.target.position().subtract(p.who.position());
+        if (p.age < 22) {
+            face(p.who, p.target);
+            Vec3 back = to.multiply(1, 0, 1).normalize().scale(-0.045);
+            p.who.setPos(p.who.position().add(back));
+            return;
+        }
+        if (p.age == 22) Dread.animate(p.who, Dread.LUNGE);
+        if (p.way == null && to.length() < 3.2) p.way = to.normalize();
+        Vec3 way = p.way == null ? to.normalize() : p.way;
+        double speed = Math.min(0.95, 0.18 + (p.age - 22) * 0.09);
+        p.who.setDeltaMovement(Vec3.ZERO);
+        p.who.setPos(p.who.position().add(way.scale(speed)));
+        if (p.way == null) face(p.who, p.target);
+        boolean near = p.who.position().distanceTo(p.target.position()) < 1.15;
+        if (near && !p.through) {
+            p.through = true;
+            Dread.sendTo(p.target, new DreadPayload(DreadPayload.THROUGH, p.who.getId(), 0.0F, 0.0F, way.x, way.y, way.z, ""));
+            hit(p.target, (ServerLevel) p.who.level(), p.who.level().damageSources().freeze(), 3.0F);
+            p.target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 2, true, false, false), p.who);
+        }
+        if (p.way != null && ++p.after > 8) {
+            PASSES.remove(p);
+            Dread.animate(p.who, "auto");
+            if (p.end != null) p.end.accept(p.through);
         }
     }
 
@@ -306,6 +504,14 @@ public final class Casting {
                         face(c.who, p);
                     }
                 }
+            }
+            case GIANT -> {
+                Dread.giant(c.who, p, GIANT_TICKS, GIANT);
+                GIANTS.add(new Giant(level, c.who, p));
+            }
+            case FREEZE -> {
+                Dread.still(p, c.who, STILL_TICKS);
+                STILLS.add(new Still(level, c.who, p));
             }
             default -> { } // COPIES, SILENCE, NIGHT: only something the client sees or hears
         }

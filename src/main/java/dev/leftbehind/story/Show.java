@@ -60,6 +60,12 @@ public final class Show {
             new Part("leave", "The ghost leaves", "He comes apart from the feet up", Form.GHOST, 4.5, 60, (s, t) -> {
                 if (t == 14 && s.him != null) s.him.vanish(s.level, false);
             }),
+            new Part("through", "Straight through you", "He draws back, and then he comes. Stand still to feel it", Form.GHOST, 9, 150, (s, t) -> {
+                if (t == 25) Dread.through(s.him(), s.player, null);
+            }),
+            new Part("eyes", "You are being watched", "Look round. They shut when you look at them", null, 0, 330, (s, t) -> {
+                if (t == 5) Dread.watched(s.player, 215, 16);
+            }),
             new Part("real", "All of him", "Out of his prison, with the command block at his hand", Form.REAL, 4.5, 190, Show::real),
             new Part("shadow", "His shadow", "What the lightning leaves of him", Form.REAL, 5, 110, (s, t) -> {
                 if (t == 10) Dread.shadow(s.him(), 80);
@@ -71,6 +77,8 @@ public final class Show {
             command("strike", "Lightning strike", "It hits the glowing ground, not you: step off it", Command.STRIKE, 9, 75),
             command("crack", "The ground splits", "It runs from him to you: step aside", Command.CRACK, 9, 90),
             command("storm", "The storm", "Look up", Command.STORM, 9, 150),
+            command("giant", "The giant", "The ground rolls away from his foot: jump over it", Command.GIANT, 15, 225),
+            command("freeze", "Time stands still", "For everybody but you and him. Walk, or he reaches you", Command.FREEZE, 11, 215),
             command("lights", "The lights go out", "Watch the torches", Command.LIGHTS, 9, 110),
             command("dark", "Blind", "He takes your eyes for a moment", Command.DARK, 7, 110),
             command("lift", "Lifted", "He picks you up (not while you're flying)", Command.LIFT, 8, 100),
@@ -161,7 +169,7 @@ public final class Show {
         }
         now = show;
         if (only == null) {
-            player.sendSystemMessage(Component.literal("Everything he can do, " + parts.size() + " parts, about four minutes. You can't get hurt.").withStyle(ChatFormatting.GRAY));
+            player.sendSystemMessage(Component.literal("Everything he can do, " + parts.size() + " parts, about five minutes. You can't get hurt.").withStyle(ChatFormatting.GRAY));
             player.sendSystemMessage(Component.literal("Next one: ").withStyle(ChatFormatting.GRAY).append(click("/leftbehind show next"))
                     .append(Component.literal("   Stop: ").withStyle(ChatFormatting.GRAY)).append(click("/leftbehind show stop")));
         }

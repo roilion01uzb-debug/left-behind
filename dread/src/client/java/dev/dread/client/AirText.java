@@ -39,7 +39,7 @@ public final class AirText {
             float since = c.since(partial);
             Script.Line line = c.script.line(since >= 0.0F ? c.endAge : t);
             if (line == null) continue;
-            draw(context, mc, c, line, who.getPosition(partial).add(0, who.getBbHeight() + 0.95, 0), t, since);
+            draw(context, mc, c, line, who.getPosition(partial).add(0, who.getBbHeight() * Giants.size(c.who, partial) + 0.95, 0), t, since);
         }
     }
 

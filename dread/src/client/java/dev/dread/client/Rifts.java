@@ -81,7 +81,7 @@ public final class Rifts {
     static void submit(LevelRenderContext context) {
         if (RIFTS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
         Fx.draw(context.submitNodeCollector().order(2), pose, Fx.matter("rift"), (p, b) -> {

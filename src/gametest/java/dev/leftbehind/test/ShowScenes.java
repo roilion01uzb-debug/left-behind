@@ -40,7 +40,8 @@ final class ShowScenes {
 
     /** When to look, counted from the moment his command runs, or from the beginning of the part. */
     private static final Map<String, int[]> LOOK = Map.ofEntries(
-            Map.entry("ghost", new int[] {30, 80, 110}), Map.entry("leave", new int[] {24, 30}), Map.entry("real", new int[] {20, 95, 145}),
+            Map.entry("ghost", new int[] {30, 80, 110}), Map.entry("leave", new int[] {24, 30}), Map.entry("through", new int[] {40, 52, 56, 60, 68, 90}),
+            Map.entry("eyes", new int[] {60, 130, 200, 268, 290}), Map.entry("giant", new int[] {6, 20, 36, 52, 62, 70, 80, 110, 200}), Map.entry("freeze", new int[] {5, 14, 40, 80, 130, 174}), Map.entry("real", new int[] {20, 95, 145}),
             Map.entry("shadow", new int[] {45}), Map.entry("rift", new int[] {14, 24, 58}), Map.entry("walk", new int[] {40, 100, 146}),
             Map.entry("strike", new int[] {-8, 10, 14, 16, 29, 31, 45}), Map.entry("crack", new int[] {-6, 10, 28, 45}), Map.entry("storm", new int[] {20, 45, 70}),
             Map.entry("lights", new int[] {-20, 10, 70}), Map.entry("dark", new int[] {15}), Map.entry("lift", new int[] {25}), Map.entry("come", new int[] {6, 20}),
@@ -100,6 +101,11 @@ final class ShowScenes {
                 continue;
             }
             part(context, server, tag, String.format("%02d_%s", i + 1, name), name);
+            // These throw you, and nobody puts you back: you walk.
+            if (List.of("through", "giant", "freeze").contains(name)) {
+                for (int guard = 0; guard < 400 && name.equals(server.computeOnServer(s -> Show.playing())); guard++) context.waitTicks(1);
+                server.runCommand("tp @p " + start.x + " " + start.y + " " + start.z + " 0 0");
+            }
         }
         for (int guard = 0; guard < 400 && server.computeOnServer(s -> Show.playing()) != null; guard++) context.waitTicks(1);
         context.waitTicks(40);
@@ -160,6 +166,8 @@ final class ShowScenes {
             case "silence" -> dev.dread.client.Hush.silent() ? "" : "not silent";
             case "night" -> dev.dread.client.Midnight.active() ? "" : "no midnight";
             case "storm" -> dev.dread.client.SkyEyes.active() ? "" : "nobody in the sky";
+            case "giant" -> dev.dread.client.Giants.size(theirs(c), 1.0F) > 1.0F ? "" : "he hasn't grown";
+            case "freeze" -> dev.dread.client.Still.active() ? "" : "time goes on";
             case "crack" -> dev.dread.client.Cracks.count() > 0 ? "" : "the ground didn't split";
             default -> "";
         });
@@ -167,6 +175,11 @@ final class ShowScenes {
         if (name.equals("behind") && server.computeOnServer(s -> him(s).get(0).position().subtract(me(s).position()).dot(me(s).getViewVector(1))) > -2) wrong = "he isn't behind you";
         LOG.info("SHOW {} does what it says: {}", name, wrong.isEmpty() ? "yes" : wrong);
         if (!wrong.isEmpty()) throw new AssertionError(name + ": " + wrong);
+    }
+
+    private static int theirs(Minecraft c) {
+        for (var e : c.level.entitiesForRendering()) if (e instanceof Herobrine) return e.getId();
+        return -1;
     }
 
     private static int torches(Minecraft c) {
@@ -181,7 +194,8 @@ final class ShowScenes {
         float health = server.computeOnServer(s -> me(s).getHealth());
         String still = context.computeOnClient(c -> (c.player.hasEffect(MobEffects.LEVITATION) ? "lifted " : "") + (c.player.hasEffect(MobEffects.BLINDNESS) ? "blind " : "")
                 + (dev.dread.client.Copies.count() > 0 ? "copies " : "") + (dev.dread.client.Hush.silent() ? "silent " : "") + (dev.dread.client.Midnight.active() ? "midnight " : "")
-                + (dev.dread.client.Stare.active() ? "stare " : "") + (torches(c) > 0 ? "torches " : ""));
+                + (dev.dread.client.Stare.active() ? "stare " : "") + (dev.dread.client.Still.active() || !c.level.tickRateManager().runsNormally() ? "stopped " : "")
+                + (dev.dread.client.Watchers.count() > 0 ? "watched " : "") + (dev.dread.client.Waves.count() > 0 ? "waves " : "") + (dev.dread.client.Giants.size(theirs(c), 1.0F) > 1.0F ? "giant " : "") + (torches(c) > 0 ? "torches " : ""));
         long sky = context.computeOnClient(c -> c.level.getOverworldClockTime()), clock = server.computeOnServer(s -> s.overworld().getOverworldClockTime());
         if (Math.abs(sky - clock) > 40) still += "the sky says " + sky + " instead of " + clock;
         LOG.info("SHOW after {}: {} of him, health {}, still: {}", what, left, health, still.isEmpty() ? "nothing" : still);

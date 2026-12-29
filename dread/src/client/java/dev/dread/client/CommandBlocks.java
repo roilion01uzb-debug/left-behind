@@ -96,9 +96,9 @@ public final class CommandBlocks {
         float yaw = (e instanceof LivingEntity living ? living.yBodyRot : e.getYRot()) * Mth.DEG_TO_RAD;
         Vec3 ahead = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         Vec3 right = new Vec3(-Mth.cos(yaw), 0, -Mth.sin(yaw));
-        double bob = Math.sin(e.tickCount * 0.07) * 0.04;
-        return writing ? e.position().add(right.scale(0.62)).add(ahead.scale(0.72)).add(0, 1.42 + bob, 0)
-                : e.position().add(right.scale(0.72)).add(ahead.scale(0.18)).add(0, 1.02 + bob, 0);
+        double bob = Math.sin(e.tickCount * 0.07) * 0.04, k = Giants.size(e.getId(), 1.0F);
+        return writing ? e.position().add(right.scale(0.62 * k)).add(ahead.scale(0.72 * k)).add(0, (1.42 + bob) * k, 0)
+                : e.position().add(right.scale(0.72 * k)).add(ahead.scale(0.18 * k)).add(0, (1.02 + bob) * k, 0);
     }
 
     static void tick(Minecraft mc) {
@@ -135,7 +135,7 @@ public final class CommandBlocks {
             boolean writing = cast != null && cast.endAge < 0;
             if (e != null) {
                 Vec3 want = hand(e, writing);
-                if (b.pos.distanceToSqr(want) > 36.0 || b.there <= 0.1F) {
+                if (b.pos.distanceToSqr(want) > 36.0 * Giants.size(id, 1.0F) || b.there <= 0.1F || Still.frozen()) {
                     b.pos = want;
                     b.posO = want;
                     b.speed = Vec3.ZERO;
@@ -168,7 +168,9 @@ public final class CommandBlocks {
         TextureAtlasSprite back = atlas.getSprite(Identifier.withDefaultNamespace("block/command_block_back"));
         TextureAtlasSprite side = atlas.getSprite(Identifier.withDefaultNamespace("block/command_block_side"));
         PoseStack pose = context.poseStack();
-        for (Block b : BLOCKS.values()) {
+        for (Map.Entry<Integer, Block> of : BLOCKS.entrySet()) {
+            Block b = of.getValue();
+            float size = Giants.size(of.getKey(), partial);
             float there = Mth.lerp(partial, b.thereO, b.there);
             if (there <= 0.01F) continue;
             Vec3 at = b.posO.lerp(b.pos, partial);
@@ -184,6 +186,7 @@ public final class CommandBlocks {
             pose.translate(rel.x, rel.y, rel.z);
             pose.rotate(Axis.YP, turn * Mth.DEG_TO_RAD);
             pose.rotate(Axis.XP, (18.0F + 8.0F * Mth.sin(turn * 0.03F)) * Mth.DEG_TO_RAD);
+            pose.scale(size, size, size);
             context.submitNodeCollector().submitCustomGeometry(pose, TYPE, (p, buffer) -> {
                 for (int i = 0; i < 8; i++) piece(p, buffer, i, open, flash, broken, grow, light, front, back, side);
             });
@@ -197,7 +200,7 @@ public final class CommandBlocks {
             Light.draw(context.submitNodeCollector(), pose, (p, buffer) -> {
                 for (int k = 6; k >= 1; k--) {
                     float g = k / 6.0F;
-                    disc(p, buffer, right, up, SIZE * (0.16F + (0.9F + 1.6F * flash) * g * (0.5F + open * 0.5F)), 1.0F, 0.68F + 0.25F * flash, 0.42F + 0.5F * flash, 0.2F * glow);
+                    disc(p, buffer, right, up, size * SIZE * (0.16F + (0.9F + 1.6F * flash) * g * (0.5F + open * 0.5F)), 1.0F, 0.68F + 0.25F * flash, 0.42F + 0.5F * flash, 0.2F * glow);
                 }
             });
             pose.popPose();

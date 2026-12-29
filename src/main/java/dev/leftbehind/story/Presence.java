@@ -1,5 +1,6 @@
 package dev.leftbehind.story;
 
+import dev.dread.api.Dread;
 import dev.leftbehind.entity.OriginalSteve;
 import dev.leftbehind.fx.Fx;
 import dev.leftbehind.fx.HallucinationPayload;
@@ -119,7 +120,11 @@ public final class Presence {
         int act = memory.act();
         int roll = random.nextInt(100);
         String what;
-        if (forest > 0.3f && roll < 30) what = twig(level, player, random) ? "twig" : null;
+        // Now and then in the dark, once he has been out here for a while: it isn't one pair of eyes.
+        if (act >= 2 && now > 0.5f && level.isDarkOutside() && random.nextInt(4) == 0 && memory.cooldown("presence_eyes", level.getGameTime(), 20 * 60 * 25)) {
+            Dread.watched(player, 170 + random.nextInt(80), 9 + random.nextInt(8));
+            what = "eyes";
+        } else if (forest > 0.3f && roll < 30) what = twig(level, player, random) ? "twig" : null;
         else if (forest > 0.3f && roll < 55) what = shake(level, player, random) ? "shake" : null;
         else if (act >= 2 && roll < 70 && Notice.get(player) >= Notice.Level.FOLLOWING.from) what = Haunt.force(level, player, "footsteps") ? "steps" : null;
         else if (now > 0.55f && roll < 80) what = breath(player) ? "breath" : null;

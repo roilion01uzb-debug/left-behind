@@ -26,6 +26,11 @@ public final class Cold {
         return Mth.lerp(partial, frostO, frost);
     }
 
+    /** All at once, this far in. */
+    static void breath(float much) {
+        frost = Math.max(frost, much);
+    }
+
     public static void reset() {
         frost = 0.0F;
         frostO = 0.0F;
