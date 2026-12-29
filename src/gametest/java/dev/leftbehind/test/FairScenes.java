@@ -116,10 +116,11 @@ final class FairScenes {
         server.runCommand("weather clear");
         context.waitTicks(240); // the act card
 
-        // FAIR_PART: l for his eyes and the warnings, c for his commands. Both together take six minutes.
-        String part = System.getenv().getOrDefault("FAIR_PART", "lc");
+        // FAIR_PART: l for his eyes, w for the warning, c for his commands. All together take six minutes.
+        String part = System.getenv().getOrDefault("FAIR_PART", "lcw");
         if (part.contains("c")) commands(context, server);
-        if (part.contains("l")) looks(context, server);
+        if (part.contains("w")) warned(context, server);
+        if (part.contains("l")) looks(context, server); // last: it ends with you dead
         if (!WRONG.isEmpty()) throw new AssertionError("Not fair yet: " + String.join("; ", WRONG));
     }
 
@@ -213,25 +214,6 @@ final class FairScenes {
         server.runCommand("kill @e[type=leftbehind:herobrine]");
         context.waitTicks(30);
 
-        // Nobody with you to tell you that he's near. (On the first day of all he isn't interested in anybody.)
-        server.runCommand("time add 24000");
-        server.runCommand("kill @e[type=leftbehind:original_steve]");
-        server.runCommand("effect clear @a");
-        server.runOnServer(s -> {
-            me(s).setHealth(20f);
-            Notice.set(me(s), 0f);
-        });
-        context.waitTicks(100);
-        server.runOnServer(s -> Notice.set(me(s), 72f));
-        String said = "";
-        for (int i = 0; i < 40 && !said.contains("He's close"); i++) {
-            context.waitTicks(2);
-            said = words(context);
-        }
-        check(said.contains("He's close"), "alone, the screen tells you: \"" + said + "\"");
-        context.takeScreenshot("fair_3_close");
-        server.runOnServer(s -> Notice.set(me(s), 0f));
-
         // The second time you look him in the face, he doesn't let you live.
         hunt(context, server);
         faceHim(server);
@@ -242,6 +224,31 @@ final class FairScenes {
             dead = get(server, s -> !me(s).isAlive());
         }
         check(dead, "the second time kills");
+    }
+
+    private static void warned(ClientGameTestContext context, TestServerContext server) {
+        // Nobody with you to tell you that he's near. (On the first day of all he isn't interested in anybody.)
+        server.runCommand("time add 24000");
+        server.runCommand("leftbehind summon");
+        context.waitTicks(20);
+        server.runCommand("effect clear @a");
+        server.runOnServer(s -> {
+            me(s).setHealth(20f);
+            Notice.set(me(s), 0f);
+        });
+        context.waitTicks(60);
+        server.runCommand("execute as @e[type=leftbehind:original_steve] at @p run tp @s ~-45 ~ ~");
+        context.waitTicks(10);
+        check(get(server, s -> StoryDirector.findSteve(s.overworld()) != null && StoryDirector.findSteve(s.overworld()).distanceTo(me(s)) > 25), "Steve is far off");
+        server.runOnServer(s -> Notice.set(me(s), 72f));
+        String said = "";
+        for (int i = 0; i < 40 && !said.contains("He's close"); i++) {
+            context.waitTicks(2);
+            said = words(context);
+        }
+        check(said.contains("He's close"), "alone, the screen tells you: \"" + said + "\"");
+        context.takeScreenshot("fair_3_close");
+        server.runOnServer(s -> Notice.set(me(s), 0f));
     }
 
     private static void commands(ClientGameTestContext context, TestServerContext server) {
