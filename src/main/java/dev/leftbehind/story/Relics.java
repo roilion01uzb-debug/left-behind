@@ -8,6 +8,7 @@ import dev.leftbehind.fx.Fx;
 import dev.leftbehind.memory.SteveMemory;
 import dev.leftbehind.registry.ModSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -384,7 +385,7 @@ public final class Relics {
     /** A tree with every leaf taken off, and one word at the bottom of it. */
     private static @Nullable BlockPos stripTree(ServerLevel level, ServerPlayer player) {
         RandomSource random = level.getRandom();
-        for (int attempt = 0; attempt < 12; attempt++) {
+        for (int attempt = 0; attempt < 24; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             int dist = 18 + random.nextInt(22);
             int x = player.getBlockX() + (int) (Math.cos(angle) * dist);
@@ -398,13 +399,21 @@ public final class Relics {
                 if (level.getBlockState(pos).is(BlockTags.LOGS) && (trunk == null || pos.getY() < trunk.getY())) trunk = pos.immutable();
             }
             if (trunk == null) continue;
-            for (BlockPos pos : BlockPos.betweenClosed(trunk.offset(-4, 0, -4), trunk.offset(4, 12, 4))) {
+            // Down to where it comes out of the ground. A giant (or a branch in the air) isn't one for him.
+            while (level.getBlockState(trunk.below()).is(BlockTags.LOGS)) trunk = trunk.below();
+            if (crown.getY() - trunk.getY() > 12 || level.getBlockState(trunk.below()).canBeReplaced()) continue;
+            BlockPos signPos = null;
+            for (Direction side : Direction.Plane.HORIZONTAL.shuffledCopy(random)) {
+                BlockPos beside = trunk.relative(side);
+                BlockPos spot = new BlockPos(beside.getX(), Places.groundY(level, beside.getX(), beside.getZ()), beside.getZ());
+                if (Math.abs(spot.getY() - trunk.getY()) <= 1 && level.getBlockState(spot).canBeReplaced() && level.getFluidState(spot).isEmpty()
+                        && level.getBlockState(spot.below()).isSolid() && !level.getBlockState(spot.below()).is(BlockTags.LOGS)) signPos = spot;
+            }
+            if (signPos == null) continue;
+            for (BlockPos pos : BlockPos.betweenClosed(trunk.offset(-4, 0, -4), trunk.offset(4, crown.getY() - trunk.getY() + 3, 4))) {
                 if (level.getBlockState(pos).is(BlockTags.LEAVES)) set(level, pos, Blocks.AIR.defaultBlockState());
             }
-            int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, trunk.getX() + 1, trunk.getZ());
-            BlockPos signPos = new BlockPos(trunk.getX() + 1, groundY, trunk.getZ());
-            placeSign(level, signPos, "stop");
-            return signPos;
+            if (placeSign(level, signPos, "stop")) return signPos;
         }
         return null;
     }

@@ -310,8 +310,8 @@ final class OrderScenes {
             case HOUSE -> at.north(8);
             default -> at.offset(-7, 0, 0);
         };
-        int y = get(server, s -> s.overworld().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, from.getX(), from.getZ()));
-        stand(server, new Vec3(from.getX() + 0.5, y + 1, from.getZ() + 0.5), Vec3.atCenterOf(at).add(0, 1, 0));
+        BlockPos feet = get(server, s -> room(s.overworld(), from, at.getY()));
+        stand(server, Vec3.atBottomCenterOf(feet), Vec3.atCenterOf(at).add(0, 1, 0));
         context.waitTicks(40);
         hud(context, false);
         context.takeScreenshot(shot + "_" + step.id);
@@ -335,6 +335,20 @@ final class OrderScenes {
         check(get(server, s -> now(s) == null), step + ": quiet after it");
         if (step == Order.Step.HALLWAY) server.runCommand("execute as @p at @s run spreadplayers ~ ~ 0 5 false @s");
         if (step == Order.Step.BOX) server.runCommand("kill @e[type=leftbehind:herobrine]");
+    }
+
+    /** Somewhere to stand near there, about level with the place. */
+    private static BlockPos room(ServerLevel level, BlockPos near, int y) {
+        for (int r = 0; r < 5; r++) {
+            for (BlockPos c : BlockPos.betweenClosed(near.offset(-r, 0, -r), near.offset(r, 0, r))) {
+                for (int up : new int[] {0, 1, -1, 2, -2, 3, -3, 4, -4}) {
+                    BlockPos p = new BlockPos(c.getX(), y + up, c.getZ());
+                    if (level.getBlockState(p.below()).isSolid() && level.getBlockState(p).getCollisionShape(level, p).isEmpty()
+                            && level.getBlockState(p.above()).getCollisionShape(level, p.above()).isEmpty()) return p;
+                }
+            }
+        }
+        return near;
     }
 
     private static int count(ServerLevel level, BlockPos center, int r, Block... what) {

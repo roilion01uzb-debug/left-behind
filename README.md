@@ -61,6 +61,27 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### New in 1.3.0: one thing at a time
+
+- **Every place and every big event waits for its turn.** The Pillars, the Hallway, the Lamp House, the Obsidian Box, the
+  old relics, Steve's evening on the hill, his sleepwalk and his first three bad nights stand in one line. The next one only
+  comes when the last one has happened, and some quiet minutes after that. The small things go on in between: the steps, the
+  haunts, the presence, Herobrine far off. While you are at a place, they leave it alone.
+- **Signs before it comes.** A sound a long way off, something small on the ground that wasn't there yesterday, a sentence
+  from Steve that he can't explain. The journal writes down what you saw, not what it means.
+- **Not found? It moves.** If nobody goes there, Steve looks that way, the journal says which direction, and after a while
+  it is gone from there (the ground is as it was) and stands nearer to you.
+- **Four puzzles, made of the game's own redstone:**
+  - *The Pillars*: a book on a lectern asks how many. As many lights burn as the page says. Seven is right until it isn't.
+  - *The Hallway*: an iron door at the end wants to hear a sentence, and there is a button for every word. Each wrong one
+    costs a light, the one furthest behind you first.
+  - *The Lamp House* (new): a line of redstone that doesn't reach its lamp. Mend it with what's in the chest. Somebody will
+    see the light.
+  - *The Obsidian Box*: it knocks. You can knock back. Nobody says you should.
+- **The older relics have their own moment now** when you find them: the tree, the house, the pyramid, the middle, the
+  glass pillar.
+- `/leftbehind order` says what's going on and what's next, `/leftbehind order next` skips the waiting.
+
 ### Fixed in 1.2.1: his hands and his eyes
 
 - **His hands follow your rules.** He breaks, places and uses only what he could reach from where he stands with nothing in
@@ -665,7 +686,8 @@ Block changes also respect the `mob_griefing` game rule.
 | `/leftbehind herobrine hunt` | Herobrine hunts you right now |
 | `/leftbehind herobrine glimpse` | The first-evening glimpse: far off, gone when looked at |
 | `/leftbehind herobrine ahead` | Herobrine waits where you're going (needs a few of your places first) |
-| `/leftbehind structure <pillars\|hallway\|box>` | Builds a structure in front of you |
+| `/leftbehind structure <pillars\|hallway\|machine\|box>` | Builds a structure in front of you |
+| `/leftbehind order [next]` | What's going on and what comes next; `next` skips the waiting |
 | `/leftbehind breach` | Triggers a memory breach |
 | `/leftbehind calm` | Ends Steve's episode |
 | `/leftbehind ghost [0-2]` | Spawns one of the removed ones near you |
