@@ -140,13 +140,13 @@ public final class Puzzles {
     // not spoken
     private static void putBook(ServerLevel level, BlockPos lectern) {
         List<Filterable<Component>> pages = new ArrayList<>();
-        pages.add(Filterable.passThrough(Component.literal("\n\n\n\n      how many?\n\n\n  turn to it and leave\n      it open")));
         for (int n = 1; n <= 14; n++) {
             StringBuilder marks = new StringBuilder("\n\n\n\n\n      ");
             for (int i = 1; i <= n; i++) {
                 marks.append('I');
                 if (i % 4 == 0 && i < n) marks.append(i % 8 == 0 ? "\n      " : " ");
             }
+            if (n == 1) marks.append("\n\n\n      how many?\n  turn to it and leave\n      it open");
             pages.add(Filterable.passThrough(Component.literal(marks.toString())));
         }
         ItemStack book = new ItemStack(Items.WRITTEN_BOOK);
@@ -169,7 +169,8 @@ public final class Puzzles {
             return;
         }
         if (!stand.hasBook()) return;
-        int now = stand.getPage();
+        // Page seven says seven. The first one only asks.
+        int now = stand.getPage() == 0 ? 0 : stand.getPage() + 1;
         if (now != page) {
             // The first look only says where it's open.
             if (page >= 0) {

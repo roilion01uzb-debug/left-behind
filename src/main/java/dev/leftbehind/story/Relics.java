@@ -258,9 +258,10 @@ public final class Relics {
 
     /** Finds natural, dry, fairly level ground away from players, beds, his house, builds and the other places. */
     static @Nullable BlockPos flatGround(ServerLevel level, BlockPos center, int min, int max, int radius) {
-        for (int attempt = 0; attempt < 8; attempt++) {
+        for (int attempt = 0; attempt < 14; attempt++) {
             BlockPos pos = StoryDirector.surfaceNear(level, center, min, max);
-            if (pos == null) continue;
+            // Out in the open if there is any open ground: under the trees you'd walk past it.
+            if (pos == null || attempt < 9 && !open(level, pos, radius + 2)) continue;
             BlockState ground = level.getBlockState(pos.below());
             if (!(ground.is(BlockTags.DIRT) || ground.is(BlockTags.SAND) || ground.is(BlockTags.BASE_STONE_OVERWORLD) || ground.is(Blocks.GRASS_BLOCK)
                     || ground.is(Blocks.SNOW_BLOCK) || ground.is(Blocks.GRAVEL))) continue;
@@ -282,6 +283,20 @@ public final class Relics {
             if (ok) return pos;
         }
         return null;
+    }
+
+    /** Hardly any trees standing on it, or over it. */
+    private static boolean open(ServerLevel level, BlockPos pos, int radius) {
+        int covered = 0;
+        for (int dx = -radius; dx <= radius; dx += 2) {
+            for (int dz = -radius; dz <= radius; dz += 2) {
+                int x = pos.getX() + dx;
+                int z = pos.getZ() + dz;
+                if (level.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z) > level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z)
+                        && ++covered > 3) return false;
+            }
+        }
+        return true;
     }
 
     private static void set(ServerLevel level, BlockPos pos, BlockState state) {

@@ -340,7 +340,11 @@ final class OrderScenes {
     private static int count(ServerLevel level, BlockPos center, int r, Block... what) {
         int n = 0;
         for (BlockPos p : BlockPos.betweenClosed(center.offset(-r, -5, -r), center.offset(r, 12, r))) {
-            for (Block b : what) if (level.getBlockState(p).is(b)) n++;
+            for (Block b : what) {
+                if (!level.getBlockState(p).is(b)) continue;
+                n++;
+                if (what.length > 1) LeftBehind.LOGGER.info("[order]    {} at {} ({} from the middle)", b, p.toShortString(), p.subtract(center).toShortString());
+            }
         }
         return n;
     }
@@ -438,7 +442,7 @@ final class OrderScenes {
         use(server, stand, Direction.UP, ItemStack.EMPTY);
         server.runOnServer(s -> {
             ServerPlayer me = me(s);
-            boolean ok = me.containerMenu.clickMenuButton(me, 100 + page);
+            boolean ok = me.containerMenu.clickMenuButton(me, 100 + page - 1);
             LeftBehind.LOGGER.info("[order] turned to page {}: {} ({})", page, ok, me.containerMenu.getClass().getSimpleName());
         });
     }
