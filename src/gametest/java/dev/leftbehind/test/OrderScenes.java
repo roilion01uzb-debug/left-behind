@@ -144,6 +144,11 @@ final class OrderScenes {
     }
 
     static void line(ClientGameTestContext context, TestServerContext server) {
+        // In two halves, so that they can run side by side: early, up to the box, and late, from the first bad night on.
+        String half = System.getenv().getOrDefault("LB_ORDER", "");
+        if (half.equals("late")) server.runOnServer(s -> {
+            for (String id : List.of("pillars", "hill", "hallway", "lamps", "tree", "box")) memory(s).setFlag("passed_" + id);
+        });
         server.runCommand("gamemode creative @a");
         server.runCommand("leftbehind settings hunt false");
         server.runCommand("gamerule spawn_mobs false");
@@ -154,16 +159,10 @@ final class OrderScenes {
         server.runCommand("time set 25000");
         context.waitTicks(100);
         server.runOnServer(s -> {
-            memory(s).setCounter("act", 1);
+            memory(s).setCounter("act", half.equals("late") ? 2 : 1);
             StoryDirector.findSteve(s.overworld()).orderStay();
         });
-        // In two halves, so that they can run side by side: early, up to the box, and late, from the first bad night on.
-        String half = System.getenv().getOrDefault("LB_ORDER", "");
         if (!half.equals("late")) early(context, server);
-        else server.runOnServer(s -> {
-            for (String id : List.of("pillars", "hill", "hallway", "lamps", "tree", "box")) memory(s).setFlag("passed_" + id);
-            dev.leftbehind.story.Progress.setAct(s, memory(s), 2, false);
-        });
         if (!half.equals("early")) late(context, server);
         String end = get(server, s -> Order.describe(s.overworld(), memory(s)));
         LeftBehind.LOGGER.info("[order] at the end: {}", end);
