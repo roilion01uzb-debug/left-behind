@@ -159,10 +159,8 @@ public final class Watchers {
             Vec3 at = nearer(p, partial).subtract(cam), side = new Vec3(-at.z, 0, at.x).normalize().scale(0.53 * p.size), up = new Vec3(0, 0.53 * p.size, 0);
             float open = Mth.lerp(partial, p.openO, p.open), frame = (p.age + partial) * 0.5F % 36.0F;
             Fx.draw(context.submitNodeCollector().order(4), context.poseStack(), Fx.matter("sky_face"), (pose, buffer) ->
-                    Fx.frame(buffer, at.scale(1.02), side, up, frame, false, 1.0F, 1.0F, 1.0F, 0.97F * open, LightCoordsUtil.pack(0, 15), false, 1.0F));
-            Fx.draw(context.submitNodeCollector().order(5), context.poseStack(), Fx.light("sky_eyes"), (pose, buffer) ->
-                    Fx.frame(buffer, at.scale(1.01), side, up, frame, false, 0.6F, 0.8F, 1.0F, 0.12F * open, LightCoordsUtil.FULL_BRIGHT, true, 1.0F));
+                    Fx.frame(buffer, at.scale(1.02), side, up, frame, false, 1.0F, 1.0F, 1.0F, 0.97F * open, LightCoordsUtil.pack(3, 15), false, 1.0F));
         }
-        for (Pair p : PAIRS) EyesInDark.draw(context, nearer(p, partial), cam, p.size, Mth.lerp(partial, p.openO, p.open), p.tilt, p.age + p.first + partial);
+        for (Pair p : PAIRS) EyesInDark.draw(context, nearer(p, partial), cam, p.size, Mth.lerp(partial, p.openO, p.open) * (p.face ? 0.72F : 1.0F), p.tilt, p.age + p.first + partial, p.face ? 0.7F : 1.0F);
     }
 }

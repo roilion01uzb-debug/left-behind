@@ -18,13 +18,13 @@ public final class EyesInDark {
         // A blink every few seconds: the eyes squeeze shut for a few ticks.
         float blink = age % 97 < 4 ? 0.12F : 1.0F;
         float ticks = age + mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
-        draw(context, at, cam, 1.05F, open * blink, 0.0F, ticks);
+        draw(context, at, cam, 1.05F, open * blink, 0.0F, ticks, 1.0F);
     }
 
     /** The same eyes as his: two hollows with cold light in them, and nobody round them. */
-    static void draw(LevelRenderContext context, Vec3 at, Vec3 cam, float size, float open, float tilt, float ticks) {
+    static void draw(LevelRenderContext context, Vec3 at, Vec3 cam, float size, float open, float tilt, float ticks, float strength) {
         GhostEyes.Eye[] eyes = GhostEyes.Eye.pair(at, cam, size, open, tilt);
         GhostEyes.hollows(context.submitNodeCollector().order(4), context.poseStack(), p -> eyes, 1.0F);
-        GhostEyes.light(context.submitNodeCollector().order(5), context.poseStack(), p -> eyes, ticks, 1.0F);
+        GhostEyes.light(context.submitNodeCollector().order(5), context.poseStack(), p -> eyes, ticks, strength);
     }
 }

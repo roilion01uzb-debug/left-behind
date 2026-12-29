@@ -61,7 +61,7 @@ public final class Behind {
             case BehindYou.MET -> {
                 stage = what;
                 hiddenFor = 0;
-                Frames.kick(12, true);
+                Frames.kick(5, true);
                 DreadShake.jolt(1.3F);
                 DreadSoundPlayer.head(DreadSounds.STARE_CUT, 0.95F, 0.9F);
                 Presence.receive(0.0F, null);
