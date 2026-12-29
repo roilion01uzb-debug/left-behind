@@ -116,6 +116,14 @@ final class FairScenes {
         server.runCommand("weather clear");
         context.waitTicks(240); // the act card
 
+        // FAIR_PART: l for his eyes and the warnings, c for his commands. Both together take six minutes.
+        String part = System.getenv().getOrDefault("FAIR_PART", "lc");
+        if (part.contains("c")) commands(context, server);
+        if (part.contains("l")) looks(context, server);
+        if (!WRONG.isEmpty()) throw new AssertionError("Not fair yet: " + String.join("; ", WRONG));
+    }
+
+    private static void looks(ClientGameTestContext context, TestServerContext server) {
         // You're only walking along at night. He steps into the corner of your eye; you never look at him.
         hunt(context, server);
         double[] at = toHim(server);
@@ -195,34 +203,6 @@ final class FairScenes {
         server.runCommand("kill @e[type=leftbehind:herobrine]");
         context.waitTicks(30);
 
-        // Everything he can write, with half a heart left.
-        server.runOnServer(s -> {
-            Herobrine h = new Herobrine(dev.leftbehind.registry.ModEntities.HEROBRINE, s.overworld());
-            h.setNoAi(true);
-            h.snapTo(me(s).getX(), me(s).getY(), me(s).getZ() + 14, 180f, 0f);
-            h.setForm(Form.REAL);
-            s.overworld().addFreshEntity(h);
-        });
-        context.waitTicks(20);
-        for (Command c : Command.values()) {
-            if (c == Command.KILL) continue;
-            server.runCommand("effect clear @a");
-            server.runOnServer(s -> me(s).setHealth(1f));
-            context.waitTicks(5);
-            int runs = get(server, s -> him(s) == null ? -1 : Dread.command(me(s), him(s), c, 5L, 0f, 0f, null));
-            context.waitTicks(Math.max(0, runs) + 110);
-            float now = health(server);
-            check(runs >= 0 && now > 0 && get(server, s -> me(s).isAlive()), "/" + c.name().toLowerCase(java.util.Locale.ROOT) + " with half a heart: " + now);
-            if (now <= 0) break;
-        }
-        server.runCommand("effect clear @a");
-        server.runOnServer(s -> me(s).setHealth(20f));
-        context.waitTicks(5);
-        int runs = get(server, s -> Dread.command(me(s), him(s), Command.STORM, 5L, 0f, 0f, null));
-        context.waitTicks(runs + 110);
-        check(health(server) < 20f, "but standing in his storm hurts: " + health(server));
-        server.runCommand("kill @e[type=leftbehind:herobrine]");
-
         // Nobody with you to tell you that he's near.
         server.runCommand("kill @e[type=leftbehind:original_steve]");
         server.runCommand("effect clear @a");
@@ -251,6 +231,36 @@ final class FairScenes {
             dead = get(server, s -> !me(s).isAlive());
         }
         check(dead, "the second time kills");
-        if (!WRONG.isEmpty()) throw new AssertionError("Not fair yet: " + String.join("; ", WRONG));
+    }
+
+    private static void commands(ClientGameTestContext context, TestServerContext server) {
+        // Everything he can write, with half a heart left.
+        server.runOnServer(s -> {
+            Herobrine h = new Herobrine(dev.leftbehind.registry.ModEntities.HEROBRINE, s.overworld());
+            h.perform(); // he only writes: no hunt of his own in between
+            h.snapTo(me(s).getX(), me(s).getY(), me(s).getZ() + 14, 180f, 0f);
+            h.setForm(Form.REAL);
+            s.overworld().addFreshEntity(h);
+        });
+        context.waitTicks(20);
+        for (Command c : Command.values()) {
+            if (c == Command.KILL) continue;
+            server.runCommand("effect clear @a");
+            server.runOnServer(s -> me(s).setHealth(1f));
+            context.waitTicks(5);
+            int runs = get(server, s -> him(s) == null ? -1 : Dread.command(me(s), him(s), c, 5L, 0f, 0f, null));
+            context.waitTicks(Math.max(0, runs) + 110);
+            float now = health(server);
+            check(runs >= 0 && now > 0 && get(server, s -> me(s).isAlive()), "/" + c.name().toLowerCase(java.util.Locale.ROOT) + " with half a heart: " + now);
+            if (now <= 0) break;
+        }
+        server.runCommand("effect clear @a");
+        server.runOnServer(s -> me(s).setHealth(20f));
+        context.waitTicks(5);
+        int runs = get(server, s -> Dread.command(me(s), him(s), Command.STORM, 5L, 0f, 0f, null));
+        context.waitTicks(runs + 110);
+        check(health(server) < 20f, "but standing in his storm hurts: " + health(server));
+        server.runCommand("kill @e[type=leftbehind:herobrine]");
+        context.waitTicks(25);
     }
 }

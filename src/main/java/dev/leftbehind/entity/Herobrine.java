@@ -441,7 +441,7 @@ public class Herobrine extends PathfinderMob {
                 whispered = true;
                 whisper(player, HerobrineMind.whisperFor(level, player));
             }
-            if (before < 50f && now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
+            if (now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
                 // Too early in the story. He decides you are not worth it yet.
                 whisper(player, "not yet");
                 Fx.staticFlash(player, 8);
