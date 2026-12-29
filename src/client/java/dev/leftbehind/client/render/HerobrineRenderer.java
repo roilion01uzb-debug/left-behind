@@ -194,31 +194,29 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
                 // Cold and pale, lit by a moon that isn't always there. A shader pack would light him warm like a torch and
                 // round like a body, so there he isn't lit at all: he is as bright as he is.
                 boolean pack = DreadLook.shaderPack();
-                RenderType thin = pack ? RenderTypes.eyes(DreadSkin.ghost(SKIN, true)) : RenderTypes.entityTranslucentCull(DreadSkin.ghost(SKIN, false));
-                int light = LightCoordsUtil.max(lightCoords, LightCoordsUtil.pack(7, state.dreadMoon));
+                RenderType thin = pack ? RenderTypes.eyes(DreadSkin.ghost(SKIN, true)) : RenderTypes.entityTranslucentCull(DreadSkin.ghost(SKIN, true));
+                int light = LightCoordsUtil.max(lightCoords, LightCoordsUtil.pack(9, state.dreadMoon));
                 float shade = Mth.lerp(dark, 1.0F, 0.06F);
                 float breathe = 0.05F * Mth.sin(t * 0.045F);
-                float pale = 0.5F * (1.0F - dark);
-                float r = 0.5F * shade, g = 0.72F * shade, b = 1.0F * shade;
+                float pale = 0.12F * (1.0F - dark);
+                float r = 0.60F * shade, g = 0.79F * shade, b = 1.0F * shade;
                 if (pack) {
                     float dim = Mth.lerp((state.dreadMoon - 5) / 8.0F, 1.0F, 0.52F);
                     r = 0.54F * shade * dim;
                     g = 0.70F * shade * dim;
                     b = 0.92F * shade * dim;
                 }
-                float a = Mth.lerp(dark, 0.7F, 0.88F) + breathe;
-                if (pack) {
-                    // Light alone can't be seen in front of a bright sky, and then his eyes would hang there by themselves.
-                    // So he takes some of what is behind him away first, most of all behind his head.
-                    new DreadBody().color(0.0F, 0.0F, 0.0F, 0.82F).fade(1.5F, 0.3F).waver(0.09F, t).unravel(state.dreadUnravel).light(LightCoordsUtil.pack(0, 15))
-                            .submit(model, state, poseStack, collector.order(1), THIN);
-                }
+                float a = Mth.lerp(dark, pack ? 0.7F : 0.6F, 0.88F) + breathe;
+                // Light alone can't be seen in front of a bright sky, and then his eyes would hang there by themselves.
+                // So he takes some of what is behind him away first, most of all behind his head.
+                new DreadBody().color(0.0F, 0.0F, 0.0F, pack ? 0.82F : 0.5F * (1.0F - dark)).fade(1.5F, 0.3F).waver(0.09F, t).unravel(state.dreadUnravel).light(LightCoordsUtil.pack(0, 15))
+                        .submit(model, state, poseStack, collector.order(1), THIN);
                 Vec3 far = state.dreadFurtherBehind.add(Mth.sin(t * 0.031F) * 0.05, 0.02, Mth.cos(t * 0.027F) * 0.05);
                 Vec3 near = state.dreadBehind.add(Mth.sin(t * 0.043F + 2.0F) * 0.035, 0.01, Mth.cos(t * 0.037F + 1.0F) * 0.035);
                 echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.15F, far, 1.05F);
                 echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.24F, near, 1.025F);
                 new DreadBody().color(r, g, b, a).pale(pale).even().fade(0.95F, 0.12F).waver(0.09F, t).unravel(state.dreadUnravel).light(light)
-                        .submit(model, state, poseStack, collector.order(3), thin);
+                        .submit(model, state, poseStack, collector.order(2), thin);
                 return;
             }
             float shade = Mth.lerp(dark, 1.0F, 0.055F);
@@ -238,8 +236,9 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
 
         private static void echo(PersonModel model, PersonRenderState state, PoseStack poseStack, SubmitNodeCollector collector, RenderType thin, int light, float t, float pale,
                                  float r, float g, float b, float a, Vec3 at, float grow) {
+            // After him, not before: they are a little larger, and what is drawn first hides what is inside it.
             new DreadBody().color(r, g, b, a).pale(pale).even().fade(1.2F, 0.3F).waver(0.14F, t - 9.0F).unravel(state.dreadUnravel).light(light).at(at, grow)
-                    .submit(model, state, poseStack, collector.order(2), thin);
+                    .submit(model, state, poseStack, collector.order(3), thin);
         }
     }
 

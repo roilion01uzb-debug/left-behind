@@ -144,9 +144,10 @@ public final class Watchers {
         Minecraft mc = Minecraft.getInstance();
         float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
-        // The dark they are in.
+        // The dark they are in. Under a shader pack the evening sky shines through one layer of it, so there it's laid on twice.
+        int layers = ShaderPacks.on() ? 2 : 1;
         Fx.draw(context.submitNodeCollector().order(3), context.poseStack(), Fx.matter("puff"), (pose, buffer) -> {
-            for (Pair p : PAIRS) {
+            for (int i = 0; i < layers; i++) for (Pair p : PAIRS) {
                 Vec3 at = nearer(p, partial).subtract(cam), side = new Vec3(-at.z, 0, at.x).normalize();
                 float open = Mth.lerp(partial, p.openO, p.open), t = p.age + p.first + partial;
                 Fx.frame(buffer, at.add(at.normalize().scale(0.35)).add(0, -0.05, 0), side.scale(1.25 * p.size), new Vec3(0, 1.3 * p.size, 0), 10.0F + 6.0F * (1.0F + Mth.sin(t * 0.02F)), p.first % 2 == 0,
@@ -158,8 +159,14 @@ public final class Watchers {
             // The last ones aren't alone. There is a face to them, as far as smoke can make one.
             Vec3 at = nearer(p, partial).subtract(cam), side = new Vec3(-at.z, 0, at.x).normalize().scale(0.53 * p.size), up = new Vec3(0, 0.53 * p.size, 0);
             float open = Mth.lerp(partial, p.openO, p.open), frame = (p.age + partial) * 0.5F % 36.0F;
-            Fx.draw(context.submitNodeCollector().order(4), context.poseStack(), Fx.matter("sky_face"), (pose, buffer) ->
-                    Fx.frame(buffer, at.scale(1.02), side, up, frame, false, 1.0F, 1.0F, 1.0F, 0.97F * open, LightCoordsUtil.pack(3, 15), false, 1.0F));
+            Fx.draw(context.submitNodeCollector().order(4), context.poseStack(), Fx.matter("sky_face"), (pose, buffer) -> {
+                for (int i = ShaderPacks.on() ? 3 : 0; i > 0; i--)
+                    Fx.frame(buffer, at.scale(1.02 + 0.02 * i), side, up, frame, false, 0.0F, 0.0F, 0.0F, 0.97F * open, LightCoordsUtil.pack(0, 15), false, 1.0F);
+                Fx.frame(buffer, at.scale(1.02), side, up, frame, false, 1.0F, 1.0F, 1.0F, 0.97F * open, LightCoordsUtil.pack(3, 15), false, 1.0F);
+            });
+            // There the smoke itself is too dark to be made out in the evening, so it gets a little cold light of its own.
+            if (ShaderPacks.on()) Fx.draw(context.submitNodeCollector().order(4), context.poseStack(), Fx.light("sky_face"), (pose, buffer) ->
+                    Fx.frame(buffer, at, side, up, frame, false, 0.80F, 0.88F, 1.0F, 0.85F * open, LightCoordsUtil.FULL_BRIGHT, false, 1.0F));
         }
         for (Pair p : PAIRS) EyesInDark.draw(context, nearer(p, partial), cam, p.size, Mth.lerp(partial, p.openO, p.open) * (p.face ? 0.72F : 1.0F), p.tilt, p.age + p.first + partial, p.face ? 0.7F : 1.0F);
     }
