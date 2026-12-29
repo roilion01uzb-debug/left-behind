@@ -293,6 +293,9 @@ public class Herobrine extends PathfinderMob {
                 if (tickCount > lifetime) discard(); // no puff, no sound: he was just never there
             }
         }
+        if (eyesWarned > 0 && --eyesWarned % 20 == 9 && targetId != null && level.getServer().getPlayerList().getPlayer(targetId) instanceof ServerPlayer p) {
+            p.sendOverlayMessage(Component.literal("Don't look at his eyes.").withStyle(ChatFormatting.WHITE));
+        }
     }
 
     // ---- watching ------------------------------------------------------------------
@@ -438,7 +441,7 @@ public class Herobrine extends PathfinderMob {
                 whispered = true;
                 whisper(player, HerobrineMind.whisperFor(level, player));
             }
-            if (before < 50f && now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
+            if (now >= 50f && (memory.act() <= 2 || !StoryDirector.huntAllowed(level))) {
                 // Too early in the story. He decides you are not worth it yet.
                 whisper(player, "not yet");
                 Fx.staticFlash(player, 8);
@@ -492,13 +495,14 @@ public class Herobrine extends PathfinderMob {
         Sense.set(player, 100f);
         Fx.dread(player, 1.0f);
         // He's had enough. First the stare: lightning that blinds everything but him, and, if it is all of him, what he is
-        // about to do to you, written in the white. Look away or get out of his sight before it runs. Then he comes.
-        if (Dread.hasClient(player)) {
-            if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+        // about to do to you, written in the white. Don't look him in the face, or get out of his sight before it runs. Then
+        // he comes. Where there's no room for him to be seen there is no stare: nobody is caught by what they can't see.
+        if (Dread.hasClient(player) && inSight(level, player)) {
             lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
             stareTicks = Dread.stare(player, this, form(), 0, caught -> {
                 if (caught && mode == Mode.HUNT && !gone()) gaze((ServerLevel) level(), player);
             }) + 2;
+            warnOfHisEyes(player);
         } else {
             stareTicks = 50;
             Fx.soundTo(player, ModSounds.STING, SoundSource.HOSTILE, 1.0f, 1.0f);
@@ -514,7 +518,8 @@ public class Herobrine extends PathfinderMob {
         Progress.grant(player, "hunted");
         OriginalSteve steve = StoryDirector.findSteve(level);
         if (steve != null && !steve.inEpisode() && steve.distanceToSqr(player) < 40 * 40) {
-            SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Don't let him touch you!", "Why did you LOOK at him?!");
+            if (dev.leftbehind.story.Notice.why(player) == dev.leftbehind.story.Notice.Why.LOOKED) SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Why did you LOOK at him?!");
+            else SteveVoice.steve(steve, steve.getRandom(), "RUN!", "Don't let him touch you!");
         }
     }
 
@@ -525,11 +530,12 @@ public class Herobrine extends PathfinderMob {
     public void warn(ServerLevel level, ServerPlayer player) {
         watchPlayer(player, 200);
         breachDone = true; // no walking up to him, and no talking to him
-        if (distanceToSqr(player) > 10 * 10 || !player.hasLineOfSight(this)) comeInFront(level, player);
+        boolean seen = inSight(level, player);
         lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.getEyePosition());
         int ticks = 60;
         updateForm(level);
-        if (Dread.hasClient(player)) {
+        if (Dread.hasClient(player) && seen) {
+            warnOfHisEyes(player);
             // It is a warning, whatever he is: he stares like the ghost, and it costs what the ghost's costs.
             ticks = Dread.stare(player, this, Form.GHOST, 0, caught -> {
                 if (caught && !gone()) drain(player);
@@ -544,7 +550,18 @@ public class Herobrine extends PathfinderMob {
         StoryLog.beat(level.getServer(), player, "warned");
     }
 
-    /** You were still looking when it ran. */
+    /** The first few times it says what to do about it. After that you know. */
+    private void warnOfHisEyes(ServerPlayer player) {
+        SteveMemory memory = SteveMemory.get(player.level().getServer());
+        if (memory.counter("stares_" + player.getUUID()) >= 3) return;
+        memory.addCounter("stares_" + player.getUUID(), 1);
+        eyesWarned = 90;
+    }
+
+    /** How much longer the words about his eyes stay up. */
+    private int eyesWarned;
+
+    /** You looked him in the face, and you were still looking when it ran. */
     private void gaze(ServerLevel level, ServerPlayer player) {
         if (form() == Form.GHOST) {
             drain(player);
@@ -554,11 +571,16 @@ public class Herobrine extends PathfinderMob {
             vanish(level, false);
             return;
         }
-        // The first time ever, he lets you live, so that you know.
+        // The first time ever, he lets you live, so that you know. And then he goes: it wouldn't be letting you live otherwise.
         if (SteveMemory.get(level.getServer()).setFlag("death_stare_seen")) {
             drain(player);
-            player.setHealth(1f);
             whisper(player, "i let you look. once.");
+            if (dev.leftbehind.dream.LastFight.active()) return;
+            Fx.stopSound(player, ModSounds.CHASE);
+            Notice.huntOver(player, false);
+            Sense.set(player, 0f);
+            Fx.dread(player, 0f);
+            vanish(level, false);
             return;
         }
         remove(level, player);
@@ -568,7 +590,7 @@ public class Herobrine extends PathfinderMob {
     private void drain(ServerPlayer player) {
         if (player.isCreative() || player.isSpectator()) return;
         float half = Math.max(1f, player.getHealth() / 2f);
-        player.hurtServer(player.level(), ModDamage.removed(player.level(), this), 0.5f);
+        if (player.getHealth() > 1f) player.hurtServer(player.level(), ModDamage.removed(player.level(), this), 0.5f);
         if (player.isAlive()) player.setHealth(Math.max(1f, Math.min(player.getHealth(), half)));
         Fx.soundTo(player, ModSounds.HEARTBEAT, SoundSource.HOSTILE, 1.0f, 0.8f);
     }
@@ -576,12 +598,32 @@ public class Herobrine extends PathfinderMob {
     /** When the warning is over, in his own ticks. 0 if this isn't one. */
     private int warning;
 
-    /** He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. */
-    private void comeInFront(ServerLevel level, ServerPlayer player) {
+    /**
+     * Where they can see him. If you are looking at each other already, however far off, he does it from where he stands.
+     * Otherwise he comes to where he's near, on your screen, with nothing in between. False if there's no room for that.
+     */
+    private boolean inSight(ServerLevel level, ServerPlayer player) {
+        double dist = distanceTo(player);
+        if (dist < 10 && Dread.looksAt(player, this, 50f) || dist < Dread.MEETS_WITHIN && isLookedAtBy(player, dist)) return true;
+        return comeInFront(level, player) || dist < Dread.MEETS_WITHIN && Dread.looksAt(player, this, 45f);
+    }
+
+    /**
+     * He was far off. Now he's a few steps in front of you, close enough to see what's wrong with him. Off to one side, not
+     * where your eyes already are: whether you look at his face is up to you.
+     */
+    private boolean comeInFront(ServerLevel level, ServerPlayer player) {
+        double side = random.nextBoolean() ? 1 : -1;
+        if (comeTo(level, player, new double[]{8, 9, 7, 10, 6, 11}, 0.6 * side, -0.6 * side, 0.75 * side, -0.75 * side, 0.48 * side, -0.48 * side)) return true;
+        // In a tunnel there is no side. Then he's straight ahead, a little further off, and you have a moment to look away.
+        return comeTo(level, player, new double[]{11, 10, 12, 9, 8, 7}, 0.3 * side, -0.3 * side, 0.15 * side, -0.15 * side, 0);
+    }
+
+    private boolean comeTo(ServerLevel level, ServerPlayer player, double[] distances, double... aside) {
         Vec3 look = player.getViewVector(1f);
         double base = Math.atan2(look.z, look.x);
-        for (double d : new double[]{8, 9, 7, 10, 6, 11}) {
-            for (double off : new double[]{0, 0.25, -0.25, 0.5, -0.5}) {
+        for (double d : distances) {
+            for (double off : aside) {
                 BlockPos at = BlockPos.containing(player.getX() + Math.cos(base + off) * d, player.getY(), player.getZ() + Math.sin(base + off) * d);
                 for (int dy = 1; dy >= -3; dy--) {
                     BlockPos feet = at.above(dy);
@@ -590,12 +632,13 @@ public class Herobrine extends PathfinderMob {
                     Vec3 old = position();
                     Dread.stepOut(this);
                     snapTo(feet.getX() + 0.5, feet.getY(), feet.getZ() + 0.5, getYRot(), 0f);
-                    if (player.hasLineOfSight(this)) return;
+                    if (player.hasLineOfSight(this)) return true;
                     snapTo(old.x, old.y, old.z, getYRot(), 0f);
                     break;
                 }
             }
         }
+        return false;
     }
 
     private void huntTick(ServerLevel level) {
