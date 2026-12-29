@@ -340,7 +340,12 @@ final class OrderScenes {
         hud(context, true);
         check(get(server, s -> now(s) == step), step + ": you're there, and it's still about this");
         switch (step) {
-            case PILLARS -> stand(server, Vec3.atBottomCenterOf(at).add(1.2, 0, 1.2), Vec3.atCenterOf(at));
+            case PILLARS -> {
+                // It only happens behind your back.
+                double gap = Math.PI * 2 * get(server, s -> memory(s).counter("st_pillars_gap")) / 8;
+                Vec3 toGap = new Vec3(Math.cos(gap), 0, Math.sin(gap));
+                stand(server, Vec3.atBottomCenterOf(at).add(toGap.scale(1.6)), Vec3.atCenterOf(at).add(toGap.scale(-4)));
+            }
             case HALLWAY -> {
                 BlockPos room = at.relative(dir, 9 + 34 + 3).below(9);
                 stand(server, Vec3.atBottomCenterOf(room), Vec3.atCenterOf(room.relative(dir)));
