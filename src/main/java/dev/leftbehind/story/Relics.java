@@ -258,7 +258,7 @@ public final class Relics {
     }
 
     /** Finds natural, dry, fairly level ground away from players, beds, his house, builds and the other places. */
-    static @Nullable BlockPos flatGround(ServerLevel level, BlockPos center, int min, int max, int radius) {
+    public static @Nullable BlockPos flatGround(ServerLevel level, BlockPos center, int min, int max, int radius) {
         for (int attempt = 0; attempt < 14; attempt++) {
             BlockPos pos = StoryDirector.surfaceNear(level, center, min, max);
             // Out in the open if there is any open ground: under the trees you'd walk past it.

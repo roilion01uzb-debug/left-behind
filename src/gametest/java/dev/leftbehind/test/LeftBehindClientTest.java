@@ -3397,7 +3397,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
     @Override
     public void runTest(ClientGameTestContext context) {
         // How often he talks is what "company" looks at. The others look at what he says.
-        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE")) && !"film".equals(System.getenv("LB_REACH"))) {
+        if (!"company".equals(System.getenv("LB_QUICK")) && !"film".equals(System.getenv("LB_FACE")) && !"film".equals(System.getenv("LB_REACH")) && !"film".equals(System.getenv("LB_ORDER"))) {
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> {
                 if (s.getTickCount() % 20 == 0) dev.leftbehind.story.Manners.eager(dev.leftbehind.memory.SteveMemory.get(s));
             });
@@ -3414,6 +3414,7 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 context.waitTicks(40);
                 if (film) TodayScenes.film(context, world.getServer());
                 else if ("company".equals(System.getenv("LB_QUICK"))) CompanyScenes.run(context, world.getServer());
+                else if ("order".equals(System.getenv("LB_QUICK")) && "film".equals(System.getenv("LB_ORDER"))) OrderFilm.run(context, world.getServer());
                 else if ("order".equals(System.getenv("LB_QUICK"))) OrderScenes.line(context, world.getServer());
                 else if ("stuck".equals(System.getenv("LB_QUICK"))) stuckRun(context, world.getServer());
                 else if ("night".equals(System.getenv("LB_QUICK"))) nightRun(context, world.getServer());
