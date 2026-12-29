@@ -2,10 +2,9 @@
   "crumble.subtitle.creak": "A tree gives way",
   "crumble.subtitle.land": "A tree crashes down",
   "crumble.settings": "Crumble",
-  "crumble.rules": "Rules",
   "crumble.look": "Look and sound",
-  "crumble.treesFall": "Trees fall",
-  "crumble.treesFall.about": "Cut through a trunk and the whole tree falls away from you. Crouch to cut only one log. Works in your own worlds and on servers that have Crumble.",
+  "crumble.treesFall": "Trees",
+  "crumble.treesFall.about": "Logs split into pieces, and a tree you cut through falls away from you. Crouch to cut only one log. Falling works in your own worlds and on servers that have Crumble.",
   "crumble.looseGround": "Loose ground",
   "crumble.looseGround.about": "Sand and gravel slide down where you dig, and overhanging earth drops. Crouch to dig without setting anything off. Works in your own worlds and on servers that have Crumble.",
   "crumble.pieces": "Broken pieces",
@@ -20,5 +19,13 @@
   "crumble.dust": "Dust",
   "crumble.dust.about": "Dust in the colour of the block, when you hit it and when it breaks.",
   "crumble.landingSounds": "Landing sounds",
-  "crumble.landingSounds.about": "You hear larger pieces hit the ground."
+  "crumble.landingSounds.about": "You hear larger pieces hit the ground.",
+  "crumble.main": "Main",
+  "crumble.rest": "Others",
+  "crumble.leaves": "Leaves",
+  "crumble.leaves.about": "Leaves break into single leaves that sail down.",
+  "crumble.glass": "Glass",
+  "crumble.glass.about": "Glass breaks into see-through shards.",
+  "crumble.others": "Other blocks",
+  "crumble.others.about": "Stone, planks, dirt, sand, flowers and everything else break into pieces too. Off: the game's own particles."
 }

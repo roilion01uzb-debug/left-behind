@@ -1,6 +1,6 @@
 # Crumble
 
-Fabric mod for Minecraft 26.3. Blocks break into pieces of themselves; trees fall; loose ground slides. Settings: `/crumble`, or Mod Menu. File: config/crumble.properties.
+Fabric mod for Minecraft 26.3. Blocks break into pieces of themselves; trees fall; loose ground slides. Main: glass, trees, leaves (on). Everything else is behind "Other blocks" and "Loose ground" (off at first; Temur, 2026-12-29). Settings: `/crumble`, or Mod Menu. File: config/crumble.properties.
 
 - `src/main`: the rules (server side). `Trees` (what counts as a tree, where it falls, its drops), `Loose` (sand, gravel, overhanging earth), `Topple` (the fall, worked out the same on both sides), `Config`.
 - `src/client`: the look. `Fracture` cuts a block into pieces that fit together (Voronoi), `Skin` takes their pictures from the block's own model, `Pieces` moves and draws them, `Dust`, `FallingTrees`, `Material` (how each kind of block breaks: numbers to tune are there).

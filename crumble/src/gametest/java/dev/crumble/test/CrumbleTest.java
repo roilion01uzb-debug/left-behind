@@ -135,6 +135,7 @@ public class CrumbleTest implements FabricClientGameTest {
             cmd("recipe give @p *"); cmd("advancement grant @p everything");
             context.waitTicks(FILM ? 200 : 20);
             context.runOnClient(mc -> mc.gui.toastManager().clear());
+            check(!Config.others && !Config.looseGround, "the others are off at first");
             for (String scene : scenes) {
                 frame = 0;
                 filming = "";
@@ -177,7 +178,22 @@ public class CrumbleTest implements FabricClientGameTest {
     }
 
     static void run(String scene) {
+        boolean rest = !scene.equals("defaults");
+        Config.others = Config.looseGround = rest;
         switch (scene) {
+            case "defaults" -> {
+                check(Config.glass && Config.leaves && Config.treesFall, "the main three are on");
+                String[][] all = {{"stone", "iron_pickaxe", "no"}, {"oak_planks", "iron_axe", "no"}, {"glass", "stick", "yes"}, {"oak_leaves[persistent=true]", "stick", "yes"}, {"oak_log", "iron_axe", "yes"}};
+                for (String[] b : all) {
+                    cmd("clear @p"); cmd("give @p " + b[1]); cmd("setblock " + p(0, 0, -3) + " " + b[0]);
+                    look(0.5, 0, 0.2, 0.5, 0.5, -2.4);
+                    c.waitTicks(15);
+                    dig(scene, 0, 0, -3);
+                    int n = c.computeOnClient(mc -> Pieces.count());
+                    check(n > 6 == b[2].equals("yes"), b[0] + " pieces with the first settings: " + n);
+                    c.waitTicks(170);
+                }
+            }
             case "stone" -> one(scene, "stone", "iron_pickaxe", true);
             case "planks" -> one(scene, "oak_planks", "iron_axe", true);
             case "log" -> one(scene, "oak_log", "iron_axe", false);
@@ -255,13 +271,37 @@ public class CrumbleTest implements FabricClientGameTest {
                 c.runOnClient(mc -> mc.gui.setScreen(new SettingsScreen(null)));
                 c.waitTicks(5);
                 shot("settings");
-                c.clickScreenButton("crumble.treesFall");
-                check(!Config.treesFall, "the switch works");
-                c.clickScreenButton("crumble.treesFall");
+                boolean[] was = {Config.treesFall, Config.leaves, Config.glass, Config.others, Config.looseGround};
+                String[] names = {"Trees", "Leaves", "Glass", "Other blocks", "Loose ground"};
+                for (String name : names) press(name);
+                boolean[] is = {Config.treesFall, Config.leaves, Config.glass, Config.others, Config.looseGround};
+                for (int i = 0; i < 5; i++) check(was[i] != is[i], "the switch works: " + names[i]);
                 c.runOnClient(mc -> mc.gui.screen().onClose());
+                boolean others = Config.others, trees = Config.treesFall;
+                Config.others = !others; Config.treesFall = !trees;
+                Config.load();
+                check(Config.others == others && Config.treesFall == trees, "and is remembered");
             }
             default -> throw new IllegalArgumentException(scene);
         }
+    }
+
+    /** Clicks on this switch as a mouse does. */
+    static void press(String name) {
+        c.runOnClient(mc -> {
+            var w = find(mc.gui.screen(), name);
+            if (w == null) throw new AssertionError("no switch " + name);
+            w.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(w.getX() + 5, w.getY() + 5, new net.minecraft.client.input.MouseButtonInfo(1, 0)), false);
+        });
+        c.waitTick();
+    }
+
+    static net.minecraft.client.gui.components.AbstractWidget find(net.minecraft.client.gui.components.events.ContainerEventHandler in, String name) {
+        for (var e : in.children()) {
+            if (e instanceof net.minecraft.client.gui.components.CycleButton<?> b && b.getMessage().getString().startsWith(name + ":")) return b;
+            if (e instanceof net.minecraft.client.gui.components.events.ContainerEventHandler more) { var f = find(more, name); if (f != null) return f; }
+        }
+        return null;
     }
 
     static int logs() {

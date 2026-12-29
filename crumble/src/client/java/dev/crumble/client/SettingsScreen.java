@@ -25,8 +25,10 @@ public final class SettingsScreen extends OptionsSubScreen {
 
     @Override
     protected void addOptions() {
-        list.addHeader(Component.translatable("crumble.rules"));
-        list.addSmall(List.of(onOff("treesFall", Config.treesFall, v -> Config.treesFall = v), onOff("looseGround", Config.looseGround, v -> Config.looseGround = v)));
+        list.addHeader(Component.translatable("crumble.main"));
+        list.addSmall(List.of(onOff("treesFall", Config.treesFall, v -> Config.treesFall = v), onOff("leaves", Config.leaves, v -> Config.leaves = v), onOff("glass", Config.glass, v -> Config.glass = v)));
+        list.addHeader(Component.translatable("crumble.rest"));
+        list.addSmall(List.of(onOff("others", Config.others, v -> Config.others = v), onOff("looseGround", Config.looseGround, v -> Config.looseGround = v)));
         list.addHeader(Component.translatable("crumble.look"));
         AbstractWidget amount = CycleButton.<Integer>builder(v -> Component.translatable("crumble.amount." + v), Config.amount).withValues(0, 1, 2)
                 .withTooltip(v -> Tooltip.create(Component.translatable("crumble.amount.about"))).create(0, 0, 150, 20, Component.translatable("crumble.amount"), (button, v) -> Config.amount = v);

@@ -10,12 +10,16 @@ import net.fabricmc.loader.api.FabricLoader;
 
 /** config/crumble.properties: every part of the mod has its own switch. The rules are read where the world runs. */
 public final class Config {
+    // the main three (trees are below, with the rules)
+    public static volatile boolean glass = true, leaves = true;
+    /** Everything that is not glass, a tree or leaves. Off: the game's own particles. */
+    public static volatile boolean others = false;
     // how it looks and sounds
     public static volatile boolean pieces = true, chips = true, dust = true, landingSounds = true;
     /** 0 less, 1 normal, 2 lots */
     public static volatile int amount = 1;
     // rules
-    public static volatile boolean treesFall = true, looseGround = true;
+    public static volatile boolean treesFall = true, looseGround = false;
 
     private Config() {}
 
@@ -36,8 +40,12 @@ public final class Config {
         chips = flag(p, "chips", chips);
         dust = flag(p, "dust", dust);
         landingSounds = flag(p, "landingSounds", landingSounds);
+        glass = flag(p, "glass", glass);
+        leaves = flag(p, "leaves", leaves);
         treesFall = flag(p, "treesFall", treesFall);
-        looseGround = flag(p, "looseGround", looseGround);
+        // A file from 0.1.0 has no "others" and says yes to loose ground, which nobody chose.
+        if (p.containsKey("others")) looseGround = flag(p, "looseGround", looseGround);
+        others = flag(p, "others", others);
         try {
             amount = Math.clamp(Integer.parseInt(p.getProperty("amount", "1").trim()), 0, 2);
         } catch (NumberFormatException e) {
@@ -56,6 +64,9 @@ public final class Config {
         p.setProperty("chips", String.valueOf(chips));
         p.setProperty("dust", String.valueOf(dust));
         p.setProperty("landingSounds", String.valueOf(landingSounds));
+        p.setProperty("glass", String.valueOf(glass));
+        p.setProperty("leaves", String.valueOf(leaves));
+        p.setProperty("others", String.valueOf(others));
         p.setProperty("treesFall", String.valueOf(treesFall));
         p.setProperty("looseGround", String.valueOf(looseGround));
         p.setProperty("amount", String.valueOf(amount));

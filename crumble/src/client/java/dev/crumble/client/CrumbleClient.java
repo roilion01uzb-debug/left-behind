@@ -56,10 +56,19 @@ public final class CrumbleClient implements ClientModInitializer {
         FallingTrees.tick(mc);
     }
 
+    /** Glass, trees and leaves each have their own switch, the rest has one together. */
+    private static boolean wanted(Minecraft mc, BlockPos pos, BlockState state) {
+        Material m = Material.of(mc.level, pos, state);
+        if (m == Material.GLASS) return Config.glass;
+        if (m == Material.LEAVES) return Config.leaves;
+        return state.is(net.minecraft.tags.BlockTags.LOGS) ? Config.treesFall : Config.others;
+    }
+
     /** @return whether Crumble shows it, so that the game's own particles are not needed */
     public static boolean broken(BlockPos pos, BlockState state) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || state.isAir() || !state.shouldSpawnTerrainParticles()) return false;
+        if (!wanted(mc, pos, state)) return false;
         if (Config.dust) Dust.cloud(mc, pos, state, 1.0F);
         if (!Config.pieces || state.getRenderShape() == RenderShape.INVISIBLE) return false;
         Direction side = pos.equals(lastHit) ? lastSide : mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos) ? hit.getDirection() : null;
@@ -71,8 +80,8 @@ public final class CrumbleClient implements ClientModInitializer {
     public static boolean hit(BlockPos pos, Direction side, BlockState state, boolean swing) {
         lastHit = pos;
         lastSide = side;
-        if (!Config.chips) return false;
         Minecraft mc = Minecraft.getInstance();
+        if (!Config.chips || !wanted(mc, pos, state)) return false;
         AABB box = state.getShape(mc.level, pos).isEmpty() ? new AABB(0, 0, 0, 1, 1, 1) : state.getShape(mc.level, pos).bounds();
         Vec3 at;
         if (mc.hitResult instanceof BlockHitResult hit && hit.getBlockPos().equals(pos) && hit.getDirection() == side) at = hit.getLocation();
