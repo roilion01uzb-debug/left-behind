@@ -213,7 +213,8 @@ final class FairScenes {
         server.runCommand("kill @e[type=leftbehind:herobrine]");
         context.waitTicks(30);
 
-        // Nobody with you to tell you that he's near.
+        // Nobody with you to tell you that he's near. (On the first day of all he isn't interested in anybody.)
+        server.runCommand("time add 24000");
         server.runCommand("kill @e[type=leftbehind:original_steve]");
         server.runCommand("effect clear @a");
         server.runOnServer(s -> {
