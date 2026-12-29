@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.3.0.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.3.1.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.3.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.3.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -60,6 +60,19 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 - He still learns from you (chop enough trees and he starts chopping), still gets angry in stages if you hurt him,
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
+
+### New in 1.3.1: a fair Herobrine
+
+- **His stare only has you if you look him in the face yourself.** When he comes for you he steps into the corner of your
+  view, never where you're already looking, and the screen says "Don't look at his eyes." Look past him, turn away or get a
+  wall in between and nothing pulls at you. Sweeping past his face while you look around isn't looking at it.
+- **From far off it counts too.** If you look right at him while he's looking at you, with a spyglass, with a zoom or in third person, he stares
+  back from where he stands, however far that is.
+- **The first time, he lets you live and he leaves.** It costs half of what you have. The second time it kills.
+- **What he writes can't kill you.** Lightning, the storm and the splitting ground hurt, but they leave you half a heart.
+  Only his stare and his touch end you.
+- **You're told when he's near, also when you're alone.** Steve says it when he's with you. When he isn't, it's on the screen:
+  "He's following you.", "He's close.", "He's coming for you.", and what to do about it.
 
 ### New in 1.3.0: one thing at a time
 

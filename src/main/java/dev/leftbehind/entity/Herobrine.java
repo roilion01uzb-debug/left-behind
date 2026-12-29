@@ -598,10 +598,14 @@ public class Herobrine extends PathfinderMob {
     /** When the warning is over, in his own ticks. 0 if this isn't one. */
     private int warning;
 
-    /** Where they can see him: near, nothing in between, and on their screen. If he isn't, he comes there. False if there's no room. */
+    /**
+     * Where they can see him. If you are looking at each other already, however far off, he does it from where he stands.
+     * Otherwise he comes to where he's near, on your screen, with nothing in between. False if there's no room for that.
+     */
     private boolean inSight(ServerLevel level, ServerPlayer player) {
-        if (distanceToSqr(player) < 10 * 10 && Dread.looksAt(player, this, 50f)) return true;
-        return comeInFront(level, player);
+        double dist = distanceTo(player);
+        if (dist < 10 && Dread.looksAt(player, this, 50f) || dist < Dread.MEETS_WITHIN && isLookedAtBy(player, dist)) return true;
+        return comeInFront(level, player) || dist < Dread.MEETS_WITHIN && Dread.looksAt(player, this, 45f);
     }
 
     /**

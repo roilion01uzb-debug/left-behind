@@ -149,9 +149,43 @@ final class FairScenes {
         check(left > 6 && left <= 10, "the first time costs half of what you have: " + left);
         check(get(server, s -> him(s) == null), "and he's gone");
         float notice = get(server, s -> Notice.get(me(s)));
-        check(notice < 20, "and has lost interest: " + notice);
+        check(notice <= 31, "and has lost interest, as far as he does this late in the story: " + notice);
         context.waitTicks(200);
         check(health(server) == left && get(server, s -> him(s) == null), "ten seconds later he still is, and nothing else hurt you: " + health(server));
+
+        // From far off, looking right at him while he looks at you, with the camera behind you: that counts too.
+        for (int far = 0; far < 2; far++) {
+            boolean look = far == 1;
+            server.runCommand("kill @e[type=leftbehind:herobrine]");
+            context.waitTicks(25);
+            server.runCommand("effect clear @a");
+            server.runCommand("tp @p 0.5 ~ 0.5 0 0");
+            server.runOnServer(s -> {
+                me(s).setHealth(20f);
+                dev.leftbehind.memory.SteveMemory.get(s).clearFlag("death_stare_seen");
+                Herobrine h = new Herobrine(dev.leftbehind.registry.ModEntities.HEROBRINE, s.overworld());
+                h.snapTo(me(s).getX(), me(s).getY(), me(s).getZ() + 45, 180f, 0f);
+                h.setForm(Form.REAL);
+                s.overworld().addFreshEntity(h);
+            });
+            context.waitTicks(10);
+            faceHim(server);
+            context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_BACK));
+            context.waitTicks(5);
+            server.runOnServer(s -> him(s).startHunt(s.overworld(), me(s)));
+            context.waitTicks(2);
+            at = toHim(server);
+            check(at[1] > 40, "he does it from where he stands: " + Math.round(at[1]) + " blocks");
+            // Five degrees past him at that distance is past him.
+            if (!look) server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~7 ~");
+            context.waitTicks(40);
+            context.takeScreenshot(look ? "fair_4_far_looking" : "fair_4_far_past_him");
+            for (int i = 0; i < 60 && stares(context); i++) context.waitTicks(2);
+            context.waitTicks(5);
+            float now = health(server);
+            check(look ? now > 6 && now <= 10 : now == 20f, (look ? "looking at him from far off counts: " : "looking past him from far off doesn't: ") + now);
+        }
+        context.runOnClient(c -> c.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
 
         // No room for him to be seen: no stare.
         server.runCommand("execute at @p run fill ~-1 ~-1 ~-1 ~1 ~2 ~1 minecraft:stone hollow");

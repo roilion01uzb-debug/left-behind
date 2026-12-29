@@ -102,15 +102,23 @@ public final class Dread {
         return length;
     }
 
-    /** How close to his face somebody's eyes have to come before the stare has them, in degrees, and from how far off. */
-    public static final float MEETS = 12.0F;
-    public static final double MEETS_WITHIN = 16.0;
+    /** From how far off the stare still has somebody who looks him in the face. */
+    public static final double MEETS_WITHIN = 72.0;
     /** And for how long at a stretch, in ticks: sweeping past his face while you look around isn't looking at it. */
     public static final int MEETS_FOR = 7;
 
     /** Are they looking him in the face right now, near enough to see it? */
     public static boolean meets(ServerPlayer player, Entity who) {
-        return player.distanceToSqr(who) < MEETS_WITHIN * MEETS_WITHIN && looksAt(player, who, MEETS);
+        float degrees = meetsAt(player.distanceTo(who));
+        return degrees > 0.0F && looksAt(player, who, degrees);
+    }
+
+    /**
+     * How close to his face somebody's eyes have to come at this distance, in degrees: near him it is hard to miss, far off
+     * you have to look right at him, with a spyglass or without. 0 if that is too far.
+     */
+    public static float meetsAt(double distance) {
+        return distance > MEETS_WITHIN ? 0.0F : (float) Math.clamp(Math.toDegrees(Math.atan2(2.1, distance)), 3.0, 12.0);
     }
 
     /** Is this player looking at them, within this many degrees, with nothing solid in the way? */
