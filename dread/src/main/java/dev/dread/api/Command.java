@@ -29,6 +29,10 @@ public enum Command {
     CRACK("/fill ~ ~-1 ~ ^ ^-1 ^20 air", "whisper.command_12", true),
     /** Your head is turned to him, and he is nearer than he was. */
     TURN("/rotate %s facing @s", "whisper.command_13", false),
+    /** He is seven times as big as you, and he puts his foot down. The ground rolls away from it in a ring: jump over it. */
+    GIANT("/attribute @s scale base set 7", "whisper.command_14", false),
+    /** Everything stops, and he comes to you in it, a step at a time. You haven't stopped either: walk. */
+    FREEZE("/tick freeze", "whisper.command_15", false),
     /** Only the death stare runs this one, but he likes to start writing it. */
     KILL("/kill %s", "whisper.command_9", true),
     /** Not his: somebody else writes this one, about him. It has to stay last, he never picks it himself. */

@@ -15,14 +15,14 @@ import org.lwjgl.system.MemoryStack;
 public final class DreadPost {
     public static final Identifier EFFECT = Identifier.fromNamespaceAndPath("dread", "screen");
     public static final String BLOCK = "DreadFx";
-    private static final int FLOATS = 15;
+    private static final int FLOATS = 20;
 
     private DreadPost() {}
 
     public static boolean active() {
         if (!DreadConfig.distortion) return false;
         return Stare.active() || Stare.grade(0.0F) > 0.0F || Frames.active() || Presence.level() > 0.02F
-                || Glass.broken(0.0F) > 0.0F || Cold.frost(1.0F) > 0.01F;
+                || Still.grey(0.0F) > 0.0F || Still.active() || Passing.dark(0.0F) > 0.0F || Glass.broken(0.0F) > 0.0F || Cold.frost(1.0F) > 0.01F;
     }
 
     /** A fresh uniform buffer with this frame's numbers. */
@@ -49,6 +49,9 @@ public final class DreadPost {
             b.putFloat(Glass.y());
             b.putFloat(Glass.seed());
             b.putFloat(Cold.frost(partial));
+            b.putFloat(Still.grey(partial));
+            b.putFloat(Passing.dark(partial));
+            for (int i = 17; i < FLOATS; i++) b.putFloat(0.0F);
             return RenderSystem.getDevice().createBuffer(() -> label, GpuBuffer.USAGE_UNIFORM, b.get());
         }
     }

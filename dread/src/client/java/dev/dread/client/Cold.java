@@ -26,7 +26,12 @@ public final class Cold {
         return Mth.lerp(partial, frostO, frost);
     }
 
-    static void reset() {
+    /** All at once, this far in. */
+    static void breath(float much) {
+        frost = Math.max(frost, much);
+    }
+
+    public static void reset() {
         frost = 0.0F;
         frostO = 0.0F;
     }
@@ -48,6 +53,8 @@ public final class Cold {
                 }
             }
         }
+        // Behind you he leaves you enough to see his shadow by.
+        if (Behind.there()) want = Math.min(want, 0.45F);
         // It comes slowly, and it goes more slowly.
         frost += Mth.clamp(want - frost, -0.008F, 0.022F);
         if (frost > 0.12F && want >= frost - 0.02F && --crackleIn <= 0) {

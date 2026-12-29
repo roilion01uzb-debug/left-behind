@@ -267,11 +267,19 @@ final class FairScenes {
             server.runOnServer(s -> me(s).setHealth(1f));
             context.waitTicks(5);
             int runs = get(server, s -> him(s) == null ? -1 : Dread.command(me(s), him(s), c, 5L, 0f, 0f, null));
-            context.waitTicks(Math.max(0, runs) + 110);
+            context.waitTicks(Math.max(0, runs) + (c == Command.GIANT || c == Command.FREEZE ? 230 : 110));
             float now = health(server);
             check(runs >= 0 && now > 0 && get(server, s -> me(s).isAlive()), "/" + c.name().toLowerCase(java.util.Locale.ROOT) + " with half a heart: " + now);
             if (now <= 0) break;
         }
+        // And straight through you.
+        server.runCommand("effect clear @a");
+        server.runOnServer(s -> {
+            me(s).setHealth(1f);
+            Dread.through(him(s), me(s), null);
+        });
+        context.waitTicks(110);
+        check(get(server, s -> me(s).isAlive()), "a ghost going through you with half a heart: " + health(server));
         server.runCommand("effect clear @a");
         server.runOnServer(s -> me(s).setHealth(20f));
         context.waitTicks(5);

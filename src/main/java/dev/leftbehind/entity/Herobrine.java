@@ -361,8 +361,15 @@ public class Herobrine extends PathfinderMob {
             }
             return;
         }
+        // On his way through you (see below).
+        if (Dread.casting(this)) return;
         // He doesn't let you walk up to him.
         if (dist < 14 && !breachDone) {
+            // A ghost has another way of leaving: the one that leads through you.
+            if (form() == Form.GHOST && !isMasked() && random.nextInt(5) < 2 && SteveMemory.get(level.getServer()).act() >= 2 && hasLineOfSight(target) && Dread.hasClient(target)) {
+                Dread.through(this, target, through -> vanish(level, true));
+                return;
+            }
             vanish(level, true);
             return;
         }
@@ -796,6 +803,9 @@ public class Herobrine extends PathfinderMob {
         // Dread: the ground only splits where the two of you stand on the same piece of it.
         if (dist < 22 && target.onGround() && Math.abs(target.getY() - getY()) < 3) add(bag, Command.CRACK, 4);
         if (level.canSeeSky(at)) add(bag, Command.STORM, far ? 3 : 2);
+        // Dread: as big as that he needs the sky over him, and ground you both stand on for it to roll along.
+        if (dist > 8 && dist < 26 && level.canSeeSky(blockPosition().above(2)) && Math.abs(target.getY() - getY()) < 4) add(bag, Command.GIANT, 3);
+        if (dist < 18) add(bag, Command.FREEZE, 3);
         // If you won't look at him, he sees to it that you do.
         boolean looking = target.getViewVector(1f).dot(getEyePosition().subtract(target.getEyePosition()).normalize()) > 0.4;
         add(bag, Command.TURN, looking ? 1 : 4);

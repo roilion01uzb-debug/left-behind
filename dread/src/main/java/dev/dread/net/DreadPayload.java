@@ -53,6 +53,18 @@ public record DreadPayload(int kind, int entity, float a, float b, double x, dou
     public static final int CRACK = 16;
     /** Your head is turned to entity. */
     public static final int TURN = 17;
+    /** entity is as big as a hill: a = for how many ticks (0: not any more), b = how many times his own size. */
+    public static final int GIANT = 18;
+    /** The ground rolls away from x/y/z in a ring: a = blocks a tick, b = how far. */
+    public static final int WAVE = 19;
+    /** Time stands still for a = ticks (0: it goes on). entity = the one it doesn't stand still for. */
+    public static final int STILL = 20;
+    /** The ghost, entity, goes through you now. x/y/z = the way he is going. */
+    public static final int THROUGH = 21;
+    /** Eyes open round you, everywhere: a = for how many ticks, b = how many pairs. */
+    public static final int WATCHED = 22;
+    /** He, entity, has gone from sight and is behind you: a = which moment of it (see BehindYou). */
+    public static final int BEHIND = 23;
 
     public static final Type<DreadPayload> TYPE = new Type<>(Identifier.fromNamespaceAndPath("dread", "fx"));
     public static final StreamCodec<RegistryFriendlyByteBuf, DreadPayload> CODEC = StreamCodec.of(

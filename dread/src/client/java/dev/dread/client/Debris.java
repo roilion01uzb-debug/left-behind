@@ -139,6 +139,16 @@ public final class Debris {
         PIECES.add(p);
     }
 
+    /** Time stops: none of it so near your face that it is all you see. */
+    static void clear(Vec3 eye) {
+        for (Piece p : PIECES) {
+            Vec3 out = p.pos.subtract(eye);
+            double least = 1.5 + p.size * 2.2;
+            if (out.length() < least) p.pos = eye.add((out.lengthSqr() < 1.0E-4 ? new Vec3(0, 1, 0) : out.normalize()).scale(least));
+            p.posO = p.pos;
+        }
+    }
+
     public static int count() {
         return PIECES.size();
     }
@@ -200,7 +210,7 @@ Fumes.puff(p.pos.add(0, p.size, 0), 0.2F + p.size);
     static void submit(LevelRenderContext context) {
         if (PIECES.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
         for (Piece p : PIECES) {
