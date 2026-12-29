@@ -60,6 +60,7 @@ final class DreadScenes {
         context.runOnClient(c -> c.getWindow().setWindowed(1280, 720));
         context.waitTicks(5);
         context.runOnClient(c -> c.gui.hud.toggle());
+        if (parts.contains("e")) eyes(context, server, tag);
         if (parts.contains("g")) ghost(context, server, tag);
         if (parts.contains("r")) real(context, server, tag);
         context.runOnClient(c -> c.gui.hud.toggle());
@@ -68,6 +69,58 @@ final class DreadScenes {
         if (parts.contains("t")) rest(context, server, tag);
         if (parts.contains("n")) world(context, server, tag);
         LOG.info("DREAD done");
+    }
+
+    /** Only his eyes: every form from the front, the side, behind and far off, and then in motion. */
+    private static void eyes(ClientGameTestContext context, TestServerContext server, String tag) {
+        for (int time : tag.isEmpty() ? new int[] {13200, 18000} : new int[] {18000}) {
+            server.runCommand("time set " + time);
+            for (Form form : new Form[] {Form.GHOST, Form.REAL}) {
+                summon(context, server, 6, form);
+                String name = tag + "e_" + time + "_" + form.name().toLowerCase(java.util.Locale.ROOT) + "_";
+                // From the front (at his face), from the side, from behind, from below, and from far away.
+                String[] from = {"^ ^ ^2.2", "^2 ^ ^0.7", "^ ^ ^-2.2", "^0.7 ^-1.1 ^1.6", "^ ^ ^14"};
+                String[] called = {"front", "side", "behind", "below", "far"};
+                for (int i = 0; i < from.length; i++) {
+                    server.runCommand("execute at @e[type=leftbehind:herobrine,limit=1] rotated 180 0 anchored eyes run tp @p " + from[i] + " facing entity @e[type=leftbehind:herobrine,limit=1] eyes");
+                    context.waitTicks(5);
+                    // The frost on the glass is for when you play: here it only stands in the way.
+                    context.runOnClient(c -> dev.dread.client.Cold.reset());
+                    context.waitTicks(1);
+                    shot(context, name + called[i]);
+                }
+                if (form == Form.REAL) {
+                    server.runCommand("execute at @e[type=leftbehind:herobrine,limit=1] rotated 180 0 anchored eyes run tp @p ^ ^ ^3 facing entity @e[type=leftbehind:herobrine,limit=1] eyes");
+                    server.runOnServer(s -> Dread.shadow(him(s), 60));
+                    context.waitTicks(25);
+                    shot(context, name + "shadow");
+                    context.waitTicks(45);
+                }
+                // Moving past you, and turning his head.
+                server.runCommand("execute at @e[type=leftbehind:herobrine,limit=1] rotated 180 0 anchored eyes run tp @p ^ ^ ^5 facing entity @e[type=leftbehind:herobrine,limit=1] eyes");
+                context.waitTicks(4);
+                for (int i = 0; i < 16; i++) {
+                    server.runOnServer(s -> him(s).setPos(him(s).position().add(0.12, 0, 0)));
+                    context.waitTicks(1);
+                }
+                context.runOnClient(c -> dev.dread.client.Cold.reset());
+                shot(context, name + "moving");
+                for (int i = 0; i < 8; i++) {
+                    int turn = i;
+                    server.runOnServer(s -> {
+                        him(s).setYRot(180 + turn * 10);
+                        him(s).setYHeadRot(180 + turn * 10);
+                        him(s).setYBodyRot(180 + turn * 10);
+                    });
+                    context.waitTicks(1);
+                }
+                shot(context, name + "turning");
+                server.runOnServer(s -> him(s).discard());
+                look(server, "0.5 ~ 0.5 0 0");
+                context.waitTicks(5);
+            }
+        }
+        server.runCommand("time set 12600");
     }
 
     private static void ghost(ClientGameTestContext context, TestServerContext server, String tag) {

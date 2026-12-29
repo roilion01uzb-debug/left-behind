@@ -203,6 +203,11 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
                 echo(model, state, poseStack, collector, thin, light, t, pale, r, g, b, 0.24F, near, 1.025F);
                 new DreadBody().color(r, g, b, a).pale(pale).even().fade(0.95F, 0.12F).waver(0.09F, t).unravel(state.dreadUnravel).light(light)
                         .submit(model, state, poseStack, collector.order(3), thin);
+                // Dark hair and skin give no light, and under a pack that is all there is of him: a veil of it, so that he has a head.
+                if (pack) {
+                    new DreadBody().color(0.42F, 0.55F, 0.72F, 0.20F * (1.0F - dark)).even().unravel(state.dreadUnravel).light(light).only("head")
+                            .submit(model, state, poseStack, collector.order(3), GLOW);
+                }
                 return;
             }
             float shade = Mth.lerp(dark, 1.0F, 0.055F);
@@ -241,6 +246,11 @@ public class HerobrineRenderer extends HumanoidMobRenderer<Herobrine, PersonRend
             // The eyes are the last of him to go and the first to come.
             float left = Mth.clamp((1.0F - state.dreadUnravel) * 5.0F, 0.0F, 1.0F);
             if (left <= 0.02F) return;
+            if (state.dreadForm == Form.GHOST && !state.dreadSilhouette) {
+                // Two lamps on a face you can see through belong to nobody. His are as thin as he is.
+                DreadEyes.ghost(this.eyes, state, poseStack, collector, state.dreadCopy || state.dreadUnravel > 0.0F ? -1 : state.dreadId, 2.0F, 3.5F, state.ageInTicks, left);
+                return;
+            }
             if (left > 0.5F) collector.order(4).submitModel(this.eyes, state, poseStack, BLANK, LightCoordsUtil.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, state.outlineColor);
             int bright = Mth.floor(255.0F * left);
             collector.order(5).submitModel(this.eyes, state, poseStack, GLOW, lightCoords, OverlayTexture.NO_OVERLAY, ARGB.color(255, bright, bright, bright), null, state.outlineColor);

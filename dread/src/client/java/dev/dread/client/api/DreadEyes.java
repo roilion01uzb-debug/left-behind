@@ -2,6 +2,7 @@ package dev.dread.client.api;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import dev.dread.client.GhostEyes;
 import dev.dread.client.Light;
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -13,6 +14,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.OrderedSubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -31,12 +33,14 @@ public final class DreadEyes {
     private static final class Track {
         @SuppressWarnings("unchecked")
         final Deque<Point>[] eyes = new Deque[] {new ArrayDeque<>(), new ArrayDeque<>()};
+        float strong = 1.0F;
     }
 
     private DreadEyes() {}
 
     /**
-     * Call it from a render layer, where the pose stack stands in the model.
+     * The eyes of all of him: draw them yourself, white, and this puts the light round them and the lines they leave. Call it
+     * from a render layer, where the pose stack stands in the model.
      *
      * @param entityId whose eyes they are, or -1 for only the glow
      * @param x        how far each eye is from the middle of the face, in pixels
@@ -45,52 +49,52 @@ public final class DreadEyes {
      */
     public static <S> void submit(Model<? super S> model, S state, PoseStack poseStack, OrderedSubmitNodeCollector collector, int entityId, float x, float y, float strength) {
         if (strength <= 0.01F) return;
-        Light.draw(collector, poseStack, (pose, buffer) -> {
-            model.setupAnim(state);
-            PoseStack stack = new PoseStack();
-            stack.last().set(pose);
-            ModelPart root = model.root();
-            root.translateAndRotate(stack);
-            if (root.hasChild("head")) root.getChild("head").translateAndRotate(stack);
-            Matrix4f head = stack.last().pose();
-            Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
-            double now = System.nanoTime() / 1.0E9;
-            Vector3f right = head.transformDirection(new Vector3f(1, 0, 0)).normalize();
-            Vector3f up = head.transformDirection(new Vector3f(0, -1, 0)).normalize();
-            for (int i = 0; i < 2; i++) {
-                Vector3f at = head.transformPosition(new Vector3f((i == 0 ? -x : x) / 16.0F, -y / 16.0F, -4.35F / 16.0F));
-                glow(buffer, at, right, up, 0.21F, 0.125F, 0.17F * strength);
-                if (entityId < 0) continue;
-                Deque<Point> line = TRACKS.computeIfAbsent(entityId, e -> new Track()).eyes[i];
-                Vec3 world = cam.add(at.x, at.y, at.z);
-                // Somewhere else all at once: he didn't move there, so there is no line.
-                if (!line.isEmpty() && line.peekFirst().at.distanceToSqr(world) > 4.0) line.clear();
-                if (line.isEmpty() || line.peekFirst().at.distanceToSqr(world) > 2.0E-5) line.addFirst(new Point(now, world));
-            }
-        });
+        GhostEyes.halo(collector, poseStack, pose -> remember(find(model, state, pose, x, y, 4.35F), entityId, 1.0F), strength);
     }
 
-    /** A soft oval of light, brightest in the middle and nothing at its edge. */
-    private static void glow(VertexConsumer b, Vector3f c, Vector3f right, Vector3f up, float w, float h, float a) {
-        int around = 16;
-        for (int i = 0; i < around; i++) {
-            float a0 = Mth.TWO_PI * i / around, a1 = Mth.TWO_PI * (i + 1) / around;
-            for (int face = 0; face < 2; face++) {
-                float from = face == 0 ? a0 : a1, to = face == 0 ? a1 : a0;
-                point(b, c, right, up, 0, 0, a);
-                point(b, c, right, up, 0, 0, a);
-                point(b, c, right, up, Mth.cos(from) * w * 0.45F, Mth.sin(from) * h * 0.45F, a * 0.42F);
-                point(b, c, right, up, Mth.cos(to) * w * 0.45F, Mth.sin(to) * h * 0.45F, a * 0.42F);
-                point(b, c, right, up, Mth.cos(to) * w * 0.45F, Mth.sin(to) * h * 0.45F, a * 0.42F);
-                point(b, c, right, up, Mth.cos(from) * w * 0.45F, Mth.sin(from) * h * 0.45F, a * 0.42F);
-                point(b, c, right, up, Mth.cos(from) * w, Mth.sin(from) * h, 0.0F);
-                point(b, c, right, up, Mth.cos(to) * w, Mth.sin(to) * h, 0.0F);
-            }
+    /**
+     * The eyes of a ghost, all of them: two hollows with cold light smouldering in them, as see-through as he is.
+     *
+     * @param ticks the age of whoever it is, for everything that moves by itself
+     */
+    public static <S> void ghost(Model<? super S> model, S state, PoseStack poseStack, SubmitNodeCollector collector, int entityId, float x, float y, float ticks, float strength) {
+        if (strength <= 0.01F) return;
+        GhostEyes.hollows(collector.order(4), poseStack, pose -> find(model, state, pose, x, y, 4.05F), strength);
+        GhostEyes.light(collector.order(5), poseStack, pose -> remember(find(model, state, pose, x, y, 4.05F), entityId, 0.3F), ticks, strength);
+    }
+
+    /** Where they are at this moment, from the camera. */
+    private static <S> GhostEyes.Eye[] find(Model<? super S> model, S state, PoseStack.Pose pose, float x, float y, float z) {
+        model.setupAnim(state);
+        PoseStack stack = new PoseStack();
+        stack.last().set(pose);
+        ModelPart root = model.root();
+        root.translateAndRotate(stack);
+        if (root.hasChild("head")) root.getChild("head").translateAndRotate(stack);
+        Matrix4f head = stack.last().pose();
+        Vector3f right = head.transformDirection(new Vector3f(1, 0, 0)).normalize();
+        Vector3f up = head.transformDirection(new Vector3f(0, -1, 0)).normalize();
+        Vector3f out = head.transformDirection(new Vector3f(0, 0, -1)).normalize();
+        GhostEyes.Eye[] eyes = new GhostEyes.Eye[2];
+        for (int i = 0; i < 2; i++) eyes[i] = new GhostEyes.Eye(head.transformPosition(new Vector3f((i == 0 ? -x : x) / 16.0F, -y / 16.0F, -z / 16.0F)), right, up, out);
+        return eyes;
+    }
+
+    /** The line it draws goes through here. */
+    private static GhostEyes.Eye[] remember(GhostEyes.Eye[] eyes, int entityId, float strong) {
+        if (entityId < 0) return eyes;
+        Vec3 cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        double now = System.nanoTime() / 1.0E9;
+        Track track = TRACKS.computeIfAbsent(entityId, e -> new Track());
+        track.strong = strong;
+        for (int i = 0; i < 2; i++) {
+            Deque<Point> line = track.eyes[i];
+            Vec3 world = cam.add(eyes[i].at().x, eyes[i].at().y, eyes[i].at().z);
+            // Somewhere else all at once: he didn't move there, so there is no line.
+            if (!line.isEmpty() && line.peekFirst().at.distanceToSqr(world) > 4.0) line.clear();
+            if (line.isEmpty() || line.peekFirst().at.distanceToSqr(world) > 2.0E-5) line.addFirst(new Point(now, world));
         }
-    }
-
-    private static void point(VertexConsumer b, Vector3f c, Vector3f right, Vector3f up, float x, float y, float a) {
-        b.addVertex(c.x + right.x * x + up.x * y, c.y + right.y * x + up.y * y, c.z + right.z * x + up.z * y).setColor(0.9F, 0.94F, 1.0F, a);
+        return eyes;
     }
 
     /** Dread's own: draws the lines, once a frame. */
@@ -117,8 +121,8 @@ public final class DreadEyes {
                         float a0 = 1.0F - (float) ((now - p[i].time) / SECONDS), a1 = 1.0F - (float) ((now - p[i + 1].time) / SECONDS);
                         a0 = Mth.clamp(a0, 0.0F, 1.0F);
                         a1 = Mth.clamp(a1, 0.0F, 1.0F);
-                        ribbon(buffer, p[i].at.subtract(cam), p[i + 1].at.subtract(cam), 0.034F * a0, 0.034F * a1, 0.55F * a0 * a0, 0.55F * a1 * a1);
-                        ribbon(buffer, p[i].at.subtract(cam), p[i + 1].at.subtract(cam), 0.1F * a0, 0.1F * a1, 0.08F * a0, 0.08F * a1);
+                        ribbon(buffer, p[i].at.subtract(cam), p[i + 1].at.subtract(cam), 0.034F * a0, 0.034F * a1, 0.55F * a0 * a0 * t.strong, 0.55F * a1 * a1 * t.strong);
+                        ribbon(buffer, p[i].at.subtract(cam), p[i + 1].at.subtract(cam), 0.1F * a0, 0.1F * a1, 0.08F * a0 * t.strong, 0.08F * a1 * t.strong);
                     }
                 });
             }

@@ -39,6 +39,7 @@ public final class DreadBody {
     public int light;
     private int overlay = OverlayTexture.NO_OVERLAY;
     private boolean even;
+    private String only = "";
 
     public DreadBody color(float r, float g, float b, float a) {
         this.red = r;
@@ -84,6 +85,12 @@ public final class DreadBody {
         return this;
     }
 
+    /** Just this part of the model ("head", with everything on it), and nothing else. */
+    public DreadBody only(String part) {
+        this.only = part;
+        return this;
+    }
+
     public DreadBody light(int light) {
         this.light = light;
         return this;
@@ -99,7 +106,9 @@ public final class DreadBody {
             Matrix4f back = new Matrix4f(pose.pose()).invert();
             PoseStack stack = new PoseStack();
             stack.last().set(pose);
-            model.root().visit(stack, (p, path, index, cube) -> cube(cube, p, new Matrix4f(back).mul(p.pose()), world, buffer));
+            model.root().visit(stack, (p, path, index, cube) -> {
+                if (path.contains(only)) cube(cube, p, new Matrix4f(back).mul(p.pose()), world, buffer);
+            });
         });
     }
 

@@ -26,7 +26,7 @@ public final class Cold {
         return Mth.lerp(partial, frostO, frost);
     }
 
-    static void reset() {
+    public static void reset() {
         frost = 0.0F;
         frostO = 0.0F;
     }
