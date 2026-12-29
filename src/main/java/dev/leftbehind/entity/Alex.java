@@ -32,6 +32,12 @@ public class Alex extends PathfinderMob {
         setPersistenceRequired();
     }
 
+    /** A boat doesn't pick this one up. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)

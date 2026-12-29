@@ -25,15 +25,15 @@ import net.minecraft.world.entity.MobCategory;
 public final class ModEntities {
     public static final EntityType<OriginalSteve> ORIGINAL_STEVE = register("original_steve",
             EntityType.Builder.<OriginalSteve>of(OriginalSteve::new, MobCategory.MISC)
-                    .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10));
+                    .sized(0.6F, 1.8F).eyeHeight(1.62F).vehicleAttachment(net.minecraft.world.entity.Avatar.DEFAULT_VEHICLE_ATTACHMENT).clientTrackingRange(10));
 
     public static final EntityType<Herobrine> HEROBRINE = register("herobrine",
             EntityType.Builder.<Herobrine>of(Herobrine::new, MobCategory.MISC)
-                    .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).fireImmune());
+                    .sized(0.6F, 1.8F).eyeHeight(1.62F).vehicleAttachment(net.minecraft.world.entity.Avatar.DEFAULT_VEHICLE_ATTACHMENT).clientTrackingRange(10).fireImmune());
 
     public static final EntityType<Remnant> REMNANT = register("remnant",
             EntityType.Builder.<Remnant>of(Remnant::new, MobCategory.MISC)
-                    .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).fireImmune());
+                    .sized(0.6F, 1.8F).eyeHeight(1.62F).vehicleAttachment(net.minecraft.world.entity.Avatar.DEFAULT_VEHICLE_ATTACHMENT).clientTrackingRange(10).fireImmune());
 
     // The creatures of the World That Left Behind.
     public static final EntityType<Mossback> MOSSBACK = register("mossback",
@@ -49,7 +49,7 @@ public final class ModEntities {
     public static final EntityType<Burrower> BURROWER = register("burrower",
             EntityType.Builder.<Burrower>of(Burrower::new, MobCategory.MONSTER).sized(1.1F, 0.7F).clientTrackingRange(8));
     public static final EntityType<Witness> WITNESS = register("witness",
-            EntityType.Builder.<Witness>of(Witness::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10).fireImmune());
+            EntityType.Builder.<Witness>of(Witness::new, MobCategory.MISC).sized(0.6F, 1.8F).eyeHeight(1.62F).vehicleAttachment(net.minecraft.world.entity.Avatar.DEFAULT_VEHICLE_ATTACHMENT).clientTrackingRange(10).fireImmune());
     public static final EntityType<Thornboar> THORNBOAR = register("thornboar",
             EntityType.Builder.<Thornboar>of(Thornboar::new, MobCategory.CREATURE).sized(1.0F, 0.95F).clientTrackingRange(10));
     public static final EntityType<HollowOwl> HOLLOW_OWL = register("hollow_owl",
@@ -58,7 +58,7 @@ public final class ModEntities {
     /** Alex, who walks up from the hill in the True ending. */
     public static final EntityType<dev.leftbehind.entity.Alex> ALEX = register("alex",
             EntityType.Builder.<dev.leftbehind.entity.Alex>of(dev.leftbehind.entity.Alex::new, MobCategory.MISC)
-                    .sized(0.6F, 1.8F).eyeHeight(1.62F).clientTrackingRange(10));
+                    .sized(0.6F, 1.8F).eyeHeight(1.62F).vehicleAttachment(net.minecraft.world.entity.Avatar.DEFAULT_VEHICLE_ATTACHMENT).clientTrackingRange(10));
 
     private ModEntities() {}
 

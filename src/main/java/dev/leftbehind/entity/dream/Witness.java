@@ -81,6 +81,12 @@ public class Witness extends PathfinderMob {
         setPersistenceRequired();
     }
 
+    /** A boat doesn't pick this one up. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 40.0).add(Attributes.MOVEMENT_SPEED, 0.3)
                 .add(Attributes.ATTACK_DAMAGE, 3.0).add(Attributes.FOLLOW_RANGE, 40.0).add(Attributes.STEP_HEIGHT, 1.0)

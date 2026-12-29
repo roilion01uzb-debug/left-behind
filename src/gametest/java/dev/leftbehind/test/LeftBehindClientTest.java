@@ -3474,6 +3474,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
                 OrderScenes.puzzles(context, server);
                 return;
             }
+            if ("boat".equals(System.getenv("LB_QUICK"))) {
+                BoatScenes.run(context, server);
+                return;
+            }
             if ("glances".equals(System.getenv("LB_QUICK"))) {
                 GlanceScenes.run(context, server);
                 return;
