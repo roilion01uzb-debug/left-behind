@@ -100,10 +100,14 @@ public final class LeftBehindCommand {
                         .then(Commands.literal("hunt").executes(ctx -> herobrine(ctx.getSource(), "hunt")))
                         .then(Commands.literal("glimpse").executes(ctx -> herobrine(ctx.getSource(), "glimpse")))
                         .then(Commands.literal("ahead").executes(ctx -> herobrine(ctx.getSource(), "ahead"))))
+                .then(ShowCommand.node())
                 .then(Commands.literal("structure")
                         .then(Commands.literal("pillars").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.PILLARS)))
                         .then(Commands.literal("hallway").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.HALLWAY)))
+                        .then(Commands.literal("machine").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.MACHINE)))
                         .then(Commands.literal("box").executes(ctx -> structure(ctx.getSource(), dev.leftbehind.story.Structures.Kind.BOX))))
+                .then(Commands.literal("order").executes(ctx -> order(ctx.getSource(), false))
+                        .then(Commands.literal("next").executes(ctx -> order(ctx.getSource(), true))))
                 .then(Commands.literal("breach").executes(ctx -> breach(ctx.getSource())))
                 .then(Commands.literal("calm").executes(ctx -> calm(ctx.getSource())))
                 .then(Commands.literal("ghost").executes(ctx -> ghost(ctx.getSource(), -1))
@@ -638,17 +642,20 @@ public final class LeftBehindCommand {
     private static int relic(CommandSourceStack source, String name) {
         ServerLevel level = source.getServer().overworld();
         SteveMemory m = memory(source);
-        BlockPos at = Relics.place(level, name);
+        BlockPos at = Relics.byHand(level, m, name);
         if (at == null) {
             source.sendFailure(Component.literal("Couldn't place that here. Try somewhere flatter (or, for zero, nearer to 0 0)."));
             return 0;
         }
-        m.setFlag("relic_" + name);
-        m.clearFlag("found_" + name);
-        m.setCounter("relic_" + name + "_x", at.getX());
-        m.setCounter("relic_" + name + "_y", at.getY());
-        m.setCounter("relic_" + name + "_z", at.getZ());
         source.sendSuccess(() -> Component.literal("It is at " + at.toShortString() + "."), false);
+        return 1;
+    }
+
+    /** What's going on, and with {@code next}, no more waiting for the next part of it. */
+    private static int order(CommandSourceStack source, boolean next) {
+        ServerLevel level = source.getServer().overworld();
+        String text = next ? dev.leftbehind.story.Order.hurry(level, memory(source)) : dev.leftbehind.story.Order.describe(level, memory(source));
+        source.sendSuccess(() -> Component.literal(text), false);
         return 1;
     }
 

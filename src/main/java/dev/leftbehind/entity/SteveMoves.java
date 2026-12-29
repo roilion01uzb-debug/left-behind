@@ -61,6 +61,11 @@ public final class SteveMoves {
         return mining != null;
     }
 
+    /** Digging, or on his way through what he has just dug. */
+    boolean underWay() {
+        return mining != null || stepTo != null;
+    }
+
     boolean wantsUp() {
         return wantsUp && active();
     }
@@ -341,6 +346,12 @@ public final class SteveMoves {
         steve.getMoveControl().setWantedPosition(to.getX() + 0.5, to.getY(), to.getZ() + 0.5, 0.9);
         double dx = to.getX() + 0.5 - steve.getX();
         double dz = to.getZ() + 0.5 - steve.getZ();
+        // In water he'd float past the opening. First to its height, then through.
+        if (steve.isInWater() && steve.getAirSupply() >= 60) {
+            double up = to.getY() + 0.1 - steve.getY();
+            boolean level = up < 0.1 && up > -1.0;
+            steve.setDeltaMovement(level ? Mth.clamp(dx * 0.25, -0.13, 0.13) : 0, Mth.clamp(up * 0.3, -0.16, 0.24), level ? Mth.clamp(dz * 0.25, -0.13, 0.13) : 0);
+        }
         if ((dx * dx + dz * dz < 0.3 * 0.3 && Math.abs(steve.getY() - to.getY()) < 0.6) || ++stepTicks > 40) stepTo = null;
     }
 
@@ -374,7 +385,30 @@ public final class SteveMoves {
         }
         // On a spire: he takes it down under himself, as long as there's more of it below.
         if (dy < 0 && level.getBlockState(feet.below(2)).isFaceSturdy(level, feet.below(2), Direction.UP)) return dig(level, memory, feet.below());
-        return noBlocks();
+        // At the edge of a cliff: a staircase in the rock on another side of him.
+        if (dy < 0 && stairsBeside(level, memory, feet)) return true;
+        // A gap, and you're on the other side of it: down into it, then, and up again over there.
+        BlockPos over = open ? landing(level, front) : null;
+        if (dy >= 0 && hurt(level, feet, over) <= bearable) return stepOff(over);
+        lastRefusal = "no blocks: goal " + dy + " up, " + (open ? "open" : "shut") + " in front, " + (over == null ? "no floor" : feet.getY() - over.getY() + " down");
+        noBlocks();
+        return false;
+    }
+
+    /** One step down on whichever side there is ground to stand on under it. */
+    private boolean stairsBeside(ServerLevel level, SteveMemory memory, BlockPos feet) {
+        sides:
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos f = feet.relative(d);
+            if (SteveNavigation.passable(level, f.below(2))) continue;
+            for (BlockPos p : List.of(f.above(), f, f.below())) {
+                if (SteveNavigation.passable(level, p)) continue;
+                if (dig(level, memory, p)) return true;
+                continue sides;
+            }
+            return stepOff(f.below());
+        }
+        return false;
     }
 
     /** Part of a tree that grew there. */
@@ -388,7 +422,8 @@ public final class SteveMoves {
     private static @Nullable BlockPos landing(ServerLevel level, BlockPos from) {
         for (int down = 0; down <= 24; down++) {
             BlockPos p = from.below(down);
-            if (level.getFluidState(p).is(FluidTags.WATER)) return p;
+            // Water to land in, not water that is on its way down itself: that only counts where it has reached the ground.
+            if (level.getFluidState(p).is(FluidTags.WATER) && level.getFluidState(p).isSource()) return p;
             BlockPos floor = p.below();
             if (SteveNavigation.passable(level, floor)) continue;
             BlockState st = level.getBlockState(floor);
@@ -487,6 +522,10 @@ public final class SteveMoves {
 
     // ---- breaking and placing --------------------------------------------------------------
 
+    /** How high he was when he started on the block, and for how many ticks he hasn't got at it. */
+    private double mineFrom;
+    private int lost;
+
     private BlockPos dryAt = BlockPos.ZERO;
     private int drySince, dryLast;
 
@@ -531,9 +570,18 @@ public final class SteveMoves {
         return startMine(level, p);
     }
 
+    /** Digging in water he stays at the height he started from, as long as he has air. Bobbing up and down he'd never get through. */
+    private void tread() {
+        if (steve.getAirSupply() < 80) return;
+        Vec3 v = steve.getDeltaMovement();
+        steve.setDeltaMovement(v.x * 0.6, Mth.clamp((mineFrom - steve.getY()) * 0.3, -0.12, 0.2), v.z * 0.6);
+    }
+
     private boolean startMine(ServerLevel level, BlockPos p) {
         mining = p.immutable();
         progress = 0;
+        lost = 0;
+        mineFrom = steve.getY();
         BlockState state = level.getBlockState(p);
         ItemStack tool = steve.work().bestTool(state);
         needed = SteveWork.breakTicks(level, p, state, tool);
@@ -544,10 +592,14 @@ public final class SteveMoves {
     private boolean mineTick(ServerLevel level, SteveMemory memory) {
         BlockPos p = mining;
         if (p == null) return true;
-        if (progress % 10 == 0 && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
-            reset(); // something carried him off, or it's behind another block now
+        boolean wet = steve.isInWater() || level.getFluidState(steve.blockPosition().below()).is(FluidTags.WATER);
+        if (wet) tread();
+        if ((wet || progress % 10 == 0 || lost > 0) && !Reach.touches(level, steve, p, Reach.ARM + 0.5)) {
+            // Something carried him off, or it's behind another block now. In water that happens all the time: he waits a moment.
+            if (++lost > (wet ? 40 : 0)) reset();
             return true;
         }
+        lost = 0;
         BlockState state = level.getBlockState(p);
         if (state.isAir() || !state.getFluidState().isEmpty() && state.getCollisionShape(level, p).isEmpty()) {
             mining = null;
@@ -593,7 +645,7 @@ public final class SteveMoves {
     }
 
     private boolean noBlocks() {
-        lastRefusal = "no blocks";
+        if (!lastRefusal.startsWith("no blocks")) lastRefusal = "no blocks";
         Reactions.remark(steve, "moves_noblocks", 900, "I need blocks to get there. Dirt, stone, anything. Throw me some?",
                 "I've got nothing to build with. Give me some dirt?");
         return false;

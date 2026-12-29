@@ -118,6 +118,12 @@ public class Herobrine extends PathfinderMob {
         this.setSilent(true);
     }
 
+    /** A boat doesn't pick this one up. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 1024.0)
@@ -204,6 +210,19 @@ public class Herobrine extends PathfinderMob {
         lifetime = ticks;
     }
 
+    /** Only acting (see {@link dev.leftbehind.story.Show}): he stands where he is put, and nothing you do to him matters. */
+    private boolean performing;
+
+    public boolean performing() {
+        return performing;
+    }
+
+    public void perform() {
+        guide(Integer.MAX_VALUE);
+        performing = true;
+        setNoAi(true);
+    }
+
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
         if (source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return super.hurtServer(level, source, damage);
@@ -213,6 +232,7 @@ public class Herobrine extends PathfinderMob {
             if (hurt) duel.wasHurt(level, source);
             return hurt;
         }
+        if (performing) return false;
         // You can't hurt him. You can only make him look at you.
         if (source.getEntity() instanceof ServerPlayer && mode == Mode.GUIDE) {
             vanish(level, false);
@@ -245,7 +265,7 @@ public class Herobrine extends PathfinderMob {
     @Override
     protected InteractionResult mobInteract(Player player, InteractionHand hand) {
         if (!(level() instanceof ServerLevel) || !(player instanceof ServerPlayer serverPlayer)) return InteractionResult.SUCCESS;
-        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT || gone()) return InteractionResult.PASS;
+        if (hand != InteractionHand.MAIN_HAND || mode == Mode.HUNT || gone() || performing) return InteractionResult.PASS;
         if (mode == Mode.GUIDE) {
             vanish(serverPlayer.level(), false);
             return InteractionResult.SUCCESS_SERVER;
@@ -905,7 +925,7 @@ public class Herobrine extends PathfinderMob {
     /** Left half gone in a chunk that unloads, he would be standing there again when it loads. */
     @Override
     public boolean shouldBeSaved() {
-        return !leaving && super.shouldBeSaved();
+        return !leaving && !performing && super.shouldBeSaved();
     }
 
     /** He comes apart, from the feet up, and he isn't there (players without the mod just see him go). */

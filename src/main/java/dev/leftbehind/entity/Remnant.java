@@ -56,6 +56,12 @@ public class Remnant extends PathfinderMob {
         this.glideAngle = this.random.nextDouble() * Math.PI * 2;
     }
 
+    /** A boat doesn't pick this one up. */
+    @Override
+    protected boolean canRide(net.minecraft.world.entity.Entity vehicle) {
+        return false;
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes()
                 .add(Attributes.MAX_HEALTH, 20.0)

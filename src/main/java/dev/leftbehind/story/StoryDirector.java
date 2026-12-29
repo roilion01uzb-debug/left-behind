@@ -72,6 +72,8 @@ public final class StoryDirector {
         Tunnels.resetTransient();
         HerobrineMind.resetTransient();
         Structures.resetTransient();
+        Order.resetTransient();
+        Omens.resetTransient();
         StoryLog.resetTransient();
         Haunt.resetTransient();
         Notice.resetTransient();
@@ -95,12 +97,16 @@ public final class StoryDirector {
     public static void tick(MinecraftServer server) {
         ServerLevel level = server.overworld();
         if (level.players().isEmpty()) return;
+        if (Show.playing() != null) return; // the story waits until he has finished showing off
         long time = level.getGameTime();
         if (time % 5 == 0) Sense.tick(server, time);
         SteveMemory memory = SteveMemory.get(server);
         // After Tomorrow (or One With Him) he is gone from this world: nothing haunts it any more.
         boolean peace = memory.flag("herobrine_gone");
-        if (!peace) Haunt.tick(server);
+        if (!peace) {
+            Haunt.tick(server);
+            Puzzles.tick(server);
+        }
         if (time % 20 != 0) return;
         RandomSource random = level.getRandom();
         dev.leftbehind.entity.Company.second(level);
@@ -143,10 +149,8 @@ public final class StoryDirector {
         if (steve == null) {
             // He's off finishing something where you can't see him: the world goes on haunting you without him.
             if (steveWaiting) {
-                if (time % 100 == 0) {
-                    Progress.checkActs(server, memory);
-                    Relics.tick(level, memory, time);
-                }
+                if (time % 100 == 0) Progress.checkActs(server, memory);
+                Relics.second(level, memory);
                 ambience(level, memory, time);
                 if (!peace) {
                     Notice.second(level, memory, null);
@@ -155,7 +159,7 @@ public final class StoryDirector {
                     Tunnels.second(level, memory, time);
                     Stalker.second(level, memory, time);
                     Structures.second(level, memory);
-                    Structures.tick(level, memory, time);
+                    Order.second(level, memory, null);
                 }
                 Structures.serverTick(level);
             }
@@ -179,10 +183,8 @@ public final class StoryDirector {
             if (over) steve.beginReturn(level, memory);
         }
 
-        if (time % 100 == 0) {
-            Progress.checkActs(server, memory);
-            Relics.tick(level, memory, time);
-        }
+        if (time % 100 == 0) Progress.checkActs(server, memory);
+        Relics.second(level, memory);
         if (time % 1200 == 0) everyMinute(level, memory, steve);
 
         dayAndWeather(level, memory, steve);
@@ -195,7 +197,7 @@ public final class StoryDirector {
             Tunnels.second(level, memory, time);
             Stalker.second(level, memory, time);
             Structures.second(level, memory);
-            Structures.tick(level, memory, time);
+            Order.second(level, memory, steve);
         }
         Structures.serverTick(level);
 
@@ -230,6 +232,8 @@ public final class StoryDirector {
             }
         }
 
+        // Somebody is at one of the places, and what happens there is happening: he doesn't walk into his own scene.
+        if (Order.live(level)) return;
         int act = memory.act();
         boolean herobrineGone = activeHerobrine == null || activeHerobrine.gone();
         long today = level.getOverworldClockTime() / 24000L + 1;
@@ -251,9 +255,8 @@ public final class StoryDirector {
             float chance = level.isDarkOutside() ? 0.55f : 0.14f;
             chance += Math.min(memory.breaches, 5) * 0.03f;
             if (random.nextFloat() < chance) {
-                boolean atSteve = act == 2
-                        ? memory.breaches == 0 && time - memory.counter("act_start") > 12000
-                        : random.nextInt(100) < 55;
+                // The first three nights Steve loses have their place in the order. After those he just comes for him.
+                boolean atSteve = act >= 3 && memory.breaches >= 3 && Order.free(level, memory) && random.nextInt(100) < 55;
                 ServerPlayer player = randomPlayer(level);
                 if (atSteve) spawnHerobrine(level, steve);
                 // To you he only comes if he's interested, and the more he is the likelier it gets.
@@ -376,7 +379,7 @@ public final class StoryDirector {
                 default -> 700;
             };
             NEXT_AMBIENT.put(player.getUUID(), time + gap + random.nextInt(gap));
-            if (isHunted(player)) continue;
+            if (isHunted(player) || Order.live(level)) continue;
             boolean dark = level.isDarkOutside();
             boolean indoors = !level.canSeeSky(player.blockPosition().above());
             boolean underground = indoors && player.getY() < 55;
@@ -484,6 +487,7 @@ public final class StoryDirector {
     public static boolean moveNear(ServerLevel level, Entity entity, BlockPos center, int minDist, int maxDist) {
         BlockPos pos = surfaceNear(level, center, minDist, maxDist);
         if (pos == null) return false;
+        entity.stopRiding();
         entity.snapTo(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5, level.getRandom().nextFloat() * 360f, 0f);
         return true;
     }
@@ -713,6 +717,15 @@ public final class StoryDirector {
     }
 
     // ---- Herobrine ---------------------------------------------------------------
+
+    /** He is busy with a show: no second one comes in the meantime, and the story doesn't count it as a visit. */
+    static void lend(Herobrine acting) {
+        activeHerobrine = acting;
+    }
+
+    static void giveBack(@Nullable Herobrine acting) {
+        if (activeHerobrine == acting) activeHerobrine = null;
+    }
 
     public static void clearActiveHerobrine() {
         activeHerobrine = null;

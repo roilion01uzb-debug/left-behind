@@ -36,6 +36,7 @@ public final class Casting {
     private static final List<Dark> DARKS = new ArrayList<>();
     private static final List<Gaze> GAZES = new ArrayList<>();
     private static final List<Split> SPLITS = new ArrayList<>();
+    private static final java.util.Set<java.util.UUID> HARMLESS = new java.util.HashSet<>();
     /** How long the crack needs to reach you and open. */
     private static final int OPENS = 24;
 
@@ -132,12 +133,14 @@ public final class Casting {
 
     static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Casting::tick);
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> HARMLESS.remove(handler.player.getUUID()));
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> {
             CASTS.clear();
             STRIKES.clear();
             DARKS.clear();
             GAZES.clear();
             SPLITS.clear();
+            HARMLESS.clear();
         });
     }
 
@@ -173,6 +176,7 @@ public final class Casting {
 
     public static void forget(ServerPlayer player) {
         GAZES.removeIf(g -> g.player == player);
+        STRIKES.removeIf(s -> s.target == player);
         for (Dark d : DARKS) if (d.player == player) d.left = 0;
     }
 
@@ -203,7 +207,7 @@ public final class Casting {
             for (ServerPlayer p : s.level.players()) if (p != s.target && p.distanceToSqr(s.at) < 96 * 96) Dread.bolt(p, s.at, false);
             for (ServerPlayer p : s.level.players()) {
                 if (p.distanceToSqr(s.at) < 2.3 * 2.3 && !p.isSpectator()) {
-                    if (p.hurtServer(s.level, s.level.damageSources().lightningBolt(), 6.0F)) Dread.glass(p, 0.5F);
+                    if (hit(p, s.level, s.level.damageSources().lightningBolt(), 6.0F)) Dread.glass(p, 0.5F);
                 }
             }
             if (s.more > 0) STRIKES.add(new Strike(s.level, s.who, s.target, near(s.level, s.target, s.spread, s.more), 15, s.more - 1, s.spread));
@@ -214,7 +218,7 @@ public final class Casting {
             for (ServerPlayer p : s.level.players()) {
                 // In the air over it is as good as beside it.
                 if (p.isSpectator() || p.position().distanceToSqr(s.who.position()) < 1.0 || s.off(p.position()) > 1.25 || Math.abs(p.getY() - s.to.y) > 6 || !p.onGround()) continue;
-                if (p.hurtServer(s.level, s.level.damageSources().magic(), 7.0F)) {
+                if (hit(p, s.level, s.level.damageSources().magic(), 7.0F)) {
                     p.setDeltaMovement(p.getDeltaMovement().add(0, 0.85, 0));
                     p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket(p));
                     Dread.glass(p, 0.6F);
@@ -236,6 +240,17 @@ public final class Casting {
             Dread.sendTo(g.player, DreadPayload.of(DreadPayload.STARE_END, g.who.getId(), caught ? 1.0F : 0.0F));
             g.end.accept(caught);
         }
+    }
+
+    /** Did it hit? Somebody in creative feels it as well, it just costs them nothing. */
+    private static boolean hit(ServerPlayer p, ServerLevel level, net.minecraft.world.damagesource.DamageSource how, float damage) {
+        return HARMLESS.contains(p.getUUID()) || p.getAbilities().invulnerable || p.hurtServer(level, how, damage);
+    }
+
+    /** From now on (or no longer) what he does to this player looks the same and costs nothing. */
+    public static void harmless(ServerPlayer player, boolean on) {
+        if (on) HARMLESS.add(player.getUUID());
+        else HARMLESS.remove(player.getUUID());
     }
 
     private static boolean run(Cast c) {

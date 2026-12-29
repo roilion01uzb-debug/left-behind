@@ -89,6 +89,8 @@ public final class SteveBody {
         Danger now = null;
         Vec3 out = null;
         // The water had its chance. He's digging or building his way out of here now.
+        // And as long as he's getting somewhere with that, he doesn't turn back because the water runs in after him.
+        if (steve.tickCount < letItBe && steve.moves().active()) letItBe = Math.max(letItBe, steve.tickCount + 100);
         boolean leave = steve.tickCount < letItBe;
         if (steve.isOnFire() && !steve.isInWater()) {
             now = Danger.FIRE;

@@ -272,6 +272,14 @@ public final class Talk {
         if (dev.leftbehind.dream.Aftermath.hear(c.player, c.steve, text)) return;
         // How much he talks is yours to say: before any question of his, and before the AI.
         if (aboutHisVoice(c, text)) return;
+        // Standing in front of one of the riddles, not knowing what to do. This he knows better than any AI.
+        if (WHAT_NOW.matcher(text).find()) {
+            String hint = dev.leftbehind.story.Puzzles.hint(c.player);
+            if (hint != null) {
+                say(c, hint);
+                return;
+            }
+        }
         // With an AI key, a real AI answers for him (and the built-in talk answers if it can't).
         if (!c.noAi && dev.leftbehind.ai.SteveAi.ask(c, raw)) return;
         // "My name is ..." works any time.
@@ -327,6 +335,9 @@ public final class Talk {
         if (lost != null && c.random.nextInt(3) == 0) run(c, "fallback", lost);
         else Answers.toAnything(c, text, raw);
     }
+
+    private static final Pattern WHAT_NOW = Pattern.compile(" (?:hint|clue|puzzle|riddle|solve|stuck|any ideas?|what now|help(?: me)?(?: here| with this)?"
+            + "|(?:what|which|how|wat|wut)\\b.*\\b(?:do|does|open|opens|work|works|want|wants|mean|means|page|button|order|fix|answer|number)) ");
 
     private static final Pattern WHICH_SONG = Pattern.compile(" (?:what|which|whats)\\b.*\\b(?:song|music|tune|disc) ");
 
