@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.20
+# Hollowlight Shaders v0.21
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,13 +7,13 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.20.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+2. Put `Hollowlight-v0.21.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
 3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
    lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
    your game (`/hollowlight capture`, see below). Needs Fabric API.
 4. Put **Left Behind Vintage** in your resource packs (optional, but the pack-specific features below need it).
-5. In Shader Pack Settings, pick a preset at the top: Potato, Low, Medium, Iris Xe (laptop, v0.14), High (default),
-   Ultra or Max.
+5. In Shader Pack Settings, pick a preset at the top: Potato, Low, Medium, Iris Xe, Gaming laptop (RTX 3050 Ti, the default
+   since v0.21), High, Ultra or Max.
 
 Use a **release** version of Sodium. Sodium 0.9.3 betas drew whole chunks as flat squares with every shader pack (seen with this one, Photon and others); the 0.9.2 and 0.9.4 releases are fine. Since v0.13 every version is tested on Iris 1.12.3 + Sodium 0.9.4, the versions you play with.
 
@@ -107,9 +107,41 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
 
+## Normals and shine, no parallax (v0.21)
+Blocks have normals and shine now, and nothing else. The light still falls on the shape of every brick, board and stone, joints
+are still a little darker, and smooth blocks still mirror. But the face of a block stays flat: nothing is pushed into it, so
+nothing slides or looks bulky when you walk past.
+- This is the default in every preset (Potato has no block materials at all), for resource packs with PBR maps and for plain
+  Minecraft.
+- If you want the depth of v0.20 back: *Materials > Block materials > With depth (parallax)*.
+- Sculk, sculk veins and shriekers glow where the resource pack's glow map (`_s`, alpha) says so. Without such a map they stay
+  as they were.
+- A resource pack doesn't need height in its maps for this. What counts is the normal, the corner shading (blue) and `_s`.
+
+## The laptop preset (v0.21)
+**Gaming laptop (RTX 3050 Ti)** is the new default. It is made from a `/hollowlight bench` report of that card at 1920x1080 (124
+FPS with v0.15.1), where shadows took 1.9 ms of a 7.2 ms frame, the 3D clouds 1.0, light shafts 0.3 and ambient occlusion 0.1.
+So it saves on the shadows and keeps the rest of High's look:
+- **Shadows reach 96 blocks instead of 128.** The game draws the land a second time for them, and this is a little over half as
+  much land. The shadow map shrinks with it (2048 instead of 2560), so near you shadows are as sharp as on High.
+- **Fewer samples where you can't see it:** 8 for soft shadows (12 on High), 6 for ambient occlusion (8), 8 for light shafts
+  (10). In the test pictures each of these changed at most 0.3% of the
+  pixels by more than 10 of 255.
+- **The clouds are at their best quality** (Max; High has the step below), and water, bloom, mirroring and effects are as on High.
+
+Measured in the game with `/hollowlight bench quick` at 1920x1080 with the Left Behind block pack (Part 4), on an open field: a
+middle frame took 611 ms with v0.21 and 677 ms with v0.20 on High with the same clouds, 10% less, and it was faster in all six
+directions. That was one run of each on a computer without a graphics card, so on yours the number will differ. Run
+`/hollowlight bench` once and send me the report: then the preset can be set by what your card really does.
+
+Game settings that go with it on such a laptop: render distance 10 to 12, simulation distance 6 to 8, and the laptop on its
+charger, because most laptops slow the graphics card down a lot on battery. If you want still more frames, the first thing to
+change is *Shadows > Shadow distance* 80, then *Atmosphere > Cloud quality* Medium.
+
 ## Hollowlight's own PBR (v0.20)
 PBR means that a block has a shape and a material instead of only a flat picture. Hollowlight now has its own, and it works
-in plain Minecraft, without any resource pack. *Materials (PBR)* in the menu.
+in plain Minecraft, without any resource pack. *Materials (PBR)* in the menu. Since v0.21 the depth described here is off until
+you choose *Block materials > With depth (parallax)*; the normals and the shine are always there.
 - **Real joints.** The gaps between bricks and boards, the panels of a door, the shelves of a bookshelf and the mouth of a
   furnace go in: they have sides, a floor and a shadow, and the edge of every stone is a little rounded. Hollowlight knows
   148 of the game's own block textures and has a depth picture for each, drawn after its layout. So joints are clean,
@@ -128,7 +160,7 @@ in plain Minecraft, without any resource pack. *Materials (PBR)* in the menu.
 - **Any other pack or mod is safe.** A texture is recognized by its own pixels, not by the name of the block. A texture that
   a pack has redrawn is left as it is, so it can never get joints in the wrong place, and a mod's block that uses
   Minecraft's bricks gets the brick joints.
-- *Materials > Block materials > Off* gives the flat blocks of v0.19 back. *Shape and shine* leaves out only the depth.
+- *Materials > Block materials > Off* gives the flat blocks of v0.19 back. *Normals and shine* leaves out only the depth.
 
 **Speed.** Measured in the game with `/hollowlight bench quick` at 1920x1080 on High, standing on a stone brick floor in front of
 a house and a wall of blocks: a middle frame took 479 ms with v0.20 and 472 ms with v0.19.1, 2% more. Looking straight at the
@@ -279,7 +311,7 @@ Fixes from Temur's notes on v0.15.1.
   water's reflections seen from above skip your hand the same way.
 - **Effects resolution** (*Post > Effects resolution*, new): *Full* makes the ambient occlusion (the soft shading
   in corners and under things), the bloom and the light shafts for every pixel, as before v0.14; *Half* is the
-  faster v0.14/v0.15.1 way. Full is the default and is in the High, Ultra and Max presets; Potato, Low, Medium and
+  faster v0.14/v0.15.1 way. Full is the default and is in the Gaming laptop, High, Ultra and Max presets; Potato, Low, Medium and
   Iris Xe use Half. The clouds stay at half resolution either way.
 
 **Hollowlight Companion 0.3.2:**
@@ -815,21 +847,21 @@ The lake you look at and the lake you dive into use the same numbers: red light 
 - **What was drawn**: green solid blocks, yellow plants and leaves, blue water, pink hand, grey everything else.
 
 ## Presets
-| | Potato | Low | Medium | Iris Xe (v0.14) | High (default) | Ultra | Max |
-|---|---|---|---|---|---|---|---|
-| Shadows | off (faked from sky light) | 1024 px, 80 blocks, soft | 1536, 96, soft | 1536, 96, contact-hardening | 2560, 128, contact-hardening | 4096, 192 | 4096, 256 |
-| Shadow filter taps | - | 4 | 8 | 8 | 12 | 16 | 24 |
-| Mob and chest shadows | off | off | on, half distance | on, half distance | on, half distance | on, 3/4 | on, full |
-| Colored shadows (stained glass) | off | off | on | on | on | on | on |
-| Ambient occlusion (SSAO) | off | off | off | 6 samples | 8 samples | 12 | 16 |
-| Light shafts | off | off | 6 steps | 8 | 10 | 16 | 24 |
-| Bloom | off | small | medium | medium | medium | large | large |
-| Water | clear, flat, no reflections | clear, sky reflections | waves + refraction + sky | waves + refraction + screen-space reflections (12 steps) | same, 20 steps | 28 | 40 |
-| Block materials (PBR, v0.20) | off | shape and shine | with depth | with depth | with depth, mirrors surroundings | same | same |
-| Wind | off | plants | plants + leaves | plants + leaves | plants + leaves | plants + leaves | plants + leaves |
-| FXAA, held-item light | off | on | on | on | on | on | on |
-| Clouds | off (vanilla clouds) | Low | Medium | Medium | High | High | Max |
-| Rain drawn out to | 5 blocks | 5 | 7 | 7 | 7 | 7 | 10 (all) |
+| | Potato | Low | Medium | Iris Xe (v0.14) | Gaming laptop (v0.21, default) | High | Ultra | Max |
+|---|---|---|---|---|---|---|---|---|
+| Shadows | off (faked from sky light) | 1024 px, 80 blocks, soft | 1536, 96, soft | 1536, 96, contact-hardening | 2048, 96, contact-hardening | 2560, 128, contact-hardening | 4096, 192 | 4096, 256 |
+| Shadow filter taps | - | 4 | 8 | 8 | 8 | 12 | 16 | 24 |
+| Mob and chest shadows | off | off | on, half distance | on, half distance | on, half distance | on, half distance | on, 3/4 | on, full |
+| Colored shadows (stained glass) | off | off | on | on | on | on | on | on |
+| Ambient occlusion (SSAO) | off | off | off | 6 samples | 6 samples | 8 samples | 12 | 16 |
+| Light shafts | off | off | 6 steps | 8 | 8 | 10 | 16 | 24 |
+| Bloom | off | small | medium | medium | medium | medium | large | large |
+| Water | clear, flat, no reflections | clear, sky reflections | waves + refraction + sky | waves + refraction + screen-space reflections (12 steps) | same, 20 steps | same, 20 steps | 28 | 40 |
+| Block materials (PBR, v0.20) | off | normals and shine | same | same | same, mirrors surroundings | same, mirrors surroundings | same | same |
+| Wind | off | plants | plants + leaves | plants + leaves | plants + leaves | plants + leaves | plants + leaves | plants + leaves |
+| FXAA, held-item light | off | on | on | on | on | on | on | on |
+| Clouds | off (vanilla clouds) | Low | Medium | Medium | Max | High | High | Max |
+| Rain drawn out to | 5 blocks | 5 | 7 | 7 | 7 | 7 | 7 | 10 (all) |
 
 Colored light (v0.15) is not part of any preset: it stays as you set it in *Lighting > Colored light*.
 
@@ -863,11 +895,17 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.20)
+## Testing done (v0.6 to v0.21)
+**v0.21** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 next to v0.20 with the Left Behind block pack: a forest
+in the morning, a wide view, a house, floors, a room by torchlight and a dark room of sculk. In the test renderer: standing still
+with the laptop preset, at most 0.53% of the pixels change from frame to frame (under water; 0.51% with v0.20, and 0.25% or less
+on land with 3D clouds), and 90 frames over the day, weather and places have no broken number. All 133 settings combinations
+compile (11039 programs).
+
 **v0.20** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1920x1080 next to v0.19: a house, a wall of 48 blocks, polished
 floors and ice at noon, in the afternoon, at dusk, at night, by torchlight and in rain with plain Minecraft textures, and the
 same places with the new Left Behind Vintage sample, which has PBR maps for some blocks and none for the others. In the test
-renderer: standing still (under 0.1% of the pixels change from frame to frame), jumping, 90 frames over the day, weather and
+renderer: standing still (at most 0.51% of the pixels change from frame to frame, measured again for v0.21), jumping, 90 frames over the day, weather and
 places without one broken number, and the hourly restart of Iris' clock. All 126 settings combinations compile (10458
 programs).
 
@@ -1103,6 +1141,13 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.21** (normals and shine, a laptop preset)
+- Changed: blocks have normals and shine but no parallax, in every preset. *Materials > Block materials > With depth* brings it back.
+- New preset, and the default: *Gaming laptop (RTX 3050 Ti)*, the look of High with cheaper shadows and the best clouds.
+- New: sculk glows where the resource pack's glow map says so.
+- *Iris Xe (laptop)* is now called *Iris Xe*.
+- Everything else is as in v0.20. The companion mod stays at 0.4.0.
+
 **v0.20** (its own PBR)
 - New: *Materials (PBR)*: joints with real depth for 148 of the game's textures, 17 materials for about 700 blocks, soft
   mirroring on smooth blocks, and support for the PBR maps (labPBR) of any resource pack.
