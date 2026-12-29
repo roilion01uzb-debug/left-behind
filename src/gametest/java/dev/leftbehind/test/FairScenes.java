@@ -297,6 +297,8 @@ final class FairScenes {
     }
 
     private static void behind(ClientGameTestContext context, TestServerContext server) {
+        server.runCommand("leftbehind act 2");
+        context.waitTicks(230); // the act card, and its words in the chat
         // He watches from far off. As long as you don't look at him he only watches.
         visit(context, server, 2);
         server.runCommand("execute as @p at @s run tp @s ~ ~ ~ 90 0");
