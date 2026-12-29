@@ -156,7 +156,7 @@ final class OrderScenes {
         server.runCommand("leftbehind summon");
         server.runCommand("leftbehind trust @p 60");
         server.runCommand("leftbehind sanity 90");
-        server.runCommand("time set 25000");
+        server.runCommand("time set " + (half.equals("late") ? 105000 : 25000));
         context.waitTicks(100);
         server.runOnServer(s -> {
             memory(s).setCounter("act", half.equals("late") ? 2 : 1);
