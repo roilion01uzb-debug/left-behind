@@ -1505,6 +1505,9 @@ public class OriginalSteve extends PathfinderMob {
 
         /** How long there has been no way to walk to them. */
         private int noWay;
+        /** Where he has been floating without getting anywhere, and since when. */
+        private Vec3 floatsAt = Vec3.ZERO;
+        private int floatsSince;
 
         @Override
         public boolean canContinueToUse() {
@@ -1513,12 +1516,17 @@ public class OriginalSteve extends PathfinderMob {
 
         @Override
         public void start() {
-            noWay = 0;
+            // Coming up for air in a flooded hole doesn't make it a new hole: he goes on where he was.
+            if (!isInWater() || level().getGameTime() - followTriedAt > 200) noWay = 0;
         }
 
         @Override
         public void tick() {
             if (target == null) return;
+            if (!isInWater() || position().subtract(floatsAt).horizontalDistanceSqr() > 0.8 * 0.8) {
+                floatsAt = position();
+                floatsSince = tickCount;
+            }
             followTriedAt = level().getGameTime();
             getLookControl().setLookAt(target, 10f, getMaxHeadXRot());
             boolean flying = target instanceof Player p && (p.getAbilities().flying || p.isFallFlying());
@@ -1537,7 +1545,7 @@ public class OriginalSteve extends PathfinderMob {
             if (tickCount % 20 == 0) {
                 net.minecraft.world.level.pathfinder.Path path = getNavigation().createPath(target, 1);
                 // Floating at the top of a flooded shaft it looks as if he could just walk off. He digs that block out first.
-                boolean reachable = path != null && path.canReach() && !(isInWater() && moves.digging());
+                boolean reachable = path != null && path.canReach() && !(isInWater() && (moves.digging() || tickCount - floatsSince > 60));
                 noWay = reachable || flying ? 0 : noWay + 20;
                 if (!moves.active() || reachable) getNavigation().moveTo(path, pace(distanceToSqr(target)));
                 if (reachable) moves.reset();
