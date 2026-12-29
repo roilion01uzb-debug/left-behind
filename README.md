@@ -69,6 +69,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   name, press Tab for the list) plays only that one.
 - He is only acting. You can't be hurt while he does, in survival either; the story doesn't count it as a visit; and
   afterwards your torches, your eyes and your place are what they were. It looks best in the dark.
+- Fixed on the way: his "midnight" sometimes changed nothing, and could leave your sky at the wrong hour until you slept.
+- In creative you now see his hits as well (the glass breaks, the ground throws you). They still cost nothing.
 
 ### Fixed in 1.2.1: his hands and his eyes
 

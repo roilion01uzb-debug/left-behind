@@ -54,7 +54,7 @@ final class ShowScenes {
         String half = System.getenv("SHOW_PART") == null ? "ab" : System.getenv("SHOW_PART");
         String tag = shader != null ? "iris_" : "";
         server.runCommand("gamerule spawn_monsters false");
-        server.runCommand("gamerule advance_time false");
+        server.runCommand("gamerule advance_time true");
         server.runCommand("weather clear");
         server.runCommand("time set 13400");
         // Typed by the player, as an operator (a test world has no cheats).
@@ -137,6 +137,13 @@ final class ShowScenes {
             for (int guard = 0; guard < 400 && System.getenv("SHOW_ONLY") == null && name.equals(server.computeOnServer(s -> Show.playing())); guard++) context.waitTicks(1);
             server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~ 0");
         }
+        if (name.equals("strike")) server.runCommand("execute as @p at @s run tp @s ^ ^ ^4"); // and back, for what comes next
+        if (name.equals("night")) {
+            // By now it has got there, whatever has been going on before.
+            long hour = context.computeOnClient(c -> Math.floorMod(c.level.getOverworldClockTime(), 24000L));
+            LOG.info("SHOW night: the sky says {}", hour);
+            if (Math.abs(hour - 18000) > 200) throw new AssertionError("It isn't midnight: " + hour);
+        }
         float health = server.computeOnServer(s -> me(s).getHealth());
         int count = server.computeOnServer(s -> him(s).size());
         LOG.info("SHOW {}: health {}, {} of him", name, health, count);
@@ -175,6 +182,8 @@ final class ShowScenes {
         String still = context.computeOnClient(c -> (c.player.hasEffect(MobEffects.LEVITATION) ? "lifted " : "") + (c.player.hasEffect(MobEffects.BLINDNESS) ? "blind " : "")
                 + (dev.dread.client.Copies.count() > 0 ? "copies " : "") + (dev.dread.client.Hush.silent() ? "silent " : "") + (dev.dread.client.Midnight.active() ? "midnight " : "")
                 + (dev.dread.client.Stare.active() ? "stare " : "") + (torches(c) > 0 ? "torches " : ""));
+        long sky = context.computeOnClient(c -> c.level.getOverworldClockTime()), clock = server.computeOnServer(s -> s.overworld().getOverworldClockTime());
+        if (Math.abs(sky - clock) > 40) still += "the sky says " + sky + " instead of " + clock;
         LOG.info("SHOW after {}: {} of him, health {}, still: {}", what, left, health, still.isEmpty() ? "nothing" : still);
         if (left > 0 || health < 20 || !still.isEmpty()) throw new AssertionError("After " + what + ": " + left + " of him, health " + health + ", still " + still);
     }
