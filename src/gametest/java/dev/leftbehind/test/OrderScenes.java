@@ -546,7 +546,7 @@ final class OrderScenes {
             LeftBehind.LOGGER.info("[order]    " + get(server, s -> LampHouse.current(s.overworld(), memory(s))));
             check(!get(server, s -> lit(s, p[4])), dir + ": only dust, and it doesn't reach");
             server.runOnServer(s -> s.overworld().removeBlock(p[2], false));
-            server.runOnServer(s -> s.overworld().setBlock(p[2], LampHouse.theRepeater(memory(s)), 3));
+            repeater(context, server, p);
             context.waitTicks(20);
             LeftBehind.LOGGER.info("[order]    " + get(server, s -> LampHouse.current(s.overworld(), memory(s))));
             check(get(server, s -> lit(s, p[4]) && lit(s, p[4].above())), dir + ": with the repeater the lamps are lit");
@@ -570,6 +570,14 @@ final class OrderScenes {
         }
     }
 
+    /** By hand, looking the way the current should go. */
+    private static void repeater(ClientGameTestContext context, TestServerContext server, BlockPos[] p) {
+        Direction flow = get(server, s -> LampHouse.flow(memory(s)));
+        stand(server, Vec3.atBottomCenterOf(p[6]), Vec3.atCenterOf(p[6].relative(flow, 3)));
+        context.waitTicks(3);
+        use(server, p[2].below(), Direction.UP, new ItemStack(Items.REPEATER));
+    }
+
     /** For the line test: the same, quicker. */
     private static void solveLamps(ClientGameTestContext context, TestServerContext server) {
         BlockPos[] p = get(server, s -> LampHouse.parts(memory(s)));
@@ -577,7 +585,7 @@ final class OrderScenes {
         context.waitTicks(20);
         use(server, p[0].below(), Direction.UP, new ItemStack(Items.REDSTONE));
         use(server, p[1].below(), Direction.UP, new ItemStack(Items.REDSTONE));
-        server.runOnServer(s -> s.overworld().setBlock(p[2], LampHouse.theRepeater(memory(s)), 3));
+        repeater(context, server, p);
         use(server, p[3], Direction.UP, ItemStack.EMPTY);
     }
 

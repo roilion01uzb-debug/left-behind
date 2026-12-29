@@ -239,6 +239,8 @@ public final class LampHouse {
             BlockPos pos = p(at, dir, c[0], 0, c[1]);
             if (!level.getBlockState(pos).canBeReplaced() && !level.getBlockState(pos).is(Blocks.REDSTONE_WIRE)) continue;
             level.setBlock(pos, is(c, SLOT) ? repeater(dir) : Blocks.REDSTONE_WIRE.defaultBlockState(), Block.UPDATE_ALL);
+            // Put down like this it doesn't look whether there's a current waiting already.
+            if (is(c, SLOT)) level.scheduleTick(pos, Blocks.REPEATER, 2);
         }
         pull(level, p(at, dir, 0, 0, 1), true);
     }
@@ -271,7 +273,8 @@ public final class LampHouse {
         return out.toString();
     }
 
-    public static BlockState theRepeater(SteveMemory memory) {
-        return repeater(Structures.dir(memory, Structures.Kind.MACHINE));
+    /** Which way to look when you put the repeater down. */
+    public static Direction flow(SteveMemory memory) {
+        return Structures.dir(memory, Structures.Kind.MACHINE).getCounterClockWise();
     }
 }
