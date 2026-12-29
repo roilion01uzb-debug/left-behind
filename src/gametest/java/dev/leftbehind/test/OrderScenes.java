@@ -277,6 +277,7 @@ final class OrderScenes {
             memory(s).setFlag("passed_night_3");
         });
         place(context, server, Order.Step.PYRAMID, "relic_pyramid", 3, 122000, 408);
+        place(context, server, Order.Step.ZERO, "relic_zero", 3, 122500, 409);
         place(context, server, Order.Step.PILLAR, "relic_pillar", 4, 123000, 409);
     }
 
@@ -289,6 +290,12 @@ final class OrderScenes {
 
     private static void place(ClientGameTestContext context, TestServerContext server, Order.Step step, String key, int act, int time, int shot) {
         clearOff(context, server);
+        if (step == Order.Step.ZERO) {
+            // That one only comes when you're near the middle of the world.
+            check(get(server, s -> now(s) == null), "far from the middle, nothing comes of it");
+            server.runCommand("execute positioned 45 0 45 run spreadplayers ~ ~ 0 8 false @p");
+            context.waitTicks(120);
+        }
         server.runCommand("time set " + time);
         server.runOnServer(s -> {
             memory(s).setCounter("act", act);
