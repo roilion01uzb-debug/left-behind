@@ -36,7 +36,12 @@ lightning render types, and the screen effect is a vanilla post effect that runs
 | **His sign** | One sound that is only his, a church bell running backwards into one low sung note, when you first see him. |
 | **Effect frames** | Seeing double for a moment, as if somebody looked through your eyes with you; and impact frames when a command runs: overexposed, smeared outward, and then your eyes have to get used to the dark again. |
 | **Shadow form** | The body sinks to near black, his shadow leans slowly out of him and settles back, smoke comes off the edges, the eyes keep burning. |
-| **Eyes** | A faint glow, and two thin lines of light in the dark when he moves or turns his head. |
+| **Eyes** | White, cold, and two thin lines of light in the dark when he moves or turns his head. A ghost has none: there are two dark hollows in his face and cold light smouldering in them, never even, never quite still, with a little of it rising out. From behind there is nothing. |
+| **Straight through you** | The ghost draws back, and then he comes and doesn't stop. For a moment what he is made of streams past your face, the light goes out from the edges, frost is all over what you see. Step aside at the last moment and he misses. |
+| **Behind you** | He is gone from your sight, and then nothing. Then the ground trembles a little, the picture draws in from behind, and his shadow, longer than yours, falls past your feet. Turn round and he turns with you, once or twice; then he is there, for a blink. He does nothing to you. |
+| **Watched** | Eyes open in the dark, one pair and then another, until there are some whichever way you turn. They shut when you look straight at them and others open where you aren't looking. Then all of them shut at once. That isn't the end of it. |
+| **The giant** | He grows until he is seven times as big as you. Where he puts his foot down the ground rolls away from it in a ring, block by block, the real ground that is there. |
+| **Time stands still** | The ground is thrown up round you and stops in the air, dust and stones and all, and so does everything that walks or falls. No colour, no sound. You can walk about in it. He is nearer every time you look. |
 
 ### The commands
 
@@ -54,6 +59,8 @@ lightning render types, and the screen effect is a vanilla post effect that runs
 | `STORM` | `/weather thunder` | He looks down out of the sky, and three chains of lightning walk about you | The ground glows before each: keep moving |
 | `CRACK` | `/fill ~ ~-1 ~ ^ ^-1 ^20 air` | The ground splits from his feet to yours, and a moment later it opens | One step to the side |
 | `TURN` | `/rotate you facing @s` | Your head turns until you look at him, and he is half as far away | Don't be alone with him |
+| `GIANT` | `/attribute @s scale base set 7` | He is as tall as a hill for ten seconds and puts his foot down three times | Jump as the ground comes at you |
+| `FREEZE` | `/tick freeze` | Nothing moves for eight seconds but you and him, and he comes a step at a time. Reached, you're thrown | You haven't stopped either: walk, or get behind a wall |
 | `KILL` | `/kill you` | The stare's own; in a normal command it does nothing by itself | |
 
 ## Server API (`dev.dread.api.Dread`)
@@ -84,11 +91,17 @@ Dread.sky(player, 130, him.position())        // the eyes in the sky, on his sid
 Dread.crack(him, player, to, 24)              // the ground splits from his feet to there and opens after 24 ticks (looks only)
 Dread.glass(player, 0.7F)                     // the view breaks, this hard
 Dread.turn(player, him)                       // their head turns until they look at him
+Dread.through(him, player, went -> { })       // the ghost goes through them (false: they stepped aside)
+Dread.behindYou(player, him, seen -> { })     // gone, and then at their back (true: they turned round and saw him)
+Dread.watched(player, 200, 14)                // up to 14 pairs of eyes round them for 200 ticks
+Dread.giant(him, player, 200, 7.0F)           // drawn 7 times his size for 200 ticks (looks only)
+Dread.wave(player, from, 0.5F, 30.0F)         // the ground rolls away from there (looks only)
+Dread.still(player, him, 160)                 // the world stands still on their screen, except for him
 Dread.stop(player)                            // ends every effect on this player now
 ```
 
 Loops: `idle`, `walk`, `stalk`, `stare`, `peek`, `recede`, `drift` (a ghost), `cast` (writing).
-Once: `lunge`, `reach`, `point`, `tilt`, `notice`, `wipe`, `run_command`, `vanish`, `arrive`.
+Once: `lunge`, `reach`, `point`, `tilt`, `notice`, `wipe`, `run_command`, `stomp`, `stomp_left`, `vanish`, `arrive`.
 (`twitch` and `head_snap` from 0.1 still work, and play `tilt` and `notice`. He doesn't twitch.)
 
 ## Client API (for renderers)
@@ -100,6 +113,7 @@ state.shadow = DreadLook.shadow(id);          // 0..1: tint the body toward blac
 state.silhouette = DreadLook.silhouette();    // true: draw the body pure black (Dread is drawing it over white)
 state.unravel = DreadLook.unravel(id, age);   // 0..1: above 0, draw him with DreadBody instead of the model
 state.behind = DreadLook.behind(id, pos, 5);  // where he was 5 ticks ago, for echoes
+state.scale *= DreadLook.size(id, partial);   // more than 1 while he is a giant (make the culling box bigger too)
 state.copy = DreadLook.copying();             // one of his copies: no name, no words
 
 // your model's setupAnim, after super
@@ -107,7 +121,9 @@ DreadAnimations.apply(this, id, state.ageInTicks, moving ? "walk" : "stare");
 
 // a render layer
 new DreadBody().color(r, g, b, a).fade(0.95F, 0.12F).waver(0.09F, age).unravel(u).light(light).submit(model, state, poseStack, collector, type);
-DreadEyes.submit(eyesModel, state, poseStack, collector, id, 2.0F, 3.5F, 1.0F);
+DreadEyes.submit(eyesModel, state, poseStack, collector, id, 2.0F, 3.5F, 1.0F);      // round eyes you draw yourself
+DreadEyes.ghost(eyesModel, state, poseStack, collector, id, 2.0F, 3.5F, age, 1.0F);  // a ghost's: draw none of your own
+DreadSkin.ghost(skin, shaderPack)             // his skin with no eyes in it, and light in its dark parts for a pack
 ```
 
 Add your own clips with `DreadClips.register(name, AnimationDefinition)`; Blockbench exports this format.
@@ -126,7 +142,7 @@ no echo, no whispering, no breath.
 
 No plain colours and no square particles. `tools/fx/smoke.py` simulates hot gas and photographs it from the side (dust thrown up,
 rolling fire, smoke, mist); `tools/fx/surfaces.py` makes the split rock and the burnt earth from Poly Haven's photographs, the edge of
-the holes he walks through and his face in the storm clouds; `tools/fx/photos.py` cuts real lightning, real frost and a real broken
+the holes he walks through and his face in the storm clouds; `tools/fx/eyes.py` makes the ghost's eyes out of the simulated smoke; `tools/fx/shadow.py` draws the shadow he throws past you; `tools/fx/photos.py` cuts real lightning, real frost and a real broken
 screen out of photographs. `Fx` draws them: `matter` lies in the light of its place, `light` only adds to it. Both know shader packs.
 
 ## Settings (`config/dread.properties`)
@@ -141,8 +157,8 @@ screen out of photographs. `Fx` draws them: `matter` lies in the light of its pl
 With Left Behind, `/leftbehind show` plays every effect in a row, named, on a Herobrine who can't hurt you
 (`next`, `stop`, or the name of one). By hand:
 
-`/dread command <strike|behind|come|lift|dark|copies|silence|lights|night|storm|crack|turn> [who]`, `/dread stare [who] [ticks]`,
-`/dread presence <0..1>`, `/dread whisper <phrase>`, `/dread bolt`, `/dread frames`, `/dread sky`, `/dread glass`, `/dread stop`,
+`/dread command <strike|behind|come|lift|dark|copies|silence|lights|night|storm|crack|turn|giant|freeze> [who]`, `/dread stare [who] [ticks]`,
+`/dread presence <0..1>`, `/dread whisper <phrase>`, `/dread bolt`, `/dread frames`, `/dread sky`, `/dread glass`, `/dread watched`, `/dread through <who>`, `/dread behind <who>`, `/dread stop`,
 `/dread animate <who> <clip>`, `/dread shadow <who> <ticks>`, `/dread vanish <who>`, `/dread shatter <who>` (operators).
 
 Game test: `LB_QUICK=dread ./gradlew runClientGameTest` (`DREAD_PART=c` for only the commands; with

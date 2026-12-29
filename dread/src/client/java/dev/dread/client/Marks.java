@@ -61,7 +61,7 @@ public final class Marks {
     static void submit(LevelRenderContext context) {
         if (MARKS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         PoseStack pose = context.poseStack();
         for (Mark m : MARKS) {

@@ -1,6 +1,8 @@
 package dev.dread.client.api;
 
 import dev.dread.api.Form;
+import dev.dread.client.Behind;
+import dev.dread.client.Giants;
 import dev.dread.client.ShaderPacks;
 import dev.dread.client.Stare;
 import java.util.HashMap;
@@ -20,6 +22,7 @@ import net.minecraft.world.phys.Vec3;
  *   <li>{@link #shadow}: 0 normal, 1 his dark shadow form (body near black, eyes burning, smoke coming off him);</li>
  *   <li>{@link #silhouette}: true while Dread draws him alone over the blinding white: draw the body pure black;</li>
  *   <li>{@link #copying}: true while Dread draws one of his copies: leave out names and words;</li>
+ *   <li>{@link #size}: how much bigger than he is he should be drawn;</li>
  *   <li>{@link #behind}: where he was a moment ago, for a ghost's echoes.</li>
  * </ul>
  */
@@ -67,6 +70,7 @@ public final class DreadLook {
     /** How far he has come apart, 0 to 1. */
     public static float unravel(int entityId, float ageInTicks) {
         if (copyPass) return copyUnravel;
+        if (Behind.hides(entityId)) return 1.0F;
         String shot = DreadAnimations.shot(entityId);
         if (shot == null) return 0.0F;
         float t = DreadAnimations.shotSeconds(entityId, ageInTicks);
@@ -74,6 +78,11 @@ public final class DreadLook {
         // The first moment of it he is still sliding over from where he was: not there yet.
         if (shot.equals("arrive")) return 1.0F - Mth.clamp((t - 0.15F) / 0.7F, 0.0F, 1.0F);
         return 0.0F;
+    }
+
+    /** How many times his own size he is right now: 1, or far more. */
+    public static float size(int entityId, float partial) {
+        return copyPass ? 1.0F : Giants.size(entityId, partial);
     }
 
     /** Dread's own: the next draws are a copy of him, this far come apart. */

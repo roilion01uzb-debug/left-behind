@@ -76,7 +76,7 @@ final class Embers {
     static void submit(LevelRenderContext context) {
         if (EMBERS.isEmpty()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         Vec3 cam = mc.gameRenderer.mainCamera().position();
         Vec3 left = new Vec3(mc.gameRenderer.mainCamera().leftVector()), up = new Vec3(mc.gameRenderer.mainCamera().upVector());
         PoseStack pose = context.poseStack();

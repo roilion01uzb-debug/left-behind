@@ -7,9 +7,9 @@ Herobrine is always one step ahead of both of you, and he knows exactly which me
 
 ## Download
 
-`downloads/left-behind-1.3.1.jar`. Put it in your `mods` folder together with Fabric API.
+`downloads/left-behind-1.4.0.jar`. Put it in your `mods` folder together with Fabric API.
 
-Optional: `downloads/left-behind-claude-1.3.1.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
+Optional: `downloads/left-behind-claude-1.4.0.jar` lets Steve's AI brain use Claude (see **Steve's AI brain** below).
 You don't need it for anything else.
 
 ## What's in it
@@ -61,6 +61,35 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
   and defends players he trusts from monsters.
 - Players without the mod on a server still get his words in chat.
 
+### New: the ghost's eyes, and five more things he can do
+
+- **The ghost has eyes of his own.** No more two white lamps on a face you can see through: there are two dark hollows, with
+  cold light smouldering in them like embers, never quite even and never quite still, and nothing at all from behind. His face
+  can be made out round them, with a shader pack too. The eyes in dark tunnels are the same ones now.
+- When all of him is there his eyes are colder and tighter: white, not lamplight, and no ring round them.
+- **He goes straight through you.** Walk up to the ghost and sometimes he doesn't leave: he draws back, and then he comes.
+- **You are being watched.** In the dark, not often: eyes open between the trees, one pair after another, all round you.
+- **He's behind you, isn't he?** You look at him and he isn't there any more. Then the ground trembles a little, and a shadow
+  that isn't yours falls past your feet. Turn round and he turns with you. Turn round again.
+- **`/attribute @s scale base set 7`.** He grows as tall as a hill, and where he puts his foot down the ground rolls at you, block
+  by block. Jump over it.
+- **`/tick freeze`.** Everything stops in the air, except you and him. Every time you look he is nearer. Walk.
+- None of this can kill you: it hurts, and it leaves you at least half a heart.
+- All of them are in `/leftbehind show`, which has 29 parts now: `through`, `eyes`, `back`, `giant` and `freeze` are their names.
+
+### New in 1.4.0: he's behind you
+
+- **You look back at him, and he isn't there any more.** Then the ground trembles a little and somebody's shadow falls past
+  your feet from behind. Turn round and you only catch the edge of him, because he turns with you. Turn round again. It
+  happens when he watches you from far off and you look back at him, when you walk up to him, and in a hunt when you have
+  got a wall between you. It never hurts, and it's never twice in a row.
+- **The ghost has a new face and new eyes.** Dark hollows with a cold light deep inside them, and no more lamps.
+- **He goes straight through you**, as long as he is only a ghost. Step aside at the last moment and he misses.
+- **You are being watched.** Eyes open in the dark all round you, and shut when you look at them.
+- **The giant.** He writes himself as tall as a tower and stamps. The ground rolls towards you: jump over it.
+- **Time stands still**, for everything but you and him. Walk, or he reaches you.
+- All of it on command: `/leftbehind show back`, `through`, `eyes`, `giant`, `freeze`.
+
 ### New in 1.3.1: a fair Herobrine
 
 - **His stare only has you if you look him in the face yourself.** When he comes for you he steps into the corner of your
@@ -104,8 +133,8 @@ Steve speaks English, and you talk to him the way you talk to anyone: **type in 
 
 ### New in 1.3.0: everything Herobrine can do, on command
 
-- **`/leftbehind show`** (operators) brings him out and plays all 24 of his effects, one after another, with the name of each
-  at the top of the screen and what to do about it above the hotbar. It takes about four minutes.
+- **`/leftbehind show`** (operators) brings him out and plays all of his effects, one after another, with the name of each
+  at the top of the screen and what to do about it above the hotbar. It takes about five minutes.
 - `/leftbehind show next` goes on to the next one, `/leftbehind show stop` ends it, and `/leftbehind show storm` (or any other
   name, press Tab for the list) plays only that one.
 - He is only acting. You can't be hurt while he does, in survival either; the story doesn't count it as a visit; and

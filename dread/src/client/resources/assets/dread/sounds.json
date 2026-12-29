@@ -737,6 +737,38 @@
     ],
     "subtitle": "subtitles.dread.whisper.command_13"
   },
+  "whisper.command_14": {
+    "sounds": [
+      {
+        "name": "dread:whisper/command_14"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.command_14"
+  },
+  "whisper.command_15": {
+    "sounds": [
+      {
+        "name": "dread:whisper/command_15"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.command_15"
+  },
+  "whisper.back_1": {
+    "sounds": [
+      {
+        "name": "dread:whisper/back_1"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.back_1"
+  },
+  "whisper.back_2": {
+    "sounds": [
+      {
+        "name": "dread:whisper/back_2"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.back_2"
+  },
   "whisper.mind_1": {
     "sounds": [
       {
@@ -856,5 +888,13 @@
       }
     ],
     "subtitle": "subtitles.dread.whisper.ghost_10"
+  },
+  "whisper.ghost_11": {
+    "sounds": [
+      {
+        "name": "dread:whisper/ghost_11"
+      }
+    ],
+    "subtitle": "subtitles.dread.whisper.ghost_11"
   }
 }

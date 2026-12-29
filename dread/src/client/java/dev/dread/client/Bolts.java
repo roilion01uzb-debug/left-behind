@@ -140,7 +140,7 @@ public final class Bolts {
     public static void submit(LevelRenderContext context) {
         if (BOLTS.isEmpty() || ShaderPacks.drawingShadows()) return;
         Minecraft mc = Minecraft.getInstance();
-        float partial = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true);
+        float partial = Still.partial(mc);
         var camera = mc.gameRenderer.mainCamera();
         Vec3 cam = camera.position(), left = new Vec3(camera.leftVector()), up = new Vec3(camera.upVector());
         PoseStack pose = context.poseStack();

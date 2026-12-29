@@ -19,6 +19,7 @@ public final class Whispers {
     public static final int PRESENCE = 24;
     public static final int GHOST = 10;
     public static final int MIND = 5;
+    public static final int BACK = 2;
     private static final RandomSource RANDOM = RandomSource.create();
     private static final List<Waiting> WAITING = new ArrayList<>();
     private static final List<String> SAID = new ArrayList<>();
