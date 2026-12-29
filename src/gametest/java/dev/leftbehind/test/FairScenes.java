@@ -263,20 +263,18 @@ final class FairScenes {
 
     /** Turns round until he's met, the way somebody would: half round, a look, and round again. */
     private static boolean turnRound(ClientGameTestContext context, TestServerContext server, String shot) {
-        for (int turn = 0; turn < 5 && does(server); turn++) {
+        for (int turn = 0; turn < 6; turn++) {
             for (int i = 0; i < 9 && does(server); i++) {
                 server.runCommand("execute as @p at @s run tp @s ~ ~ ~ ~20 0");
                 context.waitTicks(1);
             }
-            for (int i = 0; i < 24 && does(server); i++) {
-                context.waitTicks(1);
+            // The first time or two he turns with you. In front of you for longer than a blink, that's him.
+            int there = 0;
+            for (int i = 0; i < 24; i++) {
+                if (!does(server)) return there > 0;
                 double[] at = toHim(server);
-                if (at[1] > 0 && at[1] < 4 && at[0] < 30) {
-                    context.waitTicks(3);
-                    context.takeScreenshot(shot);
-                    for (int j = 0; j < 30 && does(server); j++) context.waitTicks(1);
-                    return true;
-                }
+                if (at[1] > 0 && at[1] < 4 && at[0] < 40 && ++there == 5) context.takeScreenshot(shot);
+                context.waitTicks(1);
             }
         }
         return false;
