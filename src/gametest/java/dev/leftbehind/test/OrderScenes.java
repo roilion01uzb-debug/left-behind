@@ -198,7 +198,7 @@ final class OrderScenes {
         boolean moved = waits(context, server, 1200, s -> !at(s, "st_pillars").equals(first));
         check(moved, "nobody found them, so they stand somewhere else");
         if (moved) {
-            int left = get(server, s -> count(s.overworld(), first, 9, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.GRAVEL, Blocks.LECTERN, Blocks.CHEST, Blocks.REDSTONE_TORCH));
+            int left = get(server, s -> count(s.overworld(), first, 9, Blocks.COBBLESTONE, Blocks.MOSSY_COBBLESTONE, Blocks.LECTERN, Blocks.CHEST, Blocks.REDSTONE_TORCH, Blocks.COMPARATOR));
             check(left == 0, "where they stood is as it was before (" + left + " blocks left over)");
             stand(server, Vec3.atBottomCenterOf(first).add(9, 3, 0), Vec3.atBottomCenterOf(first));
             context.waitTicks(60);
