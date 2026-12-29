@@ -260,11 +260,11 @@ public final class Puzzles {
         level.setBlock(sill, door.setValue(DoorBlock.HALF, DoubleBlockHalf.LOWER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         level.setBlock(sill.above(), door.setValue(DoorBlock.HALF, DoubleBlockHalf.UPPER), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
         Structures.sign(level, sill.relative(dir, -1).above(2), dir.getOpposite(), "say it");
-        // The words, shuffled so that no button is where it would be if you just went along.
+        // The words, shuffled so that it doesn't simply read from one end to the other, whichever end you start at.
         List<Integer> order = new ArrayList<>(List.of(0, 1, 2, 3, 4));
         do {
             Collections.shuffle(order, new java.util.Random(level.getRandom().nextLong()));
-        } while (order.get(0) == 0 || order.get(4) == 4);
+        } while (inLine(order) > 1);
         long code = 0;
         for (int n = 0; n < BUTTONS; n++) {
             code = code * 5 + order.get(n);
@@ -275,6 +275,12 @@ public final class Puzzles {
         }
         memory.setCounter("st_hallway_words", code + 1);
         memory.setCounter("st_hallway_said", 0);
+    }
+
+    private static int inLine(List<Integer> order) {
+        int n = 0;
+        for (int i = 1; i < order.size(); i++) if (Math.abs(order.get(i) - order.get(i - 1)) == 1) n++;
+        return n;
     }
 
     /** Which word is on the n-th button. */
