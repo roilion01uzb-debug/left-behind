@@ -8,9 +8,10 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
 2. Put `Hollowlight-v0.22.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
-3. (Since v0.11, recommended) Put `hollowlight-companion-0.4.0.jar` in `.minecraft/mods/` (remove older ones): it
-   lets the pack show your potion effects, plays the sounds, has the benchmark and can take the pictures I need from
-   your game (`/hollowlight capture`, see below). Needs Fabric API.
+3. (Recommended) Put `hollowlight-companion-0.5.0.jar` in `.minecraft/mods/` (remove older ones). It is only a helper
+   for the shader: it tells the pack your potion effects, and has `/hollowlight bench` (what the pack costs on your PC)
+   and `/hollowlight capture` (the pictures I need to find a fault). It plays no sounds; those are the separate
+   **Breathe** mod's. The pack also works without either. Needs Fabric API.
 4. Put **Left Behind Vintage** in your resource packs (optional, but the pack-specific features below need it).
 5. In Shader Pack Settings, pick a preset at the top: Potato, Low, Medium, Iris Xe, Gaming laptop (RTX 3050 Ti, the default
    since v0.21), High, Ultra or Max.
@@ -338,7 +339,7 @@ Fixes from Temur's notes on v0.15.1.
   faster v0.14/v0.15.1 way. Full is the default and is in the Gaming laptop, High, Ultra and Max presets; Potato, Low, Medium and
   Iris Xe use Half. The clouds stay at half resolution either way.
 
-**Hollowlight Companion 0.3.2:**
+**Hollowlight Companion 0.3.2** (its sounds were taken out in 0.5.0; the Breathe mod has them now):
 - **The rush of air while running now follows how fast you go.** It used to switch on in a step and then stay
   almost level, so a sprint, a sprint-jump and a Speed II sprint sounded the same, and it lagged behind you.
   Now its loudness follows the speed of the air past your head the way wind noise at the ear is measured to grow
@@ -461,15 +462,16 @@ flat slices stacked on top of each other, with straight grey lines and upright s
 Clouds overhead, the moonlit night clouds, clouds from inside and above the layer, rain and cloud shadows look
 as before.
 
-## Effects and sounds, with the companion mod (v0.11)
+## Effects, with the companion mod (v0.11)
 This is part 2 of the big update. It comes in two pieces: the shader pack, and a small client mod,
-**Hollowlight Companion** (`hollowlight-companion-0.3.1.jar` since v0.15, next to the pack). Iris doesn't tell shader packs
-about your potion effects, so the mod does, and it plays the sounds. The pack works without the mod; then you get
-everything below except the status effects, the third person glow and the sounds.
+**Hollowlight Companion** (`hollowlight-companion-0.5.0.jar`, next to the pack). Iris doesn't tell shader packs
+about your potion effects, so the mod does. The pack works without the mod; then you get everything below except
+the status effects and the third person glow.
 
-**Install the mod:** put `hollowlight-companion-0.3.0.jar` in `.minecraft/mods/` and remove older versions (needs Fabric API, which you
-have). It runs only on your side, works on any server, and its volumes are in
-`config/hollowlight_companion.properties` (0 to 2 each, 1 = as made).
+**Install the mod:** put `hollowlight-companion-0.5.0.jar` in `.minecraft/mods/` and remove older versions (needs Fabric API, which you
+have). It runs only on your side and works on any server. It has no settings and no sounds. Until 0.4.0 it also
+played sounds (wind, heartbeat, drowning, water, effects); since 0.5.0 all sounds are the **Breathe** mod's, and
+`config/hollowlight_companion.properties` is no longer used, so you can delete it.
 
 **Status effects on screen** (*Effects > Status effects*, needs the mod). Every potion, beacon and omen effect
 shows, in first person and a little weaker in third person (*Screen effects in third person*, default 0.6):
@@ -497,13 +499,11 @@ glows in the colors of its effects, with slow wisps rising over it; wither and o
 
 **Drowning is alarming now** (*Effects > Drowning*, works without the mod). It starts when half your air is gone:
 the view sways and blurs, the color drains, and a dark tunnel closes in. As the air runs out the tunnel tightens
-with every heartbeat and its edge flushes blood red on each beat, black beyond. With the mod you hear your heart
-pounding faster and faster, your ears ring and air escapes in gurgles.
+with every heartbeat and its edge flushes blood red on each beat, black beyond.
 
 **Coming out of water** (*Effects > Coming out of water*, replaces the water drops). A film of water runs off
 your eyes: the view is wavy and blurred and clears from the top down in about a second and a half, the ragged
-lower edge of the film a little thicker where the water gathers. First person only. With the mod you hear the
-water run off you, and if you nearly drowned you gasp for air.
+lower edge of the film a little thicker where the water gathers. First person only.
 
 **Enchanted things glow** (*Effects > Enchanted outlines* and *Enchanted glow*). Enchanted tools, weapons, armor
 and books glow softly at their outline (a violet glow just outside the edge and a fainter one inside), and the
@@ -513,19 +513,6 @@ had no glint at all with this pack (v0.10 and before).
 
 **Sprint blur** follows how fast you really go (with the mod): sprinting as before, more with speed, falling or
 flying with an elytra.
-
-**Sounds** (the mod; all made from scratch, they play "in your head" so they sound the same wherever you turn):
-- **Wind** (redone in companion 0.2.0, as in real life): when you sprint, a soft, low rush of air past your
-  ears, nothing when you walk, a roar only when you fall or fly fast. And the wind of the place you are in:
-  barely a breeze low down, stronger high up, on ridges, by the sea and in storms, coming and going in gusts;
-  gone in caves and houses, in the leaves above you under trees, silent under water. No howling whistle.
-- **Heartbeat** when you are close to dying or drowning, louder and faster the worse it gets; the screen's heartbeat
-  follows the one you hear.
-- **Drowning:** ringing ears and pressure, air escaping in gurgles, a big burst when you take drowning damage.
-- **Coming out of water:** water running off you, a few drops after; a gasp and quick breaths after nearly drowning.
-- **Effects:** a short sting when an effect takes hold (bright and rising for good ones, low and sour for bad
-  ones, a deep boom for wither and omens); a warm chime for a burst of healing and a soft ping for each heart of
-  regeneration; quiet loops while poison, wither, nausea, levitation, invisibility, slowness or an omen last.
 
 **Debug view > Companion mod** draws a row of squares in the top left corner (the mod's values), for bug reports.
 
@@ -1172,6 +1159,12 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**Hollowlight Companion 0.5.0** (for v0.22 and every older version)
+- The companion is only the shader's helper now: all its sounds are gone. Sounds are the Breathe mod's.
+- What stays: your potion effects, heartbeat, air and speed for the shader, `/hollowlight bench`, `/hollowlight capture`.
+- It shares its heartbeat, so a mod that plays the sound of one can keep to the beat you see on the screen.
+- The file is 20 times smaller (55 KB).
+
 **v0.22** (fog by biome)
 - New: every biome colors its far land and its low sky; cave biomes color their air, and so does each part of the Nether.
   *Atmosphere > Biome fog*.
