@@ -1,4 +1,4 @@
-# Breathe 0.2.0
+# Breathe 0.2.1
 
 A client-side Fabric mod for **Minecraft 26.3**: the sounds and feel of your body in the world. It grew out of the
 sounds of the Hollowlight companion mod (the companion stays as the small helper for the Hollowlight shader pack).
@@ -14,8 +14,8 @@ sounds of the Hollowlight companion mod (the companion stays as the small helper
   running off your hair (louder the longer you were under), a splash if you burst up or jump out, water streaming
   off your clothes when you climb out. Then drops keep falling off you, at uneven gaps that thin out over about 15
   seconds, from either side, and your first steps squelch. Every piece is picked from several recordings with its own
-  pitch and loudness, so it never sounds the same twice. Rain makes you a little wet too.
-- **Drops you can see** falling off wet players (you in third person, and other players).
+  pitch and loudness, so it never sounds the same twice. Rain makes you look a little wet, without drip sounds (the rain covers them).
+- **Drops you can see** falling off wet players (you in third person, and other players). Not in first person (0.2.1).
 - **Your breath in the cold**: a soft white puff in snowy places and high up, and in cool places (taiga, windswept
   hills) at night or in the rain. About every 4 seconds, faster after running. Other players breathe too.
 - **Ringing ears after a blast** close to you (TNT, creepers, beds in the Nether, lightning right next to you): a
@@ -30,8 +30,14 @@ Type `/breathe test` in game: it plays every effect once in about 25 seconds (wi
 breath, ringing ears, heartbeat), with a line in chat for each. Most of Breathe only happens in special moments, so
 normal walking around is meant to be quiet.
 
+## With other sound mods
+Tested against the code of Sound Physics Remastered 1.5.5: it skips sounds played relative to your head, which is how
+Breathe plays everything on your body, so those stay dry and clear; only the gusts (out in the world) get its reverb
+and muffling, as they should. Presence Footsteps: Breathe's wet squelch plays softer under its steps. Sounds and
+CoolRain don't touch what Breathe plays.
+
 ## Install
-Needs Fabric Loader and Fabric API. Put `breathe-0.2.0.jar` in `mods/`. Client-only: works on any server.
+Needs Fabric Loader and Fabric API. Put `breathe-0.2.1.jar` in `mods/`. Client-only: works on any server.
 If you also use the Hollowlight companion, keep it (the shader needs it); Breathe turns its old sounds off, so
 nothing plays twice.
 
@@ -55,6 +61,11 @@ Noise Loop of a KC-135 Stratotanker 1" by qubodup, "Strong wind directly on a mi
 and gusts are the game's own recordings, referenced from the game, not copied into the jar.
 
 ## Changelog
+**0.2.1** (2026-12-30): sounds on your own body (drops, splashes, wet steps, the wind's low flutter) are played
+relative to your head, so Sound Physics Remastered no longer adds room reverb or wall muffling to them and they
+stay clear (they still come from the right side). With Presence Footsteps the wet squelch is quieter, under its own
+steps. No drops drawn in first person any more (they showed as big flat blue squares, seen in Temur's capture), and
+rain makes no drip sounds. No start-up warning with the Hollowlight companion 0.5.0 or later.
 **0.2.0** (2026-12-30): after Temur on 0.1.1 (too subtle, needs clarity and accuracy, no subtle wind when running):
 the wind at your ears now starts just above walking, so sprinting has a soft rush, and is made from two real
 recordings instead of the elytra loop and a made-up rumble; water run-off and drops are real recordings (drops onto
