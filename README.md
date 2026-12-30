@@ -574,7 +574,7 @@ answer (no internet, a wrong key, too many requests), his built-in talk answers 
    | `provider` | Key from | Cost |
    |---|---|---|
    | `gemini` | [aistudio.google.com](https://aistudio.google.com) (Google account, "Get API key") | Free tier |
-   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put `left-behind-claude-0.8.3.jar` in `mods`) | Paid |
+   | `claude` | [console.anthropic.com](https://console.anthropic.com) (also put the `left-behind-claude` jar of the same version in `mods`) | Paid |
    | `openai` | [platform.openai.com](https://platform.openai.com) (a ChatGPT Plus subscription doesn't include this) | Paid |
    | `openrouter` | [openrouter.ai](https://openrouter.ai) | Some free models |
    | `ollama` | No key: install [Ollama](https://ollama.com) and run a model on your own PC | Free |
@@ -590,8 +590,9 @@ answer (no internet, a wrong key, too many requests), his built-in talk answers 
    }
    ```
 
-   Leave `model` empty for the default. Instead of the file you can also set the key in the `LEFTBEHIND_AI_KEY`
-   environment variable.
+   Leave `model` empty for the default. For OpenAI that is `gpt-6.1-terra`; `gpt-6-luna` costs a tenth of it and answers
+   more simply (on OpenRouter: `openai/gpt-6.1-terra` and `openai/gpt-6-luna`). Instead of the file you can also set
+   the key in the `LEFTBEHIND_AI_KEY` environment variable.
 3. In game, type `/steveai reload`, then `/steveai test`. `/steveai` shows whether it's on and the last problem, if any.
 
 Your key stays on your computer. It is only sent to the provider you picked, never shown in chat or logs. Don't share

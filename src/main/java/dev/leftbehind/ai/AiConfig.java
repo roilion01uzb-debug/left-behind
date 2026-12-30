@@ -61,13 +61,14 @@ public final class AiConfig {
         return !provider.equals("off") && !provider.isEmpty() && (!api_key.isEmpty() || provider.equals("ollama") || provider.equals("custom"));
     }
 
+    /** The model from the file, or one that fits the provider (last checked against their own lists: 2026-12-30). */
     public String model() {
         if (!model.isBlank()) return model.trim();
         return switch (provider) {
             case "claude" -> "claude-opus-5-5";
             case "gemini" -> "gemini-flash-latest";
-            case "openai" -> "gpt-5-mini";
-            case "openrouter" -> "openai/gpt-5-mini";
+            case "openai" -> "gpt-6.1-terra";
+            case "openrouter" -> "openai/gpt-6.1-terra";
             case "ollama" -> "llama3.2";
             default -> "";
         };
