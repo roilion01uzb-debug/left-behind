@@ -111,6 +111,11 @@ public final class Finale {
         return step == Step.TALK || step == Step.CHOICE || step == Step.FIGHT || step == Step.ENDING;
     }
 
+    /** While they talk and while the ending plays nothing hurts you: whoever beat him must not lose the ending to a puddle. */
+    static boolean spared(ServerPlayer player) {
+        return busy() && !LastFight.active() && DreamWorld.is(player.level());
+    }
+
     public static boolean choosing(ServerPlayer player) {
         return step == Step.CHOICE && !ANSWERS.containsKey(player.getUUID());
     }

@@ -3145,6 +3145,10 @@ public class LeftBehindClientTest implements FabricClientGameTest {
         boolean ending = waitFor(context, server, 20 * 40, s -> dev.leftbehind.dream.Finale.status().contains("step ENDING"));
         log("ending {} ({})", ending, dev.leftbehind.dream.Finale.status());
         if (!ending) throw new AssertionError("Beating him didn't lead to the ending: " + dev.leftbehind.dream.Finale.status());
+        // He's beaten: water, a fall or a stray arrow can't take the ending away any more.
+        server.runCommand("damage @p 100 minecraft:drown");
+        context.waitTicks(5);
+        if (!server.computeOnServer(s -> me(s).isAlive() && dev.leftbehind.dream.DreamWorld.is(me(s).level()))) throw new AssertionError("You can die while the ending plays");
         boolean woke = waitFor(context, server, 20 * 60 * 3, s -> endings(s).startsWith("ending 'tomorrow'") && me(s).level() == s.overworld());
         log("woke {} ({})", woke, server.computeOnServer(LeftBehindClientTest::endings));
         if (!woke) throw new AssertionError("Nobody woke up after the fight: " + server.computeOnServer(LeftBehindClientTest::endings));

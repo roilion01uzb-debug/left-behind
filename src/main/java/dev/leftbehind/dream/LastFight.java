@@ -111,8 +111,9 @@ public final class LastFight {
 
     static {
         ServerLivingEntityEvents.ALLOW_DEATH.register(LastFight::allowDeath);
-        // While you're on the ground nobody kicks you.
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer p) || !down(p));
+        // While you're on the ground nobody kicks you, and before and after the fight nothing hurts you at all.
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> !(entity instanceof ServerPlayer p) || !down(p)
+                && (!Finale.spared(p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)));
     }
 
     /** Only so the listener above is there from the start. */
