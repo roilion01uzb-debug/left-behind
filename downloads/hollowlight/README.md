@@ -1,4 +1,4 @@
-# Hollowlight Shaders v0.22
+# Hollowlight Shaders v0.23
 
 An original shader pack for **Iris on Fabric (Minecraft 26.3, Iris 1.11.x and 1.12.x)**, made for the *Left Behind*
 horror mod. Since v0.10 it is tuned and tested on vanilla textures and other packs; the Left Behind Vintage
@@ -7,9 +7,9 @@ The look takes inspiration from Complementary Reimagined (soft, warm, clean ligh
 
 ## Install
 1. Install Fabric, Sodium and Iris for 26.3.
-2. Put `Hollowlight-v0.22.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
-3. (Recommended) Put `hollowlight-companion-0.5.0.jar` in `.minecraft/mods/` (remove older ones). It is only a helper
-   for the shader: it tells the pack your potion effects, and has `/hollowlight bench` (what the pack costs on your PC)
+2. Put `Hollowlight-v0.23.zip` in `.minecraft/shaderpacks/` (don't unzip it) and pick it in Video Settings > Shader Packs.
+3. (Recommended) Put `hollowlight-companion-0.5.1.jar` in `.minecraft/mods/` (remove older ones). It is only a helper
+   for the shader: it makes the shadows cheaper (v0.23), tells the pack your potion effects, and has `/hollowlight bench` (what the pack costs on your PC)
    and `/hollowlight capture` (the pictures I need to find a fault). It plays no sounds; those are the separate
    **Breathe** mod's. The pack also works without either. Needs Fabric API.
 4. Put **Left Behind Vintage** in your resource packs (optional, but the pack-specific features below need it).
@@ -108,6 +108,28 @@ Modelled on Vibrant Visuals, after your night screenshots from v0.6.2.
 - **The land above the water keeps its normal light** when you see it from below. Before, everything got the
   dim under-water light while your head was in the water, the shore and trees above too.
 
+## Cheaper shadows (v0.23)
+A benchmark report from an RTX 3050 Ti laptop, in a rainy jungle with a detailed block pack, showed where the frames went: the
+shadows took 5.4 ms of a 13.1 ms frame, against 1.9 ms in December. Chunky and the biome fog were not the reason. For shadows the
+game draws the land a second time, seen from the sun, and it draws everything within the shadow distance, also what you can't see:
+in a jungle like that one, about 5 million corners a frame, and 13 million while you look at the ground, because then every cave
+under you is drawn too.
+- **Caves without daylight are left out of the shadow map** (needs Hollowlight Companion 0.5.1). The sun can't get there, so no
+  shadow you see comes from there. Not used while *Colored light* is on, because its light grid is filled in the same step.
+- **Solid blocks take a shorter way** (in the pack itself): the shader no longer looks at their texture for holes they don't have.
+- **What it saves,** in a sparse jungle at noon: 17 to 34% fewer corners toward the horizon (24% on average), 38% fewer while looking at the ground,
+  nothing less while looking at the sky. On the test computer (no graphics card) the step that draws the shadow map took about a
+  sixth less time. What it is on your card, `/hollowlight bench` tells.
+- Shadows look as before, with one small thing better: the color of a block no longer leaks into the soft edge of its own shadow,
+  where it was a thin dark line.
+
+**Your resource pack matters more than the shader here.** The same jungle has 1.3 million corners a frame in the shadow map with plain
+Minecraft models and 4.8 million with a block pack of 3D plants, leaves and ores (v0.22, looking ahead): a vine there has 42 faces
+instead of 2, an ore about 140 instead of 6. Everything you see is drawn once for the picture and once for the shadows.
+
+Also in v0.23: the sun no longer lies on water as a big white spot while it rains. And two defaults changed: *Atmosphere > Cloud
+style* is 2D and *Atmosphere > Biome fog* is 0.75.
+
 ## Fog by biome (v0.22)
 Every biome has a fog color of its own now. It lies over the far land and the low sky, and the clouds near the horizon take a
 little of it. Blocks close to you stay clear.
@@ -123,7 +145,7 @@ little of it. Blocks close to you stay clear.
 - **Biomes from mods and data packs** work too. If such a biome has a fog color of its own, that color is used by day and in the
   night; if not, it gets the color of its kind (forest, desert, cold ...). Nether biomes from mods keep the game's color, and so
   does the End.
-- *Atmosphere > Biome fog* sets the strength; 0 turns it off.
+- *Atmosphere > Biome fog* sets the strength (0.75 since v0.23); 0 turns it off.
 - If you also use a pack or mod that colors fog (Visual Effects+, Atmospherics), Hollowlight draws its own fog in its place.
 
 **What it costs:** close to nothing. In the test renderer a frame in a swamp took 473 ms with this version and 470 ms with v0.21, and
@@ -211,7 +233,7 @@ the 2D sky and a cloud near the sun.
   sky, and from 2.0 to 0.1 with 3D clouds. The beams look the same, a little softer at the edges.
 
 ## A whole new 2D sky (v0.19)
-*Atmosphere > Cloud style > 2D*. v0.18's painted clouds were hundreds of small, equal, flat white chips, and that is not
+*Atmosphere > Cloud style > 2D* (the default since v0.23). v0.18's painted clouds were hundreds of small, equal, flat white chips, and that is not
 what a beautiful sky looks like. They are gone. In their place is a complete 2D sky: clouds, sky colors and horizon.
 *3D* stays the default and is unchanged.
 - **The clouds are real.** They come from photos of whole skies, taken apart into two things: how much cloud is in front of
@@ -410,13 +432,14 @@ Part 1 of the second round, after Temur's note that the frame rate is sometimes 
   the world a second time, so its reach matters most), 8 shadow taps, 6 SSAO samples, 8 shaft steps, 12 water
   reflection steps, and 3D clouds at quality 2, which look nearly the same as High and cost about 30% less.
 - **A benchmark for your own PC** (needs Hollowlight Companion 0.3.0): stand somewhere typical, outside by day
-  with clouds in view, and type `/hollowlight bench`. For about two minutes the camera turns to six fixed views
+  with clouds in view, and type `/hollowlight bench`. For about four minutes the camera turns to six fixed views
   (four directions at the horizon, the sky and the ground) and every frame is timed: first with your settings,
   then with 3D clouds, light shafts, shadows, SSAO and bloom switched off one at a time, with the Iris Xe preset,
   and with shaders off. It writes `hollowlight-benchmark-<date>.txt` in your game folder (click the link in chat):
   frame rate, 1% lows, stutters and Java memory pauses per run, what each part costs in milliseconds on your GPU,
   and which graphics chip Minecraft runs on. Your settings are put back afterwards (even if the game closes in
-  the middle). `/hollowlight bench quick` measures only your settings (15 seconds). Press Esc to stop it.
+  the middle). `/hollowlight bench quick` measures only your settings (45 seconds). Press Esc to stop it. Since companion
+  0.5.1 it also has a clock on every step of a frame, and measures your settings twice, at the start and at the end.
   On a laptop with two graphics chips (Intel plus NVIDIA or AMD), check the GPU line: if it says Intel, Windows
   is running Minecraft on the weaker chip (Settings > System > Display > Graphics: set `javaw.exe` to High
   performance).
@@ -464,11 +487,11 @@ as before.
 
 ## Effects, with the companion mod (v0.11)
 This is part 2 of the big update. It comes in two pieces: the shader pack, and a small client mod,
-**Hollowlight Companion** (`hollowlight-companion-0.5.0.jar`, next to the pack). Iris doesn't tell shader packs
+**Hollowlight Companion** (`hollowlight-companion-0.5.1.jar`, next to the pack). Iris doesn't tell shader packs
 about your potion effects, so the mod does. The pack works without the mod; then you get everything below except
 the status effects and the third person glow.
 
-**Install the mod:** put `hollowlight-companion-0.5.0.jar` in `.minecraft/mods/` and remove older versions (needs Fabric API, which you
+**Install the mod:** put `hollowlight-companion-0.5.1.jar` in `.minecraft/mods/` and remove older versions (needs Fabric API, which you
 have). It runs only on your side and works on any server. It has no settings and no sounds. Until 0.4.0 it also
 played sounds (wind, heartbeat, drowning, water, effects); since 0.5.0 all sounds are the **Breathe** mod's, and
 `config/hollowlight_companion.properties` is no longer used, so you can delete it.
@@ -906,7 +929,13 @@ chromatic aberration, torch flicker (held light only), blood moon) · Effects (h
 - **The sun and moon (v0.17)** are drawn only on the few pixels the game draws its own on: one small picture of the moon,
   no extra pass.
 
-## Testing done (v0.6 to v0.22)
+## Testing done (v0.6 to v0.23)
+**v0.23** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at 1280x720 with the block pack: a sparse jungle, a forest, a cave mouth
+and windswept hills, by day and with a low sun. Every view was taken with the dark caves in the shadow map and without them: the
+two pictures differ no more than two pictures with the same setting. In the test renderer, standing still, at most 0.54% of the pixels
+change from frame to frame, as before, and 90 frames over the day, weather and places have no broken number. All 145 settings
+combinations compile (12180 programs).
+
 **v0.22** was run in the real game on Iris 1.12.3 + Sodium 0.9.4 at render distance 10 in a normal world, each place next to v0.21:
 desert, badlands, swamp, cherry grove, pale garden, dark forest, plains, lush caves, dripstone caves, the deep dark, the warped
 and the crimson forest; some also at sunset, at night, in rain and with the 2D sky, and with two biomes of a made-up mod that
@@ -1159,6 +1188,14 @@ now turns off the vanilla clouds when the pack asks Iris to.
   in a thunderstorm at night; switch a few ores off in *Glow > Ores* in a cave.
 
 ## Changelog
+**v0.23 and Hollowlight Companion 0.5.1** (cheaper shadows)
+- Faster: caves without daylight are left out of the shadow map (companion), and solid blocks take a shorter way into it (pack).
+- Fixed: a big white spot of sun on the water in the rain.
+- Fixed: a thin dark line in the soft edge of shadows.
+- Changed: the 2D sky is the default cloud style, and biome fog is 0.75 by default.
+- `/hollowlight bench`: a clock on every step of a frame, a run without biome fog, a run with the caves in the shadow map, your
+  settings measured twice, and the place, weather and resource packs in the report.
+
 **Hollowlight Companion 0.5.0** (for v0.22 and every older version)
 - The companion is only the shader's helper now: all its sounds are gone. Sounds are the Breathe mod's.
 - What stays: your potion effects, heartbeat, air and speed for the shader, `/hollowlight bench`, `/hollowlight capture`.
