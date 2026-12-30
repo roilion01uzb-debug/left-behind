@@ -1,4 +1,4 @@
-# Breathe 0.2.1
+# Breathe 0.3.0
 
 A client-side Fabric mod for **Minecraft 26.3**: the sounds and feel of your body in the world. It grew out of the
 sounds of the Hollowlight companion mod (the companion stays as the small helper for the Hollowlight shader pack).
@@ -37,7 +37,7 @@ and muffling, as they should. Presence Footsteps: Breathe's wet squelch plays so
 CoolRain don't touch what Breathe plays.
 
 ## Install
-Needs Fabric Loader and Fabric API. Put `breathe-0.2.1.jar` in `mods/`. Client-only: works on any server.
+Needs Fabric Loader and Fabric API. Put `breathe-0.3.0.jar` in `mods/`. Client-only: works on any server.
 If you also use the Hollowlight companion, keep it (the shader needs it); Breathe turns its old sounds off, so
 nothing plays twice.
 
@@ -61,6 +61,8 @@ Noise Loop of a KC-135 Stratotanker 1" by qubodup, "Strong wind directly on a mi
 and gusts are the game's own recordings, referenced from the game, not copied into the jar.
 
 ## Changelog
+**0.3.0** (2026-12-30): the running wind is about 8 dB quieter (a sprint is just noticeable, never above 40%) and ducks the world much less. Coming out of water is simpler: the game's own swim-out sound plus one short, soft trickle off your head; a splash only when you jump or burst out. Drops are fewer, softer and stop once you are only damp; climbing out is quieter. Run-off and drop recordings recut shorter and cleaner.
+
 **0.2.1** (2026-12-30): sounds on your own body (drops, splashes, wet steps, the wind's low flutter) are played
 relative to your head, so Sound Physics Remastered no longer adds room reverb or wall muffling to them and they
 stay clear (they still come from the right side). With Presence Footsteps the wet squelch is quieter, under its own
